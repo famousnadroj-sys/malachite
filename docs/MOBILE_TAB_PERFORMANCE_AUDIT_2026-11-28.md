@@ -50,3 +50,20 @@ Read-only catalog inspection of live production policies, function definitions a
 4. The production RLS policies inspected depend on `private.is_admin()`, `private.is_blocked_with(uuid)`, and `private.is_suspended(uuid)`; storage media policies additionally need `private.blocked_text(text)`. The candidate grants these specific helpers rather than leaving all private functions executable.
 
 These are confirmed production-vs-candidate authorization differences. The corresponding candidate fixes are in the PR migration set but have **not** been applied to production. Do not revoke call-session grants or private helper execution piecemeal: the compatible RPC/frontend and storage policy changes must be deployed as one ordered cutover with a verified recovery point.
+
+
+## Production vs staging cutover evidence — 28 November 2026, 21:10 UTC
+
+A second aggregate-only query confirmed the following exact differences:
+
+| Check | Production | Staging candidate |
+|---|---:|---:|
+| Authenticated direct privileges on `call_sessions` | SELECT, INSERT, UPDATE, DELETE | SELECT only |
+| Anon EXECUTE on functions in `private` | 5 | 0 |
+| Authenticated EXECUTE on functions in `private` | 20 | 5 |
+| Private call-provider switch | Not installed | Installed, OFF |
+| Call sessions | 10 ended, 2 expired | Test fixture only |
+
+Production also contains 2 legacy `messages` rows with `media_type='call'` and `meet.jit.si` URLs. This confirms the old public-room call path has been used and is still represented in historical chat data. The candidate migration rejects legacy public Jitsi message links and the provider gate prevents new call creation until a private token provider is configured.
+
+Staging demonstrates the intended ACL/provider state at the database level, but it is not a production backup and its migration ledger is a different baseline/replay history. No production rows or privileges were changed by these checks.
