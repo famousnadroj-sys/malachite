@@ -67,3 +67,10 @@ A second aggregate-only query confirmed the following exact differences:
 Production also contains 2 legacy `messages` rows with `media_type='call'` and `meet.jit.si` URLs. This confirms the old public-room call path has been used and is still represented in historical chat data. The candidate migration rejects legacy public Jitsi message links and the provider gate prevents new call creation until a private token provider is configured.
 
 Staging demonstrates the intended ACL/provider state at the database level, but it is not a production backup and its migration ledger is a different baseline/replay history. No production rows or privileges were changed by these checks.
+
+
+## Account deletion and retention gate — production recheck
+
+The production schema still has no dedicated account-deletion RPC or deployed account-deletion Edge Function. Several application references to Auth users remain without foreign keys: message participants, appointment participants, Match votes, site-review authors, report reporters/subjects, and payment submitters. A point-in-time integrity check found no orphan Auth IDs in the sampled participant/submitter columns, but this does not implement deletion or future integrity enforcement.
+
+The existing `docs/ACCOUNT_DELETION_READINESS_2026-11-27.md` records the complete FK inventory and the required retention/anonymization design. Deletion remains blocked until a server-side endpoint, approved retention matrix, Storage cleanup, retry-safe tests, and isolated recovery drill exist. No user data was deleted.
