@@ -9,14 +9,14 @@ Ne pas fusionner ni appliquer une migration en production sur la seule base de C
 
 ## Porte 1 — sauvegarde et restauration
 
-1. Exporter la base de production (rôles, schéma, données) depuis un poste de confiance.
-2. Sauvegarder séparément les données Auth et la configuration Auth par une méthode de récupération officiellement supportée.
-3. Exporter les objets des six buckets Storage, préserver leurs chemins et calculer les SHA-256.
+1. Exporter la base de production (rôles, schéma, données) depuis un poste de confiance avec la méthode officielle Supabase CLI `supabase db dump`, puis vérifier le fichier et conserver la commande/version CLI utilisée.
+2. Sauvegarder séparément les données Auth et la configuration Auth par une méthode de récupération officiellement supportée; un dump PostgreSQL seul ne constitue pas une preuve de restauration des comptes et paramètres Auth.
+3. Exporter les objets des six buckets Storage via le Dashboard ou l'API Storage, préserver leurs chemins et calculer les SHA-256. Les backups de base Supabase ne contiennent pas les fichiers Storage eux-mêmes.
 4. Sauvegarder les sources des Edge Functions et inventorier les noms de secrets par environnement; ne jamais mettre les valeurs secrètes dans Git.
 5. Conserver une copie chiffrée hors du projet Supabase.
 6. Restaurer l'ensemble sur une cible isolée et vérifier comptes Auth, schéma, lignes, politiques, fonctions, triggers, migrations, objets et checksums.
 
-**État connu (contrôle lecture seule du 28/11/2026) :** organisation Supabase sur Free; aucun export complet ni restore drill prouvé. La production contient 6 buckets Storage privés et 66 objets (dont 31 dans `chat-media`, 24 dans `profile-photos`, 9 dans `photos`, 2 reçus de paiement; les deux buckets campagne sont vides), environ 70,3 MB (67,1 MiB) selon les métadonnées de taille. Cette mesure est un inventaire, pas une sauvegarde. Les objets, comptes Auth et données PostgreSQL n'ont pas été exportés. Porte non franchie.
+**État connu (contrôle lecture seule du 28/11/2026) :** organisation Supabase sur Free. La documentation Supabase indique que les backups DB téléchargeables du Dashboard ne sont pas disponibles sur Free; elle recommande `supabase db dump` et des copies hors site. Les objets Storage ne sont pas inclus dans les backups DB. Aucun export complet ni restore drill n'a été prouvé. La production contient 6 buckets Storage privés et 66 objets (dont 31 dans `chat-media`, 24 dans `profile-photos`, 9 dans `photos`, 2 reçus de paiement; les deux buckets campagne sont vides), environ 70,3 MB (67,1 MiB) selon les métadonnées de taille. Cette mesure est un inventaire, pas une sauvegarde. Les objets, comptes Auth et données PostgreSQL n'ont pas été exportés. Porte non franchie. Références officielles : [Database Backups](https://supabase.com/docs/guides/platform/backups) · [Backup and Restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
 
 ## Porte 2 — réconciliation des migrations
 
