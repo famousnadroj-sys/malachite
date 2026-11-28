@@ -38,3 +38,15 @@ Read-only Supabase unified-log review (default 24-hour window):
 - The production payment-push cron continued completing on schedule; the latest entries showed successful queue reads and the push-secret RPC. Earlier aggregate checks showed zero undelivered queue rows and one active subscription.
 
 These logs are useful evidence that the observed Supabase API path was not returning HTTP failures at the time of review. They do **not** measure Android rendering time, browser JavaScript exceptions, image decode time, client network quality, or individual tab latency. A real-device smoke test and, if slowness remains, client-side timing instrumentation are still required.
+
+
+## Additional production authorization review — 28 November 2026, 21:00 UTC
+
+Read-only catalog inspection of live production policies, function definitions and effective role privileges found:
+
+1. `public.call_sessions` still has participant SELECT and UPDATE RLS policies, a paid/mutual-match INSERT policy, and authenticated table-level SELECT/INSERT/UPDATE/DELETE privileges. RLS does not make broad UPDATE safe when a participant can update any columns permitted by the table grant. The production `start_call_session` SECURITY DEFINER RPC still accepts a caller-supplied room string after entitlement/match/block checks, with no authenticated JaaS token provider. This is a release blocker for private calls.
+2. `public.get_malachite_referrer_preview(uuid)` is intentionally executable by anon for signup attribution, but production's current body only filters `profile_private=false`; it does not filter suspended profiles or authenticated viewers blocked by that referrer. Candidate migration `20261127230000_harden_public_referrer_preview.sql` adds those checks while preserving the narrow anon signup-preview contract. The candidate has a dedicated SQL assertion for the guards.
+3. Authenticated currently has EXECUTE on multiple implementation functions in schema `private`. The candidate migration `20261127223000_restrict_private_function_execution.sql` revokes broad private-schema execution and re-grants only RLS predicate helpers; a follow-up migration grants `private.blocked_text(text)` because the storage RLS policies call it. Candidate SQL tests assert the narrow allowlist and exercise RLS as an authenticated role.
+4. The production RLS policies inspected depend on `private.is_admin()`, `private.is_blocked_with(uuid)`, and `private.is_suspended(uuid)`; storage media policies additionally need `private.blocked_text(text)`. The candidate grants these specific helpers rather than leaving all private functions executable.
+
+These are confirmed production-vs-candidate authorization differences. The corresponding candidate fixes are in the PR migration set but have **not** been applied to production. Do not revoke call-session grants or private helper execution piecemeal: the compatible RPC/frontend and storage policy changes must be deployed as one ordered cutover with a verified recovery point.
