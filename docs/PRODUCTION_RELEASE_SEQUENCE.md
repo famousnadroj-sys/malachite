@@ -16,7 +16,7 @@ Ne pas fusionner ni appliquer une migration en production sur la seule base de C
 5. Conserver une copie chiffrée hors du projet Supabase.
 6. Restaurer l'ensemble sur une cible isolée et vérifier comptes Auth, schéma, lignes, politiques, fonctions, triggers, migrations, objets et checksums.
 
-**État connu (contrôle lecture seule du 28/11/2026) :** organisation Supabase sur Free; aucun export complet ni restore drill prouvé. La production contient 6 buckets Storage privés et 66 objets (dont 31 dans `chat-media`, 24 dans `profile-photos`, 9 dans `photos`, 2 reçus de paiement; les deux buckets campagne sont vides), environ 70,0 MB selon les métadonnées de taille. Cette mesure est un inventaire, pas une sauvegarde. Les objets, comptes Auth et données PostgreSQL n'ont pas été exportés. Porte non franchie.
+**État connu (contrôle lecture seule du 28/11/2026) :** organisation Supabase sur Free; aucun export complet ni restore drill prouvé. La production contient 6 buckets Storage privés et 66 objets (dont 31 dans `chat-media`, 24 dans `profile-photos`, 9 dans `photos`, 2 reçus de paiement; les deux buckets campagne sont vides), environ 70,3 MB (67,1 MiB) selon les métadonnées de taille. Cette mesure est un inventaire, pas une sauvegarde. Les objets, comptes Auth et données PostgreSQL n'ont pas été exportés. Porte non franchie.
 
 ## Porte 2 — réconciliation des migrations
 
