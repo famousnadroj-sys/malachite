@@ -32,7 +32,7 @@ Ne pas fusionner ni appliquer une migration en production sur la seule base de C
 À faire dans les consoles sécurisées, jamais dans le dépôt :
 - Worker IA : la migration anti-rejeu candidate a été corrigée après lecture du cron live. Elle utilise l'HMAC déjà configuré, dérive un nonce de `timestamp + signature`, refuse les replays et préserve la commande et la cadence du cron existant. Elle ne requiert pas `malachite_ai_worker_url` ni `malachite_ai_worker_project_ref` lorsque ces secrets optionnels sont absents. Le préflight production a été vérifié en lecture seule : cron signé actif et HMAC valide. Ne pas remplacer ni reprogrammer le cron en production.
 - Configurer le tenant JaaS, l'AppID, le suffixe API key et la clé privée PKCS#8 dans les secrets Edge Function. Ne jamais transmettre la clé privée dans le chat ou Git.
-- Configurer `malachite_push_project_url`. Le hook et les clés VAPID sont déjà présents; un abonnement admin actif existe, mais la réception réelle n'est pas testée.
+- Le cron de notifications utilise l'URL publique du projet déjà présente dans sa commande SQL; la migration candidate n'exige pas de secret `malachite_push_project_url`. Le hook et les clés VAPID sont présents; un abonnement admin actif existe, mais la réception réelle n'est pas testée.
 - Confirmer le compte de réception Airtel Money dédié et les coordonnées Orange avant de reprendre l'intake des paiements. Ne pas modifier les destinations sans validation explicite.
 - Confirmer les coordonnées de support, l'identité de l'éditeur et la politique de confidentialité/conditions après revue juridique RDC.
 
