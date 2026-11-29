@@ -471,7 +471,8 @@ const paymentOffersUi = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const paymentCallsUi = fs.readFileSync('calls.js', 'utf8');
 for (const item of [
   "Premium — 2 USD / 30 jours",
-  "Boost — 0,50 USD / 24 h",
+  "Boost",
+  "Tarif communiqué avant activation",
   "operateur:data.operator",
   "malSubmitPayment({offer:offer.value,code:code,operator:network,file:proof.files[0]})",
 ]) {
