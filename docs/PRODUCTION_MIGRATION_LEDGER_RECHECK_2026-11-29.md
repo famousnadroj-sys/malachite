@@ -110,3 +110,20 @@ This second pass uses only evidence already recorded in the migration reconcilia
 - This was a read-only verification. No production SQL, migration, data, secrets, cron, Edge Function, payment destination, or frontend deployment was changed.
 
 **Decision remains NO-GO for public launch.** This recheck updates live evidence only; it does not authorize merging PR #158 or applying further migrations.
+
+
+## Recontrôle ciblé des appels en production — 29/11/2026
+
+Lecture directe de la base de production (SQL en lecture seule), après comparaison avec les paragraphes plus anciens de la description de PR #158 :
+
+- `authenticated` : SELECT sur `public.call_sessions` autorisé; INSERT, UPDATE et DELETE refusés.
+- `public.update_my_call_session_status(uuid,text)` existe. EXECUTE est accordé à authenticated et refusé à anon.
+- `public.start_call_session(uuid,uuid,text,text,timestamptz)` existe, mais sa définition lève systématiquement `secure_call_provider_not_configured`; authenticated n'a pas EXECUTE.
+- `public.call_provider_is_enabled()` retourne false.
+- `public.call_session_token_eligible(uuid,uuid)` existe, mais EXECUTE n'est accordé ni à anon ni à authenticated; il est appelé côté serveur par la fonction token via le service role.
+- La logique du RPC de transition exige un participant, refuse les appels acceptés si le fournisseur privé est désactivé, vérifie suspension/blocage et limite les transitions autorisées.
+- L'Edge Function `malachite-jaas-token` reste absente de l'inventaire production; aucun déploiement de cette fonction ni configuration des secrets JaaS n'a été effectué.
+
+**Correction de précision :** les anciennes phrases de la description PR indiquant que le RPC de statut est absent et que authenticated conserve tous les droits DML sur `call_sessions` ne décrivent plus l'état live actuel. Le contrôle ci-dessus les remplace. La décision opérationnelle ne change pas : appels désactivés et privés non certifiés tant que le token issuer, les secrets JaaS et le test réel à deux comptes ne sont pas effectués.
+
+Aucune écriture SQL, migration, modification de secret ou déploiement n'a été réalisé.
