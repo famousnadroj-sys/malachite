@@ -52,18 +52,21 @@ jobs:
       - name: Verify the actual public site over HTTPS
         env:
           SITE_URL: https://famousnadroj-sys.github.io/malachite/
-          EXPECTED_LIVE_CACHE: ${{ github.event_name == 'pull_request' && 'malachite-static-v108' || '' }}
-          EXPECTED_LIVE_CALLS_ASSET: ${{ github.event_name == 'pull_request' && 'calls.js?v=20261126-photo-cache-v3' || '' }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          if [ -z "$EXPECTED_LIVE_CACHE" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            # A PR is not deployed yet: compare HTTPS with the currently published
+            # homepage and service worker, not with assets that only exist on this branch.
+            live_sw=$(curl --fail --silent --show-error --location "$SITE_URL/sw.js")
+            live_home=$(curl --fail --silent --show-error --location "$SITE_URL")
+            EXPECTED_LIVE_CACHE=$(printf '%s' "$live_sw" | sed -n 's/^const CACHE = "\([^"]*\)";.*/\1/p')
+            EXPECTED_LIVE_CALLS_ASSET=$(printf '%s' "$live_home" | grep -oE 'calls\.js\?v=[^" ]+' | head -n 1 || true)
+          else
             EXPECTED_LIVE_CACHE=$(sed -n 's/^const CACHE = "\([^"]*\)";.*/\1/p' sw.js)
-            export EXPECTED_LIVE_CACHE
-          fi
-          if [ -z "$EXPECTED_LIVE_CALLS_ASSET" ]; then
             EXPECTED_LIVE_CALLS_ASSET=$(grep -oE 'calls\.js\?v=[^" ]+' sw.js | head -n 1)
-            export EXPECTED_LIVE_CALLS_ASSET
           fi
+          export EXPECTED_LIVE_CACHE EXPECTED_LIVE_CALLS_ASSET
           test -n "$EXPECTED_LIVE_CACHE"
           test -n "$EXPECTED_LIVE_CALLS_ASSET"
           node scripts/smoke-live-pages.mjs
