@@ -26,7 +26,7 @@ Ne pas fusionner ni appliquer une migration en production sur la seule base de C
 
 ## Porte 2 — réconciliation des migrations
 
-- Production : 65 migrations enregistrées, dernière `20261124122733 account_deletion_fk_cleanup`.
+- Production : le dernier contrôle direct du 29/11/2026 à 22:xx (heure de Lubumbashi) relève 66 migrations, dernière `20261129195209 fail_closed_calls_until_jaas_auth`. Le snapshot antérieur à 65 migrations ci-dessous est historique et ne décrit plus le ledger courant.
 - Staging : historique de test plus long, avec migrations de baseline et replays; ne pas rejouer son ledger en production.
 - Ne pas soustraire les timestamps de fichiers aux versions du ledger pour calculer les migrations en attente.
 - Sur la restauration de production, établir un état de départ, identifier l'effet réel de chaque migration candidate, produire une séquence forward-only, l'exécuter intégralement sur la cible isolée et comparer les ACL/RLS/fonctions attendues.
@@ -149,3 +149,16 @@ Le relevé de `public.ai_ops_runs` sur les sept derniers jours complète les dur
 - Inventaire Edge Functions live : six fonctions actives; aucune fonction `malachite-jaas-token` n'est déployée. Les secrets JaaS restent absents du Vault d'après le contrôle précédent. Les appels privés ne sont donc pas validés et ne doivent pas être réactivés.
 
 **Décision inchangée : NO-GO production.** Aucun SQL, migration, secret, cron, Edge Function ou déploiement frontend n'a été modifié pendant ce contrôle. Les alertes advisor ne justifient pas un patch global automatique : la suite doit être appliquée comme cutover ordonné après export/restauration et validation des grants effectifs.
+
+
+## Recontrôle direct Supabase — 29 novembre 2026, 22:xx (lecture seule)
+
+- Production et staging répondent tous deux `ACTIVE_HEALTHY` sur PostgreSQL 17.12.
+- Le ledger production contient maintenant **66 migrations**; la dernière est `20261129195209 fail_closed_calls_until_jaas_auth`. Cela corrige le snapshot antérieur à 65 migrations; il ne faut toujours pas déduire une liste de migrations à appliquer par simple différence de compte ou de timestamp.
+- Vérification SQL read-only du verrouillage des appels : `authenticated` conserve SELECT sur `public.call_sessions`, mais INSERT/UPDATE/DELETE sont refusés; `start_call_session(uuid,uuid,text,text,timestamptz)` n'est pas exécutable par `authenticated`; le RPC de statut existe et la table de configuration fournisseur existe. Les appels restent donc fermés côté production, ce qui est cohérent avec le mode fail-closed.
+- Inventaire Edge Functions production : six fonctions actives (`malachite-ai-manager`, `malachite-admin-push`, `username-login`, `admin-user-moderation`, `malachite-ai-worker`, `malachite-ad-creative`). `malachite-jaas-token` est absente; aucun appel JaaS privé ne peut être déclaré opérationnel.
+- Agrégat des paiements : 5 enregistrements `valide`, 3 `rejete`, aucun en attente. Ce comptage ne valide ni un transfert réel, ni la réception d'argent, ni les destinataires. Les valeurs Airtel/Orange n'ont pas été lues ni modifiées pendant ce contrôle.
+- Security Advisor relancé à 22:22 environ : 13 tables RLS sans policy (INFO), 1 fonction SECURITY DEFINER accessible à anon, 9 à authenticated, et protection contre les mots de passe compromis désactivée. Les avertissements doivent être traités individuellement selon les grants réels; aucune révocation globale n'est sûre.
+- Aucun backup DB/Auth/Storage complet ni restore drill n'a été effectué par cette vérification. La réconciliation complète des migrations, la protection Auth, l'absence de l'issuer JaaS, la suppression de compte et la recette Android restent des portes non franchies.
+
+**Décision : NO-GO inchangé.** Ce contrôle n'a effectué aucun changement de schéma, de données, de secret, de bénéficiaire, de cron, d'Edge Function ou de publication frontend. La seule migration nouvellement visible dans le ledger est une observation du runtime; son origine et son mode d'application doivent être confirmés dans le journal d'exploitation avant d'inférer quoi que ce soit.
