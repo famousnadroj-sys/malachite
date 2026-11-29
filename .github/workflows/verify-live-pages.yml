@@ -2,7 +2,7 @@ name: MALACHITE live Pages verification
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/profile-rpc-cutover-main-sync-20261126]
   pull_request:
     branches: [main]
   workflow_dispatch:
