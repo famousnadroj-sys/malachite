@@ -36,7 +36,7 @@ if (app.includes("sbawknyxcjslvhknomkd")) throw new Error("Staging Supabase refe
 if (!html.includes("./calls.js?v=20261126-photo-cache-v3")) {
   throw new Error("Public homepage is not referencing the current signed-photo cache fix.");
 }
-await get("sw.js", "malachite-static-v109");
+await get("sw.js", "malachite-static-v110");
 const calls = await get("calls.js?v=20261126-photo-cache-v3", "performance.now()");
 if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
