@@ -10,7 +10,7 @@ Ne pas fusionner ni appliquer une migration en production sur la seule base de C
 ## Porte 1 — sauvegarde et restauration
 
 1. Exporter la base de production (rôles, schéma, données) depuis un poste de confiance avec la méthode officielle Supabase CLI `supabase db dump`, puis vérifier le fichier et conserver la commande/version CLI utilisée.
-2. Sauvegarder séparément les données Auth et la configuration Auth par une méthode de récupération officiellement supportée; un dump PostgreSQL seul ne constitue pas une preuve de restauration des comptes et paramètres Auth.
+2. Le dump PostgreSQL Supabase CLI inclut les tables `auth.users` et leurs données Auth présentes dans Postgres; vérifier explicitement leur présence et leurs comptes après restauration isolée. Sauvegarder séparément la configuration Auth hors base (fournisseurs OAuth/OTP, URLs de redirection, SMTP, paramètres du projet, clés/JWT) par inventaire sécurisé; ne jamais placer les secrets dans Git. Un dump DB ne restaure pas à lui seul ces paramètres externes ni les clés de signature.
 3. Exporter les objets des six buckets Storage via le Dashboard ou l'API Storage, préserver leurs chemins et calculer les SHA-256. Les backups de base Supabase ne contiennent pas les fichiers Storage eux-mêmes.
 4. Sauvegarder les sources des Edge Functions et inventorier les noms de secrets par environnement; ne jamais mettre les valeurs secrètes dans Git.
 5. Conserver une copie chiffrée hors du projet Supabase.
