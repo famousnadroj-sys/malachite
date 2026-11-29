@@ -184,13 +184,17 @@ if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
     !calls.includes('if(adminPaymentUserId&&(!next||next.id!==adminPaymentUserId))stopPaymentRealtime()')) {
   throw new Error('Admin payment realtime must use the database admin role and clear its subscription when the session identity changes.');
 }
-if (!calls.includes('Les appels sécurisés seront réactivés après leur mise en place') ||
-    !calls.includes("h=h.replace('<button disabled title=")) {
-  throw new Error('Mutual-match call actions must replace the legacy disabled call button.');
+if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
+    !calls.includes('if(!CALL_PROVIDER_ENABLED)return false;') ||
+    !calls.includes('if(!CALL_PROVIDER_ENABLED){alert(') ||
+    !calls.includes("var callOption=''") ||
+    calls.includes("h=h.replace('<button disabled title=") ||
+    calls.includes('onclick="call(&quot;audio&quot;)')) {
+  throw new Error('Public Jitsi call entry points must remain disabled until private authenticated calls are configured.');
 }
 for (const item of [
   "Premium <span>2 $ / 30 jours</span>",
-  "Premium — 2 USD / 30 jours (appels inclus)",
+  "Premium — 2 USD / 30 jours (appels dès réactivation sécurisée)",
   'id="malReceipt"',
   "malSubmitPayment({offer:offer.value,code:code,operator:network,file:proof.files[0]})",
 ]) {
