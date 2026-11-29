@@ -331,6 +331,7 @@ if (appCore.includes("['founder','📊','Projet']") ||
 }
 
 if (!appCore.includes("if(keepWarmCache){sub();return;}")) throw new Error('Warm profile cache must avoid repeat full profile reloads.');
+if (!appCore.includes('window.requestIdleCallback(run,{timeout:4500})') || !appCore.includes('else setTimeout(run,1800)')) throw new Error('Initial delivery-receipt reconciliation must not compete with first paint.');
 if (!appCore.includes('var malLoadInFlight=null,malLoadInFlightUid=null;') || !appCore.includes('if(malLoadInFlight&&malLoadInFlightUid===uid)return malLoadInFlight;')) throw new Error('Profile reloads must be deduplicated while a tab switch is in flight.');
 if (appCore.includes("load().then(draw)")) throw new Error('Tab navigation must not trigger a redundant full render after the immediate draw.');
 if (!appCore.includes('var needsLoad=!me||loadedUid!==me.id||!profs.length||Date.now()-profilesLoadedAt>=300000;')) throw new Error('Tab navigation must reuse the five-minute profile cache.');
