@@ -30,9 +30,6 @@ end
 $profile_acl$;
 
 begin;
-insert into auth.users(id) values
- ('70000000-0000-0000-0000-000000000011'),
- ('70000000-0000-0000-0000-000000000012');
 insert into public.profiles(id,prenom,derniere_vue,bio) values
  ('70000000-0000-0000-0000-000000000011','Test Owner',null,'before-own'),
  ('70000000-0000-0000-0000-000000000012','Test Other',null,'before-other');
