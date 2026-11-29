@@ -1,0 +1,54 @@
+# Malachite — verification follow-up (29 November 2026)
+
+Scope: read-only checks of production Supabase, staging Supabase, and draft PR #158 at commit `cce20453169bb28a424ca12da13972490ce4278f`. This note records evidence and does not authorize deployment.
+
+## GitHub candidate
+
+- PR #158 remains open and draft, targeting `main`.
+- Candidate commit checked: `cce20453169bb28a424ca12da13972490ce4278f`.
+- Four GitHub Actions workflows completed successfully on this exact commit: validation (run 2516), release integration contract (975), live Pages verification (870), and isolated Match PostgreSQL runtime (1288).
+- The candidate's `app-core.js` now removes the four admin-only scripts from the initial static HTML payload and loads them sequentially only after the authenticated admin path is entered. This reduces startup downloads for ordinary members; it is not a measured Android performance result.
+- The Pages workflow is a verification workflow. It does not mean this draft branch has been deployed to the public production site.
+
+## Production / staging call boundary
+
+Read-only catalog and Vault checks returned:
+
+| Item | Production | Staging |
+|---|---|---|
+| Migration ledger rows | 65 | 126 |
+| Direct `authenticated` grants on `public.call_sessions` | SELECT, INSERT, UPDATE, DELETE | SELECT only |
+| `public.update_my_call_session_status` exists | No | Present in candidate schema |
+| JaaS token Edge Function | Not deployed | `malachite-jaas-token` deployed |
+| JaaS Vault secrets (`JAAS_APP_ID`, `JAAS_API_KEY_ID`, `JAAS_PRIVATE_KEY`) | None found | None found |
+
+The migration histories have no shared version at the observed boundary. Do not replay staging migrations wholesale into production. The production direct-DML grants on `call_sessions` and missing authenticated JaaS token path remain release blockers. The candidate deliberately fails closed until the provider is configured; calls must remain unavailable rather than falling back to public Jitsi rooms.
+
+## Staging advisor findings
+
+The staging Security Advisor snapshot on 29 November reported:
+- 15 RLS-enabled tables without policies;
+- 1 extension-in-public warning (`pg_net`);
+- 1 anon-executable SECURITY DEFINER warning for `public.get_malachite_referrer_preview(uuid)`;
+- 27 authenticated-executable SECURITY DEFINER function warnings.
+
+These are advisor findings, not proof that each object is exploitable. Each function and table needs a grant/body/policy review; some no-policy tables are intentionally private and should remain inaccessible through API roles. Do not apply blanket revokes or create blanket policies to silence the advisor.
+
+The staging Performance Advisor listed 21 unused-index findings. Do not drop indexes from a point-in-time advisor report: infrequent security, payment, or administrative paths may depend on them.
+
+## Backup / restore gate
+
+The existing backup runbook remains PREPARED, NOT EXECUTED. No complete production DB + Auth + Storage export, encrypted off-site copy, or isolated full restore has been evidenced. The logical CLI database dump alone is not a complete Malachite recovery set; Auth recovery and all six Storage buckets/object bytes require separate supported recovery procedures and verification.
+
+## Required next actions
+
+1. Obtain a complete recoverable production backup and prove an isolated restore, including Auth and Storage.
+2. Prepare a production-specific forward-only migration after comparing the live schema and candidate dependencies. Do not replay staging migration history.
+3. Apply the coordinated call ACL/RPC cutover only after backup and frontend compatibility checks; keep the provider switch OFF until JaaS secrets are securely configured and two-account token/room tests pass.
+4. Re-review each externally executable SECURITY DEFINER function and no-policy table against effective grants, function bodies, RLS and actual call sites. Do not blanket-revoke.
+5. Run two-device Android tests for sign-in, discovery, profile privacy, messages/media, notifications, calls, and payment submission/approval with test accounts and no real transfer.
+6. Measure cold start, warm start and tab-switch timing on real devices before claiming a performance improvement.
+
+## Change safety
+
+No production SQL, data, Auth configuration, Storage configuration, payment settings, JaaS secrets, cron jobs, or public deployment were changed by this verification. No PR merge was performed.
