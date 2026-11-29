@@ -561,3 +561,21 @@ The staging Security Advisor still reports:
 - one intentional anonymous SECURITY DEFINER referral-preview warning (the function is deliberately public for signup attribution, and returns only public-profile preview fields);
 - 27 authenticated SECURITY DEFINER warnings. The allowlist test passed, but each endpoint remains subject to its own authorization contract; an allowlist is not a substitute for runtime authorization testing;
 - one `pg_net` extension-in-public warning and 15 RLS-enabled/no-policy informational findings on internal tables. These were not changed in this pass.
+
+
+## Additional staging regression coverage — 29 Nov 2026
+
+Further SQL checks were executed against staging. Candidate migrations were applied only inside the same transaction as each test batch and rolled back afterward.
+
+Passed:
+- Call provider fail-closed, paid-call-pass gate, participant token eligibility, block/suspension rejection, call end/reject transitions, and prepaid-pass time preservation.
+- Call creation provider gate: provider-off denial, provider-on creation, duplicate active-call rejection, missing entitlement rejection, block rejection, and suspension rejection.
+- Call state transition immutability: room, callee, expiry and caller-side acceptance cannot be rewritten; valid caller end and callee reject still work.
+- Call appointment participant/provider checks.
+- Profile age enforcement and secure profile preference/avatar/write authorization checks.
+- Retired campaign ACL, entitlement-status visibility, and unused client-mutation ACL checks after their corresponding candidate migrations.
+- Private function execution defaults and the referral preview security/visibility checks.
+
+Test harness note: the staging `avis_match` daily-like trigger requires application-level match authentication and is not suitable for inserting synthetic mutual-match rows. For the isolated call-creation SQL regression, that user trigger was disabled only inside the rollback transaction while seeding the synthetic mutual-match rows. No trigger state or fixture data persisted.
+
+These are staging SQL regression results only. They do not prove live two-account browser calls, JaaS token issuance, real payment uploads/submissions, or a production deployment. The PR remains unmerged and production remains unchanged.
