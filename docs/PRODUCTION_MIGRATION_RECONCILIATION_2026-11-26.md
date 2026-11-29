@@ -475,3 +475,16 @@ Read-only SQL evidence was collected directly from production project `tscsmemsv
 ### Cutover decision
 
 The candidate migrations `20261126130000_reapply_profile_rpc_cutover.sql`, `20261126140000_fail_closed_calls_until_jaas_auth.sql`, `20261126195000_reassert_private_profile_access.sql`, and `20261126230000_revoke_retired_campaign_table_access.sql` correspond to observed production gaps and have matching staging-state evidence. This is not yet a production apply plan: the complete migration order, frontend compatibility, backup/restore proof, payment intake dependencies, and rollback path must be verified before a controlled cutover. Do not apply these migrations individually or out of order.
+
+
+## Frontend compatibility check — 29 Nov 2026
+
+A source-to-staging ACL comparison found one additional launch-critical mismatch:
+
+- The candidate frontend's `malSubmitPayment()` still uploads a receipt and inserts directly into `public.paiements`.
+- The candidate's `pay()` entry point currently displays a suspension message rather than opening the payment flow.
+- Staging currently grants authenticated SELECT only on `paiements`; its RLS policy allows a user to read their own rows (or an admin to read all), but there is no authenticated INSERT grant/policy.
+- Therefore payment intake is deliberately unavailable in the current candidate/staging state. This is not a production outage caused by this audit; it is a launch gate that must be resolved before claiming Premium/Boost/payment submissions work.
+- Do not simply restore broad direct INSERT grants. Before enabling intake, reconfirm the Airtel/Orange recipient accounts with the owner and implement/test a narrow owner-scoped payment-submission path that validates the allowed offer, receipt ownership/path, duplicate transaction code and target fields. Then test an end-to-end submission and admin review using test accounts without sending real money.
+
+The same candidate code review confirms the profile read and last-seen paths remain direct reads/updates compatible with the intended narrow grants; profile content writes are routed through the trusted RPC. The admin payment review path still reads `paiements`, so its read policy/grant must remain available.
