@@ -59,9 +59,9 @@ if (appCore.includes("from('config').select('cle,valeur')") ||
     !appCore.includes("NUM='';ORANGE=''")) {
   throw new Error("Payment destinations must stay server-side and blank in the public browser until the owner confirms the recipient accounts.");
 }
-const calls = await get("calls.js", "if(window.MAL_PAYMENTS_ENABLED!==true)");
-const avatarUi = await get("malachite-avatar-ui.js", "var MAL_PAYMENTS_ENABLED=false;");
-const offerUi = await get("malachite-user-experience.js", "Paiements temporairement désactivés");
+const calls = await get("calls.js", "var CALL_PROVIDER_ENABLED=false;");
+const avatarUi = await get("malachite-avatar-ui.js", "function malAvatarSvg");
+const offerUi = await get("malachite-user-experience.js", "window.__malachiteMemberExperienceV1");
 for (const retiredValue of [
   "Premium — 2 USD / mois",
   "Boost — 0,50 USD / 24 h",
