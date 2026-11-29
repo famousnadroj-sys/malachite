@@ -52,9 +52,15 @@ begin
     raise exception 'username_mapping_must_remain_hidden_from_browser_roles';
   end if;
 
-  if has_function_privilege('authenticated','public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE')
+  -- The RPC is intentionally callable by signed-in users so it can be
+  -- activated later without another client release. It must remain unavailable
+  -- to anonymous users and must fail closed while the private provider switch is OFF.
+  if not has_function_privilege('authenticated','public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE')
      or has_function_privilege('anon','public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE') then
-    raise exception 'paused_call_rpc_must_not_be_executable_by_client_roles';
+    raise exception 'call_rpc_client_execution_acl_mismatch';
+  end if;
+  if public.call_provider_is_enabled() then
+    raise exception 'call_provider_must_remain_disabled_in_launch_candidate';
   end if;
 end
 $$;
@@ -78,11 +84,11 @@ begin
     end if;
   end loop;
 
-  if has_function_privilege('authenticated',
+  if not has_function_privilege('authenticated',
        'public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE')
      or has_function_privilege('anon',
        'public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE') then
-    raise exception 'paused_call_rpc_must_not_be_executable_by_client_roles';
+    raise exception 'call_rpc_client_execution_acl_mismatch';
   end if;
 end
 $definer_rpc_acl$;
@@ -91,8 +97,32 @@ begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','70000000-0000-0000-0000-000000000003',true);
 
+-- The authenticated RPC must stop at the provider gate before it can
+-- create a call. This verifies behavior, not just the function ACL.
+do $call_fail_closed$
+declare
+  v_message text;
+begin
+  begin
+    perform public.start_call_session(
+      '70000000-0000-0000-0000-000000000099',
+      '70000000-0000-0000-0000-000000000004',
+      'Malachite-00000000000000000000000000000000',
+      'audio',
+      now() + interval '30 seconds'
+    );
+    raise exception 'call_creation_succeeded_while_provider_disabled';
+  exception when sqlstate '55000' then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'secure_call_provider_unavailable' then
+      raise exception 'unexpected_call_fail_closed_reason:%', v_message;
+    end if;
+  end;
+end
+$call_fail_closed$;
+
 -- Even a participant cannot mutate a session directly while calls are paused.
-do $$
+do $
 begin
   begin
     update public.call_sessions set status='accepted'
