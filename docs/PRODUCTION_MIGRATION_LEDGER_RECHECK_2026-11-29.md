@@ -97,3 +97,16 @@ This second pass uses only evidence already recorded in the migration reconcilia
 - All 20 unmatched ledger entries now have a documented triage path: aliases/consolidated sources for 19, and a reviewed final-state reconstruction candidate for the twentieth.
 - `admin_audit_private_media` remains the one explicit **original historical SQL** gap. Its reconstructed candidate is covered by isolated ACL/deletion regression checks, but this does not prove exact historical equivalence or full restore replay.
 - **None of the mappings is a replay authorization.** A production-equivalent isolated restore must prove the complete ordered chain, including idempotency and role grants, before any production cutover.
+
+
+## Direct production recheck — 29 November 2026 (latest connector read-only)
+
+- Production project status: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- The live migration ledger now returns **67 rows**, not 66. The latest row is `20261129205015 / harden_profile_privacy_and_referrer_preview`. The previous 66-row snapshot is superseded.
+- The live definition of `public.get_malachite_referrer_preview(uuid)` was inspected directly. It remains `SECURITY DEFINER` and executable by anon/authenticated (consistent with the public referral-preview use case), but its current body now filters private profiles, suspended profiles, and (for signed-in visitors) blocked relationships. Its `search_path` is empty. The Security Advisor still flags the SECURITY DEFINER grant; that warning is not by itself proof that the current body leaks those filtered profiles. Keep the function narrowly reviewed; do not revoke its public EXECUTE blindly because anonymous referral capture depends on the public preview contract.
+- Production still has six active Edge Functions; `malachite-jaas-token` is absent. Private JaaS calling is therefore not certified and must remain unavailable.
+- The latest Security Advisor still reports 13 RLS-enabled/no-policy tables (INFO), one anon-executable SECURITY DEFINER function, nine authenticated-executable SECURITY DEFINER functions, and leaked-password protection disabled. The no-policy findings require privilege context; they do not all establish API exposure.
+- No export or isolated restore of the full DB/Auth/Storage set was performed by this check. Backup/restore remains an unmet release gate.
+- This was a read-only verification. No production SQL, migration, data, secrets, cron, Edge Function, payment destination, or frontend deployment was changed.
+
+**Decision remains NO-GO for public launch.** This recheck updates live evidence only; it does not authorize merging PR #158 or applying further migrations.
