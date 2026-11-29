@@ -665,7 +665,7 @@
       body = '<div class="mal-offer-grid">' +
         '<article class="mal-offer-card"><h3>Gratuit <span class="price">0 USD</span></h3><p>Découvrir, aimer et discuter avec tes matchs.</p></article>' +
         '<article class="mal-offer-card featured"><h3>Premium <span class="price">2 USD / 30 jours</span></h3><p>Messages sans quota et rendez-vous illimités. ' + (callsAvailable ? 'Les appels audio et vidéo sont inclus.' : 'Les appels seront inclus après la réactivation du service sécurisé.') + '</p></article>' +
-        '<article class="mal-offer-card"><h3>Boost <span class="price">0,50 USD / 24 h</span></h3><p>Ton profil remonte en priorité dans Découvrir.</p></article>' +
+        '<article class="mal-offer-card"><h3>Boost <span class="price">Tarif communiqué avant activation</span></h3><p>Ton profil remonte en priorité dans Découvrir.</p></article>' +
         (callsAvailable ? (premiumActive ? '<article class="mal-offer-card"><h3>Appels audio et vidéo</h3><p>Inclus dans ton Premium actif.</p></article>' : '<article class="mal-offer-card"><h3>Pass Appels <span class="price">1 USD / 7 jours</span></h3><p>Appels audio et vidéo avec tes matchs pendant 7 jours.</p></article>') : '<article class="mal-offer-card"><h3>Appels audio et vidéo</h3><p>Service temporairement indisponible pendant la sécurisation des salles privées. Aucun Pass Appels ne peut être acheté avant la réactivation.</p></article>') +
         '</div><button type="button" class="mal-offer-next" onclick="malSetOfferPage(2)">Comparer les avantages →</button>';
     } else if (offerPage === 2) {
@@ -675,7 +675,7 @@
         '<tr><td>Rendez-vous</td><td>1 / semaine</td><td class="yes">Illimités</td></tr>' +
         '<tr><td>Appels audio et vidéo</td><td class="no">' + (callsAvailable ? 'Pass séparé' : 'Temporairement suspendus') + '</td><td>' + (callsAvailable ? 'Inclus' : 'Inclus après réactivation sécurisée') + '</td></tr>' +
         '<tr><td>Boost de visibilité</td><td>Option payante</td><td>Option payante</td></tr>' +
-        '</tbody></table></div><div class="mal-offer-card"><h3>Options à la carte</h3><p>Boost : 0,50 USD / 24 h' + (callsAvailable && !premiumActive ? ' · Pass Appels : 1 USD / 7 jours' : '') + (callsAvailable ? '' : '. Les appels reviendront après validation du fournisseur sécurisé ; aucun paiement d’appel n’est accepté pour le moment.') + '</p></div>' +
+        '</tbody></table></div><div class="mal-offer-card"><h3>Options à la carte</h3><p>Boost : Tarif communiqué avant activation' + (callsAvailable && !premiumActive ? ' · Pass Appels : 1 USD / 7 jours' : '') + (callsAvailable ? '' : '. Les appels reviendront après validation du fournisseur sécurisé ; aucun paiement d’appel n’est accepté pour le moment.') + '</p></div>' +
         '<button type="button" class="mal-offer-next" onclick="malSetOfferPage(3)">Choisir et payer →</button>';
     } else {
       if (!airtel && !orange) {
@@ -687,7 +687,7 @@
           '<p id="malPayNumber">' + (airtel ? 'Airtel Money : ' + esc(airtel) : 'Orange Money : ' + esc(orange)) + '</p>' +
           '<p class="note">Le numéro change selon le réseau choisi.</p>' +
           '</div><div class="box list"><label>Offre<select id="of"><option value="Premium">Premium — 2 USD / 30 jours</option>' + callOption +
-          '<option value="Boost">Boost — 0,50 USD / 24 h</option></select></label>' +
+          '<option value="Boost">Boost — Tarif communiqué avant activation</option></select></label>' +
           '<label>Moyen de paiement<select id="malOperator" onchange="malSetPaymentNumber()">' + paymentMethods + '</select></label>' +
           '<p class="note">Effectue le transfert au numéro affiché, puis saisis la référence exacte du SMS et joins le reçu.</p>' +
           '<label>Référence du transfert<input id="cd" maxlength="100" autocomplete="off" placeholder="Référence exacte du SMS"></label>' +
