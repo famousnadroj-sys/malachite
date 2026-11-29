@@ -56,8 +56,8 @@ for (const [path, marker] of productionAssets) await get(path, marker);
 
 const appCore = await get("app-core.js", "rpc('update_my_preferences'");
 if (appCore.includes("from('config').select('cle,valeur')") ||
-    appCore.includes("NUM='';ORANGE=''")) {
-  throw new Error("Payment destination numbers must not be loaded into the public browser.");
+    !appCore.includes("NUM='';ORANGE=''")) {
+  throw new Error("Payment destinations must stay server-side and blank in the public browser until the owner confirms the recipient accounts.");
 }
 const calls = await get("calls.js", "if(window.MAL_PAYMENTS_ENABLED!==true)");
 const avatarUi = await get("malachite-avatar-ui.js", "var MAL_PAYMENTS_ENABLED=false;");
