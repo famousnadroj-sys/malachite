@@ -13,9 +13,24 @@ if (!html.includes('href="./app-core.js" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261126-photo-cache-v3" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
-const frontendFiles = ['app-core.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
+const frontendFiles = ['app-core.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
+const callsSource = fs.readFileSync('calls.js', 'utf8');
+for (const item of [
+  'var CALL_PROVIDER_ENABLED=false',
+  'if(!CALL_PROVIDER_ENABLED)return false;',
+  'if(!CALL_PROVIDER_ENABLED){alert(',
+  "if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)",
+  "var callOption='';",
+  'Temporairement indisponible',
+]) {
+  if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
+}
+if (!callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
+    !callsSource.includes('if(!CALL_PROVIDER_ENABLED){alert(')) {
+  throw new Error('Legacy public Jitsi must be unreachable while private calls remain disabled.');
+}
 for (const [index, source] of frontendScripts.entries()) {
   const temp = path.join(os.tmpdir(), 'malachite-deferred-' + index + '.js');
   fs.writeFileSync(temp, source);
