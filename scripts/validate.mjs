@@ -260,6 +260,11 @@ if (!frontend.includes("createSignedUrls(paths,3600)") || !frontend.includes("pr
 if (!frontend.includes('fetchpriority="high"') || !frontend.includes('mal-own-cover-image')) {
   throw new Error('Own profile hero/avatar images must be prioritized for immediate display.');
 }
+if (!frontend.includes("var m=/^(?:public|sign|authenticated)\\/([^/]+)\\/(.*)$/.exec(tail)") ||
+    !frontend.includes("var path=m[2].split('?')[0].split('#')[0]") ||
+    !frontend.includes("return decodeURIComponent(path)")) {
+  throw new Error('Expired signed profile-photo URLs must be normalized to durable Storage object paths before requesting fresh signatures.');
+}
 const copilots = fs.readFileSync('malachite-copilots.js', 'utf8');
 const copilotsTemp = path.join(os.tmpdir(), 'malachite-copilots.js');
 fs.writeFileSync(copilotsTemp, copilots);
