@@ -57,11 +57,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$EXPECTED_LIVE_CACHE" ]; then
-            EXPECTED_LIVE_CACHE=$(sed -n 's/^const CACHE = "\\([^"]*\\)";.*/\\1/p' sw.js)
+            EXPECTED_LIVE_CACHE=$(sed -n 's/^const CACHE = "\([^"]*\)";.*/\1/p' sw.js)
             export EXPECTED_LIVE_CACHE
           fi
           if [ -z "$EXPECTED_LIVE_CALLS_ASSET" ]; then
-            EXPECTED_LIVE_CALLS_ASSET=$(grep -oE 'calls\\.js\\?v=[^" ]+' sw.js | head -n 1)
+            EXPECTED_LIVE_CALLS_ASSET=$(grep -oE 'calls\.js\?v=[^" ]+' sw.js | head -n 1)
             export EXPECTED_LIVE_CALLS_ASSET
           fi
           test -n "$EXPECTED_LIVE_CACHE"
