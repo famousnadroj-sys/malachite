@@ -139,3 +139,30 @@ This confirms the earlier Storage counts and updates the Auth count from the ear
 The current connected Supabase integration does not provide a downloadable full backup, Auth export, or Storage object-byte export. Therefore the next safe action is to use an owner-controlled trusted environment (for this owner, GitHub Codespaces in a private repository/workspace is a possible phone-only route) and perform exports without putting the database URL or service-role key in repository files, commits, browser-visible terminal history, or chat. The database URL must be entered only into a local secret prompt/environment for that one Codespace session. Storage download must use a narrowly scoped credential or authenticated CLI session; do not enable S3 or create new project credentials without explicit owner approval.
 
 **Gate remains open:** no export or restore has been performed. The inventory is refreshed, but the production data has not been copied.
+
+
+## Staging/production authorization verification — 29 Nov 2026 (read-only)
+
+A direct comparison was performed against the connected staging project (`sbawknyxcjslvhknomkd`) and production project (`tscsmemsvgacqioncash`). This section supersedes any earlier shorthand that implied the profile-write cutover was already live in production.
+
+### Production findings
+
+The effective authenticated-role ACL query returned:
+- `profiles`: authenticated has INSERT and UPDATE, including UPDATE on `bio`; table SELECT is not granted.
+- `prives`: authenticated has INSERT and UPDATE.
+- `paiements`: authenticated has INSERT and UPDATE.
+- RLS is enabled on all three tables, but RLS does not remove these SQL grants. The actual risk depends on each table's policies and permitted columns; the grants are nevertheless broader than the intended trusted-RPC-only profile/payment design.
+
+The live `save_my_profile(jsonb,jsonb)` function is not SECURITY DEFINER in production (`prosecdef=false`), although it has an empty search_path and is executable by authenticated only. The production profile cutover therefore remains incomplete.
+
+### Staging findings and executable tests
+
+- Staging's effective ACL check reports no authenticated direct INSERT/UPDATE on `profiles`, `call_sessions`, or `paiements`; only the narrow `profiles.derniere_vue` update is granted.
+- The branch's `supabase/tests/profile_write_authorization_checks.sql` was executed against staging inside its transaction and returned successfully. It exercises owner-scoped profile save, avatar/preference RPCs, direct-write denial, age validation, and cross-account/foreign avatar-path denial.
+- The branch's `supabase/tests/effective_authenticated_acl_checks.sql` failed on staging with `paused_call_rpc_must_not_be_executable_by_client_roles`. The staging database still grants client execution of `start_call_session`, while this test expects calls to remain paused. This is a real mismatch to resolve; do not mark the ACL suite green.
+
+The candidate cutover migration is present in the PR branch, but the staging migration ledger query did not show its exact source version. Staging's current ACL state alone does not prove that the branch migration was replayed or that the migration history is reproducible.
+
+### Decision
+
+Do not apply the cutover to production yet. First reconcile the staging call-RPC grant/test expectation and establish a reproducible migration-ledger mapping for the staging state. Then rerun the complete profile, call, payment, and effective-ACL tests. No production write, migration, payment setting, secret, or deployment was changed during this inspection.
