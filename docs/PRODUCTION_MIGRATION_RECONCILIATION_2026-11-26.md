@@ -488,3 +488,20 @@ A source-to-staging ACL comparison found one additional launch-critical mismatch
 - Do not simply restore broad direct INSERT grants. Before enabling intake, reconfirm the Airtel/Orange recipient accounts with the owner and implement/test a narrow owner-scoped payment-submission path that validates the allowed offer, receipt ownership/path, duplicate transaction code and target fields. Then test an end-to-end submission and admin review using test accounts without sending real money.
 
 The same candidate code review confirms the profile read and last-seen paths remain direct reads/updates compatible with the intended narrow grants; profile content writes are routed through the trusted RPC. The admin payment review path still reads `paiements`, so its read policy/grant must remain available.
+
+
+## Payment submission backend audit — 29 Nov 2026
+
+Staging database catalogs and the candidate frontend were inspected read-only:
+
+- The only exposed payment-related RPCs found are administrative review/batch functions (`traiter_paiement`, `traiter_lot_paiements`, duplicate-pending lookup). No member-scoped payment submission RPC exists.
+- `paiements` currently has only a SELECT RLS policy (owner or admin). Staging grants authenticated SELECT only; there is no INSERT policy or INSERT table grant.
+- Existing table constraints validate the Airtel/Orange operator values and that a receipt path begins with the submitting user's UUID. They do not replace an authenticated submission endpoint or prove that the uploaded Storage object is present and owned.
+- Existing admin approval logic is privileged and checks admin status; it must not be repurposed as a member submission function.
+- The candidate frontend still attempts direct INSERT after uploading the receipt, so it will fail under the candidate ACL. The current `pay()` UI is also explicitly suspended. No successful end-to-end payment intake test can be claimed.
+
+### Required safe implementation before payment reactivation
+
+Create a dedicated authenticated member RPC, with a fixed empty search_path, explicit `auth.uid()` non-null check, a strict allowlist of launch offers (Premium/Boost; Appels only after JaaS is configured and verified), operator allowlist, bounded transaction-code validation, duplicate-code detection under concurrency, and server-side verification that the receipt object exists in the private `payment-receipts` bucket at the exact `auth.uid()/...` path. The RPC must derive `user_id` from `auth.uid()` and must not accept a caller-supplied user ID or status. Add a database uniqueness mechanism for normalized operator+transaction code after resolving historical duplicates; do not assume a pre-existing unique constraint. Keep admin review RPCs separate. Then update the client to call the RPC, test duplicate and cross-user receipt rejection, and verify admin review with synthetic test accounts.
+
+No payment RPC or schema change was implemented in this audit. No live payment records, destination settings, or credentials were read or modified. Payment intake remains gated until the secure submission flow is implemented and the recipient accounts are reconfirmed.
