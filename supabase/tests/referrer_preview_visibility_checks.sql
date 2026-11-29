@@ -9,7 +9,14 @@ begin
   if not has_function_privilege('authenticated','public.get_malachite_referrer_preview(uuid)','EXECUTE') then
     raise exception 'authenticated_referrer_preview_execute_grant_missing';
   end if;
-  if has_function_privilege('public','public.get_malachite_referrer_preview(uuid)','EXECUTE') then
+  if exists (
+    select 1
+    from pg_proc p
+    cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
+    where p.oid = 'public.get_malachite_referrer_preview(uuid)'::regprocedure
+      and acl.grantee = 0
+      and acl.privilege_type = 'EXECUTE'
+  ) then
     raise exception 'public_role_referrer_preview_execute_must_be_revoked';
   end if;
   if not exists (
