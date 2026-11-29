@@ -130,3 +130,16 @@ Télémétrie Edge des dernières 24 heures (lecture seule) :
 ### Corrélation du worker IA avec ses propres durées métier
 
 Le relevé de `public.ai_ops_runs` sur les sept derniers jours complète les durées de la passerelle Edge : 671 exécutions cron, 664 réussies, 7 partielles, 0 échec; durée métier moyenne 1 051 ms et p95 2 505,5 ms; 27 briefings IA produits. Les p95 Edge (environ 9,1 s sur 24 h) incluent le temps observé au niveau passerelle et ne doivent pas être assimilés au temps métier enregistré par le worker. Le worker n'est donc pas démontré comme cause principale de lenteur des onglets; aucun changement de modèle ou de fréquence IA n'est justifié par ces seules mesures.
+
+
+## Recontrôle Supabase — 29 novembre 2026, 21:xx (lecture seule)
+
+- Le projet de production répond `ACTIVE_HEALTHY` sur PostgreSQL 17.12.
+- Le ledger live confirme 65 migrations et s'arrête toujours à `20261124122733_account_deletion_fk_cleanup`. Les migrations de durcissement de fin novembre de la branche candidate ne sont pas appliquées.
+- Le Security Advisor live signale 12 tables RLS sans policy, 1 fonction SECURITY DEFINER exécutable par anon, 9 exécutables par authenticated et la protection contre les mots de passe compromis désactivée. Ces alertes doivent être qualifiées par les grants effectifs : plusieurs tables sans policy sont dans `private` et ne sont pas exposées aux rôles API; le RPC de prévisualisation de parrainage est volontairement public pour l'attribution d'inscription et ne retourne que prénom/username. Son corps live ne filtre toutefois pas encore les suspensions et blocages; la migration candidate ajoute ces gardes tout en conservant le contrat d'inscription.
+- Les fonctions SECURITY DEFINER authentifiées listées par l'advisor incluent des RPC admin/finance, Match et appels. Ne pas révoquer globalement leurs EXECUTE sans matrice d'accès et test de compatibilité; les migrations candidates doivent garder les RPC réellement nécessaires et protéger leurs corps.
+- Le Performance Advisor signale 18 index non utilisés dans son échantillon. Aucun n'est supprimé : l'absence d'utilisation observée n'est pas une preuve qu'un index est inutile, notamment pour les chemins rares (paiements, modération, support, notifications).
+- L'Health Advisor ne retourne aucune alerte dans ce contrôle.
+- Inventaire Edge Functions live : six fonctions actives; aucune fonction `malachite-jaas-token` n'est déployée. Les secrets JaaS restent absents du Vault d'après le contrôle précédent. Les appels privés ne sont donc pas validés et ne doivent pas être réactivés.
+
+**Décision inchangée : NO-GO production.** Aucun SQL, migration, secret, cron, Edge Function ou déploiement frontend n'a été modifié pendant ce contrôle. Les alertes advisor ne justifient pas un patch global automatique : la suite doit être appliquée comme cutover ordonné après export/restauration et validation des grants effectifs.
