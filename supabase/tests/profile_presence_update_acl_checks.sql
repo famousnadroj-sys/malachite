@@ -30,9 +30,9 @@ end
 $profile_acl$;
 
 begin;
-insert into public.profiles(id,derniere_vue,bio) values
- ('70000000-0000-0000-0000-000000000011',null,'before-own'),
- ('70000000-0000-0000-0000-000000000012',null,'before-other');
+insert into public.profiles(id,prenom,derniere_vue,bio) values
+ ('70000000-0000-0000-0000-000000000011','Test Owner',null,'before-own'),
+ ('70000000-0000-0000-0000-000000000012','Test Other',null,'before-other');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','70000000-0000-0000-0000-000000000011',true);
 do $profile_write$
