@@ -314,7 +314,6 @@ async function loadCore(){
  // Do not hold the profile screen while discovery, messages and secondary data load.
  var background=(async function(){
   var otherProfiles=profs.filter(function(p){return p.id!==uid});
-  var othersPhotos=window.resolveProfilePhotosBatch?window.resolveProfilePhotosBatch(otherProfiles):Promise.all(otherProfiles.map(resolveProfilePhotos));
   var tasks=await Promise.all([
    sb.rpc('blocked_user_ids'),
    sb.rpc('my_blocked_profiles'),
@@ -325,11 +324,39 @@ async function loadCore(){
   st={};(tasks[2].data||[]).forEach(function(x){st[x.user_id]=x});
   // Payment destinations stay server-side until payment intake is explicitly re-enabled.
   NUM='';ORANGE='';
-  if(tab==='home'||tab==='search')draw(true);
-  await Promise.all([othersPhotos,loadRdv(),loadAns(),loadMyAvis()]);
-  await loadMatchData();
+  if(tab==='home'||tab==='search'||tab==='match')draw(true);
+
+  // Resolve only the first visible profiles before continuing; the rest is idle work.
+  var firstProfiles=otherProfiles.slice(0,8);
+  if(firstProfiles.length){
+   if(window.resolveProfilePhotosBatch)await window.resolveProfilePhotosBatch(firstProfiles);
+   else await Promise.all(firstProfiles.map(resolveProfilePhotos));
+  }
   if(seq!==loadSeq||!me||me.id!==uid)return;
-  if(tab==='home'||tab==='search')draw(true);
+  if(tab==='home'||tab==='search'||tab==='match')draw(true);
+
+  var remainingProfiles=otherProfiles.slice(8);
+  if(remainingProfiles.length){
+   var resolveRemaining=function(){
+    if(seq!==loadSeq||!me||me.id!==uid)return;
+    var work=window.resolveProfilePhotosBatch?window.resolveProfilePhotosBatch(remainingProfiles):Promise.all(remainingProfiles.map(resolveProfilePhotos));
+    Promise.resolve(work).then(function(){
+     if(seq===loadSeq&&me&&me.id===uid&&(tab==='home'||tab==='search'||tab==='match'))draw(true);
+    }).catch(function(error){console.warn('Chargement différé des photos',error)});
+   };
+   if(window.requestIdleCallback)window.requestIdleCallback(resolveRemaining,{timeout:1800});
+   else setTimeout(resolveRemaining,900);
+  }
+
+  // Keep nonessential tab data out of the first authenticated startup.
+  setTimeout(function(){
+   if(seq!==loadSeq||!me||me.id!==uid)return;
+   loadRdv().then(function(){
+    if(seq!==loadSeq||!me||me.id!==uid)return;
+    rdvPolledAt=Date.now();rdvEvents();updNav();
+    if(tab==='rdv')draw(true);
+   }).catch(function(error){console.warn('Chargement différé des rendez-vous',error)});
+  },7000);
  })();
  background.catch(function(err){if(seq===loadSeq)console.warn('Chargement secondaire Malachite',err)});
  sub();
@@ -883,7 +910,16 @@ var cel={};
 function celebrate(id){var d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Nouveau Match');d.innerHTML='<div><div class="cup" style="font-size:60px"><span class="cb">😇🏹</span><span class="ar">➳</span><span class="ht">💘</span></div><h2>🎉 C’est un match !</h2><p>Vous vous plaisez tous les deux. Vous pouvez maintenant commencer à discuter.</p><button type="button" class="b1" onclick="event.stopPropagation();this.closest(\'.wel\').remove();talk(\''+esc(id)+'\')">Envoyer un message 💬</button><button type="button" onclick="event.stopPropagation();this.closest(\'.wel\').remove()">Plus tard</button></div>';d.onclick=function(){d.remove()};document.body.appendChild(d);hearts();setTimeout(function(){d.remove()},8000)}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button,.btn');if(!b)return;var h=document.createElement('span');h.className='mh';h.textContent='💗';h.style.left=(e.clientX-10)+'px';h.style.top=(e.clientY-10)+'px';document.body.appendChild(h);setTimeout(function(){h.remove()},900)});
 var ans={},ICE=['Salut ! Tu es de quelle commune ? 😊','Rumba ou Ndombolo ? 🎶','Ton plat congolais préféré ?','Un week-end idéal à Lubumbashi, ça ressemble à quoi ?','Karibu ! Comment s’est passée ta journée ?'];
-async function loadAns(){var r=await sb.from('avis_match').select('autre,ok');ans={};(r.data||[]).forEach(function(x){ans[x.autre]=x.ok})}
+async function loadAns(){var r=await sb.from('avis_match').select('autre,ok');if(r.error)throw r.error;ans={};(r.data||[]).forEach(function(x){ans[x.autre]=x.ok})}
+var malMatchTabLoadedAt=0,malMatchTabPromise=null;
+function loadMatchTabData(){
+ if(malMatchTabPromise)return malMatchTabPromise;
+ if(Date.now()-malMatchTabLoadedAt<60000)return Promise.resolve();
+ var task=Promise.all([loadAns(),loadMatchData()]).then(function(){malMatchTabLoadedAt=Date.now()});
+ malMatchTabPromise=task;
+ task.then(function(){if(malMatchTabPromise===task)malMatchTabPromise=null},function(){if(malMatchTabPromise===task)malMatchTabPromise=null});
+ return task;
+}
 var matchQuota=null,receivedLikesData=null,matchCompatibleIds=null,matchCompatibilityReady=false,matchCompatibilityError=false,matchLikesBusy=false;
 async function loadMatchData(){
  try{
@@ -1015,7 +1051,7 @@ async function poll(){
    query=pollInit?query.gt('id',lastMsgId).order('id',{ascending:true}).limit(100):query.order('id',{ascending:false}).limit(200);
    messageTask=query;
   }
-  var shouldRefreshRdv=tab==='rdv'||Date.now()-rdvPolledAt>120000;
+  var shouldRefreshRdv=tab==='rdv'||(rdvPolledAt>0&&Date.now()-rdvPolledAt>120000);
   var tasks=await Promise.all([messageTask||Promise.resolve(null),shouldRefreshRdv?loadRdv():Promise.resolve(null)]);
   if(!me||document.hidden)return;
   var r=tasks[0];
@@ -1423,7 +1459,7 @@ function malLoadAdminModules(){
  },Promise.resolve());
  return malAdminModulesPromise;
 }
-function go(t){if(t!=='chat')closeTypingChannel();document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});tab=t;msg='';lastSig='';clearInterval(timer);if(t=='chat'){loadChat();timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},30000);if(open)return}else if(t=='home'||t=='search'||t=='match'){var needsLoad=!me||loadedUid!==me.id||!profs.length||Date.now()-profilesLoadedAt>=300000;if(needsLoad){var loadTask=load();if(t==='match')loadTask.then(function(){if(tab===t)draw(true)}).catch(function(e){console.warn('Chargement des profils pour Match',e)})}}else if(t=='rdv'){loadRdv().then(draw)}else if(t=='adm'){Promise.resolve(loadAdm()).then(function(){if(tab==='adm'&&malAdminAuthorized)return malLoadAdminModules().then(function(){if(tab==='adm')draw(true)})}).catch(function(e){console.warn('Chargement des modules administrateur',e)})}draw();/* Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer ici une seconde signature Storage concurrente à l’ouverture de Moi. */}
+function go(t){if(t!=='chat')closeTypingChannel();document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});tab=t;msg='';lastSig='';clearInterval(timer);if(t=='chat'){loadChat();timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},30000);if(open)return}else if(t=='home'||t=='search'||t=='match'){var needsLoad=!me||loadedUid!==me.id||!profs.length||Date.now()-profilesLoadedAt>=300000;if(needsLoad){load()}}else if(t=='rdv'){loadRdv().then(draw)}else if(t=='adm'){Promise.resolve(loadAdm()).then(function(){if(tab==='adm'&&malAdminAuthorized)return malLoadAdminModules().then(function(){if(tab==='adm')draw(true)})}).catch(function(e){console.warn('Chargement des modules administrateur',e)})}draw();if(t==='match')loadMatchTabData().then(function(){if(tab==='match')draw(true)}).catch(function(e){console.warn('Chargement différé de Match',e)});if(t==='me')loadMyAvis().then(function(){if(tab==='me'){var box=$('avb');if(box)box.innerHTML=avisInner()}}).catch(function(e){console.warn('Chargement différé des avis',e)});/* Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer ici une seconde signature Storage concurrente à l’ouverture de Moi. */}
 sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION')return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();if(loadedUid===me.id&&profs.length&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-malResumeAt<1500)return;malResumeBusy=true;malResumeAt=Date.now();try{var r=await sb.auth.getSession();if(r.error)throw r.error;var next=r.data&&r.data.session?r.data.session.user:null;var sameWarmUser=!!(next&&me&&next.id===me.id&&loadedUid===next.id&&profs.length&&Date.now()-profilesLoadedAt<60000);me=next;if(me){restoreMalView();if(sameWarmUser){draw(true);if(tab==='chat'&&open)loadChat();return}await load();if(tab==='chat'&&open)await loadChat()}else{open=null;msgs=[]}draw(true)}catch(e){console.warn('Malachite session refresh failed',e);draw(true)}finally{malResumeBusy=false}}
