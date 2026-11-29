@@ -451,3 +451,27 @@ Read-only `list_migrations` snapshot:
 - Production's migration ledger has not advanced during this read-only check. No migration was applied and no schema/data mutation was made.
 
 **Next safe step:** produce a production-equivalent isolated restore from verified DB/Auth/Storage backup, then reconcile each candidate migration by schema effect and final ACL/policy state. Do not merge staging's 126 ledger rows into production or bulk-apply the 61-row count difference.
+
+
+## Production/staging direct recheck — 29 Nov 2026, 21:02 local
+
+Read-only SQL evidence was collected directly from production project `tscsmemsvgacqioncash` and compared with staging `sbawknyxcjslvhknomkd`. No DDL or data changes were executed.
+
+### Production (confirmed live)
+
+- `public.save_my_profile(jsonb,jsonb)` is still SECURITY INVOKER (`pg_proc.prosecdef=false`), with EXECUTE granted to authenticated. Its live body only rejects a non-null profile_age below 18; it does not require an age or enforce the upper bound. This confirms that the candidate owner-scoped SECURITY DEFINER replacement is not yet installed.
+- The production profile SELECT policy still permits every non-blocked/non-suspended profile without checking `profile_private=false`. The candidate final policy adds that condition.
+- `authenticated` still has INSERT/UPDATE/DELETE table grants on `public.profiles`, `public.prives`, `public.call_sessions`, `public.campagnes`, `public.paiements`, and `public.statuts`. RLS remains a separate control; these grants are unnecessary direct API surface and must be reconciled with frontend dependencies.
+- `public.call_sessions` still has participant UPDATE and paid-member INSERT policies. `start_call_session` is SECURITY DEFINER and executable by authenticated. The status RPC, provider switch, and token-eligibility RPC are absent. Direct client DML grants remain INSERT/SELECT/UPDATE/DELETE.
+- `public.campagnes` still grants CRUD to authenticated.
+
+### Staging (candidate-state comparison)
+
+- `save_my_profile` is SECURITY DEFINER.
+- The profile SELECT policy restricts non-owner visibility to `profile_private=false`, excluding blocked/suspended accounts.
+- `authenticated` has SELECT only on `call_sessions`.
+- The call status/provider/token RPCs exist; provider switch is explicitly `enabled=false`. This is fail-closed staging state, not proof that private calls work; JaaS credentials and two-account join tests remain required.
+
+### Cutover decision
+
+The candidate migrations `20261126130000_reapply_profile_rpc_cutover.sql`, `20261126140000_fail_closed_calls_until_jaas_auth.sql`, `20261126195000_reassert_private_profile_access.sql`, and `20261126230000_revoke_retired_campaign_table_access.sql` correspond to observed production gaps and have matching staging-state evidence. This is not yet a production apply plan: the complete migration order, frontend compatibility, backup/restore proof, payment intake dependencies, and rollback path must be verified before a controlled cutover. Do not apply these migrations individually or out of order.
