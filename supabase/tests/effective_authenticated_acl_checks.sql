@@ -7,7 +7,7 @@ declare
   v_priv text;
 begin
   foreach t in array array[
-    'call_sessions','config','paiements','statuts','prives'
+    'call_sessions','config','paiements','statuts','prives','profiles'
   ] loop
     if t='config' then
       if has_table_privilege('authenticated',format('public.%I',t),'SELECT') then
@@ -36,13 +36,20 @@ begin
       where table_schema='public' and table_name=t
     loop
       if has_column_privilege('authenticated',format('public.%I',t),c.column_name,'INSERT')
-         or has_column_privilege('authenticated',format('public.%I',t),c.column_name,'UPDATE')
          or has_column_privilege('anon',format('public.%I',t),c.column_name,'INSERT')
-         or has_column_privilege('anon',format('public.%I',t),c.column_name,'UPDATE') then
+         or has_column_privilege('anon',format('public.%I',t),c.column_name,'UPDATE')
+         or (
+           has_column_privilege('authenticated',format('public.%I',t),c.column_name,'UPDATE')
+           and not (t='profiles' and c.column_name='derniere_vue')
+         ) then
         raise exception 'unexpected_column_write_acl:%:%',t,c.column_name;
       end if;
     end loop;
   end loop;
+
+  if not has_column_privilege('authenticated','public.profiles','derniere_vue','UPDATE') then
+    raise exception 'profile_presence_update_missing';
+  end if;
 
   if has_table_privilege('authenticated','public.login_names','SELECT')
      or has_table_privilege('authenticated','public.login_names','INSERT')
