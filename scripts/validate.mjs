@@ -789,6 +789,7 @@ if (!livePagesSmoke.includes('EXPECTED_LIVE_CACHE') ||
     !livePagesWorkflow.includes('EXPECTED_LIVE_CACHE=$(printf') ||
     !livePagesWorkflow.includes('EXPECTED_LIVE_CALLS_ASSET=$(printf') ||
     !livePagesWorkflow.includes('EXPECTED_LIVE_CACHE=$(sed -n') ||
+    !livePagesWorkflow.includes('EXPECTED_LIVE_CALLS_ASSET=$(grep -oE')) {
   throw new Error('Live Pages smoke test must verify the current public asset versions, check only real Pages deployments, and retain the production-vs-PR distinction.');
 }
 const previewDeployWorkflow = fs.readFileSync('.github/workflows/deploy-public-test.yml', 'utf8');
