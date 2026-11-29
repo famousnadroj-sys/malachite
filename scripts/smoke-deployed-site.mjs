@@ -72,9 +72,11 @@ for (const retiredValue of [
     throw new Error(`Un prix non approuvé ou un ancien numéro de paiement est encore publié : ${retiredValue}`);
   }
 }
-if (!avatarUi.includes("if(!MAL_PAYMENTS_ENABLED)") ||
-    !offerUi.includes("Ne transfère aucun argent.")) {
-  throw new Error("Payment intake must fail closed until the owner confirms the launch settings.");
+if (!calls.includes("if(!NUM&&!ORANGE)") ||
+    !calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
+    !calls.includes("Paiements temporairement suspendus") ||
+    !calls.includes("N’effectue aucun transfert.")) {
+  throw new Error("Payment intake must remain blocked in the public client until the owner confirms the recipient accounts.");
 }
 if (!calls.includes("var CALL_PROVIDER_ENABLED=false;") ||
     !calls.includes("if(!CALL_PROVIDER_ENABLED)return false;") ||
