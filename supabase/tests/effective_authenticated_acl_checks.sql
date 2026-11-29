@@ -122,7 +122,7 @@ end
 $call_fail_closed$;
 
 -- Even a participant cannot mutate a session directly while calls are paused.
-do $
+do $direct_write_check$
 begin
   begin
     update public.call_sessions set status='accepted'
@@ -132,6 +132,6 @@ begin
     null;
   end;
 end
-$$;
+$direct_write_check$;
 reset role;
 rollback;
