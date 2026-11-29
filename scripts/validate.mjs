@@ -627,7 +627,7 @@ const installHandler = installHandlerStart >= 0 && installHandlerEnd > installHa
 if (!installHandler || installHandler.includes('skipWaiting') || !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"')) {
   throw new Error('Service worker updates must wait for an explicit user action.');
 }
-if (!updateServiceWorker.includes('malachite-static-v108')) {
+if (!updateServiceWorker.includes('malachite-static-v109')) {
   throw new Error('Static cache version must change when a new release is prepared.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
@@ -656,7 +656,7 @@ if (!headMarkup.includes('rel="stylesheet" href="https://fonts.googleapis.com/cs
     headMarkup.includes('rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces')) {
   throw new Error('Optional Google Fonts must remain non-render-blocking with the system-font fallback.');
 }
-if (!serviceWorker.includes('malachite-static-v108')) {
+if (!serviceWorker.includes('malachite-static-v109')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
@@ -685,6 +685,11 @@ if (!supabaseLoader.includes('script.crossOrigin="anonymous"') ||
     !supabaseLoader.includes('script.fetchPriority="high"') ||
     !supabaseLoader.includes('https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js')) {
   throw new Error('Supabase SDK loader must reuse the preload request and preserve its CDN fallback.');
+}
+if (!supabaseLoader.includes('window.setTimeout(fallback,4000)') ||
+    !supabaseLoader.includes('if(script.parentNode)script.parentNode.removeChild(script)') ||
+    !headMarkup.includes('href="https://unpkg.com"')) {
+  throw new Error('Mobile startup fallback must be bounded, release failed script nodes, and preconnect to the fallback CDN.');
 }
 
 

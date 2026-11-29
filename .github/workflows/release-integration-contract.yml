@@ -143,8 +143,11 @@ jobs:
           test -f _site/preview/index.html
           test -f _site/preview/icons/malachite.svg
 
+      - name: Use current smoke-test contract for the secured artifact
+        run: cp main-source/scripts/smoke-deployed-site.mjs app-source/scripts/smoke-deployed-site.mjs
+
       - name: Smoke-test the assembled artifact without publishing
-        working-directory: public-source
+        working-directory: app-source
         run: |
           set -euo pipefail
           python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/_site" >/tmp/malachite-release-smoke.log 2>&1 &
