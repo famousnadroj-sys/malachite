@@ -593,3 +593,15 @@ Read-only comparison of staging (`sbawknyxcjslvhknomkd`) and production (`tscsme
 - The client code in the candidate branch correctly hides call controls unless the authenticated provider-status endpoint returns enabled. The call-pass purchase option is also hidden while disabled.
 
 Conclusion: calls are intentionally unavailable on staging until JaaS is configured and the private switch is deliberately enabled. Production remains on the older call implementation and must not be treated as having the candidate call protections. Do not enable the staging switch or deploy production migrations/functions until JaaS credentials, account ownership, provider configuration, and a two-account end-to-end call test are verified and explicitly approved. No production data, schema, secrets, or call sessions were changed by this reconciliation.
+
+
+## Production call-session ACL finding — read-only check, 29 Nov 2026
+
+Additional read-only SQL inspection of production confirmed:
+- `authenticated` can execute the legacy `public.start_call_session(uuid,uuid,text,text,timestamptz)` SECURITY DEFINER RPC.
+- `authenticated` currently has direct INSERT, UPDATE and SELECT table privileges on `public.call_sessions`.
+- The INSERT RLS policy does check caller ownership, pending status, a short expiry, Premium/valid call-pass entitlement, mutual match and the existing block helper. It does not enforce the new private JaaS provider switch or the candidate room-ID format.
+- The UPDATE trigger currently preserves identity/room/mode fields and constrains status transitions, but it does not enforce the new suspension/provider checks or bounded accepted-call expiry from the candidate migration.
+- At query time, production had 12 call-session rows and zero pending/accepted rows; all existing rows were closed.
+
+Risk assessment: the public UI on the current main branch is fail-closed for calls, but the production database still exposes the older authenticated call-session creation/write surface. This is not equivalent to the candidate JaaS-only security boundary. The candidate migrations revoke direct client writes, fail closed until the provider is verified, and narrow state transitions. This requires an approved production migration rollout after reconciliation; no production ACL, RPC, trigger, row, or data was modified during this read-only check.
