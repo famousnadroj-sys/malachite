@@ -13,9 +13,24 @@ if (!html.includes('href="./app-core.js" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261126-photo-cache-v3" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
-const frontendFiles = ['app-core.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
+const frontendFiles = ['app-core.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
+const callsSource = fs.readFileSync('calls.js', 'utf8');
+for (const item of [
+  'var CALL_PROVIDER_ENABLED=false',
+  'if(!CALL_PROVIDER_ENABLED)return false;',
+  'if(!CALL_PROVIDER_ENABLED){alert(',
+  "if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)",
+  "var callOption='';",
+  'Temporairement indisponible',
+]) {
+  if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
+}
+if (!callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
+    !callsSource.includes('if(!CALL_PROVIDER_ENABLED){alert(')) {
+  throw new Error('Legacy public Jitsi must be unreachable while private calls remain disabled.');
+}
 for (const [index, source] of frontendScripts.entries()) {
   const temp = path.join(os.tmpdir(), 'malachite-deferred-' + index + '.js');
   fs.writeFileSync(temp, source);
@@ -169,13 +184,17 @@ if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
     !calls.includes('if(adminPaymentUserId&&(!next||next.id!==adminPaymentUserId))stopPaymentRealtime()')) {
   throw new Error('Admin payment realtime must use the database admin role and clear its subscription when the session identity changes.');
 }
-if (!calls.includes('Les appels sécurisés seront réactivés après leur mise en place') ||
-    !calls.includes("h=h.replace('<button disabled title=")) {
-  throw new Error('Mutual-match call actions must replace the legacy disabled call button.');
+if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
+    !calls.includes('if(!CALL_PROVIDER_ENABLED)return false;') ||
+    !calls.includes('if(!CALL_PROVIDER_ENABLED){alert(') ||
+    !calls.includes("var callOption=''") ||
+    calls.includes("h=h.replace('<button disabled title=") ||
+    calls.includes('onclick="call(&quot;audio&quot;)')) {
+  throw new Error('Public Jitsi call entry points must remain disabled until private authenticated calls are configured.');
 }
 for (const item of [
   "Premium <span>2 $ / 30 jours</span>",
-  "Premium — 2 USD / 30 jours (appels inclus)",
+  "Premium — 2 USD / 30 jours (appels dès réactivation sécurisée)",
   'id="malReceipt"',
   "malSubmitPayment({offer:offer.value,code:code,operator:network,file:proof.files[0]})",
 ]) {
