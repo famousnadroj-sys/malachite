@@ -516,3 +516,31 @@ The candidate frontend still calls `storage.from('payment-receipts').upload(...,
 Before enabling uploads, add a narrow INSERT policy limited to this bucket and first path segment equal to `auth.uid()`, with strict filename/extension constraints and no upsert. Confirm object size/MIME server-side as well as client-side; client-provided content-type is not proof. The member payment RPC must then verify the exact uploaded object exists and is owned by the caller. Test unauthorized cross-user upload, unsupported MIME, oversize object, duplicate transaction code, and normal upload + admin review. Do not grant broad Storage write access.
 
 No Storage policy or payment code was changed in this audit.
+
+
+## JaaS token service code review — 29 Nov 2026
+
+The staging Edge Function `malachite-jaas-token` (version 3) was retrieved and reviewed. It is ACTIVE with platform JWT verification enabled. Its code:
+- rejects requests outside the exact GitHub Pages origin and non-POST methods;
+- independently validates the bearer token with `auth.getUser()`;
+- only issues tokens for a session belonging to the caller, in `accepted` state and not expired;
+- calls `call_session_token_eligible` before signing;
+- validates the room identifier and limits token expiry to at most 120 seconds and the session expiry;
+- signs RS256 JWTs server-side using `JAAS_PRIVATE_KEY`, never returning key material.
+
+The call lifecycle RPCs in staging also enforce authentication, participants, block/suspension checks, mutual match, entitlement, provider-enabled state, expiry, and allowed status transitions. This is meaningful source-level evidence, not a live two-account call test.
+
+### Remaining call release gates
+
+- Production has no `malachite-jaas-token` Edge Function and no call status RPC.
+- Staging has the token function but the required `JAAS_APP_ID`, `JAAS_API_KEY_ID`, and `JAAS_PRIVATE_KEY` secrets were not configured in the previous secret inventory; this has not been changed.
+- A real signed token, successful two-account join, cross-user token denial, call end/expiry, and private-room isolation have not been demonstrated.
+- Do not enable the call provider or sell call passes until the secrets are provisioned through the secure Supabase dashboard and those tests pass.
+
+### Security Advisor interpretation
+
+The 29 Nov Advisor reports 1 anonymous-executable SECURITY DEFINER warning for `public.get_malachite_referrer_preview(uuid)`. Source review shows it returns only `prenom` and `username` for a non-private, non-suspended profile, with block checks for authenticated callers. This appears to be an intentional public referral-preview endpoint, not proof of unrestricted profile disclosure; retain only if that public preview is a deliberate product requirement and document the exposure.
+
+The Advisor also flags authenticated-executable SECURITY DEFINER RPCs, including payment admin wrappers and call RPCs. Their presence alone is not proof of a privilege escalation: the reviewed payment worker checks `private.is_admin()`, while the call RPCs derive identity from `auth.uid()` and enforce participant/eligibility checks. Each flagged RPC still requires per-function authorization review; do not blanket-revoke EXECUTE or the app may break.
+
+No Edge Function, secret, provider toggle, RPC, or production configuration was changed during this review.
