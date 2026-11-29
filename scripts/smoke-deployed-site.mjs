@@ -76,12 +76,12 @@ if (!avatarUi.includes("if(!MAL_PAYMENTS_ENABLED)") ||
     !offerUi.includes("Ne transfère aucun argent.")) {
   throw new Error("Payment intake must fail closed until the owner confirms the launch settings.");
 }
-if (!calls.includes("var SECURE_JITSI_PROVIDER_READY=false;") ||
-    !calls.includes("if(!SECURE_JITSI_PROVIDER_READY||!me)return;") ||
-    calls.includes("var oldMatch=window.matchBox") ||
-    calls.includes("window.thread=function") ||
-    calls.includes('onclick="call(&quot;audio&quot;)')) {
-  throw new Error("Call controls must stay unavailable until the secure provider is configured.");
+if (!calls.includes("var CALL_PROVIDER_ENABLED=false;") ||
+    !calls.includes("if(!CALL_PROVIDER_ENABLED)return false;") ||
+    !calls.includes("if(!CALL_PROVIDER_ENABLED||!mutual||blockedCurrent)return html;") ||
+    !calls.includes("refreshCallProviderStatus(false);") ||
+    calls.includes("meet.jit.si/external_api.js")) {
+  throw new Error("Call controls must remain fail-closed and appear only for mutual, unblocked matches after the authenticated JaaS provider is enabled.");
 }
 
 const discoveryHtml = await get("decouvrir.html", "Pass Appels");
