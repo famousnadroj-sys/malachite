@@ -579,3 +579,17 @@ Passed:
 Test harness note: the staging `avis_match` daily-like trigger requires application-level match authentication and is not suitable for inserting synthetic mutual-match rows. For the isolated call-creation SQL regression, that user trigger was disabled only inside the rollback transaction while seeding the synthetic mutual-match rows. No trigger state or fixture data persisted.
 
 These are staging SQL regression results only. They do not prove live two-account browser calls, JaaS token issuance, real payment uploads/submissions, or a production deployment. The PR remains unmerged and production remains unchanged.
+
+
+## Live call-provider reconciliation — 29 Nov 2026
+
+Read-only comparison of staging (`sbawknyxcjslvhknomkd`) and production (`tscsmemsvgacqioncash`):
+
+- Staging has the candidate call-provider migrations recorded, including the fail-closed provider switch, guarded call creation, accepted-call window and RLS reassertion.
+- Staging `private.call_provider_config` currently contains exactly one row with `enabled=false`. Its provider-status RPC is executable by `service_role` only; it is not exposed to anon/authenticated.
+- Staging has an ACTIVE `malachite-jaas-token` Edge Function v3 with `verify_jwt=true`. Its source was retrieved and reviewed. It requires a valid caller JWT, validates that the caller is one of the two call participants, checks accepted/unexpired state and the server-side eligibility RPC, then issues a short-lived participant JWT. The secret values themselves were not inspected.
+- Staging has zero call-session rows at the time of this read-only check.
+- Production has no `malachite-jaas-token` Edge Function. Its recorded migration history contains the older paid-Jitsi/signaling migrations but not the candidate fail-closed/guarded-JaaS migrations. Production therefore has not received this security cutover.
+- The client code in the candidate branch correctly hides call controls unless the authenticated provider-status endpoint returns enabled. The call-pass purchase option is also hidden while disabled.
+
+Conclusion: calls are intentionally unavailable on staging until JaaS is configured and the private switch is deliberately enabled. Production remains on the older call implementation and must not be treated as having the candidate call protections. Do not enable the staging switch or deploy production migrations/functions until JaaS credentials, account ownership, provider configuration, and a two-account end-to-end call test are verified and explicitly approved. No production data, schema, secrets, or call sessions were changed by this reconciliation.
