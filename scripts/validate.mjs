@@ -308,9 +308,16 @@ if (!performanceGuard.includes('mal-low-power') || !performanceGuard.includes('n
 
 if (!frontend.includes('async function resolveProfilePhotosBatch(profiles)') ||
     !frontend.includes('Signature groupée des photos de profil') ||
-    !frontend.includes('await Promise.all([othersPhotos,loadRdv(),loadAns(),loadMyAvis()])') ||
-    !frontend.includes("if(tab==='home'||tab==='search')draw(true);")) {
-  throw new Error('Discovery must render before the grouped profile-photo signing finishes.');
+    !frontend.includes('var firstProfiles=otherProfiles.slice(0,8)') ||
+    !frontend.includes('window.requestIdleCallback(resolveRemaining,{timeout:1800})') ||
+    !frontend.includes("if(tab==='home'||tab==='search'||tab==='match')draw(true);") ||
+    frontend.includes('await Promise.all([othersPhotos,loadRdv(),loadAns(),loadMyAvis()])')) {
+  throw new Error('Discovery must render before nonessential profile-photo signing; secondary tab data must remain lazy.');
+}
+if (!frontend.includes("if(t==='match')loadMatchTabData().then") ||
+    !frontend.includes("if(t==='me')loadMyAvis().then") ||
+    !frontend.includes("rdvPolledAt>0&&Date.now()-rdvPolledAt>120000")) {
+  throw new Error('Match, member feedback and rendez-vous data must load outside the critical startup path.');
 }
 if (frontend.includes("if(t==='me'&&mine&&me){var uid=me.id,target=mine;resolveProfilePhotos(target)") ||
     !frontend.includes("Les photos personnelles sont déjà résolues une seule fois par load()")) {
