@@ -622,3 +622,15 @@ The project owner explicitly approved applying the fail-closed call-session lock
 - Production still has 12 historical call rows and zero active pending/accepted sessions at verification time.
 
 The lockdown does not enable calling. Do not apply the later candidate migration `20261127140000_enable_call_creation_when_provider_configured.sql` yet: it re-grants the creation RPC to authenticated users behind the private switch, and must only be applied after JaaS credentials/configuration and the two-account end-to-end test are complete. The public call feature remains intentionally unavailable until then. No existing call rows were deleted or otherwise rewritten; no user, payment, or provider secrets were changed.
+
+
+## Public-site fail-closed state and payment intake — 29 Nov 2026
+
+Read-only inspection of the currently published `main` frontend confirms:
+- `calls.js` hardcodes `CALL_PROVIDER_ENABLED=false`; `startCall` refuses to start, and incoming-call subscription is not opened. The legacy public Jitsi code remains in the file but is unreachable through the normal UI flow while this guard remains false. The production DB lockdown now independently rejects the legacy creation RPC and direct table writes.
+- The offers UI treats calls as temporarily unavailable and hides the call pass purchase option while calls are disabled.
+- `app-core.js` deliberately blanks both payment destination variables (`NUM` and `ORANGE`) pending explicit reactivation. The offer screen consequently displays a payment-suspended notice rather than a recipient number.
+- Production still has a private 5 MiB `payment-receipts` bucket with owner-scoped upload/read policies, and authenticated payment INSERT is constrained by RLS to the caller, pending status, supported offers/operators, valid receipt object path, and bounded transaction-code length. This does not mean payment intake is currently available in the UI.
+- No payment destination, Airtel/Orange recipient, payment status, or payment record was changed.
+
+The current public UI and DB now both fail closed for calls. Payments remain intentionally paused until the owner explicitly confirms the receiving accounts and activation procedure. JaaS production Edge Function and credentials are not present in the production Edge Function inventory; do not enable the provider switch or re-grant call creation until the JaaS key material is securely configured and a two-account test succeeds.
