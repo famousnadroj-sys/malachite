@@ -782,11 +782,12 @@ if (!livePagesSmoke.includes('EXPECTED_LIVE_CACHE') ||
     !livePagesSmoke.includes('EXPECTED_LIVE_CALLS_ASSET') ||
     !livePagesSmoke.includes("localStorage.getItem('mal_photo_cache:'") ||
     !livePagesSmoke.includes("localStorage.setItem('mal_photo_cache:'") ||
-    !livePagesWorkflow.includes('malachite-static-v108') ||
-    !livePagesWorkflow.includes('malachite-static-v115') ||
-    !livePagesWorkflow.includes('20261126-photo-cache-v3') ||
-    !livePagesWorkflow.includes('20261127-jaas-dynamic-gate-v1')) {
-  throw new Error('Live Pages smoke test must verify the signed-photo cache and use the correct live asset version for PR versus production.');
+    !livePagesWorkflow.includes("branches: [main]") ||
+    !livePagesWorkflow.includes("github.event_name == 'pull_request' && 'malachite-static-v108'") ||
+    !livePagesWorkflow.includes("github.event_name == 'pull_request' && 'calls.js?v=20261126-photo-cache-v3'") ||
+    !livePagesWorkflow.includes('EXPECTED_LIVE_CACHE=$(sed -n') ||
+    !livePagesWorkflow.includes("grep -oE 'calls\\.js\\?v=")) {
+  throw new Error('Live Pages smoke test must verify the current public asset versions, check only real Pages deployments, and retain the production-vs-PR distinction.');
 }
 const previewDeployWorkflow = fs.readFileSync('.github/workflows/deploy-public-test.yml', 'utf8');
 const expectedPreviewBannerInjection = String.raw`re.subn(r"(<body\b[^>]*>)", lambda match: match.group(1) + banner`;
