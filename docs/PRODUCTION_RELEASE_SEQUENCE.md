@@ -108,3 +108,20 @@ Fusionner et annoncer le lancement seulement si :
 - Journaliser commit, versions Edge, versions migrations, heure, tests et décision de l'opérateur.
 
 **Décision actuelle : NO-GO.** PR #158 reste draft/non fusionnée. La production n'a reçu aucune migration, fonction Edge, secret, changement de destination de paiement ni publication frontend dans cette session.
+
+
+## Recontrôle runtime — 29 novembre 2026
+
+Lecture seule de `cron.job` en production :
+- `malachite-admin-payment-push-batch` est actif avec le calendrier `* * * * *` (chaque minute).
+- Sa commande appelle `malachite-admin-push` sans garde SQL sur l'existence d'une file non livrée ni sur l'existence d'un abonnement actif.
+- Le candidat `20261127020000_reduce_idle_payment_push_dispatch.sql` remplace ce secours par `*/5 * * * *` et ajoute les deux gardes. Le déclenchement immédiat à l'insertion d'un paiement reste distinct; le cron devient un mécanisme de rattrapage.
+- La suite isolée `admin_payment_push_reconciliation_checks.sql` vérifie le calendrier cinq minutes, l'unicité du job, les deux gardes, l'envoi immédiat signé, l'absence d'appel si l'URL manque et l'absence de queue si aucun appareil n'est abonné.
+
+Télémétrie Edge des dernières 24 heures (lecture seule) :
+- `malachite-admin-push` : 1 390 requêtes, durée moyenne 2 109,7 ms, p95 3 865,4 ms, aucune réponse HTTP >= 400 dans cet échantillon.
+- `malachite-ai-worker` : 88 requêtes, durée moyenne 6 162,8 ms, p95 9 132,7 ms, aucune réponse HTTP >= 400 dans cet échantillon.
+- Les entrées PgBouncer qualifiées de « error-like » correspondent à deux fermetures de connexions du pool de stockage pour inactivité (608 s et 619 s), pas à des erreurs de requête applicative. L'entrée Realtime observée est une initialisation de connexion de réplication au niveau INFO.
+- Les métriques d'exécution Edge ne mesurent pas le rendu des onglets Android; elles ne permettent donc pas de conclure que ces délais expliquent à eux seuls la lenteur ressentie sur téléphone.
+
+**Décision :** correction candidate pertinente et testée en isolation, mais non appliquée en production. Ne pas modifier le cron live avant la sauvegarde/restauration certifiée et la séquence de cutover approuvée. Ne pas déployer de nouvelle fonction Edge sur la base de la seule télémétrie.
