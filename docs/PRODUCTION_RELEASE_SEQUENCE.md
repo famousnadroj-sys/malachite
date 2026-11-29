@@ -9,7 +9,13 @@ Ne pas fusionner ni appliquer une migration en production sur la seule base de C
 
 ## Porte 1 — sauvegarde et restauration
 
-1. Exporter la base de production (rôles, schéma, données) depuis un poste de confiance avec la méthode officielle Supabase CLI `supabase db dump`, puis vérifier le fichier et conserver la commande/version CLI utilisée.
+1. Depuis un environnement de confiance avec Supabase CLI et Docker installés, exporter séparément rôles, schéma et données avec les trois commandes officielles ci-dessous. Remplacer `[CONNECTION_STRING]` localement; ne jamais coller cette chaîne dans GitHub, le chat ou un journal partagé. Vérifier les trois fichiers, leurs tailles et les erreurs de commande, puis noter la version du CLI :
+
+   ```bash
+   supabase db dump --db-url "[CONNECTION_STRING]" -f roles.sql --role-only
+   supabase db dump --db-url "[CONNECTION_STRING]" -f schema.sql
+   supabase db dump --db-url "[CONNECTION_STRING]" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+   ```
 2. Le dump PostgreSQL Supabase CLI inclut les tables `auth.users` et leurs données Auth présentes dans Postgres; vérifier explicitement leur présence et leurs comptes après restauration isolée. Sauvegarder séparément la configuration Auth hors base (fournisseurs OAuth/OTP, URLs de redirection, SMTP, paramètres du projet, clés/JWT) par inventaire sécurisé; ne jamais placer les secrets dans Git. Un dump DB ne restaure pas à lui seul ces paramètres externes ni les clés de signature.
 3. Exporter les objets des six buckets Storage via le Dashboard ou l'API Storage, préserver leurs chemins et calculer les SHA-256. Les backups de base Supabase ne contiennent pas les fichiers Storage eux-mêmes.
 4. Sauvegarder les sources des Edge Functions et inventorier les noms de secrets par environnement; ne jamais mettre les valeurs secrètes dans Git.
