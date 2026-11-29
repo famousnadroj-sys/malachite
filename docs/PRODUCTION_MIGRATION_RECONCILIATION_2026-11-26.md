@@ -544,3 +544,20 @@ The 29 Nov Advisor reports 1 anonymous-executable SECURITY DEFINER warning for `
 The Advisor also flags authenticated-executable SECURITY DEFINER RPCs, including payment admin wrappers and call RPCs. Their presence alone is not proof of a privilege escalation: the reviewed payment worker checks `private.is_admin()`, while the call RPCs derive identity from `auth.uid()` and enforce participant/eligibility checks. Each flagged RPC still requires per-function authorization review; do not blanket-revoke EXECUTE or the app may break.
 
 No Edge Function, secret, provider toggle, RPC, or production configuration was changed during this review.
+
+
+## Candidate ACL regression tests executed on staging — 29 Nov 2026
+
+The following repository tests were executed against staging using the current schema, with any required candidate migration applied inside the same SQL transaction and rolled back immediately after the assertions. No persistent staging schema/data change was retained.
+
+- `referrer_preview_visibility_checks.sql`: passed against current staging function/ACLs.
+- `security_definer_surface_allowlist_checks.sql`: passed against current staging function surface.
+- `effective_authenticated_acl_checks.sql`: initially failed against unmodified staging because its existing `start_call_session` ACL still allowed the client role. Re-ran it with candidate migration `20261126140000_fail_closed_calls_until_jaas_auth.sql` applied transactionally; it passed, including the direct call-session mutation denial.
+- `profile_presence_update_acl_checks.sql`: exposed an incomplete test fixture (missing required `profiles.prenom`, then missing referenced `auth.users` rows). The fixture was corrected to insert a harmless test name and two auth-user IDs. Re-run passed; transaction rolled back.
+
+The test-fixture correction is committed in the PR. This confirms the test logic on the staging schema, but does not mean the candidate migrations have been persistently deployed to staging or production.
+
+The staging Security Advisor still reports:
+- one intentional anonymous SECURITY DEFINER referral-preview warning (the function is deliberately public for signup attribution, and returns only public-profile preview fields);
+- 27 authenticated SECURITY DEFINER warnings. The allowlist test passed, but each endpoint remains subject to its own authorization contract; an allowlist is not a substitute for runtime authorization testing;
+- one `pg_net` extension-in-public warning and 15 RLS-enabled/no-policy informational findings on internal tables. These were not changed in this pass.
