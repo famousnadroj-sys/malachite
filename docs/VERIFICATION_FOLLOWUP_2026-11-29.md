@@ -52,3 +52,26 @@ The existing backup runbook remains PREPARED, NOT EXECUTED. No complete producti
 ## Change safety
 
 No production SQL, data, Auth configuration, Storage configuration, payment settings, JaaS secrets, cron jobs, or public deployment were changed by this verification. No PR merge was performed.
+
+
+## Production advisor recheck — 29 November 2026, 10:22 UTC
+
+A fresh read-only production Supabase Advisor run returned:
+
+- 12 RLS-enabled tables without policies (INFO).
+- 1 anon-executable SECURITY DEFINER warning: `public.get_malachite_referrer_preview(uuid)`.
+- 9 authenticated-executable SECURITY DEFINER warnings: admin referrals, founder business/finance summaries, referrer preview, Match wrappers, and `start_call_session`.
+- Leaked-password protection disabled (WARN).
+- 18 unused-index findings (INFO).
+
+The no-policy objects include private/internal admin, finance, Match and AI tables, as well as admin push and campaign/AI tables in `public`. The advisor result alone does not establish exposure; effective grants and function/table access paths must be checked. The candidate includes specific restrictions for private function execution and admin RPC access, but production has not received them.
+
+The 9 SECURITY DEFINER warnings must be reviewed against function bodies and authorization checks. Some are intentionally callable by authenticated members but return only the caller's permitted projection; the advisor does not inspect business-level authorization. In particular, do not remove EXECUTE from the member-facing Match functions without replacing their access path.
+
+Leaked-password protection is an Auth configuration gate. No plan, billing, or Auth setting was changed. Confirm current plan support and enablement options with the owner before changing configuration.
+
+The 18 unused-index findings are not a basis for index deletion. Keep them until representative traffic and query plans establish that removal is safe.
+
+## Staging call switch — 29 November 2026
+
+A read-only staging query confirms one row in `private.call_provider_config`, `enabled=false`, and the expected call-status and token-eligibility RPCs exist. The token Edge Function is deployed. This confirms the candidate is fail-closed in staging; it does not establish that JaaS credentials exist or that a real two-participant JaaS room has been tested.
