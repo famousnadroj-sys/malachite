@@ -730,7 +730,7 @@ body.mal-chat-mode .recbar{position:fixed!important;left:0!important;right:0!imp
   ];
   function startCore(){
     if(coreStarted)return;coreStarted=true;
-    var core=document.createElement("script");core.src="./app-core.js?v=20261129-fast-start-v2";core.fetchPriority="high";
+    var core=document.createElement("script");core.src="./app-core.js?v=20261129-on-demand-tabs-v3";core.fetchPriority="high";
     core.onload=function(){
       var calls=document.createElement("script");calls.src="./calls.js?v=20261127-jaas-dynamic-gate-v1";calls.async=false;
       calls.onerror=function(){console.error("Le module d’appels MALACHITE n’a pas pu être chargé.");};
