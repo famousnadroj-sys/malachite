@@ -59,7 +59,7 @@ if (appCore.includes("from('config').select('cle,valeur')") ||
     !appCore.includes("NUM='';ORANGE=''")) {
   throw new Error("Payment destinations must stay server-side and blank in the public browser until the owner confirms the recipient accounts.");
 }
-const calls = await get("calls.js", "var CALL_PROVIDER_ENABLED=false;");
+const calls = await get("calls.js", "var CALL_PROVIDER_ENABLED=false,");
 const avatarUi = await get("malachite-avatar-ui.js", "function malAvatarSvg");
 const offerUi = await get("malachite-user-experience.js", "window.__malachiteMemberExperienceV1");
 for (const retiredValue of [
