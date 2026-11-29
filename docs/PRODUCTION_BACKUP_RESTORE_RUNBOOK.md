@@ -116,3 +116,26 @@ Official references checked 27 Nov 2026:
 - Storage object download/transfer: https://supabase.com/docs/guides/storage/management/download-objects
 
 **No backup, export, restore, plan change, Storage setting, credential, or production mutation was performed by this work session.**
+
+
+## Live production inventory refresh — 29 Nov 2026 (read-only)
+
+Direct SQL inspection of the production project returned:
+- Auth users: **10**.
+- Storage buckets: **6**, all confirmed private.
+- Storage objects: **66**, total metadata size **70,341,882 bytes** (about 67.1 MiB).
+- Current object inventory by bucket:
+  - `chat-media`: 31 objects, 64,526,647 bytes.
+  - `malachite-campaign-media`: 0 objects, 0 bytes.
+  - `malachite-campaigns`: 0 objects, 0 bytes.
+  - `payment-receipts`: 2 objects, 541,348 bytes.
+  - `photos`: 9 objects, 1,159,211 bytes.
+  - `profile-photos`: 24 objects, 4,114,676 bytes.
+
+This confirms the earlier Storage counts and updates the Auth count from the earlier nine-account snapshot to ten. It is only a metadata inventory: no user records, passwords, identities, MFA factors, sessions, object bytes, or bucket contents were exported. It is not a backup.
+
+### Exact next export boundary
+
+The current connected Supabase integration does not provide a downloadable full backup, Auth export, or Storage object-byte export. Therefore the next safe action is to use an owner-controlled trusted environment (for this owner, GitHub Codespaces in a private repository/workspace is a possible phone-only route) and perform exports without putting the database URL or service-role key in repository files, commits, browser-visible terminal history, or chat. The database URL must be entered only into a local secret prompt/environment for that one Codespace session. Storage download must use a narrowly scoped credential or authenticated CLI session; do not enable S3 or create new project credentials without explicit owner approval.
+
+**Gate remains open:** no export or restore has been performed. The inventory is refreshed, but the production data has not been copied.
