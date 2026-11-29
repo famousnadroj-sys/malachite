@@ -263,7 +263,7 @@
  if(typeof oldMatch==='function')window.matchBox=function(){
   var html=oldMatch.apply(this,arguments);
   if(!CALL_PROVIDER_ENABLED||!mutual||blockedCurrent)return html;
-  return html+'<div class="mrow mal-call-actions"><button class="b1" type="button" onclick="call(\'audio\')">📞 Appel audio</button><button type="button" onclick="call(\\'video\\')">🎥 Appel vidéo</button></div>';
+  return html+'<div class="mrow mal-call-actions"><button class="b1" type="button" onclick="call(\'audio\')">📞 Appel audio</button><button type="button" onclick="call(\'video\')">🎥 Appel vidéo</button></div>';
  };
  var oldSub=window.sub;
  if(typeof oldSub==='function')window.sub=function(){
