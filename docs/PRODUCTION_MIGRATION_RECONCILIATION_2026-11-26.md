@@ -605,3 +605,20 @@ Additional read-only SQL inspection of production confirmed:
 - At query time, production had 12 call-session rows and zero pending/accepted rows; all existing rows were closed.
 
 Risk assessment: the public UI on the current main branch is fail-closed for calls, but the production database still exposes the older authenticated call-session creation/write surface. This is not equivalent to the candidate JaaS-only security boundary. The candidate migrations revoke direct client writes, fail closed until the provider is verified, and narrow state transitions. This requires an approved production migration rollout after reconciliation; no production ACL, RPC, trigger, row, or data was modified during this read-only check.
+
+
+## Production call-session lockdown applied — 29 Nov 2026
+
+The project owner explicitly approved applying the fail-closed call-session lockdown to production. Before application, the exact migration was executed inside a transaction and rolled back successfully against production to validate schema compatibility. The migration was then applied as a tracked Supabase migration:
+
+- Migration: `20261129195209_fail_closed_calls_until_jaas_auth`
+- Source: `supabase/migrations/20261126140000_fail_closed_calls_until_jaas_auth.sql`
+- Supabase migration application returned success.
+- Provider switch is confirmed `enabled=false`.
+- `anon` and `authenticated` can no longer execute `start_call_session`.
+- `authenticated` has no direct INSERT or UPDATE privilege on `public.call_sessions`; participant SELECT remains available.
+- The narrow `update_my_call_session_status(uuid,text)` RPC is executable by authenticated participants; token eligibility remains service-role-only.
+- A runtime SQL check under `SET ROLE authenticated` confirmed the old creation RPC, direct INSERT, and direct UPDATE all fail with insufficient privilege.
+- Production still has 12 historical call rows and zero active pending/accepted sessions at verification time.
+
+The lockdown does not enable calling. Do not apply the later candidate migration `20261127140000_enable_call_creation_when_provider_configured.sql` yet: it re-grants the creation RPC to authenticated users behind the private switch, and must only be applied after JaaS credentials/configuration and the two-account end-to-end test are complete. The public call feature remains intentionally unavailable until then. No existing call rows were deleted or otherwise rewritten; no user, payment, or provider secrets were changed.
