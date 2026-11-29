@@ -2,7 +2,7 @@ name: MALACHITE live Pages verification
 
 on:
   push:
-    branches: [main, fix/profile-rpc-cutover-main-sync-20261126]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -52,6 +52,18 @@ jobs:
       - name: Verify the actual public site over HTTPS
         env:
           SITE_URL: https://famousnadroj-sys.github.io/malachite/
-          EXPECTED_LIVE_CACHE: ${{ github.event_name == 'pull_request' && 'malachite-static-v108' || 'malachite-static-v115' }}
-          EXPECTED_LIVE_CALLS_ASSET: ${{ github.event_name == 'pull_request' && 'calls.js?v=20261126-photo-cache-v3' || 'calls.js?v=20261127-jaas-dynamic-gate-v1' }}
-        run: node scripts/smoke-live-pages.mjs
+          EXPECTED_LIVE_CACHE: ${{ github.event_name == 'pull_request' && 'malachite-static-v108' || '' }}
+          EXPECTED_LIVE_CALLS_ASSET: ${{ github.event_name == 'pull_request' && 'calls.js?v=20261126-photo-cache-v3' || '' }}
+        run: |
+          set -euo pipefail
+          if [ -z "$EXPECTED_LIVE_CACHE" ]; then
+            EXPECTED_LIVE_CACHE=$(sed -n 's/^const CACHE = "\\([^"]*\\)";.*/\\1/p' sw.js)
+            export EXPECTED_LIVE_CACHE
+          fi
+          if [ -z "$EXPECTED_LIVE_CALLS_ASSET" ]; then
+            EXPECTED_LIVE_CALLS_ASSET=$(grep -oE 'calls\\.js\\?v=[^" ]+' sw.js | head -n 1)
+            export EXPECTED_LIVE_CALLS_ASSET
+          fi
+          test -n "$EXPECTED_LIVE_CACHE"
+          test -n "$EXPECTED_LIVE_CALLS_ASSET"
+          node scripts/smoke-live-pages.mjs
