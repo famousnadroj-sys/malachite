@@ -753,8 +753,30 @@
   // Le contenu Découvrir est recréé après connexion et lors des changements d’écran.
   // Observer ces rendus permet d’activer le carrousel même si la galerie n’existait pas au premier chargement.
   if (document.body && typeof MutationObserver !== 'undefined') {
-    var galleryObserver = new MutationObserver(function () {
-      if (document.querySelector('.mal-discover-photo-strip:not([data-mal-ux-expanded="1"]),.mal-signup-photos:not([data-mal-ux-expanded="1"])')) enhancePortraits();
+    var gallerySelector = '.mal-discover-photo-strip:not([data-mal-ux-expanded="1"]),.mal-signup-photos:not([data-mal-ux-expanded="1"])';
+    var galleryScanScheduled = false;
+    var galleryObserver = new MutationObserver(function (records) {
+      var found = false;
+      for (var i = 0; i < records.length && !found; i++) {
+        var nodes = records[i].addedNodes;
+        for (var j = 0; j < nodes.length; j++) {
+          var node = nodes[j];
+          if (node.nodeType !== 1) continue;
+          if ((node.matches && node.matches(gallerySelector)) ||
+              (node.querySelector && node.querySelector(gallerySelector))) {
+            found = true;
+            break;
+          }
+        }
+      }
+      if (found && !galleryScanScheduled) {
+        galleryScanScheduled = true;
+        var schedule = window.requestAnimationFrame || function (callback) { window.setTimeout(callback, 16); };
+        schedule(function () {
+          galleryScanScheduled = false;
+          enhancePortraits();
+        });
+      }
     });
     galleryObserver.observe(document.body, { childList: true, subtree: true });
   }
