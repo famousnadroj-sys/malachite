@@ -87,6 +87,7 @@
    window.CALL_PROVIDER_ENABLED=CALL_PROVIDER_ENABLED;
    if(typeof PRIX==='object')PRIX.Appels=CALL_PROVIDER_ENABLED?'Appels audio/vidéo disponibles':'Temporairement indisponible';
    if(CALL_PROVIDER_ENABLED)startInbox();else stopCallInbox();
+   if(tab==='chat'&&open&&typeof draw==='function')draw(true);
    return CALL_PROVIDER_ENABLED;
   }catch(e){
    if(me&&me.id===uid){
@@ -256,14 +257,20 @@
  window.call=function(mode){return startCall(mode||'audio')};
  if(typeof call==='function')call=function(mode){return startCall(mode||'audio')};
 
- // Calls stay unavailable until JaaS JWT issuance and server-side authorization
- // are configured and verified. Never replace disabled UI controls here.
+ // Call controls appear only after the authenticated provider reports enabled.
+ // A mutual match and an unblocked conversation are required before showing them.
  var oldMatch=window.matchBox;
- if(typeof oldMatch==='function')window.matchBox=oldMatch;
- var oldThread=window.thread;
- if(typeof oldThread==='function')window.thread=oldThread;
+ if(typeof oldMatch==='function')window.matchBox=function(){
+  var html=oldMatch.apply(this,arguments);
+  if(!CALL_PROVIDER_ENABLED||!mutual||blockedCurrent)return html;
+  return html+'<div class="mrow mal-call-actions"><button class="b1" type="button" onclick="call(\\'audio\\')">📞 Appel audio</button><button type="button" onclick="call(\\'video\\')">🎥 Appel vidéo</button></div>';
+ };
  var oldSub=window.sub;
- if(typeof oldSub==='function')window.sub=function(){oldSub()};
+ if(typeof oldSub==='function')window.sub=function(){
+  var result=oldSub.apply(this,arguments);
+  refreshCallProviderStatus(false);
+  return result;
+ };
  // Keep the public entry point connected to the guarded implementation. The
  // provider status RPC and database checks keep this fail-closed until JaaS is
  // configured; do not permanently shadow the call handler after configuration.
