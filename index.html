@@ -723,14 +723,14 @@ body.mal-chat-mode .recbar{position:fixed!important;left:0!important;right:0!imp
 <script id="malachite-dependency-loader">
 (function(){
   "use strict";
-  var coreStarted=false,attemptStarted=false;
+  var coreStarted=false,attemptStarted=false,attemptTimer=null;
   var cdns=[
     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js",
     "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"
   ];
   function startCore(){
     if(coreStarted)return;coreStarted=true;
-    var core=document.createElement("script");core.src="./app-core.js";
+    var core=document.createElement("script");core.src="./app-core.js?v=20261129-fast-start-v2";core.fetchPriority="high";
     core.onload=function(){
       var calls=document.createElement("script");calls.src="./calls.js?v=20261127-jaas-dynamic-gate-v1";calls.async=false;
       calls.onerror=function(){console.error("Le module d’appels MALACHITE n’a pas pu être chargé.");};
@@ -740,14 +740,26 @@ body.mal-chat-mode .recbar{position:fixed!important;left:0!important;right:0!imp
     document.head.appendChild(core);
   }
   function loadLibrary(index){
-    if(attemptStarted)return;attemptStarted=true;
+    if(attemptStarted||coreStarted)return;attemptStarted=true;
     var script=document.createElement("script"),finished=false;
-    function fallback(){if(finished)return;finished=true;script.onload=script.onerror=null;if(script.parentNode)script.parentNode.removeChild(script);if(index+1<cdns.length){attemptStarted=false;loadLibrary(index+1)}else if(window.malShowStartupRecovery){window.malShowStartupRecovery("La bibliothèque de connexion n’a pas pu être téléchargée depuis les serveurs disponibles. Vérifie Internet puis réessaie.");}}
+    function fallback(){
+      if(finished)return;finished=true;
+      if(attemptTimer){clearTimeout(attemptTimer);attemptTimer=null;}
+      script.onload=script.onerror=null;
+      if(script.parentNode)script.parentNode.removeChild(script);
+      if(index+1<cdns.length){attemptStarted=false;loadLibrary(index+1);}
+      else if(window.malShowStartupRecovery){window.malShowStartupRecovery("La bibliothèque de connexion n’a pas pu être téléchargée depuis les serveurs disponibles. Vérifie Internet puis réessaie.");}
+    }
     script.src=cdns[index];script.crossOrigin="anonymous";script.fetchPriority="high";
-    script.onload=function(){if(finished)return;if(window.supabase&&typeof window.supabase.createClient==="function"){finished=true;script.onerror=null;startCore();}else fallback();};
+    script.onload=function(){
+      if(finished)return;
+      if(window.supabase&&typeof window.supabase.createClient==="function"){
+        finished=true;if(attemptTimer){clearTimeout(attemptTimer);attemptTimer=null;}startCore();
+      }else fallback();
+    };
     script.onerror=fallback;
     document.head.appendChild(script);
-    window.setTimeout(fallback,4000);
+    attemptTimer=window.setTimeout(fallback,2500);
   }
   loadLibrary(0);
 })();
