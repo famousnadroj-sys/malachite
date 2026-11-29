@@ -125,3 +125,8 @@ Télémétrie Edge des dernières 24 heures (lecture seule) :
 - Les métriques d'exécution Edge ne mesurent pas le rendu des onglets Android; elles ne permettent donc pas de conclure que ces délais expliquent à eux seuls la lenteur ressentie sur téléphone.
 
 **Décision :** correction candidate pertinente et testée en isolation, mais non appliquée en production. Ne pas modifier le cron live avant la sauvegarde/restauration certifiée et la séquence de cutover approuvée. Ne pas déployer de nouvelle fonction Edge sur la base de la seule télémétrie.
+
+
+### Corrélation du worker IA avec ses propres durées métier
+
+Le relevé de `public.ai_ops_runs` sur les sept derniers jours complète les durées de la passerelle Edge : 671 exécutions cron, 664 réussies, 7 partielles, 0 échec; durée métier moyenne 1 051 ms et p95 2 505,5 ms; 27 briefings IA produits. Les p95 Edge (environ 9,1 s sur 24 h) incluent le temps observé au niveau passerelle et ne doivent pas être assimilés au temps métier enregistré par le worker. Le worker n'est donc pas démontré comme cause principale de lenteur des onglets; aucun changement de modèle ou de fréquence IA n'est justifié par ces seules mesures.
