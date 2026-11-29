@@ -18,8 +18,8 @@ begin
     where n.nspname='public'
       and p.proname='get_malachite_referrer_preview'
       and pg_get_functiondef(p.oid) ilike '%profile_private%'
-      and pg_get_functiondef(p.oid) ilike '%suspensions%'
-      and pg_get_functiondef(p.oid) ilike '%blocages%'
+      and pg_get_functiondef(p.oid) ilike '%private.is_suspended%'
+      and pg_get_functiondef(p.oid) ilike '%private.is_blocked_with%'
   ) then
     raise exception 'referrer_preview_visibility_guards_missing';
   end if;
