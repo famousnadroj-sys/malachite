@@ -78,7 +78,7 @@ if (!calls.includes("if(!NUM&&!ORANGE)") ||
     !calls.includes("N’effectue aucun transfert.")) {
   throw new Error("Payment intake must remain blocked in the public client until the owner confirms the recipient accounts.");
 }
-if (!calls.includes("var CALL_PROVIDER_ENABLED=false;") ||
+if (!calls.includes("var CALL_PROVIDER_ENABLED=false,") ||
     !calls.includes("if(!CALL_PROVIDER_ENABLED)return false;") ||
     !calls.includes("if(!CALL_PROVIDER_ENABLED||!mutual||blockedCurrent)return html;") ||
     !calls.includes("refreshCallProviderStatus(false);") ||
