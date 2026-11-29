@@ -904,7 +904,7 @@ function sub(){
     msgRealtimeReady=false;console.warn('Canal de messagerie Realtime indisponible : '+status,error||'');
    }
   });
- syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation des accusés',e)});
+ var deliverySync=function(){var run=function(){if(me&&!document.hidden)syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation des accusés',e)})};if(window.requestIdleCallback)window.requestIdleCallback(run,{timeout:4500});else setTimeout(run,1800)};deliverySync();
 }
 var cel={};
 function celebrate(id){var d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Nouveau Match');d.innerHTML='<div><div class="cup" style="font-size:60px"><span class="cb">😇🏹</span><span class="ar">➳</span><span class="ht">💘</span></div><h2>🎉 C’est un match !</h2><p>Vous vous plaisez tous les deux. Vous pouvez maintenant commencer à discuter.</p><button type="button" class="b1" onclick="event.stopPropagation();this.closest(\'.wel\').remove();talk(\''+esc(id)+'\')">Envoyer un message 💬</button><button type="button" onclick="event.stopPropagation();this.closest(\'.wel\').remove()">Plus tard</button></div>';d.onclick=function(){d.remove()};document.body.appendChild(d);hearts();setTimeout(function(){d.remove()},8000)}
