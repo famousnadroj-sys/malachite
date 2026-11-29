@@ -505,3 +505,14 @@ Staging database catalogs and the candidate frontend were inspected read-only:
 Create a dedicated authenticated member RPC, with a fixed empty search_path, explicit `auth.uid()` non-null check, a strict allowlist of launch offers (Premium/Boost; Appels only after JaaS is configured and verified), operator allowlist, bounded transaction-code validation, duplicate-code detection under concurrency, and server-side verification that the receipt object exists in the private `payment-receipts` bucket at the exact `auth.uid()/...` path. The RPC must derive `user_id` from `auth.uid()` and must not accept a caller-supplied user ID or status. Add a database uniqueness mechanism for normalized operator+transaction code after resolving historical duplicates; do not assume a pre-existing unique constraint. Keep admin review RPCs separate. Then update the client to call the RPC, test duplicate and cross-user receipt rejection, and verify admin review with synthetic test accounts.
 
 No payment RPC or schema change was implemented in this audit. No live payment records, destination settings, or credentials were read or modified. Payment intake remains gated until the secure submission flow is implemented and the recipient accounts are reconfirmed.
+
+
+## Payment receipt Storage policy check — 29 Nov 2026
+
+A read-only staging catalog check confirms the `payment-receipts` bucket exists and is private, with a 5 MiB limit and JPEG/PNG/WebP allowlist. The only bucket-specific policies found on `storage.objects` are owner/admin SELECT and owner DELETE when the receipt is not referenced by a payment. There is no authenticated INSERT policy for this bucket.
+
+The candidate frontend still calls `storage.from('payment-receipts').upload(..., upsert:false)` before attempting the payment row insert. Therefore the submission path currently fails even earlier at the receipt upload under the current staging policy set. The later row-insert mismatch is an independent second failure. A private bucket and owner-only read policy do not authorize uploads.
+
+Before enabling uploads, add a narrow INSERT policy limited to this bucket and first path segment equal to `auth.uid()`, with strict filename/extension constraints and no upsert. Confirm object size/MIME server-side as well as client-side; client-provided content-type is not proof. The member payment RPC must then verify the exact uploaded object exists and is owned by the caller. Test unauthorized cross-user upload, unsupported MIME, oversize object, duplicate transaction code, and normal upload + admin review. Do not grant broad Storage write access.
+
+No Storage policy or payment code was changed in this audit.
