@@ -2,7 +2,7 @@ name: Malachite release integration contract
 
 on:
   push:
-    branches: [website/public-launch-cleanup-2026-11-24]
+    branches: [website/public-launch-cleanup-2026-11-24, fix/profile-rpc-cutover-main-sync-20261126]
   pull_request:
     branches: [main]
     paths:
