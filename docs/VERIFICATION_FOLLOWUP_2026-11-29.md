@@ -75,3 +75,15 @@ The 18 unused-index findings are not a basis for index deletion. Keep them until
 ## Staging call switch — 29 November 2026
 
 A read-only staging query confirms one row in `private.call_provider_config`, `enabled=false`, and the expected call-status and token-eligibility RPCs exist. The token Edge Function is deployed. This confirms the candidate is fail-closed in staging; it does not establish that JaaS credentials exist or that a real two-participant JaaS room has been tested.
+
+
+## CI recheck — 29 November 2026, commit `c043702`
+
+All four workflows have now completed successfully on the exact current candidate HEAD `c043702021a36cd3269704494651f30ac3143eb9`:
+
+- Malachite validation run 2520: success (30/30 jobs, including profile privacy/age, calls, chat media, deletion references, ACLs, payment intake, and AI worker replay checks).
+- Release integration contract run 979: success.
+- Live Pages verification run 874: success; this checks the currently served Pages site and does not deploy the candidate branch.
+- Match isolated PostgreSQL runtime run 1292: success.
+
+These results establish passing automated repository checks for this candidate commit only. They do not prove a production database migration, a complete backup/restore, a working JaaS room, Android device performance, or public deployment. PR #158 remains draft and unmerged.
