@@ -783,10 +783,12 @@ if (!livePagesSmoke.includes('EXPECTED_LIVE_CACHE') ||
     !livePagesSmoke.includes("localStorage.getItem('mal_photo_cache:'") ||
     !livePagesSmoke.includes("localStorage.setItem('mal_photo_cache:'") ||
     !livePagesWorkflow.includes("branches: [main]") ||
-    !livePagesWorkflow.includes("github.event_name == 'pull_request' && 'malachite-static-v108'") ||
-    !livePagesWorkflow.includes("github.event_name == 'pull_request' && 'calls.js?v=20261126-photo-cache-v3'") ||
+    !livePagesWorkflow.includes('if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then') ||
+    !livePagesWorkflow.includes('live_sw=$(curl') ||
+    !livePagesWorkflow.includes('live_home=$(curl') ||
+    !livePagesWorkflow.includes('EXPECTED_LIVE_CACHE=$(printf') ||
+    !livePagesWorkflow.includes('EXPECTED_LIVE_CALLS_ASSET=$(printf') ||
     !livePagesWorkflow.includes('EXPECTED_LIVE_CACHE=$(sed -n') ||
-    !livePagesWorkflow.includes("grep -oE 'calls\\.js\\?v=")) {
   throw new Error('Live Pages smoke test must verify the current public asset versions, check only real Pages deployments, and retain the production-vs-PR distinction.');
 }
 const previewDeployWorkflow = fs.readFileSync('.github/workflows/deploy-public-test.yml', 'utf8');
