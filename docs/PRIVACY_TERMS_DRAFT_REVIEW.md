@@ -95,3 +95,15 @@ Références de travail :
 
 ---
 **Décision opérationnelle :** conserver ce dossier en interne. Ne pas créer de faux contact, ne pas inventer de délais de conservation, ne pas annoncer le chiffrement de bout en bout, et ne pas présenter MALACHITE comme juridiquement conforme avant les vérifications.
+
+
+## Addendum technique — vérifications du 30 novembre 2026
+
+Les passages ci-dessus qui décrivent l'ancien contrôle d'âge et l'utilisation active de Jitsi public sont historiques et doivent être remplacés dans toute version future :
+
+- `public.save_my_profile(jsonb,jsonb)` en production est maintenant SECURITY DEFINER avec `search_path` vide. Il exige un âge privé entier entre 18 et 100; pour un profil public, l'âge public doit correspondre exactement à l'âge privé validé. Un test transactionnel de production avec 17 ans a été refusé par le message attendu « Âge minimum : 18 ans (maximum 100 ans) ». Le champ public peut rester NULL pour un profil privé; l'âge validé reste dans le dossier privé.
+- Les écritures navigateur directes sur `profiles` et `prives` sont révoquées. Les sauvegardes passent par `save_my_profile`, `update_my_preferences` et `update_my_avatar`, toutes SECURITY DEFINER avec `search_path` vide et EXECUTE réservé à authenticated.
+- Les appels de production sont actuellement désactivés et le fournisseur privé JaaS n'est pas configuré. Le code historique contient encore une intégration Jitsi publique mais elle est inaccessible : création d'appel bloquée côté client et serveur, RPC d'acceptation bloquée tant que le fournisseur est désactivé. Le candidat remplace cette intégration par JaaS authentifié. Ne pas affirmer que des appels Jitsi publics sont actuellement proposés.
+- Aucune page publique finale de politique de confidentialité/conditions n'est présente dans le site. Ce document demeure un brouillon interne; il faut toujours l'identité juridique, un contact réel, les durées de conservation, les flux/sous-traitants vérifiés, une procédure de suppression testée et une revue juridique en RDC avant publication.
+
+Ces contrôles techniques ne constituent pas une validation juridique et ne remplacent pas les informations manquantes à confirmer par l'éditeur.
