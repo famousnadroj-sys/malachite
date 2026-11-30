@@ -310,11 +310,12 @@ async function load(){
   var tasks=await Promise.all([
    sb.rpc('blocked_user_ids'),
    sb.rpc('my_blocked_profiles'),
-   sb.from('statuts').select('*')
+   sb.from('statuts').select('*'),
+   sb.from('config').select('cle,valeur').in('cle',['airtel','orange'])
   ]);
   if(seq!==loadSeq||!me||me.id!==uid)return;
   blocked=tasks[0].error?[]:(tasks[0].data||[]);blockedProfiles=tasks[1].error?[]:(tasks[1].data||[]);
-  st={};(tasks[2].data||[]).forEach(function(x){st[x.user_id]=x});
+  st={};(tasks[2].data||[]).forEach(function(x){st[x.user_id]=x});NUM='';ORANGE='';(tasks[3].data||[]).forEach(function(x){if(x.cle==='airtel')NUM=x.valeur||'';if(x.cle==='orange')ORANGE=x.valeur||''});
   if(tab==='home'||tab==='search')draw(true);
   await Promise.all([othersPhotos,loadRdv(),loadAns(),loadMyAvis()]);
   await loadMatchData();
