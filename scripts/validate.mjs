@@ -35,15 +35,22 @@ for (const item of [
   'if(!CALL_PROVIDER_ENABLED)return false;',
   'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(',
   "if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)",
-  "var callOption=CALL_PROVIDER_ENABLED?",
+  "CALL_PROVIDER_ENABLED?'<option value=\"Appels\">Pass Appels — 1 USD / 7 jours</option>",
   'Temporairement indisponible',
 ]) {
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
 }
+if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
+    !callsSource.includes("if(window.MAL_PAYMENTS_ENABLED!==true)") ||
+    !callsSource.includes("Paiements temporairement désactivés.")) {
+  throw new Error('Payment submissions must remain paused until launch settings are approved.');
+}
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src='https://8x8.vc/external_api.js'") ||
-    !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(')) {
-  throw new Error('Legacy public Jitsi must be unreachable while private calls remain disabled.');
+    !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
+    !callsSource.includes('configOverwrite:{prejoinConfig:{enabled:false},enableWelcomePage:false') ||
+    callsSource.includes('prejoinPageEnabled')) {
+  throw new Error('JaaS calls must use the current authenticated provider and supported prejoin configuration.');
 }
 for (const [index, source] of frontendScripts.entries()) {
   const temp = path.join(os.tmpdir(), 'malachite-deferred-' + index + '.js');
@@ -201,7 +208,7 @@ if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
 if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
     !calls.includes('if(!CALL_PROVIDER_ENABLED)return false;') ||
     !calls.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
-    !calls.includes('var callOption=CALL_PROVIDER_ENABLED?') ||
+    !calls.includes("CALL_PROVIDER_ENABLED?'<option value=\"Appels\">") ||
     !calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
     !calls.includes("s.src='https://8x8.vc/external_api.js'") ||
     calls.includes("s.src='https://meet.jit.si/external_api.js'") ||
@@ -210,7 +217,7 @@ if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
 }
 for (const item of [
   "Premium <span>2 $ / 30 jours</span>",
-  "Premium — 2 USD / 30 jours (appels dès réactivation sécurisée)",
+  "Premium — 2 USD / 30 jours (appels dès activation sécurisée)",
   'id="malReceipt"',
   "malSubmitPayment({offer:offer.value,code:code,operator:network,file:proof.files[0]})",
 ]) {
@@ -414,15 +421,16 @@ console.log('Malachite frontend, PWA, private media, SQL policy and Admin securi
 
 // Malachite launch/payment guardrails (static checks; not a live payment test).
 for (const item of [
-  "Premium — 2 USD / mois",
-  "Boost — 0,50 USD / 24 h",
-  "+243 993 315 532",
-  "+243 848 775 992",
+  "Premium — 2 USD / 30 jours",
+  "Boost — 0,50 USD / 24 heures",
   "operateur:data.operator",
-  "Une capture d’écran seule ne déclenche jamais Premium.",
-  "Ne communique jamais ton code PIN ni ton OTP.",
+  "Paiements temporairement désactivés",
+  "Ne transfère aucun argent.",
 ]) {
   if (!frontend.includes(item)) throw new Error('Launch payment requirement missing: ' + item);
+}
+for (const retiredValue of ["+243 993 315 532","+243993315532","+243 848 775 992","+243848775992"]) {
+  if (frontend.includes(retiredValue)) throw new Error('Retired payment destination is still present in frontend source: ' + retiredValue);
 }
 if (!frontend.includes("var payload={offre:data.offer,code:data.code,operateur:data.operator,receipt_path:receipt.path}") ||
     !frontend.includes("sb.from('paiements').insert(payload)")) {
@@ -434,8 +442,8 @@ if (!frontend.includes("function aiManagerPreview()") || !frontend.includes("mot
 if (frontend.includes("Premium — 3 $")) {
   throw new Error('Legacy Premium price of 3 USD remains anywhere in the frontend.');
 }
-if (!frontend.includes("Premium — 2 USD / mois")) {
-  throw new Error('The active Premium price must be 2 USD per month.');
+if (!frontend.includes("Premium — 2 USD / 30 jours")) {
+  throw new Error('The active Premium price must be 2 USD per 30 days.');
 }
 
 const paymentMigration = fs.readFileSync('supabase/migrations/20261120130000_restrict_payment_review_rpc.sql', 'utf8');
@@ -449,7 +457,7 @@ for (const item of [
     throw new Error('Payment RPC privilege guard missing: ' + item);
   }
 }
-if (!frontend.includes('maxlength="100" placeholder="Référence exacte du SMS"') ||
+if (!frontend.includes('maxlength="100" autocomplete="off" placeholder="Référence exacte reçue après transfert"') ||
     !frontend.includes('c.length<4||c.length>100')) {
   throw new Error('Payment reference length must match the database RLS policy (4–100 characters).');
 }

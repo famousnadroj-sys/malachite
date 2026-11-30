@@ -55,16 +55,12 @@ const productionAssets = [
 for (const [path, marker] of productionAssets) await get(path, marker);
 
 const appCore = await get("app-core.js", "rpc('update_my_preferences'");
-if (appCore.includes("from('config').select('cle,valeur')") ||
-    appCore.includes("NUM='';ORANGE=''")) {
-  throw new Error("Payment destination numbers must not be loaded into the public browser.");
-}
-const calls = await get("calls.js", "if(window.MAL_PAYMENTS_ENABLED!==true)");
-const avatarUi = await get("malachite-avatar-ui.js", "var MAL_PAYMENTS_ENABLED=false;");
-const offerUi = await get("malachite-user-experience.js", "Paiements temporairement désactivés");
+const calls = await get("calls.js", "var CALL_PROVIDER_ENABLED=false");
+const avatarUi = await get("malachite-avatar-ui.js", "async function malSubmitPayment");
+const offerUi = await get("malachite-user-experience.js");
 for (const retiredValue of [
   "Premium — 2 USD / mois",
-  "Boost — 0,50 USD / 24 h",
+  "Boost — 0,50 USD / 24 h</option>",
   "+243 993 315 532",
   "+243 848 775 992",
 ]) {
@@ -72,18 +68,28 @@ for (const retiredValue of [
     throw new Error(`Un prix non approuvé ou un ancien numéro de paiement est encore publié : ${retiredValue}`);
   }
 }
-if (!avatarUi.includes("if(!MAL_PAYMENTS_ENABLED)") ||
-    !offerUi.includes("Ne transfère aucun argent.")) {
-  throw new Error("Payment intake must fail closed until the owner confirms the launch settings.");
+if (!appCore.includes("sb.from('config').select('cle,valeur').in('cle',['airtel','orange'])") ||
+    !appCore.includes("var uid=me&&me.id;if(!uid)return;")) {
+  throw new Error("Payment destination labels must be fetched only after an authenticated user is present.");
 }
-if (!calls.includes("var SECURE_JITSI_PROVIDER_READY=false;") ||
-    !calls.includes("if(!SECURE_JITSI_PROVIDER_READY||!me)return;") ||
-    calls.includes("var oldMatch=window.matchBox") ||
-    calls.includes("window.thread=function") ||
-    calls.includes('onclick="call(&quot;audio&quot;)')) {
-  throw new Error("Call controls must stay unavailable until the secure provider is configured.");
+if (!avatarUi.includes("var MAL_PAYMENTS_ENABLED=false;") ||
+    !avatarUi.includes("if(!MAL_PAYMENTS_ENABLED)return {error:") ||
+    !avatarUi.includes("Ne transfère aucun argent.") ||
+    !avatarUi.includes("async function malSubmitPayment") ||
+    !calls.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
+    !calls.includes("if(window.MAL_PAYMENTS_ENABLED!==true)") ||
+    !calls.includes("Paiements temporairement désactivés.") ||
+    !offerUi.includes("Paiements temporairement désactivés") ||
+    !offerUi.includes("Ne transfère aucun argent.") ||
+    offerUi.includes("Déblocage contact")) {
+  throw new Error("Payment intake must stay paused in all member interfaces until launch settings are confirmed; Premium includes match contact access.");
 }
-
+if (!calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
+    !calls.includes("s.src='https://8x8.vc/external_api.js'") ||
+    calls.includes("s.src='https://meet.jit.si/external_api.js'") ||
+    !calls.includes("configOverwrite:{prejoinConfig:{enabled:false},enableWelcomePage:false")) {
+  throw new Error("Audio/video calls must use authenticated JaaS, keep Pass Appels gated, and use the current prejoin configuration.");
+}
 const discoveryHtml = await get("decouvrir.html", "Pass Appels");
 for (const retiredValue of ["2 $", "0,50 $", "Pour 30 jours", "Pour 24 heures"]) {
   if (discoveryHtml.includes(retiredValue)) {

@@ -665,7 +665,6 @@
         '<article class="mal-offer-card"><h3>Gratuit <span class="price">0 USD</span></h3><p>Découvrir, aimer et discuter avec tes matchs.</p></article>' +
         '<article class="mal-offer-card featured"><h3>Premium <span class="price">2 USD / 30 jours</span></h3><p>Messages sans quota, rendez-vous illimités et appels audio/vidéo inclus.</p></article>' +
         '<article class="mal-offer-card"><h3>Boost <span class="price">0,50 USD / 24 h</span></h3><p>Ton profil remonte en priorité dans Découvrir.</p></article>' +
-        '<article class="mal-offer-card"><h3>Déblocage contact <span class="price">1 USD</span></h3><p>Accès aux coordonnées après un match réciproque. Inclus avec Premium.</p></article>' +
         (premiumActive ? '<article class="mal-offer-card"><h3>Appels audio et vidéo</h3><p>Déjà inclus dans ton Premium actif.</p></article>' : '<article class="mal-offer-card"><h3>Pass Appels <span class="price">1 USD / 7 jours</span></h3><p>Appels audio et vidéo avec tes matchs pendant 7 jours.</p></article>') +
         '</div><button type="button" class="mal-offer-next" onclick="malSetOfferPage(2)">Comparer les avantages →</button>';
     } else if (offerPage === 2) {
@@ -675,19 +674,21 @@
         '<tr><td>Rendez-vous</td><td>1 / semaine</td><td class="yes">Illimités</td></tr>' +
         '<tr><td>Appels audio et vidéo</td><td class="no">Pass séparé</td><td class="yes">Inclus</td></tr>' +
         '<tr><td>Boost de visibilité</td><td>Option payante</td><td>Option payante</td></tr>' +
-        '</tbody></table></div><div class="mal-offer-card"><h3>Options à la carte</h3><p>Boost : 0,50 USD / 24 h · Contact : 1 USD / personne · Pass Appels : 1 USD / 7 jours (inutile avec Premium actif).</p></div>' +
+        '</tbody></table></div><div class="mal-offer-card"><h3>Options à la carte</h3><p>Boost : 0,50 USD / 24 h · Les coordonnées des matchs sont incluses avec Premium. Pass Appels : 1 USD / 7 jours (inutile avec Premium actif).</p></div>' +
         '<button type="button" class="mal-offer-next" onclick="malSetOfferPage(3)">Choisir et payer →</button>';
+    } else if (window.MAL_PAYMENTS_ENABLED !== true) {
+      body = '<div class="mal-offer-card"><h3>Paiements temporairement désactivés</h3><p>Ne transfère aucun argent. Les numéros de réception et les modalités seront confirmés avant l’ouverture.</p></div>';
     } else {
       var callOption = premiumActive ? '' : '<option value="Appels">Pass Appels — 1 USD / 7 jours</option>';
       body = '<div class="mal-offer-pay"><div class="mal-offer-card"><h3>Numéro destinataire</h3>' +
         '<p id="malPayNumber">Airtel Money : ' + (airtel ? esc(airtel) : 'Numéro non configuré') + '</p>' +
         '<p class="note">Le numéro change selon le réseau choisi.</p>' +
         '</div><div class="box list"><label>Offre<select id="of"><option value="Premium">Premium — 2 USD / 30 jours</option>' + callOption +
-        '<option value="Boost">Boost — 0,50 USD / 24 h</option></select></label>' +
+        '<option value="Boost">Boost — 0,50 USD / 24 heures</option></select></label>' +
         '<label>Moyen de paiement<select id="malOperator" onchange="malSetPaymentNumber()"><option value="airtel">Airtel Money</option><option value="orange">Orange Money</option></select></label>' +
         '<p class="note">Effectue le transfert au numéro affiché, puis saisis la référence exacte du SMS et joins le reçu.</p>' +
         '<label>Référence du transfert<input id="cd" maxlength="100" autocomplete="off" placeholder="Référence exacte du SMS"></label>' +
-        '<label>Capture du SMS de confirmation de paiement<input id="malReceipt" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="note">Après le paiement : ouvrez le SMS de confirmation et faites une capture d’écran où l’on voit clairement que le paiement a réussi, le montant et la référence. Envoyez uniquement cette image ici — aucun autre document n’est nécessaire. Si la confirmation apparaît dans votre application de paiement plutôt que par SMS, faites une capture de ce message. Image JPEG, PNG ou WebP, 5 Mo maximum.</p>' +
+        '<label>Capture du SMS de confirmation de paiement<input id="malReceipt" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="note">Après le paiement : ouvre le SMS de confirmation et fais une capture d’écran où l’on voit clairement le paiement, le montant et la référence. Image JPEG, PNG ou WebP, 5 Mo maximum.</p>' +
         '<button class="b1 big" id="malSubmitPayment" type="button" onclick="pay()">Soumettre ma demande</button>' +
         '<div class="note" id="pm" aria-live="polite">Activation après vérification du paiement.</div></div>' +
         '<section id="malPaymentHistory"><h3>Suivi de mes demandes</h3><p class="note">Chargement…</p></section></div>';
