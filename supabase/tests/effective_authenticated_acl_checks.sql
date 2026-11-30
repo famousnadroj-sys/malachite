@@ -13,6 +13,23 @@ begin
       if has_table_privilege('authenticated',format('public.%I',t),'SELECT') then
         raise exception 'payment_destination_config_must_remain_hidden';
       end if;
+    elsif t='profiles' then
+      if has_table_privilege('authenticated','public.profiles','SELECT') then
+        raise exception 'profile_select_must_remain_column_scoped';
+      end if;
+      if not has_column_privilege('authenticated','public.profiles','id','SELECT')
+         or not has_column_privilege('authenticated','public.profiles','prenom','SELECT')
+         or not has_column_privilege('authenticated','public.profiles','age','SELECT')
+         or not has_column_privilege('authenticated','public.profiles','bio','SELECT')
+         or not has_column_privilege('authenticated','public.profiles','photos','SELECT')
+         or not has_column_privilege('authenticated','public.profiles','avatar','SELECT')
+         or not has_column_privilege('authenticated','public.profiles','profile_private','SELECT')
+         or not has_column_privilege('authenticated','public.profiles','derniere_vue','SELECT') then
+        raise exception 'profile_public_column_select_missing';
+      end if;
+      if has_column_privilege('authenticated','public.profiles','prefs','SELECT') then
+        raise exception 'legacy_profile_prefs_must_remain_hidden';
+      end if;
     elsif not has_table_privilege('authenticated',format('public.%I',t),'SELECT') then
       raise exception 'authenticated_select_missing:%',t;
     end if;
@@ -35,7 +52,8 @@ begin
       select column_name from information_schema.columns
       where table_schema='public' and table_name=t
     loop
-      if has_column_privilege('authenticated',format('public.%I',t),c.column_name,'INSERT')
+      if has_column_privilege('anon',format('public.%I',t),c.column_name,'SELECT')
+         or has_column_privilege('authenticated',format('public.%I',t),c.column_name,'INSERT')
          or has_column_privilege('anon',format('public.%I',t),c.column_name,'INSERT')
          or has_column_privilege('anon',format('public.%I',t),c.column_name,'UPDATE')
          or (
