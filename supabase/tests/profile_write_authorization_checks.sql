@@ -9,8 +9,12 @@ select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000001'
 
 do $privileges$
 begin
-  if has_table_privilege('authenticated','public.profiles','INSERT')
+  if has_table_privilege('authenticated','public.profiles','SELECT')
+     or has_table_privilege('authenticated','public.profiles','INSERT')
      or has_table_privilege('authenticated','public.profiles','DELETE')
+     or has_column_privilege('authenticated','public.profiles','prefs','SELECT')
+     or not has_column_privilege('authenticated','public.profiles','id','SELECT')
+     or not has_column_privilege('authenticated','public.profiles','prenom','SELECT')
      or has_column_privilege('authenticated','public.profiles','age','UPDATE')
      or has_column_privilege('authenticated','public.profiles','profile_private','UPDATE')
      or has_column_privilege('authenticated','public.profiles','photos','UPDATE') then
