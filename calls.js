@@ -239,6 +239,9 @@
  if(typeof oldMatch==='function')window.matchBox=function(){
   var html=oldMatch.apply(this,arguments);
   if(!me||!open||blockedCurrent)return html;
+  // malachite-chat-ui.js already renders the disabled controls before a
+  // reciprocal match. Do not append a second disabled pair here.
+  if(html.indexOf('mal-call-entry')>=0)return html;
   var ready=!!mutual;
   return html+'<div class="mrow mal-call-entry"><span>📞 Appels audio et vidéo</span>'+(ready?'':'<small class="mal-call-hint">Disponibles après un match réciproque.</small>')+'<button type="button" class="mal-call-audio" '+(ready?'':'disabled')+' onclick="window.call(\'audio\')">🎙️ Audio</button><button type="button" class="mal-call-video" '+(ready?'':'disabled')+' onclick="window.call(\'video\')">📹 Vidéo</button></div>';
  };
