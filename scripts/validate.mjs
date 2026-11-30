@@ -42,8 +42,10 @@ for (const item of [
 }
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src='https://8x8.vc/external_api.js'") ||
-    !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(')) {
-  throw new Error('Legacy public Jitsi must be unreachable while private calls remain disabled.');
+    !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
+    !callsSource.includes('configOverwrite:{prejoinConfig:{enabled:false},enableWelcomePage:false') ||
+    callsSource.includes('prejoinPageEnabled')) {
+  throw new Error('JaaS calls must use the current authenticated provider and supported prejoin configuration.');
 }
 for (const [index, source] of frontendScripts.entries()) {
   const temp = path.join(os.tmpdir(), 'malachite-deferred-' + index + '.js');
