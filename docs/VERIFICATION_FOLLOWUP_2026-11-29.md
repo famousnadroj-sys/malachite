@@ -166,3 +166,12 @@ La validation et le workflow de déploiement ont d'abord échoué parce que `scr
 Un dernier test transactionnel en rôle `authenticated`, après les migrations ACL `profiles`, `prives` et `login_names`, a exécuté successivement `save_my_profile(jsonb,jsonb)` puis `update_my_preferences(jsonb)`. Les deux RPC ont réussi; la transaction a été annulée. Les écritures directes sur `profiles` et `prives` sont refusées, tandis que la présence et les lectures publiques/privées autorisées restent accessibles selon leurs droits respectifs.
 
 Le contrôle statique `scripts/validate.mjs` a été mis à jour sur `main` et sur la branche candidate pour exiger le RPC `update_my_preferences`, et non l'ancien UPSERT direct. Le run principal `Malachite validation` sur le commit main `1ba8f06880af6b3a087619399c830748b8565fbd` est vert; le workflow de publication Supabase reste volontairement bloqué par les deux drapeaux de sécurité/lancement non approuvés.
+
+
+### Avatar — correction du dernier chemin d'écriture direct, 30 novembre 2026
+
+La recherche sur tous les fichiers JavaScript et HTML publiés a révélé trois derniers appels directs à `profiles.update({avatar})` dans `malachite-avatar-ui.js`. Ils auraient échoué après le verrouillage des écritures directes sur `profiles`. La RPC serveur `update_my_avatar(jsonb)` a été déployée en production : SECURITY DEFINER, `search_path` vide, authenticated-only EXECUTE. Les tests transactionnels ont validé les deux formats `pro-vector` et `humanforge-3d`, avec rollback.
+
+Le frontend publié a été corrigé dans `7de3d109613cbba99bd8ec10ea53bf8a570cdbd9` pour appeler cette RPC dans les trois parcours avatar. Recherche complète des 15 fichiers JS et des 4 pages HTML du site : aucun UPDATE/INSERT/UPSERT/DELETE direct restant sur `profiles`, hormis `beat()` qui met à jour uniquement `derniere_vue`. La validation statique vérifie maintenant l'usage de `update_my_avatar`.
+
+Sur ce commit main, Pages build/deployment, vérification live Pages et Malachite validation ont réussi. Le workflow Supabase production/preview reste bloqué volontairement par les variables de sécurité et d'approbation de lancement non définies.
