@@ -11,10 +11,14 @@
    var result=await sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}});
    if(result.error||!result.data||result.data.enabled!==true||result.data.configured!==true)throw result.error||new Error('JaaS non configuré ou désactivé');
    CALL_PROVIDER_ENABLED=true;window.CALL_PROVIDER_ENABLED=true;
+   if(typeof PRIX==='object')PRIX.Appels='1 $ / 7 jours';
    if(me)startInbox();
+   if(tab==='offres'&&typeof draw==='function')draw(true);
    return true;
   }catch(error){
    CALL_PROVIDER_ENABLED=false;window.CALL_PROVIDER_ENABLED=false;stopCallInbox();
+   if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
+   if(tab==='offres'&&typeof draw==='function')draw(true);
    console.warn('Fournisseur d’appels sécurisé indisponible',error);
    return false;
   }
@@ -256,8 +260,8 @@
  window.offres=function(){
   refreshOfferPremiumStatus();
   var premiumActive=!!(me&&st[me.id]&&st[me.id].premium_until&&new Date(st[me.id].premium_until).getTime()>Date.now());
-  var callsCard='<div class="plan"><h3>📞 Appels audio + vidéo</h3><p>Service temporairement indisponible pendant la sécurisation des appels privés. Il sera réactivé après configuration et vérification du fournisseur authentifié.</p></div>';
-  var callOption='';
+  var callsCard=CALL_PROVIDER_ENABLED?'<div class="plan"><h3>📞 Appels audio + vidéo</h3><p>Service activé avec accès sécurisé. Les appels sont inclus dans Premium ou accessibles avec le Pass Appels à 1 USD pour 7 jours.</p></div>':'<div class="plan"><h3>📞 Appels audio + vidéo</h3><p>Activation temporairement indisponible. Le Pass Appels ne peut pas être acheté tant que le fournisseur sécurisé n’est pas confirmé actif.</p></div>';
+  var callOption=CALL_PROVIDER_ENABLED?'<option value="Appels">Pass Appels — 1 USD / 7 jours</option>':'';
   var airtelNumber=NUM?'<div class="card"><b>Numéro Airtel Money destinataire</b><div style="font-size:20px;font-weight:800;letter-spacing:1px">'+esc(NUM)+'</div></div>':'<p class="note">Numéro Airtel Money non configuré.</p>';var orangeNumber=ORANGE?'<div class="card"><b>Numéro Orange Money destinataire</b><div style="font-size:20px;font-weight:800;letter-spacing:1px">'+esc(ORANGE)+'</div></div>':'<p class="note">Numéro Orange Money non configuré.</p>';
   return '<h2>⭐ Nos offres</h2><div class="list"><div class="plan"><h3>Gratuit <span>0 $</span></h3><p>Profil, découverte, likes, messages illimités dans les conversations existantes, jusqu’à 15 nouvelles conversations initiées par jour et 1 rendez-vous par semaine.</p></div><div class="plan" style="border:2px solid var(--pink)"><h3>👑 Premium <span>2 $ / 30 jours</span></h3><p>Tout le confort Premium pendant 30 jours : appels audio et vidéo inclus dès la réactivation sécurisée du service, nouvelles conversations sans quota, rendez-vous illimités et accès aux coordonnées de tes matchs sans payer le déblocage contact séparément. À l’expiration, les avantages Premium s’arrêtent automatiquement ; renouvelle pour les retrouver.</p></div>'+callsCard+'<div class="plan"><h3>🔥 Boost <span>0,50 $ / 24 h</span></h3><p>Ton profil passe en priorité en haut de Découvrir pendant 24 heures pour augmenter sa visibilité. Le Boost n’ajoute pas de fonctionnalités de messagerie ou d’appel.</p></div></div><h2>💳 Payer et soumettre le code de transaction</h2><div class="box list"><p>1. Choisis l’offre et le moyen de paiement configuré. 2. Envoie exactement le montant affiché au numéro destinataire ci-dessous. 3. Copie la référence de transaction reçue d’Airtel Money. 4. Soumets cette référence. L’accès est activé seulement après vérification par l’administrateur, après vérification manuelle.</p>'+airtelNumber+orangeNumber+'<label>Offre<select id="of"><option value="Premium">Premium — 2 USD / 30 jours (appels dès réactivation sécurisée)</option>'+callOption+'<option value="Boost">Boost — 0,50 USD / 24 heures</option></select></label><label>Moyen de paiement<select id="malOperator"><option value="airtel">Airtel Money</option><option value="orange">Orange Money</option></select></label><label>Code de transaction<input id="cd" maxlength="100" autocomplete="off" placeholder="Référence exacte reçue après transfert"></label><p class="note">Ne communique jamais ton PIN ni ton code OTP. Choisis le réseau correspondant au transfert : la référence est vérifiée avec ce réseau.</p><label>Justificatif de paiement (JPEG, PNG ou WebP · 5 Mo maximum)<input id="malReceipt" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="b1" id="malSubmitPayment" onclick="pay()">Soumettre le paiement avec justificatif</button><div class="note" id="pm" aria-live="polite"></div></div><section id="malPaymentHistory"><h3>Suivi de mes demandes</h3><p class="note">Chargement…</p></section>';
  };
