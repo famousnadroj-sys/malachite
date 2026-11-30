@@ -27,7 +27,25 @@ create table public.config(cle text, valeur text);
 create table public.login_names(user_id uuid, username text);
 create table public.paiements(id bigint, user_id uuid, status text, receipt_path text);
 create table public.statuts(user_id uuid, status text, expires_at timestamptz);
-create table public.profiles(id uuid primary key,prenom text not null,derniere_vue timestamptz,bio text);
+create table public.profiles(
+  id uuid primary key,
+  username text,
+  prenom text not null,
+  age integer,
+  genre text,
+  commune text,
+  quartier text,
+  profession text,
+  bio text,
+  interets text[] default '{}',
+  photos text[] default '{}',
+  created_at timestamptz default now(),
+  prompts jsonb default '[]'::jsonb,
+  derniere_vue timestamptz,
+  avatar jsonb default '{}'::jsonb,
+  profile_private boolean default false,
+  prefs jsonb default '{}'::jsonb
+);
 alter table public.profiles enable row level security;
 create policy "profile_read_own" on public.profiles for select
   using (id = (select auth.uid()));
