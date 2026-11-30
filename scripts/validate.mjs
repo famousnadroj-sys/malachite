@@ -40,7 +40,8 @@ for (const item of [
 ]) {
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
 }
-if (!callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
+if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
+    !callsSource.includes("s.src='https://8x8.vc/external_api.js'") ||
     !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(')) {
   throw new Error('Legacy public Jitsi must be unreachable while private calls remain disabled.');
 }
