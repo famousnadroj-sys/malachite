@@ -45,7 +45,7 @@ function normalizeKeyId(appId: string, keyId: string): string {
   let normalized = keyId.trim();
   const prefix = appId + "/";
   if (normalized.startsWith(prefix)) normalized = normalized.slice(prefix.length);
-  normalized = normalized.replace(/^\\/+/, "");
+  normalized = normalized.replace(/^\/+/, "");
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(normalized)) {
     throw new Error("JAAS_API_KEY_ID must be the key ID or appId/keyId");
   }
