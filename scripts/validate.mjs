@@ -17,6 +17,8 @@ const frontendFiles = ['app-core.js', 'calls.js', 'malachite-avatar-ui.js', 'mal
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
 const callsSource = fs.readFileSync('calls.js', 'utf8');
+const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
+if (appCoreSource.includes("['founder','📊','Projet']")) throw new Error('Stale Projet navigation entry must not be exposed.');
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
 }
