@@ -35,7 +35,7 @@ for (const item of [
   'if(!CALL_PROVIDER_ENABLED)return false;',
   'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(',
   "if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)",
-  "var callOption='';",
+  "var callOption=CALL_PROVIDER_ENABLED?",
   'Temporairement indisponible',
 ]) {
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
@@ -201,10 +201,12 @@ if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
 if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
     !calls.includes('if(!CALL_PROVIDER_ENABLED)return false;') ||
     !calls.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
-    !calls.includes("var callOption=''") ||
-    calls.includes("h=h.replace('<button disabled title=") ||
+    !calls.includes('var callOption=CALL_PROVIDER_ENABLED?') ||
+    !calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
+    !calls.includes("s.src='https://8x8.vc/external_api.js'") ||
+    calls.includes("s.src='https://meet.jit.si/external_api.js'") ||
     calls.includes('onclick="call(&quot;audio&quot;)')) {
-  throw new Error('Public Jitsi call entry points must remain disabled until private authenticated calls are configured.');
+  throw new Error('Private JaaS calls must remain fail-closed and expose Pass Appels only when the authenticated provider is active.');
 }
 for (const item of [
   "Premium <span>2 $ / 30 jours</span>",
