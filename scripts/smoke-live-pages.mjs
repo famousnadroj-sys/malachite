@@ -33,11 +33,11 @@ if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawkn
 const app = await get("app-core.js", "https://tscsmemsvgacqioncash.supabase.co");
 if (app.includes("sbawknyxcjslvhknomkd")) throw new Error("Staging Supabase reference leaked into production JavaScript.");
 
-if (!html.includes("./calls.js?v=20261126-photo-cache-v3")) {
+if (!html.includes("./calls.js?v=20261130-call-controls-v2")) {
   throw new Error("Public homepage is not referencing the current signed-photo cache fix.");
 }
-await get("sw.js", "malachite-static-v111");
-const calls = await get("calls.js?v=20261126-photo-cache-v3", "performance.now()");
+await get("sw.js", "malachite-static-v114");
+const calls = await get("calls.js?v=20261130-call-controls-v2", "performance.now()");
 if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error("Live call client still persists expiring signed photo URLs.");
