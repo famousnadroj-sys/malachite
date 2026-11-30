@@ -416,6 +416,8 @@ if (!frontend.includes('async function viewProf(id,startIndex)') || !frontend.in
 if (!frontend.includes('href="https://famousnadroj-sys.github.io/malachite/preview/"') || !frontend.includes('Ouvrir la prévisualisation Match')) throw new Error('Founder dashboard must open the isolated Match preview, not production.');
 
 const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
+if (appCoreSource.includes("['founder','📊','Projet']")) throw new Error('Stale Projet navigation entry must not be exposed.');
+if (appCoreSource.includes("tab='founder';malFounderLandingDone=true;")) throw new Error('Retired Projet dashboard must not be the admin landing page.');
 if (appCoreSource.includes("ADM='famousnadroj@gmail.com'") || appCoreSource.includes('me.email===ADM') || appCoreSource.includes('me.email!==ADM') || appCoreSource.includes('me.email==ADM')) throw new Error('Admin UI must not use a client-side email allow-list.');
 if (!appCoreSource.includes("sb.rpc('malachite_ai_manager_is_admin')") || !appCoreSource.includes('malAdminAuthorized')) throw new Error('Admin UI must derive access from the database authorization RPC.');
 
