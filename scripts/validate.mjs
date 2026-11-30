@@ -208,7 +208,7 @@ if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
 if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
     !calls.includes('if(!CALL_PROVIDER_ENABLED)return false;') ||
     !calls.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
-    !calls.includes('var callOption=CALL_PROVIDER_ENABLED?') ||
+    !calls.includes("CALL_PROVIDER_ENABLED?'<option value=\"Appels\">") ||
     !calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
     !calls.includes("s.src='https://8x8.vc/external_api.js'") ||
     calls.includes("s.src='https://meet.jit.si/external_api.js'") ||
