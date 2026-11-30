@@ -3,8 +3,12 @@ begin
   if not (select relrowsecurity from pg_class where oid='public.profiles'::regclass) then
     raise exception 'profile_rls_must_remain_enabled';
   end if;
-  if not has_table_privilege('authenticated','public.profiles','select') then
-    raise exception 'authenticated_profile_read_missing';
+  if has_table_privilege('authenticated','public.profiles','select')
+     or not has_column_privilege('authenticated','public.profiles','id','select')
+     or not has_column_privilege('authenticated','public.profiles','prenom','select')
+     or not has_column_privilege('authenticated','public.profiles','bio','select')
+     or has_column_privilege('authenticated','public.profiles','prefs','select') then
+    raise exception 'authenticated_profile_column_scoped_read_mismatch';
   end if;
   if has_table_privilege('authenticated','public.profiles','insert')
      or has_table_privilege('authenticated','public.profiles','update')
