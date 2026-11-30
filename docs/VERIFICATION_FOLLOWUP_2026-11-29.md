@@ -182,3 +182,8 @@ Sur ce commit main, Pages build/deployment, vérification live Pages et Malachit
 Un scan des scripts client a aussi révélé cinq transitions directes sur `call_sessions` dans `calls.js` (accepter, refuser, expiration, fin d'appel). Elles ont été remplacées sur `main` par la RPC participant-scoped `update_my_call_session_status`, déjà présente en production et exécutable par authenticated seulement. La validation statique exige maintenant cette RPC et interdit tout `call_sessions.update` direct.
 
 Pages build/deployment, live Pages verification et Malachite validation ont réussi sur le commit main `f9bd1a98e16f67cdabb36b4df611caa63897a3f5`. Les appels restent désactivés; aucun appel réel n'a été lancé. Le workflow Supabase production/Match-preview est toujours bloqué par le garde-fou d'approbation non défini.
+
+
+### Worker IA — exécution réelle après activation anti-rejeu
+
+Après la migration anti-rejeu, deux cycles cron supplémentaires (02:30 et 02:45 UTC) ont terminé avec `cron.job_run_details.status=succeeded`; les exécutions correspondantes `ai_ops_runs` 886 et 887 ont terminé `status=success`, sans `error_code`. Le worker planifié fonctionne donc après le nouveau contrôle anti-rejeu, et le cron de 15 minutes est préservé.
