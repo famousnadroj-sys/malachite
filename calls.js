@@ -241,6 +241,7 @@
   var ready=!!mutual;
   return html+'<div class="mrow mal-call-entry"><span>📞 Appels audio et vidéo</span>'+(ready?'':'<small class="mal-call-hint">Disponibles après un match réciproque.</small>')+'<button type="button" class="mal-call-audio" '+(ready?'':'disabled')+' onclick="window.call(\'audio\')">🎙️ Audio</button><button type="button" class="mal-call-video" '+(ready?'':'disabled')+' onclick="window.call(\'video\')">📹 Vidéo</button></div>';
  };
+ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
  var oldThread=window.thread;
  if(typeof oldThread==='function')window.thread=function(){return oldThread.apply(this,arguments)};
  var oldSub=window.sub;
