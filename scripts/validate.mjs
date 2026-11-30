@@ -421,15 +421,16 @@ console.log('Malachite frontend, PWA, private media, SQL policy and Admin securi
 
 // Malachite launch/payment guardrails (static checks; not a live payment test).
 for (const item of [
-  "Premium — 2 USD / mois",
-  "Boost — 0,50 USD / 24 h",
-  "+243 993 315 532",
-  "+243 848 775 992",
+  "Premium — 2 USD / 30 jours",
+  "Boost — 0,50 USD / 24 heures",
   "operateur:data.operator",
-  "Une capture d’écran seule ne déclenche jamais Premium.",
-  "Ne communique jamais ton code PIN ni ton OTP.",
+  "Paiements temporairement désactivés",
+  "Ne transfère aucun argent.",
 ]) {
   if (!frontend.includes(item)) throw new Error('Launch payment requirement missing: ' + item);
+}
+for (const retiredValue of ["+243 993 315 532","+243993315532","+243 848 775 992","+243848775992"]) {
+  if (frontend.includes(retiredValue)) throw new Error('Retired payment destination is still present in frontend source: ' + retiredValue);
 }
 if (!frontend.includes("var payload={offre:data.offer,code:data.code,operateur:data.operator,receipt_path:receipt.path}") ||
     !frontend.includes("sb.from('paiements').insert(payload)")) {
