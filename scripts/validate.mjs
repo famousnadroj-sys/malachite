@@ -35,10 +35,15 @@ for (const item of [
   'if(!CALL_PROVIDER_ENABLED)return false;',
   'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(',
   "if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)",
-  "var callOption=CALL_PROVIDER_ENABLED?",
+  "CALL_PROVIDER_ENABLED?'<option value=\"Appels\">Pass Appels — 1 USD / 7 jours</option>",
   'Temporairement indisponible',
 ]) {
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
+}
+if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
+    !callsSource.includes("if(window.MAL_PAYMENTS_ENABLED!==true)") ||
+    !callsSource.includes("Paiements temporairement désactivés.")) {
+  throw new Error('Payment submissions must remain paused until launch settings are approved.');
 }
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src='https://8x8.vc/external_api.js'") ||
