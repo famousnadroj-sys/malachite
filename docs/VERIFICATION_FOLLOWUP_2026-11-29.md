@@ -159,3 +159,10 @@ Les contrôles ACL de production sont désormais :
 - `paiements` : INSERT authentifié conservé pour déclarations manuelles; UPDATE/DELETE direct refusés.
 
 La validation et le workflow de déploiement ont d'abord échoué parce que `scripts/validate.mjs` cherchait encore l'ancien UPSERT direct. Le contrôle statique a été corrigé sur `main` dans `1ba8f06880af6b3a087619399c830748b8565fbd` pour exiger la nouvelle RPC. Ce dernier commit ne modifie pas le frontend; les workflows de validation sont relancés.
+
+
+### Vérification finale des RPC après révocation des écritures directes — 30 novembre 2026
+
+Un dernier test transactionnel en rôle `authenticated`, après les migrations ACL `profiles`, `prives` et `login_names`, a exécuté successivement `save_my_profile(jsonb,jsonb)` puis `update_my_preferences(jsonb)`. Les deux RPC ont réussi; la transaction a été annulée. Les écritures directes sur `profiles` et `prives` sont refusées, tandis que la présence et les lectures publiques/privées autorisées restent accessibles selon leurs droits respectifs.
+
+Le contrôle statique `scripts/validate.mjs` a été mis à jour sur `main` et sur la branche candidate pour exiger le RPC `update_my_preferences`, et non l'ancien UPSERT direct. Le run principal `Malachite validation` sur le commit main `1ba8f06880af6b3a087619399c830748b8565fbd` est vert; le workflow de publication Supabase reste volontairement bloqué par les deux drapeaux de sécurité/lancement non approuvés.
