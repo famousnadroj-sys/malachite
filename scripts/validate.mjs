@@ -161,6 +161,16 @@ const calls = fs.readFileSync('calls.js', 'utf8');
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(calls) || !calls.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
 }
+const clientMutationSource = frontend + '\n' + calls;
+if (/\.from\(['"]prives['"]\)\s*\.(insert|upsert|update|delete)/.test(clientMutationSource) ||
+    /\.from\(['"]login_names['"]\)\s*\.(insert|upsert|update|delete)/.test(clientMutationSource) ||
+    /\.from\(['"]paiements['"]\)\s*\.(upsert|update|delete)/.test(clientMutationSource)) {
+  throw new Error('Private preferences, username mappings and payment review must use trusted server paths.');
+}
+const profileDirectMutations = [...clientMutationSource.matchAll(/\.from\(['"]profiles['"]\)\s*\.(insert|upsert|update|delete)/g)];
+if (profileDirectMutations.length !== 1 || !profileDirectMutations[0][0].includes('.update') || !clientMutationSource.includes("update({derniere_vue:")) {
+  throw new Error('The only direct profile write may update derniere_vue for online presence.');
+}
 const callsTemp = path.join(os.tmpdir(), 'malachite-calls.js');
 fs.writeFileSync(callsTemp, calls);
 const callsCheck = spawnSync(process.execPath, ['--check', callsTemp], { encoding: 'utf8' });
