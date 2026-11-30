@@ -5,6 +5,20 @@
  var CALL_PROVIDER_ENABLED=false,photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false;
  if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
  window.CALL_PROVIDER_ENABLED=false;
+ async function refreshCallProviderStatus(){
+  try{
+   if(!sb||!sb.functions||typeof sb.functions.invoke!=='function')throw new Error('Supabase Functions indisponible');
+   var result=await sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}});
+   if(result.error||!result.data||result.data.enabled!==true||result.data.configured!==true)throw result.error||new Error('JaaS non configuré ou désactivé');
+   CALL_PROVIDER_ENABLED=true;window.CALL_PROVIDER_ENABLED=true;
+   if(me)startInbox();
+   return true;
+  }catch(error){
+   CALL_PROVIDER_ENABLED=false;window.CALL_PROVIDER_ENABLED=false;stopCallInbox();
+   console.warn('Fournisseur d’appels sécurisé indisponible',error);
+   return false;
+  }
+ }
 
  function readPhotoCache(key){
   // Signed Storage URLs expire on the server clock. Do not persist them in
@@ -107,7 +121,7 @@
  }
  function subscribeReady(ch){return new Promise(function(resolve,reject){var done=false,t=setTimeout(function(){if(!done){done=true;reject(new Error('Le service temps réel ne répond pas.'))}},12000);ch.subscribe(function(status,error){if(done)return;if(status==='SUBSCRIBED'){done=true;clearTimeout(t);resolve()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){done=true;clearTimeout(t);reject(error||new Error('Connexion Realtime impossible'))}})})}
  async function startCall(mode){
-  if(!CALL_PROVIDER_ENABLED){alert('Les appels audio et vidéo sont temporairement suspendus pendant la sécurisation des salons privés. Aucun appel ne sera lancé tant que le fournisseur authentifié ne sera pas configuré et vérifié.');return}
+  if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert('Les appels audio et vidéo ne sont pas encore activés : le fournisseur JaaS sécurisé doit être configuré et vérifié.');return}
   if(!me||!open){alert('Ouvre une conversation avant d’appeler.');return}
   if(mode!=='audio'&&mode!=='video')mode='audio';
   if(!mutual){alert('Appel impossible : un match réciproque est nécessaire.');return}
@@ -149,6 +163,8 @@
   if(!state||!callState||callState.id!==state.id||joiningCallId===state.id||jitsiApi)return;
   joiningCallId=state.id;
   try{
+   var tokenResult=await sb.functions.invoke('malachite-jaas-token',{body:{action:'token',session_id:state.id}});
+   if(tokenResult.error||!tokenResult.data||typeof tokenResult.data.jwt!=='string'||tokenResult.data.domain!=='8x8.vc'||typeof tokenResult.data.roomName!=='string')throw tokenResult.error||new Error('Jeton JaaS invalide ou absent');
    await loadJitsi();
    if(!callState||callState.id!==state.id)return;
    var p=prof(state.caller?state.callee_id:state.caller_id)||{},name=(mine&&mine.prenom)||'Membre Malachite';
@@ -157,8 +173,8 @@
     '<button class="hangup" onclick="malHangup()">Raccrocher</button>',true);
    var mount=document.getElementById('malJitsiMount');
    if(!mount)throw new Error('Interface de l’appel introuvable.');
-   jitsiApi=new JitsiMeetExternalAPI('meet.jit.si',{
-    roomName:state.room,parentNode:mount,width:'100%',height:'100%',userInfo:{displayName:name},
+   jitsiApi=new JitsiMeetExternalAPI(tokenResult.data.domain,{
+    roomName:tokenResult.data.roomName,jwt:tokenResult.data.jwt,parentNode:mount,width:'100%',height:'100%',userInfo:{displayName:name},
     configOverwrite:{prejoinPageEnabled:false,enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode==='audio',disableDeepLinking:true,p2p:{enabled:true}},
     interfaceConfigOverwrite:{TOOLBAR_BUTTONS:['microphone','camera','hangup','chat','tileview','fullscreen','settings','participants-pane','desktop']}
    });
@@ -345,7 +361,7 @@
   if(next&&callInboxUserId!==next.id)startInbox();
   if(next)startPaymentRealtime();
  });
- window.addEventListener('online',function(){if(me){startInbox();startPaymentRealtime()}});
- document.addEventListener('visibilitychange',function(){if(!document.hidden&&me){startInbox();startPaymentRealtime()}});
- if(me){startInbox();startPaymentRealtime()};
+ window.addEventListener('online',function(){if(me){refreshCallProviderStatus();startPaymentRealtime()}});
+ document.addEventListener('visibilitychange',function(){if(!document.hidden&&me){refreshCallProviderStatus();startPaymentRealtime()}});
+ if(me){refreshCallProviderStatus();startPaymentRealtime()};
 })();
