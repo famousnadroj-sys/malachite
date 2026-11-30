@@ -144,3 +144,18 @@ Après avoir sécurisé et testé `save_my_profile`, la migration `restrict_dire
 Test transactionnel en rôle authenticated : mise à jour de `derniere_vue` autorisée, mise à jour directe de `bio` refusée, et appel du RPC `save_my_profile` réussi; transaction annulée. Le RPC a donc été vérifié après la fermeture des écritures directes.
 
 **`prives` reste en écriture directe pour le moment** : le frontend actuellement publié utilise encore `sb.from('prives').upsert(...)` dans `savePrefs()`. La branche candidate remplace ce chemin par `update_my_preferences`; ne pas révoquer les droits de `prives` avant déploiement coordonné de ce client. Le mapping `login_names`, lui, est déjà réservé au serveur.
+
+
+### Préférences privées — migration frontend/RPC terminée en production, 30 novembre 2026
+
+Le frontend publié sur `main` a été modifié dans `d86fa73a32af9fd47573733562b540d9af8223c0` : `savePrefs()` appelle désormais `public.update_my_preferences(jsonb)` au lieu d'un UPSERT direct sur `prives`. Le build Pages et la vérification live Pages ont réussi sur ce commit; le smoke déployé confirme la présence de `rpc('update_my_preferences')`.
+
+La RPC SECURITY DEFINER, `search_path` vide, est maintenant installée en production. Test transactionnel sous le rôle authenticated : mise à jour de préférence acceptée puis rollback. Après publication du client, les privilèges INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER directs sur `public.prives` ont été révoqués; SELECT reste disponible sous RLS propriétaire. Test transactionnel : INSERT et UPDATE directs refusés, RPC de préférences autorisée; transaction annulée.
+
+Les contrôles ACL de production sont désormais :
+- `profiles` : aucun INSERT/UPDATE/DELETE direct; seul UPDATE(`derniere_vue`) reste autorisé; SELECT limité aux colonnes publiques, sans `prefs`.
+- `prives` : SELECT propriétaire uniquement; aucune écriture directe navigateur; écriture via `save_my_profile` et `update_my_preferences`.
+- `login_names` : aucun privilège navigateur; service_role conserve les droits nécessaires au login et au RPC de profil.
+- `paiements` : INSERT authentifié conservé pour déclarations manuelles; UPDATE/DELETE direct refusés.
+
+La validation et le workflow de déploiement ont d'abord échoué parce que `scripts/validate.mjs` cherchait encore l'ancien UPSERT direct. Le contrôle statique a été corrigé sur `main` dans `1ba8f06880af6b3a087619399c830748b8565fbd` pour exiger la nouvelle RPC. Ce dernier commit ne modifie pas le frontend; les workflows de validation sont relancés.
