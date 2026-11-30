@@ -179,7 +179,7 @@
    if(!mount)throw new Error('Interface de l’appel introuvable.');
    jitsiApi=new JitsiMeetExternalAPI(tokenResult.data.domain,{
     roomName:tokenResult.data.roomName,jwt:tokenResult.data.jwt,parentNode:mount,width:'100%',height:'100%',userInfo:{displayName:name},
-    configOverwrite:{prejoinPageEnabled:false,enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode==='audio',disableDeepLinking:true,p2p:{enabled:true}},
+    configOverwrite:{prejoinConfig:{enabled:false},enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode==='audio',disableDeepLinking:true,p2p:{enabled:true}},
     interfaceConfigOverwrite:{TOOLBAR_BUTTONS:['microphone','camera','hangup','chat','tileview','fullscreen','settings','participants-pane','desktop']}
    });
    callStartedAt=0;
