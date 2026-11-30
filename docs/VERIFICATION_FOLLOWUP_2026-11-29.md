@@ -187,3 +187,8 @@ Pages build/deployment, live Pages verification et Malachite validation ont réu
 ### Worker IA — exécution réelle après activation anti-rejeu
 
 Après la migration anti-rejeu, deux cycles cron supplémentaires (02:30 et 02:45 UTC) ont terminé avec `cron.job_run_details.status=succeeded`; les exécutions correspondantes `ai_ops_runs` 886 et 887 ont terminé `status=success`, sans `error_code`. Le worker planifié fonctionne donc après le nouveau contrôle anti-rejeu, et le cron de 15 minutes est préservé.
+
+
+### PWA — invalidation du cache mobile
+
+Le service worker de `main` a été incrémenté de `malachite-static-v110` à `malachite-static-v111` pour forcer la détection des nouveaux scripts profil/avatar/appels sur les installations Android. Le worker conserve la demande d'action utilisateur « Actualiser » avant `skipWaiting`; il ne coupe donc pas une session en cours. Le smoke live a été ajusté pour exiger v111. Build Pages, validation statique et vérification live ont tous réussi sur le commit main `10b1461526377f91479b794eb6e81726de69f7b1`.
