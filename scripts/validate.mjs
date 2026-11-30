@@ -40,6 +40,14 @@ for (const item of [
 ]) {
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
 }
+if (!callsSource.includes('var oldMatch=window.matchBox;') ||
+    !callsSource.includes('class="mal-call-audio"') ||
+    !callsSource.includes('class="mal-call-video"') ||
+    !callsSource.includes('if(!me||!open||blockedCurrent)return html;') ||
+    !callsSource.includes('var ready=!!mutual;') ||
+    !callsSource.includes("window.call=function(mode){return startCall(mode||'audio')}")) {
+  throw new Error('Chat must expose audio and video call entry points only to an open, unblocked conversation, with reciprocal-match gating.');
+}
 if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
     !callsSource.includes("if(window.MAL_PAYMENTS_ENABLED!==true)") ||
     !callsSource.includes("Paiements temporairement désactivés.")) {
