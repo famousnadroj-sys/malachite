@@ -135,3 +135,12 @@ La protection anti-rejeu est donc active sans interruption du worker planifié. 
 La migration candidate `20261127150000_secure_profile_save_rpc_after_acl_cutover.sql` a maintenant été appliquée à la production sous le nom `secure_profile_save_rpc_live`. Vérification live : `save_my_profile(jsonb,jsonb)` est désormais SECURITY DEFINER, `search_path` vide, EXECUTE autorisé à authenticated et refusé à anon. Les cinq profils existants ont tous une ligne privée; deux n'ont pas encore d'âge privé enregistré, mais le formulaire actuel transmet l'âge public dans `p_private.profile_age` à la prochaine sauvegarde. Les avatars actuels sont quatre sans type et un `humanforge-3d`; aucun ancien `pro-photo` n'a été trouvé.
 
 **La révocation directe des écritures n'a volontairement pas été appliquée.** Le frontend actuellement publié sur `main` utilise encore `sb.from('prives').upsert(...)` pour enregistrer les préférences. La branche candidate remplace ce chemin par `update_my_preferences`. Révoquer INSERT/UPDATE sur `prives` avant le déploiement coordonné du client casserait cette fonction. Les privilèges directs sur `profiles` et `prives` restent donc en place pour le moment; la migration de cutover doit être appliquée avec le client candidat après sauvegarde/restauration et test complet.
+
+
+### ACL profils production — fermeture des écritures directes, lecture publique par colonnes, 30 novembre 2026
+
+Après avoir sécurisé et testé `save_my_profile`, la migration `restrict_direct_profile_writes_keep_presence_live` a été appliquée. Le client authentifié ne peut plus INSERT/UPDATE/DELETE directement dans `profiles`; seule la mise à jour de `derniere_vue` reste autorisée. La lecture reste limitée aux 16 colonnes publiques effectivement utilisées par le frontend; `profiles.prefs` reste non lisible. Le SELECT table-wide est refusé.
+
+Test transactionnel en rôle authenticated : mise à jour de `derniere_vue` autorisée, mise à jour directe de `bio` refusée, et appel du RPC `save_my_profile` réussi; transaction annulée. Le RPC a donc été vérifié après la fermeture des écritures directes.
+
+**`prives` reste en écriture directe pour le moment** : le frontend actuellement publié utilise encore `sb.from('prives').upsert(...)` dans `savePrefs()`. La branche candidate remplace ce chemin par `update_my_preferences`; ne pas révoquer les droits de `prives` avant déploiement coordonné de ce client. Le mapping `login_names`, lui, est déjà réservé au serveur.
