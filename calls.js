@@ -2,16 +2,43 @@
 /* Malachite: paid real-time audio/video calls and faster private profile photo loading. */
 (function(){
  'use strict';
- var photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false;
- if(typeof PRIX==='object')PRIX.Appels='1 $ / 7 jours';
+ var CALL_PROVIDER_ENABLED=false,photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false;
+ if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
+ window.CALL_PROVIDER_ENABLED=false;
+ window.MAL_PAYMENTS_ENABLED=false;
+ async function refreshCallProviderStatus(){
+  try{
+   if(!sb||!sb.functions||typeof sb.functions.invoke!=='function')throw new Error('Supabase Functions indisponible');
+   var result=await sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}});
+   if(result.error||!result.data||result.data.enabled!==true||result.data.configured!==true)throw result.error||new Error('JaaS non configuré ou désactivé');
+   CALL_PROVIDER_ENABLED=true;window.CALL_PROVIDER_ENABLED=true;
+   if(typeof PRIX==='object')PRIX.Appels='1 $ / 7 jours';
+   if(me)startInbox();
+   if(tab==='offres'&&typeof draw==='function')draw(true);
+   return true;
+  }catch(error){
+   CALL_PROVIDER_ENABLED=false;window.CALL_PROVIDER_ENABLED=false;stopCallInbox();
+   if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
+   if(tab==='offres'&&typeof draw==='function')draw(true);
+   console.warn('Fournisseur d’appels sécurisé indisponible',error);
+   return false;
+  }
+ }
 
- function readPhotoCache(key,now){
-  var v=photoCache[key];
-  if(v&&v.exp>now+30000)return v;
-  try{var raw=localStorage.getItem('mal_photo_cache:'+key);if(raw){v=JSON.parse(raw);if(v&&v.url&&v.exp>now+30000){photoCache[key]=v;return v}localStorage.removeItem('mal_photo_cache:'+key)}}catch(e){}
+ function readPhotoCache(key){
+  // Signed Storage URLs expire on the server clock. Do not persist them in
+  // localStorage: a device clock that is behind can keep an expired JWT alive
+  // for days. Use only a monotonic, in-memory TTL for this page session.
+  var v=photoCache[key],now=performance.now();
+  if(v&&v.expMono>now+30000)return v;
+  delete photoCache[key];
+  try{localStorage.removeItem('mal_photo_cache:'+key)}catch(e){}
   return null;
  }
- function writePhotoCache(key,value){photoCache[key]=value;try{localStorage.setItem('mal_photo_cache:'+key,JSON.stringify(value))}catch(e){}}
+ function writePhotoCache(key,value){
+  photoCache[key]={url:value.url,expMono:performance.now()+3500000};
+  try{localStorage.removeItem('mal_photo_cache:'+key)}catch(e){}
+ }
  async function resolveProfilesPhotosFast(list){
   list=list||[];
   var groups=Object.create(null),resolved=Object.create(null),refs=[],now=Date.now();
@@ -61,6 +88,7 @@
   callInboxUserId=null;incoming=null;
  }
  function startInbox(){
+  if(!CALL_PROVIDER_ENABLED)return false;
   if(!me)return;var uid=me.id;
   if(callInbox&&callInboxUserId===uid)return;
   if(callInbox)stopCallInbox();
@@ -70,7 +98,7 @@
    if(!row||row.status!=='pending'||new Date(row.expires_at)<=new Date())return;
    if(!me||me.id!==uid)return;
    if(callState||callBusy||incoming){
-    if(!incoming||incoming.id!==row.id)sb.from('call_sessions').update({status:'rejected'}).eq('id',row.id).eq('callee_id',uid).eq('status','pending').then(function(){});
+    if(!incoming||incoming.id!==row.id)sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'}).then(function(){});
     return;
    }
    incoming=row;var p=prof(row.caller_id)||{},name=p.prenom||'Un membre';
@@ -80,14 +108,14 @@
  }
  async function acceptIncoming(){
   var row=incoming;if(!row||!me)return;
-  var r=await sb.from('call_sessions').update({status:'accepted'}).eq('id',row.id).eq('callee_id',me.id).eq('status','pending').select('id,caller_id,callee_id,mode,room,status,expires_at').maybeSingle();
-  if(r.error||!r.data||r.data.status!=='accepted'||new Date(r.data.expires_at).getTime()<=Date.now()){
+  var r=await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'accepted'});var accepted=Array.isArray(r.data)?r.data[0]:r.data;
+  if(r.error||!accepted||accepted.status!=='accepted'||new Date(accepted.expires_at).getTime()<=Date.now()){
    alert('Impossible d’accepter : cet appel n’est plus en attente ou a expiré.');incoming=null;closeUI();return
   }
-  callState={id:r.data.id,caller:false,caller_id:r.data.caller_id,callee_id:r.data.callee_id,mode:r.data.mode,room:r.data.room,status:r.data.status};
+  callState={id:accepted.id,caller:false,caller_id:accepted.caller_id,callee_id:accepted.callee_id,mode:accepted.mode,room:accepted.room,status:accepted.status};
   incoming=null;await joinJitsi(callState);
  }
- async function rejectIncoming(){var row=incoming;if(row&&me)await sb.from('call_sessions').update({status:'rejected'}).eq('id',row.id).eq('callee_id',me.id).eq('status','pending');incoming=null;closeUI()}
+ async function rejectIncoming(){var row=incoming;if(row&&me)await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'});incoming=null;closeUI()}
  window.malAcceptCall=acceptIncoming;window.malRejectCall=rejectIncoming;
  async function hasPass(){
   var s=await sb.from('statuts').select('premium_until').eq('user_id',me.id).maybeSingle();
@@ -98,6 +126,7 @@
  }
  function subscribeReady(ch){return new Promise(function(resolve,reject){var done=false,t=setTimeout(function(){if(!done){done=true;reject(new Error('Le service temps réel ne répond pas.'))}},12000);ch.subscribe(function(status,error){if(done)return;if(status==='SUBSCRIBED'){done=true;clearTimeout(t);resolve()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){done=true;clearTimeout(t);reject(error||new Error('Connexion Realtime impossible'))}})})}
  async function startCall(mode){
+  if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert('Les appels audio et vidéo ne sont pas encore activés : le fournisseur JaaS sécurisé doit être configuré et vérifié.');return}
   if(!me||!open){alert('Ouvre une conversation avant d’appeler.');return}
   if(mode!=='audio'&&mode!=='video')mode='audio';
   if(!mutual){alert('Appel impossible : un match réciproque est nécessaire.');return}
@@ -125,20 +154,22 @@
    if(!created||!created.id)throw new Error('La base n’a pas confirmé la création de l’appel.');
    callState={id:created.id,caller:true,caller_id:created.caller_id,callee_id:created.callee_id,mode:created.mode,room:created.room,status:created.status};
    overlay(mode==='video'?'Appel vidéo en cours':'Appel audio en cours','<p>Appel envoyé à '+esc((prof(target)||{}).prenom||'ton match')+'. En attente de réponse…</p>','<button class="hangup" onclick="malHangup()">Annuler l’appel</button>',false);
-   callState.timeout=setTimeout(async function(){if(callState&&callState.id===id&&callState.status==='pending'){await sb.from('call_sessions').update({status:'expired'}).eq('id',id);finishCall(false);alert('Aucune réponse. Réessaie plus tard.')}},90000);
+   callState.timeout=setTimeout(async function(){if(callState&&callState.id===id&&callState.status==='pending'){await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'expired'});finishCall(false);alert('Aucune réponse. Réessaie plus tard.')}},90000);
   }catch(e){console.error('Appel Malachite',e);var em=e&&e.message?e.message:'erreur inconnue';if(em.indexOf('call_entitlement_required')>=0)em='Les appels nécessitent Premium actif ou un Pass Appels validé.';else if(em.indexOf('mutual_match_required')>=0)em='Appel impossible : ce membre ne figure pas comme match réciproque dans la base. Ouvre un match confirmé.';else if(em.indexOf('call_already_active')>=0)em='Un appel est déjà en cours pour toi ou ce membre. Termine-le avant de recommencer.';else if(em.indexOf('row-level security')>=0||em.indexOf('42501')>=0)em='La base a refusé la création de l’appel. Réessaie après reconnexion.';alert('Appel impossible : '+em);if(sessionChannel){sb.removeChannel(sessionChannel);sessionChannel=null}callState=null}
   finally{callBusy=false}
  }
  async function loadJitsi(){
   if(window.JitsiMeetExternalAPI)return;
   await new Promise(function(resolve,reject){var s=document.querySelector('script[data-mal-jitsi]');if(s){s.addEventListener('load',resolve,{once:true});s.addEventListener('error',function(){reject(new Error('Jitsi ne se charge pas.'))},{once:true});setTimeout(function(){window.JitsiMeetExternalAPI?resolve():reject(new Error('Délai Jitsi dépassé.'))},15000);return}
-   s=document.createElement('script');s.src='https://meet.jit.si/external_api.js';s.async=true;s.dataset.malJitsi='1';s.onload=resolve;s.onerror=function(){reject(new Error('Impossible de charger Jitsi.'))};document.head.appendChild(s);
+   s=document.createElement('script');s.src='https://8x8.vc/external_api.js';s.async=true;s.dataset.malJitsi='1';s.onload=resolve;s.onerror=function(){reject(new Error('Impossible de charger Jitsi.'))};document.head.appendChild(s);
   });
  }
  async function joinJitsi(state){
   if(!state||!callState||callState.id!==state.id||joiningCallId===state.id||jitsiApi)return;
   joiningCallId=state.id;
   try{
+   var tokenResult=await sb.functions.invoke('malachite-jaas-token',{body:{action:'token',session_id:state.id}});
+   if(tokenResult.error||!tokenResult.data||typeof tokenResult.data.jwt!=='string'||tokenResult.data.domain!=='8x8.vc'||typeof tokenResult.data.roomName!=='string')throw tokenResult.error||new Error('Jeton JaaS invalide ou absent');
    await loadJitsi();
    if(!callState||callState.id!==state.id)return;
    var p=prof(state.caller?state.callee_id:state.caller_id)||{},name=(mine&&mine.prenom)||'Membre Malachite';
@@ -147,9 +178,9 @@
     '<button class="hangup" onclick="malHangup()">Raccrocher</button>',true);
    var mount=document.getElementById('malJitsiMount');
    if(!mount)throw new Error('Interface de l’appel introuvable.');
-   jitsiApi=new JitsiMeetExternalAPI('meet.jit.si',{
-    roomName:state.room,parentNode:mount,width:'100%',height:'100%',userInfo:{displayName:name},
-    configOverwrite:{prejoinPageEnabled:false,enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode==='audio',disableDeepLinking:true,p2p:{enabled:true}},
+   jitsiApi=new JitsiMeetExternalAPI(tokenResult.data.domain,{
+    roomName:tokenResult.data.roomName,jwt:tokenResult.data.jwt,parentNode:mount,width:'100%',height:'100%',userInfo:{displayName:name},
+    configOverwrite:{prejoinConfig:{enabled:false},enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode==='audio',disableDeepLinking:true,p2p:{enabled:true}},
     interfaceConfigOverwrite:{TOOLBAR_BUTTONS:['microphone','camera','hangup','chat','tileview','fullscreen','settings','participants-pane','desktop']}
    });
    callStartedAt=0;
@@ -197,7 +228,7 @@
   var s=callState;if(s&&s.timeout)clearTimeout(s.timeout);
   clearInterval(callClockTimer);callClockTimer=null;callStartedAt=0;joiningCallId=null;audioOutputDevices=[];
   if(jitsiApi){var api=jitsiApi;jitsiApi=null;try{api.dispose()}catch(e){}}
-  if(updateServer&&s&&me&&s.status!=='ended'&&s.status!=='rejected'&&s.status!=='expired')await sb.from('call_sessions').update({status:'ended'}).eq('id',s.id);
+  if(updateServer&&s&&me&&s.status!=='ended'&&s.status!=='rejected'&&s.status!=='expired')await sb.rpc('update_my_call_session_status',{p_id:s.id,p_status:'ended'});
   closeUI();callState=null;callBusy=false;if(sessionChannel){sb.removeChannel(sessionChannel);sessionChannel=null}
  }
  window.malHangup=function(){finishCall(true)};
@@ -206,13 +237,14 @@
 
  var oldMatch=window.matchBox;
  if(typeof oldMatch==='function')window.matchBox=function(){
-  var h=oldMatch();
-  h=h.replace('<button disabled title="Les appels sécurisés seront réactivés après leur mise en place">📹 Appel indisponible</button>','<button onclick="call(&quot;audio&quot;)">📞 Appel audio</button><button onclick="call(&quot;video&quot;)">🎥 Appel vidéo</button>');
-  h=h.replace('<button disabled>📹 Appels sécurisés indisponibles</button>','<button onclick="call(&quot;audio&quot;)">📞 Appel audio</button><button onclick="call(&quot;video&quot;)">🎥 Appel vidéo</button>');
-  return h.replace('Appels sécurisés indisponibles','Appels audio et vidéo inclus dans Premium ; sinon Pass Appels à 1 USD / 7 jours.');
+  var html=oldMatch.apply(this,arguments);
+  if(!me||!open||blockedCurrent)return html;
+  var ready=!!mutual;
+  return html+'<div class="mrow mal-call-entry"><span>📞 Appels audio et vidéo</span>'+(ready?'':'<small class="mal-call-hint">Disponibles après un match réciproque.</small>')+'<button type="button" class="mal-call-audio" '+(ready?'':'disabled')+' onclick="window.call(\'audio\')">🎙️ Audio</button><button type="button" class="mal-call-video" '+(ready?'':'disabled')+' onclick="window.call(\'video\')">📹 Vidéo</button></div>';
  };
+ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
  var oldThread=window.thread;
- if(typeof oldThread==='function')window.thread=function(){return oldThread().replace('Voir le profil ›</i></button>','Voir le profil ›</i></button><button class="mal-call-head" onclick="call(&quot;audio&quot;)" aria-label="Appel audio">📞</button><button class="mal-call-head" onclick="call(&quot;video&quot;)" aria-label="Appel vidéo">🎥</button>')};
+ if(typeof oldThread==='function')window.thread=function(){return oldThread.apply(this,arguments)};
  var oldSub=window.sub;
  if(typeof oldSub==='function')window.sub=function(){oldSub();startInbox()};
  window.startCallInbox=startInbox;
@@ -229,11 +261,11 @@
  }
  window.offres=function(){
   refreshOfferPremiumStatus();
-  var premiumActive=!!(me&&st[me.id]&&st[me.id].premium_until&&new Date(st[me.id].premium_until).getTime()>Date.now());
-  var callsCard=premiumActive?'<div class="plan" style="border:2px solid var(--pink)"><h3>📞 Appels audio + vidéo</h3><p>Inclus dans ton Premium actif : aucun paiement supplémentaire pour les appels.</p></div>':'<div class="plan"><h3>📞 Pass Appels audio + vidéo <span>1 $ / 7 jours</span></h3><p>Appels audio et vidéo avec tes matchs pendant 7 jours après validation. Si tu passes à Premium, ce pass n’est plus nécessaire : les appels sont inclus.</p></div>';
-  var callOption=premiumActive?'':'<option value="Appels">Pass Appels audio + vidéo — 1 USD / 7 jours</option>';
-  var airtelNumber=NUM?'<div class="card"><b>Numéro Airtel Money destinataire</b><div style="font-size:20px;font-weight:800;letter-spacing:1px">'+esc(NUM)+'</div></div>':'<p class="note">Numéro Airtel Money non configuré.</p>';var orangeNumber=ORANGE?'<div class="card"><b>Numéro Orange Money destinataire</b><div style="font-size:20px;font-weight:800;letter-spacing:1px">'+esc(ORANGE)+'</div></div>':'<p class="note">Numéro Orange Money non configuré.</p>';
-  return '<h2>⭐ Nos offres</h2><div class="list"><div class="plan"><h3>Gratuit <span>0 $</span></h3><p>Profil, découverte, likes, messages illimités dans les conversations existantes, jusqu’à 15 nouvelles conversations initiées par jour et 1 rendez-vous par semaine.</p></div><div class="plan" style="border:2px solid var(--pink)"><h3>👑 Premium <span>2 $ / 30 jours</span></h3><p>Tout le confort Premium pendant 30 jours : appels audio et vidéo inclus, nouvelles conversations sans quota, rendez-vous illimités et accès aux coordonnées de tes matchs sans payer le déblocage contact séparément. À l’expiration, les avantages Premium s’arrêtent automatiquement ; renouvelle pour les retrouver.</p></div>'+callsCard+'<div class="plan"><h3>🔥 Boost <span>0,50 $ / 24 h</span></h3><p>Ton profil passe en priorité en haut de Découvrir pendant 24 heures pour augmenter sa visibilité. Le Boost n’ajoute pas de fonctionnalités de messagerie ou d’appel.</p></div></div><h2>💳 Payer et soumettre le code de transaction</h2><div class="box list"><p>1. Choisis l’offre et le moyen de paiement configuré. 2. Envoie exactement le montant affiché au numéro destinataire ci-dessous. 3. Copie la référence de transaction reçue d’Airtel Money. 4. Soumets cette référence. L’accès est activé seulement après vérification par l’administrateur, après vérification manuelle.</p>'+airtelNumber+orangeNumber+'<label>Offre<select id="of"><option value="Premium">Premium — 2 USD / 30 jours (appels inclus)</option>'+callOption+'<option value="Boost">Boost — 0,50 USD / 24 heures</option></select></label><label>Moyen de paiement<select id="malOperator"><option value="airtel">Airtel Money</option><option value="orange">Orange Money</option></select></label><label>Code de transaction<input id="cd" maxlength="100" autocomplete="off" placeholder="Référence exacte reçue après transfert"></label><p class="note">Ne communique jamais ton PIN ni ton code OTP. Choisis le réseau correspondant au transfert : la référence est vérifiée avec ce réseau.</p><label>Justificatif de paiement (JPEG, PNG ou WebP · 5 Mo maximum)<input id="malReceipt" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="b1" id="malSubmitPayment" onclick="pay()">Soumettre le paiement avec justificatif</button><div class="note" id="pm" aria-live="polite"></div></div><section id="malPaymentHistory"><h3>Suivi de mes demandes</h3><p class="note">Chargement…</p></section>';
+  var callsCard=CALL_PROVIDER_ENABLED?'<div class="plan"><h3>📞 Appels audio + vidéo</h3><p>Service activé avec accès sécurisé. Les appels sont inclus dans Premium ou accessibles avec le Pass Appels à 1 USD pour 7 jours.</p></div>':'<div class="plan"><h3>📞 Appels audio + vidéo</h3><p>Activation temporairement indisponible. Le Pass Appels ne peut pas être acheté tant que le fournisseur sécurisé n’est pas confirmé actif.</p></div>';
+  var paymentPanel=window.MAL_PAYMENTS_ENABLED===true
+   ? '<h2>💳 Payer et soumettre le code de transaction</h2><div class="box list"><p>1. Choisis l’offre et le moyen de paiement configuré. 2. Envoie exactement le montant affiché au numéro destinataire ci-dessous. 3. Copie la référence de transaction reçue de ton opérateur. 4. Soumets cette référence. L’accès est activé seulement après vérification manuelle par l’administrateur.</p>'+(NUM?'<div class="card"><b>Numéro Airtel Money destinataire</b><div style="font-size:20px;font-weight:800;letter-spacing:1px">'+esc(NUM)+'</div></div>':'<p class="note">Numéro Airtel Money non configuré.</p>')+(ORANGE?'<div class="card"><b>Numéro Orange Money destinataire</b><div style="font-size:20px;font-weight:800;letter-spacing:1px">'+esc(ORANGE)+'</div></div>':'<p class="note">Numéro Orange Money non configuré.</p>')+'<label>Offre<select id="of"><option value="Premium">Premium — 2 USD / 30 jours (appels dès activation sécurisée)</option>'+(CALL_PROVIDER_ENABLED?'<option value="Appels">Pass Appels — 1 USD / 7 jours</option>':'')+'<option value="Boost">Boost — 0,50 USD / 24 heures</option></select></label><label>Moyen de paiement<select id="malOperator"><option value="airtel">Airtel Money</option><option value="orange">Orange Money</option></select></label><label>Code de transaction<input id="cd" maxlength="100" autocomplete="off" placeholder="Référence exacte reçue après transfert"></label><p class="note">Ne communique jamais ton PIN ni ton code OTP.</p><label>Justificatif de paiement (JPEG, PNG ou WebP · 5 Mo maximum)<input id="malReceipt" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="b1" id="malSubmitPayment" onclick="pay()">Soumettre le paiement avec justificatif</button><div class="note" id="pm" aria-live="polite"></div></div><section id="malPaymentHistory"><h3>Suivi de mes demandes</h3><p class="note">Chargement…</p></section>'
+   : '<h2>💳 Paiements</h2><div class="box"><p><b>Paiements temporairement désactivés.</b> Ne transfère aucun argent. Les numéros de réception et les modalités seront confirmés avant l’ouverture.</p></div>';
+  return '<h2>⭐ Nos offres</h2><div class="list"><div class="plan"><h3>Gratuit <span>0 $</span></h3><p>Profil, découverte, likes, messages illimités dans les conversations existantes, jusqu’à 15 nouvelles conversations initiées par jour et 1 rendez-vous par semaine.</p></div><div class="plan" style="border:2px solid var(--pink)"><h3>👑 Premium <span>2 $ / 30 jours</span></h3><p>Tout le confort Premium pendant 30 jours : appels audio et vidéo inclus dès activation sécurisée, nouvelles conversations sans quota, rendez-vous illimités et accès aux coordonnées de tes matchs sans payer le déblocage contact séparément. À l’expiration, les avantages Premium s’arrêtent automatiquement ; renouvelle pour les retrouver.</p></div>'+callsCard+'<div class="plan"><h3>🔥 Boost <span>0,50 $ / 24 h</span></h3><p>Ton profil passe en priorité en haut de Découvrir pendant 24 heures pour augmenter sa visibilité. Le Boost n’ajoute pas de fonctionnalités de messagerie ou d’appel.</p></div></div>'+paymentPanel;
  };
  async function loadMyPayments(){
   var node=document.getElementById('malPaymentHistory');if(!node||!me)return;
@@ -243,11 +275,13 @@
  }
  window.loadMyPayments=loadMyPayments;
  window.pay=async function(){
+  if(window.MAL_PAYMENTS_ENABLED!==true){var paused=document.getElementById('pm');if(paused)paused.textContent='Les paiements sont temporairement désactivés. Ne transfère aucun argent.';return}
   var input=document.getElementById('cd'),offer=document.getElementById('of'),operator=document.getElementById('malOperator'),proof=document.getElementById('malReceipt'),msgEl=document.getElementById('pm'),button=document.getElementById('malSubmitPayment');
   if(!me){if(msgEl)msgEl.textContent='Connecte-toi avant de soumettre un paiement.';return}
   var code=input?input.value.trim():'';
   if(code.length<4||code.length>100){if(msgEl)msgEl.textContent='Code invalide : saisis entre 4 et 100 caractères.';return}
   if(!offer||!['Premium','Appels','Boost'].includes(offer.value)){if(msgEl)msgEl.textContent='Choisis une offre valide.';return}
+  if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED){if(msgEl)msgEl.textContent='Le Pass Appels est temporairement indisponible. Aucun paiement ne sera accepté avant la sécurisation du service.';return}
   if(!proof||!proof.files||!proof.files[0]){if(msgEl)msgEl.textContent='Ajoute le justificatif du transfert pour continuer.';return}
   if(button){button.disabled=true;button.textContent='Envoi sécurisé…'}
   if(msgEl)msgEl.textContent='Téléversement privé du justificatif puis enregistrement de la demande…';
@@ -330,7 +364,7 @@
  var originalGo=window.go;
  if(typeof originalGo==='function')window.go=function(t){originalGo(t);if(t==='offres')setTimeout(loadMyPayments,0)};
 
- var style=document.createElement('style');style.textContent='.mal-call-head{border:0!important;border-radius:50%!important;width:38px;height:38px;padding:0!important;background:#fce9f0!important;color:#9b315e!important;font-size:18px!important;flex:none}.mal-call-overlay{position:fixed;inset:0;z-index:100000;background:#0c1218e8;display:flex;align-items:center;justify-content:center;padding:12px}.mal-call-card{width:min(100%,720px);background:#fff;border-radius:20px;overflow:hidden;color:#25313a}.mal-call-card header{display:flex;justify-content:space-between;padding:14px 16px;background:#075e54;color:#fff}.mal-call-body{text-align:center;padding:12px}.mal-call-live{font-size:13px;font-weight:700}.mal-call-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:8px}.mal-call-controls button{border:0;border-radius:999px;padding:10px 14px;background:#edf3f4;color:#203338;font-weight:700}.mal-call-controls small{display:block;width:100%;font-weight:400;color:#667}.mal-audio-route{display:flex;align-items:center;gap:6px;font-size:12px;color:#344;max-width:100%}.mal-audio-route select{max-width:150px;border:1px solid #d4e0e2;border-radius:10px;padding:8px;background:#fff;color:#203338}.mal-call-actions{display:flex;justify-content:center;gap:10px;padding:12px}.mal-call-actions button{border:0;border-radius:12px;padding:12px 18px;font-weight:700}.mal-call-actions .accept{background:#087e55;color:white}.mal-call-actions .reject,.mal-call-actions .hangup{background:#c62828;color:white}#malJitsiMount{width:100%;height:min(68vh,620px);min-height:340px;background:#101820}@media(max-width:520px){.mal-call-overlay{padding:0}.mal-call-card{width:100%;height:100%;border-radius:0;display:flex;flex-direction:column}.mal-call-body{padding:10px 8px}.mal-call-live{flex:none}#malJitsiMount{flex:1;height:auto;min-height:0}.mal-call-actions{flex:none}}';document.head.appendChild(style);
+ var style=document.createElement('style');style.textContent='.mal-call-entry{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mal-call-entry>span{font-weight:700;margin-right:auto}.mal-call-hint{width:100%;font-size:12px;color:#7a5566}.mal-call-entry button:disabled{opacity:.45;cursor:not-allowed}.mal-call-entry button{border:0;border-radius:999px;padding:9px 13px;font-weight:800}.mal-call-audio{background:#e6195e!important;color:#fff!important}.mal-call-video{background:#ffe3ee!important;color:#7a1b43!important}.mal-call-head{border:0!important;border-radius:50%!important;width:38px;height:38px;padding:0!important;background:#fce9f0!important;color:#9b315e!important;font-size:18px!important;flex:none}.mal-call-overlay{position:fixed;inset:0;z-index:100000;background:#0c1218e8;display:flex;align-items:center;justify-content:center;padding:12px}.mal-call-card{width:min(100%,720px);background:#fff;border-radius:20px;overflow:hidden;color:#25313a}.mal-call-card header{display:flex;justify-content:space-between;padding:14px 16px;background:#075e54;color:#fff}.mal-call-body{text-align:center;padding:12px}.mal-call-live{font-size:13px;font-weight:700}.mal-call-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:8px}.mal-call-controls button{border:0;border-radius:999px;padding:10px 14px;background:#edf3f4;color:#203338;font-weight:700}.mal-call-controls small{display:block;width:100%;font-weight:400;color:#667}.mal-audio-route{display:flex;align-items:center;gap:6px;font-size:12px;color:#344;max-width:100%}.mal-audio-route select{max-width:150px;border:1px solid #d4e0e2;border-radius:10px;padding:8px;background:#fff;color:#203338}.mal-call-actions{display:flex;justify-content:center;gap:10px;padding:12px}.mal-call-actions button{border:0;border-radius:12px;padding:12px 18px;font-weight:700}.mal-call-actions .accept{background:#087e55;color:white}.mal-call-actions .reject,.mal-call-actions .hangup{background:#c62828;color:white}#malJitsiMount{width:100%;height:min(68vh,620px);min-height:340px;background:#101820}@media(max-width:520px){.mal-call-overlay{padding:0}.mal-call-card{width:100%;height:100%;border-radius:0;display:flex;flex-direction:column}.mal-call-body{padding:10px 8px}.mal-call-live{flex:none}#malJitsiMount{flex:1;height:auto;min-height:0}.mal-call-actions{flex:none}}';document.head.appendChild(style);
  sb.auth.onAuthStateChange(function(event,session){
   var next=session&&session.user?session.user:null;
   if(callInboxUserId&&(!next||next.id!==callInboxUserId))stopCallInbox();
@@ -339,7 +373,7 @@
   if(next&&callInboxUserId!==next.id)startInbox();
   if(next)startPaymentRealtime();
  });
- window.addEventListener('online',function(){if(me){startInbox();startPaymentRealtime()}});
- document.addEventListener('visibilitychange',function(){if(!document.hidden&&me){startInbox();startPaymentRealtime()}});
- if(me){startInbox();startPaymentRealtime()};
+ window.addEventListener('online',function(){if(me){refreshCallProviderStatus();startPaymentRealtime()}});
+ document.addEventListener('visibilitychange',function(){if(!document.hidden&&me){refreshCallProviderStatus();startPaymentRealtime()}});
+ if(me){refreshCallProviderStatus();startPaymentRealtime()};
 })();
