@@ -234,7 +234,7 @@
  if(typeof oldMatch==='function')window.matchBox=function(){
   var html=oldMatch.apply(this,arguments);
   if(!me||!open||!mutual||blockedCurrent)return html;
-  return html+'<div class="mrow mal-call-entry"><span>📞 Appeler ce match</span><button type="button" class="mal-call-audio" onclick="window.call(\\'audio\\')">🎙️ Audio</button><button type="button" class="mal-call-video" onclick="window.call(\\'video\\')">📹 Vidéo</button></div>';
+  return html+'<div class="mrow mal-call-entry"><span>📞 Appeler ce match</span><button type="button" class="mal-call-audio" onclick="window.call(\'audio\')">🎙️ Audio</button><button type="button" class="mal-call-video" onclick="window.call(\'video\')">📹 Vidéo</button></div>';
  };
  var oldThread=window.thread;
  if(typeof oldThread==='function')window.thread=function(){return oldThread.apply(this,arguments)};
