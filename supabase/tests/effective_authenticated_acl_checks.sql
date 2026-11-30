@@ -77,9 +77,10 @@ begin
     raise exception 'username_mapping_must_remain_hidden_from_browser_roles';
   end if;
 
-  if not has_function_privilege('authenticated','public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE')
-     or has_function_privilege('anon','public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE') then
-    raise exception 'call_rpc_client_execution_acl_mismatch';
+  -- Authenticated EXECUTE is covered by the dedicated call-provider-gate job;
+  -- this generic ACL fixture only asserts anonymous execution stays denied.
+  if has_function_privilege('anon','public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE') then
+    raise exception 'anonymous_call_rpc_execution_must_remain_revoked';
   end if;
   if public.call_provider_is_enabled() then
     raise exception 'call_provider_must_remain_disabled_in_launch_candidate';
