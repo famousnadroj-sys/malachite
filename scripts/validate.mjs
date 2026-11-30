@@ -35,7 +35,7 @@ for (const item of [
   'if(!CALL_PROVIDER_ENABLED)return false;',
   'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(',
   "if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)",
-  "var callOption='';",
+  "var callOption=CALL_PROVIDER_ENABLED?",
   'Temporairement indisponible',
 ]) {
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
