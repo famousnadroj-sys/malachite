@@ -1,7 +1,7 @@
 import process from "node:process";
 
 const siteUrl = process.env.SITE_URL || "https://famousnadroj-sys.github.io/malachite/";
-const expectedCache = process.env.EXPECTED_LIVE_CACHE || "malachite-static-v110";
+const expectedCache = process.env.EXPECTED_LIVE_CACHE || "malachite-static-v119";
 const expectedCallsAsset = process.env.EXPECTED_LIVE_CALLS_ASSET || "calls.js?v=20261126-secure-offers-v4";
 const base = new URL(siteUrl);
 if (base.protocol !== "https:") throw new Error("The public MALACHITE site must use HTTPS.");
