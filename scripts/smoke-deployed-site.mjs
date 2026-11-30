@@ -72,12 +72,16 @@ if (!appCore.includes("sb.from('config').select('cle,valeur').in('cle',['airtel'
     !appCore.includes("var uid=me&&me.id;if(!uid)return;")) {
   throw new Error("Payment destination labels must be fetched only after an authenticated user is present.");
 }
-if (!avatarUi.includes("payment-receipts") ||
-    !avatarUi.includes("async function malSubmitPayment")) {
-  throw new Error("Payment receipts must continue to use private storage and the secure submission helper.");
+if (!avatarUi.includes("var MAL_PAYMENTS_ENABLED=false;") ||
+    !avatarUi.includes("if(!MAL_PAYMENTS_ENABLED)return {error:") ||
+    !avatarUi.includes("Ne transfère aucun argent.") ||
+    !avatarUi.includes("async function malSubmitPayment") ||
+    !calls.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
+    !calls.includes("if(window.MAL_PAYMENTS_ENABLED!==true)") ||
+    !calls.includes("Paiements temporairement désactivés.")) {
+  throw new Error("Payment intake must stay paused in both the avatar and offers interfaces until launch settings are confirmed.");
 }
 if (!calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
-    !calls.includes("var callOption=CALL_PROVIDER_ENABLED?") ||
     !calls.includes("s.src='https://8x8.vc/external_api.js'") ||
     calls.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !calls.includes("configOverwrite:{prejoinConfig:{enabled:false},enableWelcomePage:false")) {
