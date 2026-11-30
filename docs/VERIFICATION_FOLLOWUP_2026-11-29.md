@@ -110,3 +110,12 @@ Les quatre migrations live sont enregistrées dans le ledger production sous les
 - Le flux de soumission manuelle des paiements reste ouvert. Ne pas changer les coordonnées de réception ni mettre en pause l'intake avant confirmation du compte/SIM de réception dédié.
 
 **Décision au 30 novembre 2026 : NO-GO pour annoncer le site prêt au lancement public.** Le dernier candidat `016d4275c6c03b5e695cfb4965b929e9a7ff230a` a passé validation Malachite, Match PostgreSQL isolé, Pages live et contrat d'intégration. PR #158 reste draft/non fusionnée; le contrôle Pages vérifie le site actuellement servi et ne déploie pas la branche candidate. Aucune publication frontend ni fusion de PR n'a été effectuée.
+
+
+### Appels payants — verrouillage de la vente en production, 30 novembre 2026
+
+Le fournisseur privé reste désactivé (`public.call_provider_is_enabled() = false`) et le RPC de création d'appel est indisponible aux rôles navigateur. La politique de dépôt des paiements autorisait toutefois encore l'offre `Appels`, et la fonction d'administration pouvait valider un nouveau pass. Cela aurait permis d'accepter de nouveaux paiements pour une fonctionnalité temporairement indisponible.
+
+Mesure appliquée : trigger serveur `private.guard_call_pass_activation()` sur INSERT et UPDATE des colonnes `offre`/`statut` de `public.paiements`. Tant que le fournisseur privé est désactivé, toute nouvelle déclaration `Appels` et toute validation d'un pass `Appels` sont rejetées avec SQLSTATE 55000 / `secure_call_provider_not_configured`. La fonction trigger n'est pas exécutable directement par les rôles navigateur.
+
+Test transactionnel en rôle `authenticated` : tentative d'insertion d'une déclaration Appels rejetée avec le message attendu; transaction annulée. Les deux anciens paiements Appels déjà validés ont été comptés avant/après et sont restés inchangés. Aucun remboursement, statut historique, montant ou entitlement n'a été modifié. Les offres Premium et Boost et les déclarations manuelles correspondantes ne sont pas visées par ce trigger.
