@@ -294,6 +294,9 @@ if (!adCreativeFunction.includes('advertising_generation_disabled') || !adCreati
   throw new Error('Retired advertising endpoint must reject requests with HTTP 410.');
 }
 const adminUi = fs.readFileSync('malachite-avatar-ui.js', 'utf8');
+if (/\.from\(['"]profiles['"]\)\s*\.update/.test(adminUi) || !adminUi.includes("rpc('update_my_avatar'")) {
+  throw new Error('Avatar writes must use the owner-scoped update_my_avatar RPC.');
+}
 if (adminUi.includes("malAdminPage==='campaigns'") || adminUi.includes("from('campagnes')") || adminUi.includes('📢 Publicité')) {
   throw new Error('Advertising management must not remain available in the admin UI.');
 }
