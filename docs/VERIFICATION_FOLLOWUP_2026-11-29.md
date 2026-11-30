@@ -87,3 +87,26 @@ All four workflows have now completed successfully on the exact current candidat
 - Match isolated PostgreSQL runtime run 1292: success.
 
 These results establish passing automated repository checks for this candidate commit only. They do not prove a production database migration, a complete backup/restore, a working JaaS room, Android device performance, or public deployment. PR #158 remains draft and unmerged.
+
+
+## Revue production ciblée et durcissements appliqués — 30 novembre 2026, 02:10 UTC
+
+Les changements ci-dessous ont été appliqués au projet de production `tscsmemsvgacqioncash` via des migrations SQL enregistrées, après comparaison avec les définitions candidates et vérification de leurs effets. Ils ne modifient aucun numéro de paiement, secret, compte de réception, ligne de paiement, profil utilisateur ou statut Premium.
+
+1. **Fonction Premium** — `public.est_premium(uuid)` utilise désormais `SECURITY DEFINER`, un `search_path` vide et une référence explicite à `public.statuts`. Comparaison des résultats avant/après sur les 10 comptes Auth : résultats identiques. Les droits EXECUTE restent refusés à anon et authenticated.
+2. **Résumé financier historique** — EXECUTE révoqué pour PUBLIC, anon et authenticated; conservé pour `service_role`. Le tableau fondateur actuel appelle `founder_business_overview`, pas cette ancienne RPC. Vérification ACL : service_role=true, authenticated=false, anon=false.
+3. **Campagnes sponsorisées retirées** — tous les privilèges API de `public.campagnes` révoqués. RLS reste activé sans policy; anon/authenticated n'ont plus SELECT/INSERT/UPDATE/DELETE. Les deux buckets de campagne sont privés et vides. Aucun objet ni bucket n'a été supprimé.
+4. **Écritures de paiements** — UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER et les privilèges UPDATE par colonne ont été révoqués pour les rôles navigateur. SELECT et INSERT authentifiés sont conservés afin de ne pas interrompre les déclarations manuelles de paiement. Anon ne peut pas insérer. Un test transactionnel en rôle authenticated confirme qu'un non-admin est refusé par la RPC de revue et qu'une mise à jour directe est refusée. Aucun paiement n'a été modifié.
+
+Les quatre migrations live sont enregistrées dans le ledger production sous les noms `harden_est_premium_search_path_live`, `restrict_legacy_founder_finance_summary_live`, `revoke_retired_campaign_table_access_live` et `restrict_direct_payment_updates_live`.
+
+### Ce qui reste bloquant
+
+- Les privilèges directs d'écriture sur `profiles` et `prives` restent trop larges en production; `save_my_profile` y est encore SECURITY INVOKER. Le candidat contient le RPC SECURITY DEFINER validé en staging, mais la bascule complète n'est pas appliquée en production.
+- Le cutover global des profils/appels/paiements dépend d'une restauration complète et vérifiée de la base, Auth et des six buckets Storage. Aucun export complet ni exercice de restauration n'est disponible dans les outils connectés.
+- Les historiques de migrations production et staging divergent; il faut une migration de production fondée sur un état restauré, pas un replay aveugle de staging.
+- Les appels privés restent désactivés : JaaS token issuer absent en production, secrets JaaS absents, aucun test réel à deux comptes.
+- La protection des mots de passe compromis reste désactivée dans Auth.
+- Le flux de soumission manuelle des paiements reste ouvert. Ne pas changer les coordonnées de réception ni mettre en pause l'intake avant confirmation du compte/SIM de réception dédié.
+
+**Décision au 30 novembre 2026 : NO-GO pour annoncer le site prêt au lancement public.** Le dernier candidat `016d4275c6c03b5e695cfb4965b929e9a7ff230a` a passé validation Malachite, Match PostgreSQL isolé, Pages live et contrat d'intégration. PR #158 reste draft/non fusionnée; le contrôle Pages vérifie le site actuellement servi et ne déploie pas la branche candidate. Aucune publication frontend ni fusion de PR n'a été effectuée.
