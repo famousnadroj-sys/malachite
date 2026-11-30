@@ -119,3 +119,12 @@ Le fournisseur privé reste désactivé (`public.call_provider_is_enabled() = fa
 Mesure appliquée : trigger serveur `private.guard_call_pass_activation()` sur INSERT et UPDATE des colonnes `offre`/`statut` de `public.paiements`. Tant que le fournisseur privé est désactivé, toute nouvelle déclaration `Appels` et toute validation d'un pass `Appels` sont rejetées avec SQLSTATE 55000 / `secure_call_provider_not_configured`. La fonction trigger n'est pas exécutable directement par les rôles navigateur.
 
 Test transactionnel en rôle `authenticated` : tentative d'insertion d'une déclaration Appels rejetée avec le message attendu; transaction annulée. Les deux anciens paiements Appels déjà validés ont été comptés avant/après et sont restés inchangés. Aucun remboursement, statut historique, montant ou entitlement n'a été modifié. Les offres Premium et Boost et les déclarations manuelles correspondantes ne sont pas visées par ce trigger.
+
+
+### Protection anti-rejeu du worker IA — activée en production, 30 novembre 2026
+
+Le contrôle read-only du cron actif `malachite-ai-ops-worker` a confirmé qu'il signe déjà le corps exact avec `x-mal-timestamp`, `x-mal-signature` et le secret Vault HMAC; longueur du secret vérifiée (64 caractères, valeur jamais lue). La migration candidate existante `20261125170000_prevent_malachite_ai_worker_replay.sql` est conçue pour préserver ce cron sans changer son URL, son horaire ou son format de requête.
+
+Migration appliquée en production : table de nonce privée avec RLS et aucun accès navigateur/service direct, vérification HMAC avec fenêtre de 5 minutes et consommation atomique d'une empreinte unique. EXECUTE est conservé uniquement pour `service_role`. Test transactionnel : une signature fraîche est acceptée une première fois puis refusée à la seconde utilisation; transaction annulée ensuite. Le cron reste actif toutes les 15 minutes et son contrat HMAC est inchangé. Aucun secret, horaire ou URL n'a été modifié.
+
+La protection anti-rejeu est donc active sans interruption du worker planifié. Le contenu des rapports IA et les actions sensibles restent soumis aux limites et validations humaines déjà documentées.
