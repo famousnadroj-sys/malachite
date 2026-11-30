@@ -33,16 +33,15 @@ if (profileDirectMutations.length !== 1 || !profileDirectMutations[0][0].include
 for (const item of [
   'var CALL_PROVIDER_ENABLED=false',
   'if(!CALL_PROVIDER_ENABLED)return false;',
-  'if(!CALL_PROVIDER_ENABLED){alert(',
-  "if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)",
-  "var callOption='';",
-  'Temporairement indisponible',
+  "sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}})",
+  'result.data.enabled!==true||result.data.configured!==true',
+  'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus()))',
+  "s.src='https://8x8.vc/external_api.js'",
 ]) {
-  if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
+  if (!callsSource.includes(item)) throw new Error('Authenticated JaaS fail-closed guard missing: ' + item);
 }
-if (!callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
-    !callsSource.includes('if(!CALL_PROVIDER_ENABLED){alert(')) {
-  throw new Error('Legacy public Jitsi must be unreachable while private calls remain disabled.');
+if (callsSource.includes('meet.jit.si')) {
+  throw new Error('Public Jitsi rooms must not be used for private Malachite calls.');
 }
 for (const [index, source] of frontendScripts.entries()) {
   const temp = path.join(os.tmpdir(), 'malachite-deferred-' + index + '.js');
