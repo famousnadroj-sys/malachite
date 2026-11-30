@@ -158,6 +158,9 @@ for (const item of ['LANGS', "'Découvrir':'Discover'", 'window.malAvatarSvg', '
 }
 
 const calls = fs.readFileSync('calls.js', 'utf8');
+if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(calls) || !calls.includes("rpc('update_my_call_session_status'")) {
+  throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
+}
 const callsTemp = path.join(os.tmpdir(), 'malachite-calls.js');
 fs.writeFileSync(callsTemp, calls);
 const callsCheck = spawnSync(process.execPath, ['--check', callsTemp], { encoding: 'utf8' });
