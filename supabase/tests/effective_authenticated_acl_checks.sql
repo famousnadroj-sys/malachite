@@ -77,9 +77,12 @@ begin
     raise exception 'username_mapping_must_remain_hidden_from_browser_roles';
   end if;
 
-  if has_function_privilege('authenticated','public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE')
+  if not has_function_privilege('authenticated','public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE')
      or has_function_privilege('anon','public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE') then
-    raise exception 'paused_call_rpc_must_not_be_executable_by_client_roles';
+    raise exception 'call_rpc_client_execution_acl_mismatch';
+  end if;
+  if public.call_provider_is_enabled() then
+    raise exception 'call_provider_must_remain_disabled_in_launch_candidate';
   end if;
 end
 $$;
@@ -103,12 +106,6 @@ begin
     end if;
   end loop;
 
-  if has_function_privilege('authenticated',
-       'public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE')
-     or has_function_privilege('anon',
-       'public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE') then
-    raise exception 'paused_call_rpc_must_not_be_executable_by_client_roles';
-  end if;
 end
 $definer_rpc_acl$;
 
