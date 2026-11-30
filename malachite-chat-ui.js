@@ -4,8 +4,8 @@ function matchBox(){
  if(av2===null)return '<div class="mrow pop"><span>Vous avez bien discuté ?</span><button class="b1" onclick="avis(true)">💗 Ça match</button><button onclick="avis(false)">Pas pour moi</button></div>';
  if(av2===false)return '<div class="mrow"><span class="note">Tu as répondu « Pas pour moi ».</span><button onclick="avis(true)">Changer d’avis</button></div>';
  if(!mutual)return '<div class="mrow pop"><span>💗 Ton « Ça match » est envoyé. On attend l’autre personne.</span></div>';
- var h='<div class="mrow pop"><b>🎉 Match !</b><button class="b1" onclick="rdvFor=\\''+open+'\\';go(\\'rdv\\')">📅 Rendez-vous</button><span class="note">Continuez à discuter ici en toute simplicité.</span></div>';
- h+='<div class="mrow pop" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>📞 Appeler ce match</b><button type="button" class="b1" onclick="call(\\'audio\\')">📞 Appel audio</button><button type="button" class="b1" onclick="call(\\'video\\')">🎥 Appel vidéo</button><span class="note">Appels réservés aux comptes Premium ou avec un Pass Appels valide.</span></div>';
+ var h='<div class="mrow pop"><b>🎉 Match !</b><button class="b1" onclick="rdvFor=\''+open+'\';go(\'rdv\')">📅 Rendez-vous</button><span class="note">Continuez à discuter ici en toute simplicité.</span></div>';
+ h+='<div class="mrow pop" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>📞 Appeler ce match</b><button type="button" class="b1" onclick="call(\'audio\')">📞 Appel audio</button><button type="button" class="b1" onclick="call(\'video\')">🎥 Appel vidéo</button><span class="note">Appels réservés aux comptes Premium ou avec un Pass Appels valide.</span></div>';
  if(ct)h+='<div class="mrow">📞 <b>'+esc(ct.nom||'')+'</b> · <a href="tel:'+esc(ct.tel||'')+'">'+esc(ct.tel||'pas de numéro')+'</a></div>';
  return h
 }
