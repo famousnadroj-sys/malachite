@@ -228,6 +228,7 @@
  }
  window.malHangup=function(){finishCall(true)};
  window.call=function(mode){return startCall(mode||'audio')};
+ window.malStartCall=function(mode){return startCall(mode==='video'?'video':'audio')};
  if(typeof call==='function')call=function(mode){return startCall(mode||'audio')};
 
  var oldMatch=window.matchBox;
