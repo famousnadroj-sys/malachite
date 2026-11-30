@@ -48,6 +48,7 @@ if (!callsSource.includes('var oldMatch=window.matchBox;') ||
     !callsSource.includes("window.call=function(mode){return startCall(mode||'audio')}")) {
   throw new Error('Chat must expose audio and video call entry points only to an open, unblocked conversation, with reciprocal-match gating.');
 }
+if (!callsSource.includes("if(typeof originalSub==='function')window.sub=function(){originalSub();startInbox();startPaymentRealtime();startUserNotifications();refreshCallProviderStatus()};")) throw new Error('JaaS provider status must refresh after authentication and profile loading.');
 if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
     !callsSource.includes("if(window.MAL_PAYMENTS_ENABLED!==true)") ||
     !callsSource.includes("Paiements temporairement désactivés.")) {
