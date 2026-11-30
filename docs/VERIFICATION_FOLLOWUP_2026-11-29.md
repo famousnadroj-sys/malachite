@@ -175,3 +175,10 @@ La recherche sur tous les fichiers JavaScript et HTML publiés a révélé trois
 Le frontend publié a été corrigé dans `7de3d109613cbba99bd8ec10ea53bf8a570cdbd9` pour appeler cette RPC dans les trois parcours avatar. Recherche complète des 15 fichiers JS et des 4 pages HTML du site : aucun UPDATE/INSERT/UPSERT/DELETE direct restant sur `profiles`, hormis `beat()` qui met à jour uniquement `derniere_vue`. La validation statique vérifie maintenant l'usage de `update_my_avatar`.
 
 Sur ce commit main, Pages build/deployment, vérification live Pages et Malachite validation ont réussi. Le workflow Supabase production/preview reste bloqué volontairement par les variables de sécurité et d'approbation de lancement non définies.
+
+
+### État des appels — retrait des écritures directes côté client, 30 novembre 2026
+
+Un scan des scripts client a aussi révélé cinq transitions directes sur `call_sessions` dans `calls.js` (accepter, refuser, expiration, fin d'appel). Elles ont été remplacées sur `main` par la RPC participant-scoped `update_my_call_session_status`, déjà présente en production et exécutable par authenticated seulement. La validation statique exige maintenant cette RPC et interdit tout `call_sessions.update` direct.
+
+Pages build/deployment, live Pages verification et Malachite validation ont réussi sur le commit main `f9bd1a98e16f67cdabb36b4df611caa63897a3f5`. Les appels restent désactivés; aucun appel réel n'a été lancé. Le workflow Supabase production/Match-preview est toujours bloqué par le garde-fou d'approbation non défini.
