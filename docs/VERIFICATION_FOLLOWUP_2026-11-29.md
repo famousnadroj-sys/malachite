@@ -192,3 +192,8 @@ Après la migration anti-rejeu, deux cycles cron supplémentaires (02:30 et 02:4
 ### PWA — invalidation du cache mobile
 
 Le service worker de `main` a été incrémenté de `malachite-static-v110` à `malachite-static-v111` pour forcer la détection des nouveaux scripts profil/avatar/appels sur les installations Android. Le worker conserve la demande d'action utilisateur « Actualiser » avant `skipWaiting`; il ne coupe donc pas une session en cours. Le smoke live a été ajusté pour exiger v111. Build Pages, validation statique et vérification live ont tous réussi sur le commit main `10b1461526377f91479b794eb6e81726de69f7b1`.
+
+
+### Vérification finale de la branche candidate — 30 novembre 2026
+
+Sur le HEAD exact `555b8ad455db3302562b234e329b8fa561264d45`, les trois workflows de la branche candidate sont terminés avec succès : Malachite validation (**30/30 jobs**), Match isolated PostgreSQL runtime et release integration contract. La branche reste toutefois draft/non fusionnée et non déployée; son PR a 252 commits et 151 fichiers modifiés et n'est pas mergeable actuellement. Ces tests valident le candidat, pas une restauration complète de production ni l'ouverture publique.
