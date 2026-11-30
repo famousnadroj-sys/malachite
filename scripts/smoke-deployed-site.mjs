@@ -78,8 +78,11 @@ if (!avatarUi.includes("var MAL_PAYMENTS_ENABLED=false;") ||
     !avatarUi.includes("async function malSubmitPayment") ||
     !calls.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
     !calls.includes("if(window.MAL_PAYMENTS_ENABLED!==true)") ||
-    !calls.includes("Paiements temporairement désactivés.")) {
-  throw new Error("Payment intake must stay paused in both the avatar and offers interfaces until launch settings are confirmed.");
+    !calls.includes("Paiements temporairement désactivés.") ||
+    !offerUi.includes("Paiements temporairement désactivés") ||
+    !offerUi.includes("Ne transfère aucun argent.") ||
+    offerUi.includes("Déblocage contact")) {
+  throw new Error("Payment intake must stay paused in all member interfaces until launch settings are confirmed; Premium includes match contact access.");
 }
 if (!calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
     !calls.includes("s.src='https://8x8.vc/external_api.js'") ||
