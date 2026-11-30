@@ -217,7 +217,7 @@ if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
 }
 for (const item of [
   "Premium <span>2 $ / 30 jours</span>",
-  "Premium — 2 USD / 30 jours (appels dès réactivation sécurisée)",
+  "Premium — 2 USD / 30 jours (appels dès activation sécurisée)",
   'id="malReceipt"',
   "malSubmitPayment({offer:offer.value,code:code,operator:network,file:proof.files[0]})",
 ]) {
