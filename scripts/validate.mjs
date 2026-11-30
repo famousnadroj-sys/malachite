@@ -33,7 +33,7 @@ if (profileDirectMutations.length !== 1 || !profileDirectMutations[0][0].include
 for (const item of [
   'var CALL_PROVIDER_ENABLED=false',
   'if(!CALL_PROVIDER_ENABLED)return false;',
-  'if(!CALL_PROVIDER_ENABLED){alert(',
+  'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(',
   "if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)",
   "var callOption='';",
   'Temporairement indisponible',
@@ -41,7 +41,7 @@ for (const item of [
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
 }
 if (!callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
-    !callsSource.includes('if(!CALL_PROVIDER_ENABLED){alert(')) {
+    !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(')) {
   throw new Error('Legacy public Jitsi must be unreachable while private calls remain disabled.');
 }
 for (const [index, source] of frontendScripts.entries()) {
@@ -199,7 +199,7 @@ if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
 }
 if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
     !calls.includes('if(!CALL_PROVIDER_ENABLED)return false;') ||
-    !calls.includes('if(!CALL_PROVIDER_ENABLED){alert(') ||
+    !calls.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
     !calls.includes("var callOption=''") ||
     calls.includes("h=h.replace('<button disabled title=") ||
     calls.includes('onclick="call(&quot;audio&quot;)')) {
