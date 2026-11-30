@@ -20,6 +20,10 @@ const callsSource = fs.readFileSync('calls.js', 'utf8');
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
 }
+if (!fs.readFileSync('app-core.js', 'utf8').includes('window.malStartCall') ||
+    !callsSource.includes('window.malStartCall=function(mode)')) {
+  throw new Error('Confirmed matches must expose audio/video call controls through the secure JaaS handler.');
+}
 const clientMutationSource = frontend;
 if (/\.from\(['"]prives['"]\)\s*\.(insert|upsert|update|delete)/.test(clientMutationSource) ||
     /\.from\(['"]login_names['"]\)\s*\.(insert|upsert|update|delete)/.test(clientMutationSource) ||
