@@ -128,3 +128,10 @@ Le contrôle read-only du cron actif `malachite-ai-ops-worker` a confirmé qu'il
 Migration appliquée en production : table de nonce privée avec RLS et aucun accès navigateur/service direct, vérification HMAC avec fenêtre de 5 minutes et consommation atomique d'une empreinte unique. EXECUTE est conservé uniquement pour `service_role`. Test transactionnel : une signature fraîche est acceptée une première fois puis refusée à la seconde utilisation; transaction annulée ensuite. Le cron reste actif toutes les 15 minutes et son contrat HMAC est inchangé. Aucun secret, horaire ou URL n'a été modifié.
 
 La protection anti-rejeu est donc active sans interruption du worker planifié. Le contenu des rapports IA et les actions sensibles restent soumis aux limites et validations humaines déjà documentées.
+
+
+### Correction après sécurisation du RPC de profil en production — 30 novembre 2026
+
+La migration candidate `20261127150000_secure_profile_save_rpc_after_acl_cutover.sql` a maintenant été appliquée à la production sous le nom `secure_profile_save_rpc_live`. Vérification live : `save_my_profile(jsonb,jsonb)` est désormais SECURITY DEFINER, `search_path` vide, EXECUTE autorisé à authenticated et refusé à anon. Les cinq profils existants ont tous une ligne privée; deux n'ont pas encore d'âge privé enregistré, mais le formulaire actuel transmet l'âge public dans `p_private.profile_age` à la prochaine sauvegarde. Les avatars actuels sont quatre sans type et un `humanforge-3d`; aucun ancien `pro-photo` n'a été trouvé.
+
+**La révocation directe des écritures n'a volontairement pas été appliquée.** Le frontend actuellement publié sur `main` utilise encore `sb.from('prives').upsert(...)` pour enregistrer les préférences. La branche candidate remplace ce chemin par `update_my_preferences`. Révoquer INSERT/UPDATE sur `prives` avant le déploiement coordonné du client casserait cette fonction. Les privilèges directs sur `profiles` et `prives` restent donc en place pour le moment; la migration de cutover doit être appliquée avec le client candidat après sauvegarde/restauration et test complet.
