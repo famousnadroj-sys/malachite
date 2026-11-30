@@ -18,8 +18,10 @@ create table public.profiles(
  genre text, commune text, quartier text, profession text, bio text,
  interets text[] not null default '{}'::text[],
  photos text[] not null default '{}'::text[],
+ created_at timestamptz not null default now(),
  prompts jsonb not null default '[]'::jsonb,
-profile_private boolean not null default false,
+ prefs jsonb not null default '{}'::jsonb,
+ profile_private boolean not null default false,
  avatar jsonb not null default '{}'::jsonb,
  derniere_vue timestamptz
 );

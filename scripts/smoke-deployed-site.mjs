@@ -56,12 +56,12 @@ for (const [path, marker] of productionAssets) await get(path, marker);
 
 const appCore = await get("app-core.js", "rpc('update_my_preferences'");
 if (appCore.includes("from('config').select('cle,valeur')") ||
-    appCore.includes("NUM='';ORANGE=''")) {
-  throw new Error("Payment destination numbers must not be loaded into the public browser.");
+    !appCore.includes("NUM='';ORANGE=''")) {
+  throw new Error("Payment destinations must stay server-side and blank in the public browser until the owner confirms the recipient accounts.");
 }
-const calls = await get("calls.js", "if(window.MAL_PAYMENTS_ENABLED!==true)");
-const avatarUi = await get("malachite-avatar-ui.js", "var MAL_PAYMENTS_ENABLED=false;");
-const offerUi = await get("malachite-user-experience.js", "Paiements temporairement désactivés");
+const calls = await get("calls.js", "var CALL_PROVIDER_ENABLED=false,");
+const avatarUi = await get("malachite-avatar-ui.js", "function malAvatarSvg");
+const offerUi = await get("malachite-user-experience.js", "window.__malachiteMemberExperienceV1");
 for (const retiredValue of [
   "Premium — 2 USD / mois",
   "Boost — 0,50 USD / 24 h",
@@ -72,16 +72,18 @@ for (const retiredValue of [
     throw new Error(`Un prix non approuvé ou un ancien numéro de paiement est encore publié : ${retiredValue}`);
   }
 }
-if (!avatarUi.includes("if(!MAL_PAYMENTS_ENABLED)") ||
-    !offerUi.includes("Ne transfère aucun argent.")) {
-  throw new Error("Payment intake must fail closed until the owner confirms the launch settings.");
+if (!calls.includes("if(!NUM&&!ORANGE)") ||
+    !calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
+    !calls.includes("Paiements temporairement suspendus") ||
+    !calls.includes("N’effectue aucun transfert.")) {
+  throw new Error("Payment intake must remain blocked in the public client until the owner confirms the recipient accounts.");
 }
-if (!calls.includes("var SECURE_JITSI_PROVIDER_READY=false;") ||
-    !calls.includes("if(!SECURE_JITSI_PROVIDER_READY||!me)return;") ||
-    calls.includes("var oldMatch=window.matchBox") ||
-    calls.includes("window.thread=function") ||
-    calls.includes('onclick="call(&quot;audio&quot;)')) {
-  throw new Error("Call controls must stay unavailable until the secure provider is configured.");
+if (!calls.includes("var CALL_PROVIDER_ENABLED=false,") ||
+    !calls.includes("if(!CALL_PROVIDER_ENABLED)return false;") ||
+    !calls.includes("if(!CALL_PROVIDER_ENABLED||!mutual||blockedCurrent)return html;") ||
+    !calls.includes("refreshCallProviderStatus(false);") ||
+    calls.includes("meet.jit.si/external_api.js")) {
+  throw new Error("Call controls must remain fail-closed and appear only for mutual, unblocked matches after the authenticated JaaS provider is enabled.");
 }
 
 const discoveryHtml = await get("decouvrir.html", "Pass Appels");

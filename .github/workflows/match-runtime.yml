@@ -1,11 +1,15 @@
 name: Match isolated PostgreSQL runtime
 on:
   push:
-    branches: [integration/match-frontend-mainline-sync-2026-11-24b]
+    branches: [integration/match-frontend-mainline-sync-2026-11-24b, fix/profile-rpc-cutover-main-sync-20261126]
   pull_request:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   match-runtime:
     runs-on: ubuntu-latest
