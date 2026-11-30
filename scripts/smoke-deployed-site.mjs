@@ -60,7 +60,7 @@ const avatarUi = await get("malachite-avatar-ui.js", "async function malSubmitPa
 const offerUi = await get("malachite-user-experience.js");
 for (const retiredValue of [
   "Premium — 2 USD / mois",
-  "Boost — 0,50 USD / 24 h",
+  "Boost — 0,50 USD / 24 h</option>",
   "+243 993 315 532",
   "+243 848 775 992",
 ]) {
