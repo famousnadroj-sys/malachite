@@ -608,7 +608,7 @@ function matchBox(){
  if(av2===null)return '<div class="mrow pop"><span>Vous avez bien discuté ?</span><button class="b1" onclick="avis(true)">💗 Ça match</button><button onclick="avis(false)">Pas pour moi</button></div>';
  if(av2===false)return '<div class="mrow"><span class="note">Tu as répondu « Pas pour moi ».</span><button onclick="avis(true)">Changer d’avis</button></div>';
  if(!mutual)return '<div class="mrow pop"><span>💗 Ton « Ça match » est envoyé. On attend l’autre personne.</span></div>';
- var h='<div class="mrow pop"><b>🎉 Match !</b><button class="b1" onclick="rdvFor=\''+open+'\';go(\'rdv\')">📅 Rendez-vous</button><span class="note">Continuez à discuter ici en toute simplicité.</span></div>';
+ var h='<div class="mrow pop"><b>🎉 Match !</b><div class="mal-chat-call-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button type="button" class="b1" onclick="window.malStartCall?window.malStartCall(\'audio\'):alert(\'Le module d’appels charge encore. Recharge la page.\')" aria-label="Appel audio">📞 Appel audio</button><button type="button" class="b1" onclick="window.malStartCall?window.malStartCall(\'video\'):alert(\'Le module d’appels charge encore. Recharge la page.\')" aria-label="Appel vidéo">🎥 Appel vidéo</button></div><button class="b1" onclick="rdvFor=\''+open+'\';go(\'rdv\')">📅 Rendez-vous</button><span class="note">Les appels sont disponibles entre matchs confirmés, selon ton accès Premium ou Pass Appels.</span></div>';
  if(ct)h+='<div class="mrow">📞 <b>'+esc(ct.nom||'')+'</b> · <a href="tel:'+esc(ct.tel||'')+'">'+esc(ct.tel||'pas de numéro')+'</a></div>';
  return h
 }
