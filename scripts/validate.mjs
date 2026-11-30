@@ -272,6 +272,18 @@ const adCreativeFunction = fs.readFileSync('supabase/functions/malachite-ad-crea
 if (!adCreativeFunction.includes('advertising_generation_disabled') || !adCreativeFunction.includes('respond(410,')) {
   throw new Error('Retired advertising endpoint must reject requests with HTTP 410.');
 }
+const jaasTokenFunction = fs.readFileSync('supabase/functions/malachite-jaas-token/index.ts', 'utf8');
+for (const item of [
+  'function normalizeKeyId(appId: string, keyId: string)',
+  'const prefix = appId + "/"',
+  'function privateKeyIsValid(pem: string)',
+  'privateKeyValid = await privateKeyIsValid(privateKey)',
+  'signJaasJwt(appId, normalizedKeyId, privateKey',
+  'p_user_id: user.id',
+]) {
+  if (!jaasTokenFunction.includes(item)) throw new Error('JaaS token security check missing: ' + item);
+}
+
 const adminUi = fs.readFileSync('malachite-avatar-ui.js', 'utf8');
 if (/\.from\(['"]profiles['"]\)\s*\.update/.test(adminUi) || !adminUi.includes("rpc('update_my_avatar'")) {
   throw new Error('Avatar writes must use the owner-scoped update_my_avatar RPC.');
