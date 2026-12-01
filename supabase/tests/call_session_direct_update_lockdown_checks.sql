@@ -23,3 +23,5 @@ begin
   end if;
 end
 $$;
+
+-- Keep call status transitions exclusively on the validated RPC path.
