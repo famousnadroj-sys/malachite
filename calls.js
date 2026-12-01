@@ -2,7 +2,7 @@
 /* Malachite: paid real-time audio/video calls and faster private profile photo loading. */
 (function(){
  'use strict';
- var CALL_PROVIDER_ENABLED=false,photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false;
+ var CALL_PROVIDER_ENABLED=false,photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false,ringTimer=null,ringContext=null,primingMicPromise=null;
  if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
  window.CALL_PROVIDER_ENABLED=false;
  window.MAL_PAYMENTS_ENABLED=false;
@@ -76,13 +76,20 @@
  window.resolveProfilePhotos=resolveProfilePhotosFast;
  if(typeof resolveProfilePhotos==='function')resolveProfilePhotos=resolveProfilePhotosFast;
 
+ function ensureCallStyles(){if(document.getElementById('malCallVisualStyles'))return;var s=document.createElement('style');s.id='malCallVisualStyles';s.textContent='#malCallOverlay{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:20px!important;background:radial-gradient(circle at 50% 15%,#7b234e 0%,#27101f 55%,#100b10 100%)!important;color:#fff!important}#malCallOverlay .mal-call-card{width:min(100%,440px)!important;min-height:min(78vh,620px)!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:28px!important;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.045))!important;box-shadow:0 24px 80px rgba(0,0,0,.45)!important;overflow:hidden!important}#malCallOverlay header{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:20px 22px!important;border-bottom:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.05)!important;color:#fff!important;font-size:17px!important}#malCallOverlay header b{letter-spacing:.08em!important;font-weight:900!important}#malCallOverlay .mal-call-body{flex:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:14px!important;padding:28px 22px!important;text-align:center!important;color:#fff!important}#malCallOverlay .mal-caller-avatar{width:116px!important;height:116px!important;display:grid!important;place-items:center!important;border:4px solid rgba(255,255,255,.75)!important;border-radius:50%!important;background:linear-gradient(145deg,#f5b9d0,#a52f61)!important;box-shadow:0 0 0 12px rgba(255,255,255,.08),0 14px 40px rgba(0,0,0,.25)!important;font-size:42px!important;font-weight:900!important;overflow:hidden!important}#malCallOverlay .mal-caller-avatar img{width:100%!important;height:100%!important;object-fit:cover!important}#malCallOverlay .mal-caller-name{margin:0!important;font-size:30px!important;font-weight:850!important;line-height:1.15!important;color:#fff!important}#malCallOverlay .mal-call-subtitle{margin:0!important;color:#f3dce7!important;font-size:15px!important}#malCallOverlay .mal-call-actions{display:flex!important;justify-content:center!important;gap:18px!important;padding:22px!important}#malCallOverlay .mal-call-actions button{min-width:118px!important;min-height:54px!important;border:0!important;border-radius:999px!important;font-size:15px!important;font-weight:800!important;color:#fff!important}#malCallOverlay .mal-call-actions .accept{background:#20a66a!important}#malCallOverlay .mal-call-actions .reject,#malCallOverlay .mal-call-actions .hangup{background:#d93454!important}#malCallOverlay #malJitsiMount{min-height:160px!important}#malCallOverlay .mal-call-live{color:#fff!important;text-align:center!important}#malCallOverlay .mal-call-controls{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:8px!important;margin-top:14px!important}#malCallOverlay .mal-call-controls button,#malCallOverlay .mal-audio-route{padding:10px 12px!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:14px!important;background:rgba(255,255,255,.12)!important;color:#fff!important}';document.head.appendChild(s)}
  function overlay(title,body,actions,mount){
-  var old=document.getElementById('malCallOverlay');if(old)old.remove();
-  var html='<div id="malCallOverlay" class="mal-call-overlay"><section class="mal-call-card"><header><b>'+esc(title)+'</b><button onclick="malCloseCallUI()" aria-label="Fermer" style="background:transparent;border:0;color:white;font-size:22px">×</button></header><div class="mal-call-body">'+body+'</div>'+(mount?'<div id="malJitsiMount"></div>':'')+(actions?'<div class="mal-call-actions">'+actions+'</div>':'')+'</section></div>';
+  ensureCallStyles();var old=document.getElementById('malCallOverlay');if(old)old.remove();
+  var html='<div id="malCallOverlay" class="mal-call-overlay"><section class="mal-call-card"><header><b>MALACHITE</b><span style="font-size:12px;opacity:.8">'+esc(title)+'</span></header><div class="mal-call-body">'+body+'</div>'+(mount?'<div id="malJitsiMount"></div>':'')+(actions?'<div class="mal-call-actions">'+actions+'</div>':'')+'</section></div>';
   document.body.insertAdjacentHTML('beforeend',html);
  }
- function closeUI(){if(jitsiApi){try{jitsiApi.dispose()}catch(e){}jitsiApi=null}var el=document.getElementById('malCallOverlay');if(el)el.remove()}
+ function closeUI(){stopRingtone();if(jitsiApi){try{jitsiApi.dispose()}catch(e){}jitsiApi=null}var el=document.getElementById('malCallOverlay');if(el)el.remove()}
  window.malCloseCallUI=closeUI;
+ function unlockCallAudio(){try{var C=window.AudioContext||window.webkitAudioContext;if(C){if(!ringContext)ringContext=new C();if(ringContext.state==='suspended')ringContext.resume().catch(function(){});var b=ringContext.createBuffer(1,1,ringContext.sampleRate),src=ringContext.createBufferSource();src.buffer=b;src.connect(ringContext.destination);src.start(0)}}catch(e){console.warn('Déverrouillage audio impossible',e)}}
+ function stopRingtone(){if(ringTimer){clearInterval(ringTimer);ringTimer=null}if(navigator.vibrate&&navigator.vibrate(0)){} }
+ function startRingtone(vibrate){stopRingtone();unlockCallAudio();function tone(){try{if(!ringContext)return;var now=ringContext.currentTime;[0,.34].forEach(function(offset){var osc=ringContext.createOscillator(),gain=ringContext.createGain();osc.type='sine';osc.frequency.value=offset===0?660:880;gain.gain.setValueAtTime(.0001,now+offset);gain.gain.exponentialRampToValueAtTime(.16,now+offset+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+offset+.23);osc.connect(gain);gain.connect(ringContext.destination);osc.start(now+offset);osc.stop(now+offset+.25)})}catch(e){console.warn('Sonnerie indisponible',e)}}tone();ringTimer=setInterval(tone,1600);if(vibrate!==false){try{if(navigator.vibrate)navigator.vibrate([500,250,500,900])}catch(e){}}}
+ function clearCallNotification(id){if(!id||!navigator.serviceWorker)return;navigator.serviceWorker.getRegistration().then(function(reg){if(!reg||!reg.getNotifications)return;return reg.getNotifications({tag:'malachite-call-'+id}).then(function(list){list.forEach(function(n){n.close()})})}).catch(function(){})}
+ document.addEventListener('pointerdown',unlockCallAudio,{once:true,capture:true});document.addEventListener('keydown',unlockCallAudio,{once:true,capture:true});
+ function primeCallMicrophone(){if(primingMicPromise)return primingMicPromise;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return Promise.resolve(false);primingMicPromise=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}).then(function(stream){stream.getTracks().forEach(function(t){t.stop()});return true}).catch(function(error){console.warn('Autorisation microphone',error);return false}).finally(function(){primingMicPromise=null});return primingMicPromise}
  function stopCallInbox(){
   if(callInbox){try{sb.removeChannel(callInbox)}catch(e){}callInbox=null}
   callInboxUserId=null;incoming=null;
@@ -96,9 +103,10 @@
   function showIncomingCall(row){
    if(!row||row.status!=='pending'||new Date(row.expires_at)<=new Date()||!me||me.id!==uid)return;
    if(callState||callBusy||incoming)return;
-   incoming=row;var p=prof(row.caller_id)||{},name=p.prenom||'Un membre';
-   try{if(typeof beep==='function')beep();if(navigator.vibrate)navigator.vibrate([400,150,400,150,400])}catch(e){}
-   overlay(row.mode==='video'?'Appel vidéo entrant':'Appel audio entrant','<div style="font-size:48px">📲</div><h2>'+esc(name)+'</h2><p>Appel entrant · '+(row.mode==='video'?'Vidéo':'Audio')+'</p><p>Souhaites-tu répondre ?</p>','<button class="reject" onclick="malRejectCall()">Refuser</button><button class="accept" onclick="malAcceptCall()">Accepter</button>',false);
+   incoming=row;var p=prof(row.caller_id)||{},name=p.prenom||'Un membre',photo=(p.photoUrls&&p.photoUrls[0])||(p.photos&&String(p.photos[0]||'').indexOf('https://')===0?p.photos[0]:'');
+   startRingtone();
+   var avatar=photo?'<div class="mal-caller-avatar"><img src="'+esc(photo)+'" alt=""></div>':'<div class="mal-caller-avatar">'+esc(name.slice(0,1).toUpperCase())+'</div>';
+   overlay('Appel entrant',avatar+'<h2 class="mal-caller-name">'+esc(name)+'</h2><p class="mal-call-subtitle">'+(row.mode==='video'?'Appel vidéo entrant':'Appel audio entrant')+'</p><p class="mal-call-subtitle">Malachite · Appel personnel</p>','<button class="reject" onclick="malRejectCall()">Refuser</button><button class="accept" onclick="malAcceptCall()">Répondre</button>',false);
   }
   callInbox=sb.channel('malachite-call-inbox-'+uid).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+uid},function(ev){
    var row=ev&&ev.new;
@@ -119,14 +127,16 @@
  }
  async function acceptIncoming(){
   var row=incoming;if(!row||!me)return;
+  stopRingtone();unlockCallAudio();var micReady=await primeCallMicrophone();
+  if(!micReady){alert('Malachite a besoin de l’autorisation du microphone. Autorise le microphone dans Chrome puis réessaie.');return}
   var r=await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'accepted'});var accepted=Array.isArray(r.data)?r.data[0]:r.data;
   if(r.error||!accepted||accepted.status!=='accepted'||new Date(accepted.expires_at).getTime()<=Date.now()){
    alert('Impossible d’accepter : cet appel n’est plus en attente ou a expiré.');incoming=null;closeUI();return
   }
-  callState={id:accepted.id,caller:false,caller_id:accepted.caller_id,callee_id:accepted.callee_id,mode:accepted.mode,room:accepted.room,status:accepted.status};
+  clearCallNotification(row.id);callState={id:accepted.id,caller:false,caller_id:accepted.caller_id,callee_id:accepted.callee_id,mode:accepted.mode,room:accepted.room,status:accepted.status};
   incoming=null;await joinJitsi(callState);
  }
- async function rejectIncoming(){var row=incoming;if(row&&me)await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'});incoming=null;closeUI()}
+ async function rejectIncoming(){stopRingtone();var row=incoming;if(row&&me){await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'});clearCallNotification(row.id)}incoming=null;closeUI()}
  window.malAcceptCall=acceptIncoming;window.malRejectCall=rejectIncoming;
  async function hasPass(){
   var s=await sb.from('statuts').select('premium_until').eq('user_id',me.id).maybeSingle();
@@ -137,6 +147,7 @@
  }
  function subscribeReady(ch){return new Promise(function(resolve,reject){var done=false,t=setTimeout(function(){if(!done){done=true;reject(new Error('Le service temps réel ne répond pas.'))}},12000);ch.subscribe(function(status,error){if(done)return;if(status==='SUBSCRIBED'){done=true;clearTimeout(t);resolve()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){done=true;clearTimeout(t);reject(error||new Error('Connexion Realtime impossible'))}})})}
  async function startCall(mode){
+  unlockCallAudio();var micReady=await primeCallMicrophone();if(!micReady){alert('Autorise le microphone dans Chrome pour pouvoir passer un appel Malachite.');return}
   if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert('Les appels audio et vidéo ne sont pas encore activés : le fournisseur JaaS sécurisé doit être configuré et vérifié.');return}
   if(!me||!open){alert('Ouvre une conversation avant d’appeler.');return}
   if(mode!=='audio'&&mode!=='video')mode='audio';
@@ -163,7 +174,7 @@
    sb.functions.invoke('malachite-call-push',{body:{action:'notify',session_id:created.id}})
     .then(function(push){if(push.error)console.warn('Notification push de l’appel non envoyée',push.error);else if(push.data&&push.data.failed)console.warn('Échec de livraison push',push.data.failed)})
     .catch(function(error){console.warn('Notification push de l’appel indisponible',error)});
-   overlay(mode==='video'?'Appel vidéo en cours':'Appel audio en cours','<p>Appel envoyé à '+esc((prof(target)||{}).prenom||'ton match')+'. En attente de réponse…</p>','<button class="hangup" onclick="malHangup()">Annuler l’appel</button>',false);
+   overlay(mode==='video'?'Appel vidéo en cours':'Appel audio en cours','<div class="mal-caller-avatar">'+esc(((prof(target)||{}).prenom||'M').slice(0,1).toUpperCase())+'</div><h2 class="mal-caller-name">'+esc((prof(target)||{}).prenom||'Ton match')+'</h2><p class="mal-call-subtitle">Appel sortant · En attente de réponse…</p>','<button class="hangup" onclick="malHangup()">Annuler l’appel</button>',false);startRingtone(false);
    callState.timeout=setTimeout(async function(){if(callState&&callState.id===id&&callState.status==='pending'){await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'expired'});finishCall(false);alert('Aucune réponse. Réessaie plus tard.')}},90000);
   }catch(e){console.error('Appel Malachite',e);var em=e&&e.message?e.message:'erreur inconnue';if(em.indexOf('call_entitlement_required')>=0)em='Les appels nécessitent Premium actif ou un Pass Appels validé.';else if(em.indexOf('mutual_match_required')>=0)em='Appel impossible : ce membre ne figure pas comme match réciproque dans la base. Ouvre un match confirmé.';else if(em.indexOf('call_already_active')>=0)em='Un appel est déjà en cours pour toi ou ce membre. Termine-le avant de recommencer.';else if(em.indexOf('row-level security')>=0||em.indexOf('42501')>=0)em='La base a refusé la création de l’appel. Réessaie après reconnexion.';alert('Appel impossible : '+em);if(sessionChannel){sb.removeChannel(sessionChannel);sessionChannel=null}callState=null}
   finally{callBusy=false}
@@ -184,7 +195,7 @@
    if(!callState||callState.id!==state.id)return;
    var p=prof(state.caller?state.callee_id:state.caller_id)||{},name=(mine&&mine.prenom)||'Membre Malachite';
    overlay(state.mode==='video'?'Appel vidéo avec '+(p.prenom||'ton match'):'Appel audio avec '+(p.prenom||'ton match'),
-    '<div class="mal-call-live"><span id="malCallStatus">Connexion à l’appel en cours…</span><div class="mal-call-controls"><button type="button" onclick="malToggleMic()" id="malMicBtn">🎙️ Micro activé</button><button type="button" onclick="malToggleCamera()" id="malCameraBtn">📷 Caméra</button><label class="mal-audio-route">🔊 Sortie audio <select id="malAudioOutput" onchange="malSetAudioOutput(this.value)"><option value="">Haut-parleur par défaut</option></select></label></div></div>',
+    '<div class="mal-caller-avatar">'+esc((p.prenom||'M').slice(0,1).toUpperCase())+'</div><h2 class="mal-caller-name">'+esc(p.prenom||'Ton match')+'</h2><p class="mal-call-subtitle">Malachite · Appel connecté</p><div class="mal-call-live"><span id="malCallStatus">Connexion à l’appel en cours…</span><div class="mal-call-controls"><button type="button" onclick="malToggleMic()" id="malMicBtn">🎙️ Micro activé</button><button type="button" onclick="malToggleCamera()" id="malCameraBtn">📷 Caméra</button><label class="mal-audio-route">🔊 Sortie audio <select id="malAudioOutput" onchange="malSetAudioOutput(this.value)"><option value="">Haut-parleur par défaut</option></select></label></div></div>',
     '<button class="hangup" onclick="malHangup()">Raccrocher</button>',true);
    var mount=document.getElementById('malJitsiMount');
    if(!mount)throw new Error('Interface de l’appel introuvable.');
@@ -196,7 +207,7 @@
    callStartedAt=0;
    clearInterval(callClockTimer);callClockTimer=null;
    jitsiApi.addListener('videoConferenceJoined',function(){
-    callStartedAt=Date.now();clearInterval(callClockTimer);
+    stopRingtone();callStartedAt=Date.now();clearInterval(callClockTimer);
     callClockTimer=setInterval(function(){var node=document.getElementById('malCallStatus');if(node&&callStartedAt){var n=Math.floor((Date.now()-callStartedAt)/1000);node.textContent='Connecté · '+String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}},1000);
     var node=document.getElementById('malCallStatus');if(node)node.textContent='Connecté · 00:00';loadAudioOutputDevices()
    });
@@ -237,13 +248,13 @@
   catch(e){alert('Ce navigateur ne permet pas de changer la sortie audio. Utilise le réglage haut-parleur de ton téléphone.')}
  };
  async function finishCall(updateServer){
-  var s=callState;if(s&&s.timeout)clearTimeout(s.timeout);
+  stopRingtone();var s=callState;if(s&&s.timeout)clearTimeout(s.timeout);
   clearInterval(callClockTimer);callClockTimer=null;callStartedAt=0;joiningCallId=null;audioOutputDevices=[];
   if(jitsiApi){var api=jitsiApi;jitsiApi=null;try{api.dispose()}catch(e){}}
   if(updateServer&&s&&me&&s.status!=='ended'&&s.status!=='rejected'&&s.status!=='expired')await sb.rpc('update_my_call_session_status',{p_id:s.id,p_status:'ended'});
   closeUI();callState=null;callBusy=false;if(sessionChannel){sb.removeChannel(sessionChannel);sessionChannel=null}
  }
- window.malHangup=function(){finishCall(true)};
+ window.malHangup=function(){stopRingtone();finishCall(true)};
  window.call=function(mode){return startCall(mode||'audio')};
  if(typeof call==='function')call=function(mode){return startCall(mode||'audio')};
 

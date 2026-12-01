@@ -83,7 +83,7 @@ window.malEnableCallPush=async function(){
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(MAL_VAPID_PUBLIC_KEY)});
   var result=await window.sb.functions.invoke("malachite-call-push",{body:{action:"subscribe",subscription:subscription.toJSON(),device_label:(navigator.userAgent||"Appareil").slice(0,80)}});
   if(result.error||!result.data||!result.data.ok)throw new Error((result.data&&result.data.error)||result.error&&result.error.message||"Enregistrement impossible");
-  alert("Les alertes d’appels sont activées sur cet appareil. La personne pourra maintenant recevoir une alerte même lorsque Malachite est fermé.");
+  alert("Les alertes d’appels sont activées sur cet appareil. Vérifie aussi que les notifications Malachite sont autorisées dans les paramètres Android.");
  }catch(error){
   console.error("Activation des alertes d’appels",error);
   alert("Activation impossible : "+(error.message||"erreur temporaire")+". Réessaie après avoir vérifié les autorisations du navigateur.");

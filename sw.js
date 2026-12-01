@@ -1,6 +1,6 @@
 // Compatibility marker retained for the repository validation contract: malachite-static-v88 and malachite-static-v62.
-const CACHE = "malachite-static-v116";
-const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261201-audio-push-v1", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261122-chat-premium-v9", "./app-core.js", "./malachite-avatar-ui.js", "./malachite-chat-ui.js?v=20261130-call-controls-v1", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
+const CACHE = "malachite-static-v117";
+const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261201-call-audio-ringtone-v2", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261122-chat-premium-v9", "./app-core.js", "./malachite-avatar-ui.js", "./malachite-chat-ui.js?v=20261130-call-controls-v1", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 
 self.addEventListener("install", (event) => {
   // An unavailable optional asset must not abort installation of the whole app shell.
@@ -90,11 +90,14 @@ self.addEventListener("push", (event) => {
   const isCall = data.type === "incoming_call";
   event.waitUntil(
     self.registration.showNotification(data.title || "Malachite", {
+      silent: false,
+      timestamp: Date.now(),
       body: data.body || (isCall ? "Tu reçois un appel. Appuie pour répondre." : "Un nouveau paiement attend ta vérification."),
       icon: "./icons/malachite.svg",
       badge: "./icons/malachite.svg",
       tag: data.tag || "malachite",
       renotify: true,
+      silent: false,
       requireInteraction: isCall,
       data: { url: data.url || "./", payment_id: data.payment_id || null, type: data.type || "general", call_session_id: data.call_session_id || null },
       actions: isCall
