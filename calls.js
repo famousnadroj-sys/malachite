@@ -103,7 +103,7 @@
   function showIncomingCall(row){
    if(!row||row.status!=='pending'||new Date(row.expires_at)<=new Date()||!me||me.id!==uid)return;
    if(callState||callBusy||incoming)return;
-   incoming=row;var p=prof(row.caller_id)||{},name=p.prenom||'Un membre',photo=(p.photoUrls&&p.photoUrls[0])||(p.photos&&/^https?:\\/\\//i.test(p.photos[0]||'')?p.photos[0]:'');
+   incoming=row;var p=prof(row.caller_id)||{},name=p.prenom||'Un membre',photo=(p.photoUrls&&p.photoUrls[0])||(p.photos&&String(p.photos[0]||'').indexOf('https://')===0?p.photos[0]:'');
    startRingtone();
    var avatar=photo?'<div class="mal-caller-avatar"><img src="'+esc(photo)+'" alt=""></div>':'<div class="mal-caller-avatar">'+esc(name.slice(0,1).toUpperCase())+'</div>';
    overlay('Appel entrant',avatar+'<h2 class="mal-caller-name">'+esc(name)+'</h2><p class="mal-call-subtitle">'+(row.mode==='video'?'Appel vidéo entrant':'Appel audio entrant')+'</p><p class="mal-call-subtitle">Malachite · Appel personnel</p>','<button class="reject" onclick="malRejectCall()">Refuser</button><button class="accept" onclick="malAcceptCall()">Répondre</button>',false);
