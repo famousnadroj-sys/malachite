@@ -55,7 +55,7 @@ const productionAssets = [
 for (const [path, marker] of productionAssets) await get(path, marker);
 
 const appCore = await get("app-core.js", "rpc('update_my_preferences'");
-const calls = await get("calls.js", "var CALL_PROVIDER_ENABLED=false");
+const calls = await get("calls.js", "JitsiMeetExternalAPI");
 const avatarUi = await get("malachite-avatar-ui.js", "async function malSubmitPayment");
 const offerUi = await get("malachite-user-experience.js");
 for (const retiredValue of [
