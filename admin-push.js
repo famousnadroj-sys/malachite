@@ -66,4 +66,27 @@ window.malDisableAdminPush=async function(){
   setStatus("Alertes désactivées sur cet appareil uniquement.");
  }catch(error){console.error("Désactivation push Malachite",error);setStatus("Impossible de désactiver : "+(error.message||"erreur temporaire"));}
 };
+
+window.malEnableCallPush=async function(){
+ if(!window.me){alert("Connecte-toi à Malachite avant d’activer les alertes d’appels.");return;}
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+  alert("Les notifications d’appels nécessitent Chrome ou un navigateur compatible. Installe aussi Malachite sur l’écran d’accueil pour une meilleure réception.");
+  return;
+ }
+ try{
+  var permission=Notification.permission;
+  if(permission!=="granted")permission=await Notification.requestPermission();
+  if(permission!=="granted"){alert("Autorise les notifications Malachite dans les paramètres du navigateur.");return;}
+  var registration=await navigator.serviceWorker.register("./sw.js");
+  await navigator.serviceWorker.ready;
+  var subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(MAL_VAPID_PUBLIC_KEY)});
+  var result=await window.sb.functions.invoke("malachite-call-push",{body:{action:"subscribe",subscription:subscription.toJSON(),device_label:(navigator.userAgent||"Appareil").slice(0,80)}});
+  if(result.error||!result.data||!result.data.ok)throw new Error((result.data&&result.data.error)||result.error&&result.error.message||"Enregistrement impossible");
+  alert("Les alertes d’appels sont activées sur cet appareil. La personne pourra maintenant recevoir une alerte même lorsque Malachite est fermé.");
+ }catch(error){
+  console.error("Activation des alertes d’appels",error);
+  alert("Activation impossible : "+(error.message||"erreur temporaire")+". Réessaie après avoir vérifié les autorisations du navigateur.");
+ }
+};
 })();

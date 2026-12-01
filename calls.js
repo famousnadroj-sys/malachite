@@ -93,6 +93,13 @@
   if(callInbox&&callInboxUserId===uid)return;
   if(callInbox)stopCallInbox();
   callInboxUserId=uid;
+  function showIncomingCall(row){
+   if(!row||row.status!=='pending'||new Date(row.expires_at)<=new Date()||!me||me.id!==uid)return;
+   if(callState||callBusy||incoming)return;
+   incoming=row;var p=prof(row.caller_id)||{},name=p.prenom||'Un membre';
+   try{if(typeof beep==='function')beep();if(navigator.vibrate)navigator.vibrate([400,150,400,150,400])}catch(e){}
+   overlay(row.mode==='video'?'Appel vidéo entrant':'Appel audio entrant','<div style="font-size:48px">📲</div><h2>'+esc(name)+'</h2><p>Appel entrant · '+(row.mode==='video'?'Vidéo':'Audio')+'</p><p>Souhaites-tu répondre ?</p>','<button class="reject" onclick="malRejectCall()">Refuser</button><button class="accept" onclick="malAcceptCall()">Accepter</button>',false);
+  }
   callInbox=sb.channel('malachite-call-inbox-'+uid).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+uid},function(ev){
    var row=ev&&ev.new;
    if(!row||row.status!=='pending'||new Date(row.expires_at)<=new Date())return;
@@ -101,10 +108,14 @@
     if(!incoming||incoming.id!==row.id)sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'}).then(function(){});
     return;
    }
-   incoming=row;var p=prof(row.caller_id)||{},name=p.prenom||'Un membre';
-   try{if(typeof beep==='function')beep();if(navigator.vibrate)navigator.vibrate([250,120,250])}catch(e){}
-   overlay(row.mode==='video'?'Appel vidéo entrant':'Appel audio entrant','<div style="font-size:48px">📲</div><h2>'+esc(name)+'</h2><p>Appel entrant · '+(row.mode==='video'?'Vidéo':'Audio')+'</p><p>Souhaites-tu répondre ?</p>','<button class="reject" onclick="malRejectCall()">Refuser</button><button class="accept" onclick="malAcceptCall()">Accepter</button>',false);
+   showIncomingCall(row);
   }).subscribe(function(status){if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){if(callInboxUserId===uid){callInbox=null;callInboxUserId=null}console.warn('Réception des appels indisponible : '+status)}});
+  var incomingId=new URLSearchParams(location.search).get('incoming_call');
+  if(incomingId&&/^[0-9a-f-]{36}$/i.test(incomingId)){
+   sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,expires_at').eq('id',incomingId).eq('callee_id',uid).eq('status','pending').gt('expires_at',new Date().toISOString()).maybeSingle()
+    .then(function(result){if(!result.error&&result.data){showIncomingCall(result.data);history.replaceState({},'',location.pathname+location.hash)}})
+    .catch(function(error){console.warn('Impossible de reprendre l’appel entrant depuis la notification',error)});
+  }
  }
  async function acceptIncoming(){
   var row=incoming;if(!row||!me)return;
@@ -132,10 +143,6 @@
   if(!mutual){alert('Appel impossible : un match réciproque est nécessaire.');return}
   if(callBusy||callState){alert('Un appel est déjà en cours.');return}
   var target=open,targetProfile=prof(target)||{};
-  if(typeof online==='function'&&!online(targetProfile)){
-   alert((targetProfile.prenom||'Cette personne')+' est hors ligne. Envoie-lui un message et réessaie lorsqu’elle sera connectée.');
-   return;
-  }
   callBusy=true;
   try{
    if(!(await hasPass())){alert('Accès aux appels non actif : Premium ou Pass Appels validé (1 USD / 7 jours) requis.');go('offres');return}
@@ -153,6 +160,9 @@
    var created=Array.isArray(ins.data)?ins.data[0]:ins.data;
    if(!created||!created.id)throw new Error('La base n’a pas confirmé la création de l’appel.');
    callState={id:created.id,caller:true,caller_id:created.caller_id,callee_id:created.callee_id,mode:created.mode,room:created.room,status:created.status};
+   sb.functions.invoke('malachite-call-push',{body:{action:'notify',session_id:created.id}})
+    .then(function(push){if(push.error)console.warn('Notification push de l’appel non envoyée',push.error);else if(push.data&&push.data.failed)console.warn('Échec de livraison push',push.data.failed)})
+    .catch(function(error){console.warn('Notification push de l’appel indisponible',error)});
    overlay(mode==='video'?'Appel vidéo en cours':'Appel audio en cours','<p>Appel envoyé à '+esc((prof(target)||{}).prenom||'ton match')+'. En attente de réponse…</p>','<button class="hangup" onclick="malHangup()">Annuler l’appel</button>',false);
    callState.timeout=setTimeout(async function(){if(callState&&callState.id===id&&callState.status==='pending'){await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'expired'});finishCall(false);alert('Aucune réponse. Réessaie plus tard.')}},90000);
   }catch(e){console.error('Appel Malachite',e);var em=e&&e.message?e.message:'erreur inconnue';if(em.indexOf('call_entitlement_required')>=0)em='Les appels nécessitent Premium actif ou un Pass Appels validé.';else if(em.indexOf('mutual_match_required')>=0)em='Appel impossible : ce membre ne figure pas comme match réciproque dans la base. Ouvre un match confirmé.';else if(em.indexOf('call_already_active')>=0)em='Un appel est déjà en cours pour toi ou ce membre. Termine-le avant de recommencer.';else if(em.indexOf('row-level security')>=0||em.indexOf('42501')>=0)em='La base a refusé la création de l’appel. Réessaie après reconnexion.';alert('Appel impossible : '+em);if(sessionChannel){sb.removeChannel(sessionChannel);sessionChannel=null}callState=null}
@@ -180,7 +190,7 @@
    if(!mount)throw new Error('Interface de l’appel introuvable.');
    jitsiApi=new JitsiMeetExternalAPI(tokenResult.data.domain,{
     roomName:tokenResult.data.roomName,jwt:tokenResult.data.jwt,parentNode:mount,width:'100%',height:'100%',userInfo:{displayName:name},
-    configOverwrite:{prejoinConfig:{enabled:false},enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode==='audio',disableDeepLinking:true,p2p:{enabled:true}},
+    configOverwrite:{prejoinConfig:{enabled:false},enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode==='audio',startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,p2p:{enabled:false}},
     interfaceConfigOverwrite:{TOOLBAR_BUTTONS:['microphone','camera','hangup','chat','tileview','fullscreen','settings','participants-pane','desktop']}
    });
    callStartedAt=0;
@@ -191,6 +201,8 @@
     var node=document.getElementById('malCallStatus');if(node)node.textContent='Connecté · 00:00';loadAudioOutputDevices()
    });
    jitsiApi.addListener('deviceListChanged',loadAudioOutputDevices);
+   jitsiApi.addListener('audioAvailabilityChanged',function(event){var node=document.getElementById('malCallStatus');if(node&&event&&event.available===false)node.textContent='Aucun son détecté : vérifie le microphone et le volume.'});
+   jitsiApi.addListener('micError',function(event){console.error('JaaS microphone error',event);var node=document.getElementById('malCallStatus');if(node)node.textContent='Microphone indisponible : vérifie les autorisations et le périphérique.'});
    jitsiApi.addListener('connectionQualityChanged',function(event){var node=document.getElementById('malCallStatus');if(node&&event&&event.connectionQuality==='poor')node.textContent='Connexion faible · vérifie ton réseau'});
    jitsiApi.addListener('audioMuteStatusChanged',function(event){var b=document.getElementById('malMicBtn');if(b)b.textContent=event.muted?'🔇 Micro coupé':'🎙️ Micro activé'});
    jitsiApi.addListener('videoMuteStatusChanged',function(event){var b=document.getElementById('malCameraBtn');if(b)b.textContent=event.muted?'📷 Caméra coupée':'📷 Caméra activée'});
@@ -243,7 +255,7 @@
   // reciprocal match. Do not append a second disabled pair here.
   if(html.indexOf('mal-call-entry')>=0)return html;
   var ready=!!mutual;
-  return html+'<div class="mrow mal-call-entry"><span>📞 Appels audio et vidéo</span>'+(ready?'':'<small class="mal-call-hint">Disponibles après un match réciproque.</small>')+'<button type="button" class="mal-call-audio" '+(ready?'':'disabled')+' onclick="window.call(\'audio\')">🎙️ Audio</button><button type="button" class="mal-call-video" '+(ready?'':'disabled')+' onclick="window.call(\'video\')">📹 Vidéo</button></div>';
+  return html+'<div class="mrow mal-call-entry"><span>📞 Appels audio et vidéo</span>'+(ready?'':'<small class="mal-call-hint">Disponibles après un match réciproque.</small>')+'<button type="button" class="mal-call-audio" '+(ready?'':'disabled')+' onclick="window.call(\'audio\')">🎙️ Audio</button><button type="button" class="mal-call-video" '+(ready?'':'disabled')+' onclick="window.call(\'video\')">📹 Vidéo</button><button type="button" class="mal-call-push" onclick="window.malEnableCallPush&&window.malEnableCallPush()">🔔 Activer alertes</button></div>';
  };
  if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
  var oldThread=window.thread;

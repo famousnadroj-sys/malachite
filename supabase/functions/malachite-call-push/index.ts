@@ -1,0 +1,117 @@
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import webpush from "npm:web-push@3.6.7";
+
+const ORIGIN = "https://famousnadroj-sys.github.io";
+const headers = {
+  "Access-Control-Allow-Origin": ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
+  "Vary": "Origin",
+};
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" },
+});
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") return origin === ORIGIN
+    ? new Response("ok", { headers })
+    : new Response("forbidden", { status: 403 });
+  if (origin !== ORIGIN) return json({ error: "origin_not_allowed" }, 403);
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL") || "";
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!url || !anon || !service) return json({ error: "server_configuration_missing" }, 503);
+
+  const token = (req.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token) return json({ error: "authentication_required" }, 401);
+  const userClient = createClient(url, anon, {
+    global: { headers: { Authorization: "Bearer " + token } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: auth, error: authError } = await userClient.auth.getUser(token);
+  if (authError || !auth.user) return json({ error: "invalid_session" }, 401);
+
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
+  const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  if (body.action === "subscribe") {
+    const sub = body.subscription as any;
+    const endpoint = typeof sub?.endpoint === "string" ? sub.endpoint : "";
+    const p256dh = typeof sub?.keys?.p256dh === "string" ? sub.keys.p256dh : "";
+    const authKey = typeof sub?.keys?.auth === "string" ? sub.keys.auth : "";
+    try { if (new URL(endpoint).protocol !== "https:") throw new Error(); }
+    catch { return json({ error: "invalid_endpoint" }, 400); }
+    if (!p256dh || !authKey || endpoint.length > 2048) return json({ error: "invalid_subscription" }, 400);
+    const label = typeof body.device_label === "string" ? body.device_label.slice(0, 80) : "Appareil";
+    const { error } = await admin.from("call_push_subscriptions").upsert({
+      user_id: auth.user.id, endpoint, p256dh, auth_key: authKey,
+      device_label: label || "Appareil", last_seen_at: new Date().toISOString(),
+    }, { onConflict: "endpoint" });
+    if (error) {
+      console.error("Call push subscription save failed", error.message);
+      return json({ error: "subscription_save_failed" }, 503);
+    }
+    return json({ ok: true, registered: true });
+  }
+
+  if (body.action !== "notify") return json({ error: "unknown_action" }, 400);
+  const sessionId = typeof body.session_id === "string" ? body.session_id : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+    return json({ error: "invalid_session_id" }, 400);
+  }
+  const { data: session, error: sessionError } = await admin.from("call_sessions")
+    .select("id,caller_id,callee_id,mode,status,expires_at")
+    .eq("id", sessionId).maybeSingle();
+  if (sessionError) return json({ error: "session_lookup_failed" }, 503);
+  if (!session || session.caller_id !== auth.user.id || session.status !== "pending" ||
+      !session.expires_at || new Date(session.expires_at).getTime() <= Date.now()) {
+    return json({ error: "call_not_pending_or_not_owned" }, 403);
+  }
+
+  const { data: subscriptions, error: subscriptionsError } = await admin.from("call_push_subscriptions")
+    .select("id,endpoint,p256dh,auth_key").eq("user_id", session.callee_id);
+  if (subscriptionsError) return json({ error: "subscriptions_lookup_failed" }, 503);
+  if (!subscriptions?.length) return json({ ok: true, sent: 0, reason: "recipient_has_no_push_subscription" });
+
+  const { data: secrets, error: secretsError } = await admin.rpc("get_malachite_push_secrets");
+  const publicKey = String(secrets?.malachite_vapid_public || "");
+  const privateKey = String(secrets?.malachite_vapid_private || "");
+  if (secretsError || !publicKey || !privateKey) return json({ error: "vapid_keys_missing" }, 503);
+  webpush.setVapidDetails("mailto:admin@malachite.app", publicKey, privateKey);
+
+  const mode = session.mode === "video" ? "vidéo" : "audio";
+  const payload = JSON.stringify({
+    type: "incoming_call",
+    title: "Appel entrant sur Malachite",
+    body: "Tu reçois un appel " + mode + ". Appuie pour répondre.",
+    tag: "malachite-call-" + session.id,
+    url: "./?incoming_call=" + encodeURIComponent(session.id),
+    call_session_id: session.id,
+  });
+  let sent = 0, removed = 0, failed = 0;
+  await Promise.all(subscriptions.map(async (sub: any) => {
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_key } },
+        payload,
+        { TTL: Math.max(30, Math.min(120, Math.floor((new Date(session.expires_at).getTime() - Date.now()) / 1000))), urgency: "high" },
+      );
+      sent++;
+    } catch (error: any) {
+      const status = Number(error?.statusCode || 0);
+      if (status === 404 || status === 410) {
+        await admin.from("call_push_subscriptions").delete().eq("id", sub.id);
+        removed++;
+      } else {
+        failed++;
+        console.error("Incoming call push failed", status || "unknown");
+      }
+    }
+  }));
+  return json({ ok: true, sent, removed, failed });
+});
