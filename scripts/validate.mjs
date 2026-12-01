@@ -438,7 +438,7 @@ for (const item of ['new.profile_private', 'new.age := null', 'new.bio := null',
  if (!privateProfileMigration.includes(item)) throw new Error('Private profile public projection guard missing: ' + item);
 }
 
-if (!frontend.includes('Backend Match présent en production') || !frontend.includes('Garde-fou d’expiration pas actif en production') || !frontend.includes('Authentification des salles Jitsi incomplète') || !frontend.includes('restauration réellement testée')) throw new Error('Founder dashboard must expose the verified production state and remaining launch blockers.');
+if (!frontend.includes('Backend Match présent en production') || !frontend.includes('Accès JaaS authentifié côté serveur') || !frontend.includes('Durée des appels corrigée') || !frontend.includes('À confirmer sur deux téléphones') || !frontend.includes('restauration réellement testée')) throw new Error('Founder dashboard must expose the verified production state and remaining launch blockers.');
 
 console.log('Malachite frontend, PWA, private media, SQL policy and Admin security checks passed.');
 
