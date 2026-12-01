@@ -85,10 +85,14 @@ Deno.serve(async (req: Request) => {
   webpush.setVapidDetails("mailto:admin@malachite.app", publicKey, privateKey);
 
   const mode = session.mode === "video" ? "vidéo" : "audio";
+  const { data: callerProfile } = await admin.from("profiles").select("prenom").eq("id", session.caller_id).maybeSingle();
+  const callerName = typeof callerProfile?.prenom === "string" && callerProfile.prenom.trim()
+    ? callerProfile.prenom.trim().slice(0, 60)
+    : "Un membre";
   const payload = JSON.stringify({
     type: "incoming_call",
-    title: "Appel entrant sur Malachite",
-    body: "Tu reçois un appel " + mode + ". Appuie pour répondre.",
+    title: "Malachite · " + callerName,
+    body: callerName + " t’appelle en " + mode + ". Appuie pour répondre.",
     tag: "malachite-call-" + session.id,
     url: "./?incoming_call=" + encodeURIComponent(session.id),
     call_session_id: session.id,
