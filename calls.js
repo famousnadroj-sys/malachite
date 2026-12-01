@@ -82,11 +82,12 @@
   var html='<div id="malCallOverlay" class="mal-call-overlay"><section class="mal-call-card"><header><b>MALACHITE</b><span style="font-size:12px;opacity:.8">'+esc(title)+'</span></header><div class="mal-call-body">'+body+'</div>'+(mount?'<div id="malJitsiMount"></div>':'')+(actions?'<div class="mal-call-actions">'+actions+'</div>':'')+'</section></div>';
   document.body.insertAdjacentHTML('beforeend',html);
  }
- function closeUI(){if(jitsiApi){try{jitsiApi.dispose()}catch(e){}jitsiApi=null}var el=document.getElementById('malCallOverlay');if(el)el.remove()}
+ function closeUI(){stopRingtone();if(jitsiApi){try{jitsiApi.dispose()}catch(e){}jitsiApi=null}var el=document.getElementById('malCallOverlay');if(el)el.remove()}
  window.malCloseCallUI=closeUI;
  function unlockCallAudio(){try{var C=window.AudioContext||window.webkitAudioContext;if(C){if(!ringContext)ringContext=new C();if(ringContext.state==='suspended')ringContext.resume().catch(function(){});var b=ringContext.createBuffer(1,1,ringContext.sampleRate),src=ringContext.createBufferSource();src.buffer=b;src.connect(ringContext.destination);src.start(0)}}catch(e){console.warn('Déverrouillage audio impossible',e)}}
  function stopRingtone(){if(ringTimer){clearInterval(ringTimer);ringTimer=null}if(navigator.vibrate&&navigator.vibrate(0)){} }
  function startRingtone(){stopRingtone();unlockCallAudio();function tone(){try{if(!ringContext)return;var now=ringContext.currentTime;[0,.34].forEach(function(offset){var osc=ringContext.createOscillator(),gain=ringContext.createGain();osc.type='sine';osc.frequency.value=offset===0?660:880;gain.gain.setValueAtTime(.0001,now+offset);gain.gain.exponentialRampToValueAtTime(.16,now+offset+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+offset+.23);osc.connect(gain);gain.connect(ringContext.destination);osc.start(now+offset);osc.stop(now+offset+.25)})}catch(e){console.warn('Sonnerie indisponible',e)}}tone();ringTimer=setInterval(tone,1600);try{if(navigator.vibrate)navigator.vibrate([500,250,500,900])}catch(e){}}
+ function clearCallNotification(id){if(!id||!navigator.serviceWorker)return;navigator.serviceWorker.getRegistration().then(function(reg){if(!reg||!reg.getNotifications)return;return reg.getNotifications({tag:'malachite-call-'+id}).then(function(list){list.forEach(function(n){n.close()})})}).catch(function(){})}
  function primeCallMicrophone(){if(primingMicPromise)return primingMicPromise;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return Promise.resolve(false);primingMicPromise=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}).then(function(stream){stream.getTracks().forEach(function(t){t.stop()});return true}).catch(function(error){console.warn('Autorisation microphone',error);return false}).finally(function(){primingMicPromise=null});return primingMicPromise}
  function stopCallInbox(){
   if(callInbox){try{sb.removeChannel(callInbox)}catch(e){}callInbox=null}
@@ -131,10 +132,10 @@
   if(r.error||!accepted||accepted.status!=='accepted'||new Date(accepted.expires_at).getTime()<=Date.now()){
    alert('Impossible d’accepter : cet appel n’est plus en attente ou a expiré.');incoming=null;closeUI();return
   }
-  callState={id:accepted.id,caller:false,caller_id:accepted.caller_id,callee_id:accepted.callee_id,mode:accepted.mode,room:accepted.room,status:accepted.status};
+  clearCallNotification(row.id);callState={id:accepted.id,caller:false,caller_id:accepted.caller_id,callee_id:accepted.callee_id,mode:accepted.mode,room:accepted.room,status:accepted.status};
   incoming=null;await joinJitsi(callState);
  }
- async function rejectIncoming(){stopRingtone();var row=incoming;if(row&&me)await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'});incoming=null;closeUI()}
+ async function rejectIncoming(){stopRingtone();var row=incoming;if(row&&me){await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'});clearCallNotification(row.id)}incoming=null;closeUI()}
  window.malAcceptCall=acceptIncoming;window.malRejectCall=rejectIncoming;
  async function hasPass(){
   var s=await sb.from('statuts').select('premium_until').eq('user_id',me.id).maybeSingle();
