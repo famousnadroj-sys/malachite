@@ -242,7 +242,7 @@ if (!calls.includes("select('id,offre,statut,created_at,reviewed_at,admin_reason
     calls.includes('réponse visée sous deux heures')) {
   throw new Error('Payment history must show the actual operator and must not promise an unverified review SLA.');
 }
-for (const item of ['malAcceptCall', 'malRejectCall', "executeCommand('toggleAudio')", "executeCommand('toggleVideo')", 'setAudioOutputDevice', 'startInbox', 'primeCallMicrophone', 'startRingtone', "action:'notify'"]) {
+for (const item of ['malAcceptCall', 'malRejectCall', "executeCommand('toggleAudio')", "executeCommand('toggleVideo')", 'setAudioOutputDevice', 'startInbox', 'callFrame.setAttribute(\'allow\'', 'updateCallAudioStatus', 'startRingtone', "action:'notify'"]) {
   if (!calls.includes(item)) throw new Error('Call feature requirement missing: ' + item);
 }
 if (calls.includes('if(!online(targetProfile))')) throw new Error('Offline members must remain callable through the incoming-call push workflow.');
