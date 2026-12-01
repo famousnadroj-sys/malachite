@@ -242,7 +242,7 @@ if (!calls.includes("select('id,offre,statut,created_at,reviewed_at,admin_reason
     calls.includes('réponse visée sous deux heures')) {
   throw new Error('Payment history must show the actual operator and must not promise an unverified review SLA.');
 }
-for (const item of ['malAcceptCall', 'malRejectCall', "executeCommand('toggleAudio')", "executeCommand('toggleVideo')", 'setAudioOutputDevice', 'startInbox', 'primeCallMicrophone', 'startRingtone', "action:'notify'"]) {
+for (const item of ['malAcceptCall', 'malRejectCall', "executeCommand('toggleAudio')", "executeCommand('toggleVideo')", 'setAudioOutputDevice', 'startInbox', 'callFrame.setAttribute(\'allow\'', 'updateCallAudioStatus', 'startRingtone', "action:'notify'"]) {
   if (!calls.includes(item)) throw new Error('Call feature requirement missing: ' + item);
 }
 if (calls.includes('if(!online(targetProfile))')) throw new Error('Offline members must remain callable through the incoming-call push workflow.');
@@ -438,7 +438,7 @@ for (const item of ['new.profile_private', 'new.age := null', 'new.bio := null',
  if (!privateProfileMigration.includes(item)) throw new Error('Private profile public projection guard missing: ' + item);
 }
 
-if (!frontend.includes('Backend Match présent en production') || !frontend.includes('Garde-fou d’expiration pas actif en production') || !frontend.includes('Authentification des salles Jitsi incomplète') || !frontend.includes('restauration réellement testée')) throw new Error('Founder dashboard must expose the verified production state and remaining launch blockers.');
+if (!frontend.includes('Backend Match présent en production') || !frontend.includes('Accès JaaS authentifié côté serveur') || !frontend.includes('Durée des appels corrigée') || !frontend.includes('À confirmer sur deux téléphones') || !frontend.includes('restauration réellement testée')) throw new Error('Founder dashboard must expose the verified production state and remaining launch blockers.');
 
 console.log('Malachite frontend, PWA, private media, SQL policy and Admin security checks passed.');
 
@@ -697,7 +697,7 @@ const installHandler = installHandlerStart >= 0 && installHandlerEnd > installHa
 if (!installHandler || installHandler.includes('skipWaiting') || !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"')) {
   throw new Error('Service worker updates must wait for an explicit user action.');
 }
-if (!updateServiceWorker.includes('malachite-static-v117')) {
+if (!updateServiceWorker.includes('malachite-static-v118')) {
   throw new Error('Static cache version must change when a new release is prepared.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
@@ -726,7 +726,7 @@ if (!headMarkup.includes('rel="stylesheet" href="https://fonts.googleapis.com/cs
     headMarkup.includes('rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces')) {
   throw new Error('Optional Google Fonts must remain non-render-blocking with the system-font fallback.');
 }
-if (!serviceWorker.includes('malachite-static-v117')) {
+if (!serviceWorker.includes('malachite-static-v118')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 

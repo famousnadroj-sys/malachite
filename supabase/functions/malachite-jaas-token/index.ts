@@ -222,7 +222,7 @@ Deno.serve(async (req: Request) => {
 
   const now = Math.floor(Date.now() / 1000);
   const sessionExpiry = Math.floor(new Date(session.expires_at).getTime() / 1000);
-  const tokenExpiry = Math.min(now + 120, sessionExpiry);
+  const tokenExpiry = Math.min(now + 7200, sessionExpiry);
   if (!Number.isFinite(sessionExpiry) || tokenExpiry <= now + 5) {
     return json({ error: "call_session_expiring" }, 403);
   }
