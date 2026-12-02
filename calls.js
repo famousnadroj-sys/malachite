@@ -162,6 +162,30 @@
   if(r.error)throw r.error;var now=Date.now();return !!(r.data||[]).some(function(x){var until=x.entitlement_expires_at||((x.reviewed_at||x.created_at)?new Date(x.reviewed_at||x.created_at).getTime()+7*86400000:0);return until>now});
  }
  function subscribeReady(ch){return new Promise(function(resolve,reject){var done=false,t=setTimeout(function(){if(!done){done=true;reject(new Error('Le service temps réel ne répond pas.'))}},12000);ch.subscribe(function(status,error){if(done)return;if(status==='SUBSCRIBED'){done=true;clearTimeout(t);resolve()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){done=true;clearTimeout(t);reject(error||new Error('Connexion Realtime impossible'))}})})}
+ async function requestCallMicrophonePermission(){
+  // Ask from the user's tap on the Call button, like a native calling app.
+  // This triggers Android/Chrome's one-time microphone permission prompt
+  // before the cross-origin JaaS iframe is created.
+  if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){
+   throw new Error('Ce navigateur ne permet pas l’accès direct au microphone. Ouvre Malachite dans Chrome à jour.');
+  }
+  var stream=null;
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+   return true;
+  }catch(error){
+   var name=error&&error.name||'';
+   if(name==='NotAllowedError'||name==='PermissionDeniedError'||name==='SecurityError'){
+    throw new Error('Autorisation du micro refusée. Appuie sur Autoriser dans la fenêtre Android/Chrome, puis relance l’appel.');
+   }
+   if(name==='NotFoundError'||name==='DevicesNotFoundError'){
+    throw new Error('Aucun microphone détecté sur cet appareil.');
+   }
+   throw new Error('Impossible d’activer le microphone : '+(error&&error.message||'vérifie le périphérique audio.'));
+  }finally{
+   if(stream)stream.getTracks().forEach(function(track){try{track.stop()}catch(e){}});
+  }
+ }
  async function startCall(mode){
   unlockCallAudio();
   if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert('Les appels audio et vidéo ne sont pas encore activés : le fournisseur JaaS sécurisé doit être configuré et vérifié.');return}
@@ -172,6 +196,7 @@
   var target=open,targetProfile=prof(target)||{};
   callBusy=true;
   try{
+   await requestCallMicrophonePermission();
    if(!(await hasPass())){alert('Accès aux appels non actif : Premium ou Pass Appels validé (1 USD / 7 jours) requis.');go('offres');return}
    if(!me||open!==target)throw new Error('La conversation a changé. Relance l’appel depuis la bonne conversation.');
    var id=crypto.randomUUID(),room='Malachite-'+id.replace(/-/g,'');
