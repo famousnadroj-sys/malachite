@@ -124,15 +124,23 @@
     .catch(function(error){console.warn('Impossible de reprendre l’appel entrant depuis la notification',error)});
   }
  }
- function watchAcceptedCall(state){
+ async function watchAcceptedCall(state){
   if(!state||!state.id)return;
   if(sessionChannel){try{sb.removeChannel(sessionChannel)}catch(e){}sessionChannel=null}
-  var id=state.id;
-  sessionChannel=sb.channel('malachite-call-session-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'call_sessions',filter:'id=eq.'+id},function(ev){
+  var id=state.id,ch=sb.channel('malachite-call-session-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'call_sessions',filter:'id=eq.'+id},function(ev){
    var row=ev&&ev.new;if(!row||!callState||callState.id!==id)return;
    callState.status=row.status;
    if(row.status==='ended'||row.status==='rejected'||row.status==='expired')finishCall(false);
-  }).subscribe(function(status){if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')console.warn('Synchronisation de fin d’appel indisponible : '+status)});
+  });
+  sessionChannel=ch;
+  await subscribeReady(ch);
+  // Re-read after subscribing to close the race where the caller hangs up
+  // between the accept RPC and the Realtime subscription becoming active.
+  var current=await sb.from('call_sessions').select('status').eq('id',id).maybeSingle();
+  if(current.error)throw current.error;
+  if(callState&&callState.id===id&&current.data&&['ended','rejected','expired'].indexOf(current.data.status)>=0){
+   callState.status=current.data.status;await finishCall(false);
+  }
  }
  async function acceptIncoming(){
   var row=incoming;if(!row||!me)return;
@@ -142,7 +150,7 @@
    alert('Impossible d’accepter : cet appel n’est plus en attente ou a expiré.');incoming=null;closeUI();return
   }
   clearCallNotification(row.id);callState={id:accepted.id,caller:false,caller_id:accepted.caller_id,callee_id:accepted.callee_id,mode:accepted.mode,room:accepted.room,status:accepted.status};
-  incoming=null;watchAcceptedCall(callState);await joinJitsi(callState);
+  incoming=null;try{await watchAcceptedCall(callState)}catch(error){console.warn('Synchronisation de l’appel indisponible',error);await finishCall(true);alert('La connexion temps réel est instable. L’appel a été fermé pour éviter une session bloquée.');return}if(callState&&callState.id===accepted.id)await joinJitsi(callState);
  }
  async function rejectIncoming(){stopRingtone();var row=incoming;if(row&&me){await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'});clearCallNotification(row.id)}incoming=null;closeUI()}
  window.malAcceptCall=acceptIncoming;window.malRejectCall=rejectIncoming;
