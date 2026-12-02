@@ -33,7 +33,7 @@ if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawkn
 const app = await get("app-core.js", "https://tscsmemsvgacqioncash.supabase.co");
 if (app.includes("sbawknyxcjslvhknomkd")) throw new Error("Staging Supabase reference leaked into production JavaScript.");
 
-if (!html.includes("./calls.js?v=20261201-call-audio-ringtone-v2")) {
+if (!html.includes("./calls.js?v=20261202-call-audio-hangup-audio-v1")) {
   throw new Error("Public homepage is not referencing the current signed-photo cache fix.");
 }
 await get("sw.js", "malachite-static-v118");
