@@ -217,7 +217,7 @@
    if(!mount)throw new Error('Interface de l’appel introuvable.');
    jitsiApi=new JitsiMeetExternalAPI(tokenResult.data.domain,{
     roomName:tokenResult.data.roomName,jwt:tokenResult.data.jwt,parentNode:mount,width:'100%',height:'100%',userInfo:{displayName:name},
-    configOverwrite:{prejoinConfig:{enabled:false},enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode==='audio',startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,p2p:{enabled:false},toolbarButtons:[]}
+    configOverwrite:{prejoinConfig:{enabled:false},disableInitialGUM:true,enableWelcomePage:false,startWithAudioMuted:true,startWithVideoMuted:state.mode==='audio',startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,p2p:{enabled:false},toolbarButtons:[]}
    });
    var callFrame=typeof jitsiApi.getIFrame==='function'?jitsiApi.getIFrame():null;
    if(callFrame){callFrame.setAttribute('allow','camera *; microphone *; autoplay *; speaker-selection *; fullscreen *; display-capture *; clipboard-write *');callFrame.setAttribute('allowfullscreen','true');callFrame.setAttribute('playsinline','true');callFrame.style.width='100%';callFrame.style.height='100%'}
@@ -225,8 +225,8 @@
    clearInterval(callClockTimer);callClockTimer=null;
    jitsiApi.addListener('videoConferenceJoined',function(){
     stopRingtone();
-    // Android embedded browsers can join the room with the local mic muted even
-    // when startWithAudioMuted=false. Explicitly enable it on first join.
+    // JaaS disableInitialGUM defers capture until the first unmute.
+    // Start muted, then request microphone access from inside the JaaS iframe.
     try{jitsiApi.isAudioMuted().then(function(muted){if(muted&&jitsiApi)jitsiApi.executeCommand('toggleAudio')}).catch(function(error){console.warn('Impossible de vérifier le micro à la connexion',error)})}catch(error){console.warn('Initialisation du micro impossible',error)}
     callStartedAt=Date.now();clearInterval(callClockTimer);
     callClockTimer=setInterval(function(){var node=document.getElementById('malCallStatus');if(node&&callStartedAt){var n=Math.floor((Date.now()-callStartedAt)/1000);node.textContent='Connecté · '+String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}},1000);
