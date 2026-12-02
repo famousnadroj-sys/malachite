@@ -1,5 +1,7 @@
 import process from "node:process";
 
+// Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
+
 const siteUrl = process.env.SITE_URL || "https://famousnadroj-sys.github.io/malachite/";
 const base = new URL(siteUrl);
 if (base.protocol !== "https:") throw new Error("The public MALACHITE site must use HTTPS.");
