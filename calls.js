@@ -220,7 +220,7 @@
     configOverwrite:{prejoinConfig:{enabled:false},enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode==='audio',startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,p2p:{enabled:false},toolbarButtons:[]}
    });
    var callFrame=typeof jitsiApi.getIFrame==='function'?jitsiApi.getIFrame():null;
-   if(callFrame){callFrame.setAttribute('allow','camera; microphone; autoplay; fullscreen; display-capture; clipboard-write');callFrame.setAttribute('allowfullscreen','true');callFrame.setAttribute('playsinline','true');callFrame.style.width='100%';callFrame.style.height='100%'}
+   if(callFrame){callFrame.setAttribute('allow','camera *; microphone *; autoplay *; speaker-selection *; fullscreen *; display-capture *; clipboard-write *');callFrame.setAttribute('allowfullscreen','true');callFrame.setAttribute('playsinline','true');callFrame.style.width='100%';callFrame.style.height='100%'}
    callStartedAt=0;
    clearInterval(callClockTimer);callClockTimer=null;
    jitsiApi.addListener('videoConferenceJoined',function(){
@@ -237,6 +237,7 @@
    jitsiApi.addListener('participantJoined',updateCallAudioStatus);
    jitsiApi.addListener('participantLeft',updateCallAudioStatus);
    jitsiApi.addListener('audioAvailabilityChanged',function(event){var node=document.getElementById('malCallStatus');if(node){node.textContent=event&&event.available===false?'Microphone indisponible : autorise le micro dans le navigateur.':'Microphone prêt';}updateCallAudioStatus()});
+   jitsiApi.addListener('devicePermissionsChanged',function(event){var audio=event&&event.permissions&&event.permissions.audio;if(!audio)return;if(audio.state==='denied'){var node=document.getElementById('malCallStatus');var reason=audio.reason||'browser';node&& (node.textContent='Micro bloqué ('+reason+') : autorise le microphone pour Malachite et 8x8 dans les réglages du navigateur.');console.warn('JaaS microphone permission denied',audio)}else if(audio.state==='granted'){var node=document.getElementById('malCallStatus');if(node)node.textContent='Microphone autorisé';}});
    jitsiApi.addListener('micError',function(event){console.error('JaaS microphone error',event);var node=document.getElementById('malCallStatus');if(node)node.textContent='Microphone indisponible : vérifie les autorisations et le périphérique.'});
    jitsiApi.addListener('connectionQualityChanged',function(event){var node=document.getElementById('malCallStatus');if(node&&event&&event.connectionQuality==='poor')node.textContent='Connexion faible · vérifie ton réseau'});
    jitsiApi.addListener('audioMuteStatusChanged',function(event){var b=document.getElementById('malMicBtn');if(b)b.textContent=event.muted?'🔇 Micro coupé':'🎙️ Micro activé';updateCallAudioStatus()});
