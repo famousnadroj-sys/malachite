@@ -124,6 +124,16 @@
     .catch(function(error){console.warn('Impossible de reprendre l’appel entrant depuis la notification',error)});
   }
  }
+ function watchAcceptedCall(state){
+  if(!state||!state.id)return;
+  if(sessionChannel){try{sb.removeChannel(sessionChannel)}catch(e){}sessionChannel=null}
+  var id=state.id;
+  sessionChannel=sb.channel('malachite-call-session-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'call_sessions',filter:'id=eq.'+id},function(ev){
+   var row=ev&&ev.new;if(!row||!callState||callState.id!==id)return;
+   callState.status=row.status;
+   if(row.status==='ended'||row.status==='rejected'||row.status==='expired')finishCall(false);
+  }).subscribe(function(status){if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')console.warn('Synchronisation de fin d’appel indisponible : '+status)});
+ }
  async function acceptIncoming(){
   var row=incoming;if(!row||!me)return;
   stopRingtone();unlockCallAudio();
@@ -132,7 +142,7 @@
    alert('Impossible d’accepter : cet appel n’est plus en attente ou a expiré.');incoming=null;closeUI();return
   }
   clearCallNotification(row.id);callState={id:accepted.id,caller:false,caller_id:accepted.caller_id,callee_id:accepted.callee_id,mode:accepted.mode,room:accepted.room,status:accepted.status};
-  incoming=null;await joinJitsi(callState);
+  incoming=null;watchAcceptedCall(callState);await joinJitsi(callState);
  }
  async function rejectIncoming(){stopRingtone();var row=incoming;if(row&&me){await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'});clearCallNotification(row.id)}incoming=null;closeUI()}
  window.malAcceptCall=acceptIncoming;window.malRejectCall=rejectIncoming;
@@ -161,7 +171,7 @@
     var row=ev&&ev.new;if(!row||!callState||callState.id!==id)return;callState.status=row.status;
     if(row.status==='accepted'&&callState.caller&&!jitsiApi)joinJitsi(callState);
     else if(row.status==='rejected'){alert('L’autre membre a refusé l’appel.');finishCall(false)}
-    else if(row.status==='ended'||row.status==='expired'){if(jitsiApi)finishCall(false);else{closeUI();callState=null;alert(row.status==='expired'?'Pas de réponse.':'Appel terminé.')}}
+    else if(row.status==='ended'||row.status==='expired'){finishCall(false);if(row.status==='expired')alert('Pas de réponse.')} 
    });
    await subscribeReady(ch);sessionChannel=ch;
    var ins=await sb.rpc('start_call_session',{p_id:id,p_callee_id:target,p_room:room,p_mode:mode,p_expires_at:new Date(Date.now()+90000).toISOString()});
@@ -206,7 +216,11 @@
    callStartedAt=0;
    clearInterval(callClockTimer);callClockTimer=null;
    jitsiApi.addListener('videoConferenceJoined',function(){
-    stopRingtone();callStartedAt=Date.now();clearInterval(callClockTimer);
+    stopRingtone();
+    // Android embedded browsers can join the room with the local mic muted even
+    // when startWithAudioMuted=false. Explicitly enable it on first join.
+    try{jitsiApi.isAudioMuted().then(function(muted){if(muted&&jitsiApi)jitsiApi.executeCommand('toggleAudio')}).catch(function(error){console.warn('Impossible de vérifier le micro à la connexion',error)})}catch(error){console.warn('Initialisation du micro impossible',error)}
+    callStartedAt=Date.now();clearInterval(callClockTimer);
     callClockTimer=setInterval(function(){var node=document.getElementById('malCallStatus');if(node&&callStartedAt){var n=Math.floor((Date.now()-callStartedAt)/1000);node.textContent='Connecté · '+String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}},1000);
     var node=document.getElementById('malCallStatus');if(node)node.textContent='Appel connecté';loadAudioOutputDevices();updateCallAudioStatus();
     if(jitsiApi&&typeof jitsiApi.getConnectionStats==='function')jitsiApi.getConnectionStats().then(function(stats){var a=stats&&stats.bitrate&&stats.bitrate.audio;console.info('Malachite audio transport',a?{upload:a.upload,download:a.download}: 'indisponible')}).catch(function(){});
@@ -251,11 +265,17 @@
   catch(e){alert('Ce navigateur ne permet pas de changer la sortie audio. Utilise le réglage haut-parleur de ton téléphone.')}
  };
  async function finishCall(updateServer){
-  stopRingtone();var s=callState;if(s&&s.timeout)clearTimeout(s.timeout);
+  var s=callState;if(!s){stopRingtone();clearInterval(callClockTimer);callClockTimer=null;return}
+  if(s.finishing)return;
+  s.finishing=true;
+  stopRingtone();if(s.timeout)clearTimeout(s.timeout);
   clearInterval(callClockTimer);callClockTimer=null;callStartedAt=0;joiningCallId=null;audioOutputDevices=[];
-  if(jitsiApi){var api=jitsiApi;jitsiApi=null;try{api.dispose()}catch(e){}}
-  if(updateServer&&s&&me&&s.status!=='ended'&&s.status!=='rejected'&&s.status!=='expired')await sb.rpc('update_my_call_session_status',{p_id:s.id,p_status:'ended'});
-  closeUI();callState=null;callBusy=false;if(sessionChannel){sb.removeChannel(sessionChannel);sessionChannel=null}
+  if(sessionChannel){var ch=sessionChannel;sessionChannel=null;try{sb.removeChannel(ch)}catch(e){}}
+  var api=jitsiApi;jitsiApi=null;if(api){try{api.dispose()}catch(e){}}
+  closeUI();callState=null;callBusy=false;
+  if(updateServer&&me&&s.status!=='ended'&&s.status!=='rejected'&&s.status!=='expired'){
+   try{var ended=await sb.rpc('update_my_call_session_status',{p_id:s.id,p_status:'ended'});if(ended&&ended.error)console.warn('Fin d’appel non confirmée côté serveur',ended.error)}catch(error){console.warn('Échec de synchronisation de la fin d’appel',error)}
+  }
  }
  window.malHangup=function(){stopRingtone();finishCall(true)};
  window.call=function(mode){return startCall(mode||'audio')};
