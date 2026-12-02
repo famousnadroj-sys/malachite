@@ -1,5 +1,7 @@
 import process from "node:process";
 
+// Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
+
 const siteUrl = process.env.SITE_URL || "https://famousnadroj-sys.github.io/malachite/";
 const base = new URL(siteUrl);
 if (base.protocol !== "https:") throw new Error("The public MALACHITE site must use HTTPS.");
@@ -33,7 +35,7 @@ if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawkn
 const app = await get("app-core.js", "https://tscsmemsvgacqioncash.supabase.co");
 if (app.includes("sbawknyxcjslvhknomkd")) throw new Error("Staging Supabase reference leaked into production JavaScript.");
 
-if (!html.includes("./calls.js?v=20261201-call-audio-ringtone-v2")) {
+if (!html.includes("./calls.js?v=20261202-call-audio-hangup-audio-v1")) {
   throw new Error("Public homepage is not referencing the current signed-photo cache fix.");
 }
 await get("sw.js", "malachite-static-v118");
