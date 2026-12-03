@@ -2,7 +2,7 @@
 /* Malachite: paid real-time audio/video calls and faster private profile photo loading. */
 (function(){
  'use strict';
- var CALL_PROVIDER_ENABLED=false,callMicProblem='',callCameraProblem='',photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false,ringTimer=null,ringContext=null,callStatusPollTimer=null,callStatusPollBusy=false;
+ var CALL_PROVIDER_ENABLED=false,callMicProblem='',callCameraProblem='',photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false,ringTimer=null,ringContext=null,callStatusPollTimer=null,callStatusPollBusy=false,remoteLeaveTimer=null;
  if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
  window.CALL_PROVIDER_ENABLED=false;
  window.MAL_PAYMENTS_ENABLED=false;
@@ -209,8 +209,8 @@
     if(jitsiApi&&typeof jitsiApi.getConnectionStats==='function')jitsiApi.getConnectionStats().then(function(stats){var a=stats&&stats.bitrate&&stats.bitrate.audio;console.info('Malachite audio transport',a?{upload:a.upload,download:a.download}: 'indisponible')}).catch(function(){});
    });
    jitsiApi.addListener('deviceListChanged',loadAudioOutputDevices);
-   jitsiApi.addListener('participantJoined',updateCallAudioStatus);
-   jitsiApi.addListener('participantLeft',updateCallAudioStatus);
+   jitsiApi.addListener('participantJoined',function(){if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}updateCallAudioStatus()});
+   jitsiApi.addListener('participantLeft',function(){updateCallAudioStatus();if(remoteLeaveTimer)clearTimeout(remoteLeaveTimer);remoteLeaveTimer=setTimeout(function(){remoteLeaveTimer=null;if(callState&&jitsiApi&&typeof jitsiApi.getNumberOfParticipants==='function'&&jitsiApi.getNumberOfParticipants()<=1)finishCall(true)},5000)});
    jitsiApi.addListener('audioAvailabilityChanged',function(event){callMicProblem=event&&event.available===false?'Microphone indisponible : vérifie les autorisations et l’entrée audio.':'';updateCallAudioStatus()});
    jitsiApi.addListener('devicePermissionsChanged',function(event){var permissions=event&&event.permissions||{},audio=permissions.audio,video=permissions.video;if(audio&&audio.state==='denied'){callMicProblem='Micro bloqué ('+(audio.reason||'permission refusée')+') : autorise le microphone dans JaaS.';console.warn('JaaS microphone permission denied',audio)}else if(audio&&audio.state==='granted')callMicProblem='';if(state.mode==='video'&&video&&video.state==='denied'){callCameraProblem='Caméra bloquée ('+(video.reason||'permission refusée')+') : autorise la caméra dans JaaS.';console.warn('JaaS camera permission denied',video)}else if(video&&video.state==='granted')callCameraProblem='';updateCallAudioStatus()});
    jitsiApi.addListener('micError',function(event){console.error('JaaS microphone error',event);callMicProblem='Microphone indisponible : vérifie l’autorisation, le périphérique et l’entrée audio sélectionnée.';updateCallAudioStatus()});
@@ -254,7 +254,7 @@
   if(s.finishing)return;
   s.finishing=true;
   stopRingtone();if(s.timeout)clearTimeout(s.timeout);
-  clearInterval(callClockTimer);callClockTimer=null;if(callStatusPollTimer){clearInterval(callStatusPollTimer);callStatusPollTimer=null}callStatusPollBusy=false;callStartedAt=0;joiningCallId=null;audioOutputDevices=[];callMicProblem='';callCameraProblem='';
+  clearInterval(callClockTimer);callClockTimer=null;if(callStatusPollTimer){clearInterval(callStatusPollTimer);callStatusPollTimer=null}callStatusPollBusy=false;if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}callStartedAt=0;joiningCallId=null;audioOutputDevices=[];callMicProblem='';callCameraProblem='';
   if(sessionChannel){var ch=sessionChannel;sessionChannel=null;try{sb.removeChannel(ch)}catch(e){}}
   var api=jitsiApi;jitsiApi=null;if(api){try{api.dispose()}catch(e){}}
   closeUI();callState=null;callBusy=false;
