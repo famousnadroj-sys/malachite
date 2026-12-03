@@ -694,8 +694,8 @@ const installHandlerEnd = updateServiceWorker.indexOf('self.addEventListener("me
 const installHandler = installHandlerStart >= 0 && installHandlerEnd > installHandlerStart
   ? updateServiceWorker.slice(installHandlerStart, installHandlerEnd)
   : '';
-if (!installHandler || !installHandler.includes('skipWaiting') || !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"')) {
-  throw new Error('Updated app shell must activate automatically while preserving the explicit update message contract.');
+if (!installHandler || installHandler.includes('skipWaiting') || !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"') || !updateServiceWorker.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting()')) {
+  throw new Error('Updated app shell must wait until the user taps Actualiser, then activate via the explicit SKIP_WAITING message.');
 }
 if (!updateServiceWorker.includes('malachite-static-v121')) {
   throw new Error('Static cache version must change when a new release is prepared.');
