@@ -57,7 +57,7 @@ if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src='https://8x8.vc/external_api.js'") ||
     !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
-    !callsSource.includes('prejoinConfig:{enabled:true,showAudioTest:false,showHangUp:true}') || !callsSource.includes('startWithAudioMuted:true,startWithVideoMuted:true') || callsSource.includes('disableInitialGUM:false') || callsSource.includes('toolbarButtons:[]') || !callsSource.includes("toolbarButtons:state.mode==='audio'?['microphone','hangup']:['microphone','camera','hangup']") ||
+    !callsSource.includes('prejoinConfig:{enabled:true,showAudioTest:true,showHangUp:true}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video'") || callsSource.includes('disableInitialGUM:false') || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') ||
     callsSource.includes('prejoinPageEnabled')) {
   throw new Error('JaaS calls must use the current authenticated provider and supported prejoin configuration.');
 }
