@@ -57,7 +57,7 @@ if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src='https://8x8.vc/external_api.js'") ||
     !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
-    !callsSource.includes('prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video'") || !callsSource.includes('disableInitialGUM:false') || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') || !callsSource.includes('mal-wa-control') || !callsSource.includes('malFlipCamera') || !callsSource.includes('toggleCamera') ||
+    !callsSource.includes('prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}') || !callsSource.includes("startWithAudioMuted:true,startWithVideoMuted:true") || !callsSource.includes('disableInitialGUM:true') || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') || !callsSource.includes('mal-wa-control') || !callsSource.includes('malFlipCamera') || !callsSource.includes('toggleCamera') ||
     callsSource.includes('prejoinPageEnabled')) {
   throw new Error('JaaS calls must use the current authenticated provider and supported prejoin configuration.');
 }
