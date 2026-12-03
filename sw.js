@@ -1,5 +1,5 @@
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124.
-const CACHE = "malachite-static-v130";
+const CACHE = "malachite-static-v131";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js", "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"];
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261203-call-media-v4", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261122-chat-premium-v9", "./app-core.js?v=20261203-startup-restore-v3", "./malachite-avatar-ui.js", "./malachite-chat-ui.js?v=20261130-call-controls-v1", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 // Only the critical app shell is downloaded during installation. Other modules are cached
@@ -8,15 +8,21 @@ const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", 
 
 self.addEventListener("install", (event) => {
   // An unavailable optional asset must not abort installation of the whole app shell.
-  event.waitUntil(caches.open(CACHE).then(async (cache) => {
-    await Promise.all(INSTALL_SHELL.map(async (path) => {
-      try {
-        const response = await fetch(path, { cache: "reload", signal: AbortSignal.timeout(1800) });
-        if (response && response.ok) await cache.put(path, response);
-      } catch (_) {}
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // Do not activate a partial release or delete the previous working cache.
+    const downloaded = await Promise.all(INSTALL_SHELL.map(async (path) => {
+      const response = await fetch(path, {
+        cache: "reload",
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response || !response.ok) throw new Error("Required app-shell asset failed: " + path);
+      return [path, response];
     }));
-  }));
-  // Keep the new worker waiting until the user taps Actualiser. The page then sends SKIP_WAITING.
+    await Promise.all(downloaded.map(([path, response]) => cache.put(path, response)));
+    // Install only after the complete critical shell is safely cached.
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("message", (event) => {
