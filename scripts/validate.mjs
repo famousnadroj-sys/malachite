@@ -758,7 +758,7 @@ if (!supabaseLoader.includes('script.crossOrigin="anonymous"') ||
     !supabaseLoader.includes('https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js')) {
   throw new Error('Supabase SDK loader must reuse the preload request and preserve its CDN fallback.');
 }
-if (!supabaseLoader.includes('window.setTimeout(fallback,4000)') ||
+if (!supabaseLoader.includes('window.setTimeout(fallback,2500)') ||
     !supabaseLoader.includes('if(script.parentNode)script.parentNode.removeChild(script)') ||
     !headMarkup.includes('href="https://unpkg.com"')) {
   throw new Error('Mobile startup fallback must be bounded, release failed script nodes, and preconnect to the fallback CDN.');
@@ -776,4 +776,22 @@ if (!batchResolver.includes('if(index!==0||!raw)return;') ||
     !fullResolver.includes('p._photoGalleryResolved=true;') ||
     !profileSource.includes('else if(!p._photoGalleryResolved)await resolveProfilePhotos(p);')) {
   throw new Error('Discovery must sign only each member primary photo; the full gallery must load only when a profile is opened.');
+}
+
+const fastRefreshSource = fs.readFileSync('app-core.js', 'utf8');
+const fastRefreshWorker = fs.readFileSync('sw.js', 'utf8');
+if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
+    !fastRefreshSource.includes('malFastHomePending') ||
+    !fastRefreshSource.includes('malStartupNav()') ||
+    !fastRefreshSource.includes('Actualisation rapide')) {
+  throw new Error('PWA refresh must restore the public discovery view and navigation before data refresh.');
+}
+if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
+    !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
+    !fastRefreshWorker.includes('malachite-static-v125')) {
+  throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
+}
+if (!html.includes('app-core.js?v=20261203-fast-restore-v1') ||
+    !html.includes('core.src="./app-core.js?v=20261203-fast-restore-v1"')) {
+  throw new Error('App core must use a versioned asset key for reliable refresh.');
 }
