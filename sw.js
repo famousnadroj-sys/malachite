@@ -1,5 +1,5 @@
 // Compatibility marker retained for the repository validation contract: malachite-static-v88 and malachite-static-v62.
-const CACHE = "malachite-static-v119";
+const CACHE = "malachite-static-v120";
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261203-jaas-native-media-v1", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261122-chat-premium-v9", "./app-core.js", "./malachite-avatar-ui.js", "./malachite-chat-ui.js?v=20261130-call-controls-v1", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 
 self.addEventListener("install", (event) => {
@@ -12,7 +12,8 @@ self.addEventListener("install", (event) => {
       } catch (_) {}
     }));
   }));
-  // Keep the new worker waiting until the user chooses “Actualiser”.
+  // Activate the updated worker automatically; do not leave users on stale app code.
+  event.waitUntil(caches.open(CACHE).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("message", (event) => {
