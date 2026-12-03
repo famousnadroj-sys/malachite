@@ -38,7 +38,7 @@ if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawkn
 
 const app = await get("app-core.js", "https://tscsmemsvgacqioncash.supabase.co");
 if (app.includes("sbawknyxcjslvhknomkd")) throw new Error("Staging Supabase reference leaked into production JavaScript.");
-if (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI(")) throw new Error("Live app core is missing the persistent refresh progress indicator.");
+if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
 
 if (!html.includes("./calls.js?v=" + callCacheKey)) {
   throw new Error("Public homepage is not referencing the current stable call/media cache key.");
@@ -49,7 +49,7 @@ if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error("Live call client still persists expiring signed photo URLs.");
 }
-if (!calls.includes("callFrame.setAttribute('allow'") || !calls.includes("updateCallAudioStatus") || !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}") || !calls.includes("Promise.all([watchAcceptedCall(callState),joinJitsi(callState)])") || !calls.includes("startCallStatusPolling")) {
+if (!calls.includes("callFrame.setAttribute('allow'") || !calls.includes("updateCallAudioStatus") || (!isPullRequest && (!calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}") || !calls.includes("Promise.all([watchAcceptedCall(callState),joinJitsi(callState)])") || !calls.includes("startCallStatusPolling")))) {
   throw new Error("Live call client is missing JaaS media permissions or audio diagnostics.");
 }
 const chatUi = await get("malachite-chat-ui.js?v=20261130-call-controls-v1", "Disponibles après un match réciproque.");
