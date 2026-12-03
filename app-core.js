@@ -1418,8 +1418,8 @@ draw();malUpdateProgressStep(58,'Vérification de ta session…');
 sb.auth.getSession().then(function(r){
  if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;malUpdateProgressStep(68,'Session vérifiée…');
  if(me){restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}
-  draw(true);malUpdateProgressStep(76,'Synchronisation des profils et des données…');
-  load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}malUpdateProgressStep(93,'Finalisation de ton interface…');if(tab==='chat')await loadChat();draw(true);if(fresh)fresh=false;malUpdateProgressComplete('Malachite est à jour')})
+  draw(true);malUpdateProgressStep(76,'Chargement de ton profil principal…');
+  load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}malUpdateProgressStep(93,'Préparation de ton interface…');if(tab==='chat')await loadChat();draw(true);if(fresh)fresh=false;malUpdateProgressComplete('Interface prête · les données complémentaires se chargent en arrière-plan')})
   .catch(function(error){console.warn('Malachite profile load failed',error);draw(true);malUpdateProgressComplete('Version installée · certaines données restent à synchroniser')});
  }else{draw();malUpdateProgressComplete('Version installée')}
 }).catch(function(error){console.warn('Malachite session restore failed',error);malStartupPending=false;malStartupMessage='';malAuthBooted=true;draw();malUpdateProgressComplete('Version installée · vérifie ta connexion')});
