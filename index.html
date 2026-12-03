@@ -757,7 +757,7 @@ button:active,.btn:active{transform:none}
     if(coreStarted)return;coreStarted=true;
     var core=document.createElement("script");core.src="./app-core.js?v=20261203-startup-restore-v3";
     core.onload=function(){
-      var calls=document.createElement("script");calls.src="./calls.js?v=20261203-call-media-v4";calls.async=false;
+      var calls=document.createElement("script");calls.src="./calls.js?v=20261203-call-media-v5";calls.async=false;
       calls.onerror=function(){console.error("Le module d’appels MALACHITE n’a pas pu être chargé.");};
       document.head.appendChild(calls);
     };
