@@ -88,7 +88,7 @@ if (!avatarUi.includes("var MAL_PAYMENTS_ENABLED=false;") ||
 if (!calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
     !calls.includes("s.src='https://8x8.vc/external_api.js'") ||
     calls.includes("s.src='https://meet.jit.si/external_api.js'") ||
-    !calls.includes("configOverwrite:{prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}") || !calls.includes("startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video'") || !calls.includes("resolution:480,p2p:{enabled:true}") || !calls.includes("Promise.all([watchAcceptedCall(callState),joinJitsi(callState)])") || !calls.includes("startCallStatusPolling") || !calls.includes("toolbarButtons:[]") || !calls.includes("mal-wa-control") || !calls.includes("malFlipCamera") || !calls.includes("toggleCamera")) {
+    !calls.includes("configOverwrite:{prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}") || !calls.includes("startWithAudioMuted:true,startWithVideoMuted:true") || !calls.includes("resolution:480,p2p:{enabled:true}") || !calls.includes("Promise.all([watchAcceptedCall(callState),joinJitsi(callState)])") || !calls.includes("startCallStatusPolling") || !calls.includes("toolbarButtons:[]") || !calls.includes("mal-wa-control") || !calls.includes("malFlipCamera") || !calls.includes("toggleCamera")) {
   throw new Error("Audio/video calls must use authenticated JaaS, keep Pass Appels gated, and use the current prejoin configuration.");
 }
 const discoveryHtml = await get("decouvrir.html", "Pass Appels");
