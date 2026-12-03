@@ -960,48 +960,33 @@ function updNav(){document.querySelectorAll('nav button').forEach(function(el){v
 function beep(){try{var a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.04;o.start();o.stop(a.currentTime+.12)}catch(e){}}
 function toast(t,b,dest,id){var d=document.createElement('div');d.className='toast';d.innerHTML='<b>'+esc(t)+'</b><span>'+esc(b)+'</span>';d.onclick=function(){d.remove();if(dest=='chat'){open=id||null;go('chat')}else go(dest)};document.body.appendChild(d);setTimeout(function(){d.remove()},5500)}
 function notify(t,b,dest,id){toast(t,b,dest,id);try{if(navigator.vibrate)navigator.vibrate([100,50,100])}catch(e){}if(document.hidden&&'Notification' in window&&Notification.permission=='granted'&&swr)swr.showNotification(t,{body:b,tag:t+b,vibrate:[100,50,100]});beep()}
+var MAL_UPDATE_PROGRESS_KEY='malachite:update-progress:v1';
+function malUpdateProgressState(){try{var state=JSON.parse(sessionStorage.getItem(MAL_UPDATE_PROGRESS_KEY)||'null');if(!state||!Number.isFinite(state.startedAt)||Date.now()-state.startedAt>180000){if(state)sessionStorage.removeItem(MAL_UPDATE_PROGRESS_KEY);return null}return state}catch(e){return null}}
+function malUpdateProgressStep(percent,label){var state=malUpdateProgressState();if(!state)return;state.percent=Math.max(state.percent||0,Math.min(100,Math.max(0,percent)));state.label=label||state.label;try{sessionStorage.setItem(MAL_UPDATE_PROGRESS_KEY,JSON.stringify(state))}catch(e){}if(window.malUpdateProgressUI)window.malUpdateProgressUI(state.percent,state.label,false)}
+function malUpdateProgressBegin(){var state={percent:0,label:'Préparation de la mise à jour…',startedAt:Date.now()};try{sessionStorage.setItem(MAL_UPDATE_PROGRESS_KEY,JSON.stringify(state))}catch(e){}if(window.malUpdateProgressUI)window.malUpdateProgressUI(0,state.label,false)}
+function malUpdateProgressComplete(label){var state=malUpdateProgressState();if(!state)return;state.percent=100;state.label=label||'Malachite est à jour';try{sessionStorage.setItem(MAL_UPDATE_PROGRESS_KEY,JSON.stringify(state))}catch(e){}if(window.malUpdateProgressUI)window.malUpdateProgressUI(100,state.label,true);setTimeout(function(){try{sessionStorage.removeItem(MAL_UPDATE_PROGRESS_KEY)}catch(e){}},1800)}
 function initSW(){
  if(!('serviceWorker' in navigator)||window.__malSwInitStarted)return;
- window.__malSwInitStarted=true;
- var applying=false,noticeShown=false;
+ window.__malSwInitStarted=true;var applying=false,noticeShown=false;
  function offerUpdate(reg){
   if(!reg||!reg.waiting||!navigator.serviceWorker.controller||noticeShown)return;
-  noticeShown=true;
-  var notice=document.createElement('aside');
-  notice.id='malSwUpdateNotice';
-  notice.className='toast mal-update-toast';
-  notice.setAttribute('role','status');
-  notice.setAttribute('aria-live','polite');
-  notice.innerHTML='<div class="mal-update-copy"><b>✨ Une nouvelle version est prête</b><span>Malachite a été amélioré. Appuie sur Actualiser pour installer la mise à jour.</span></div><button type="button" class="b1">Actualiser</button>';
+  noticeShown=true;var notice=document.createElement('aside');notice.id='malSwUpdateNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
+  notice.innerHTML='<div class="mal-update-copy"><b>Une nouvelle version est prête</b><span>Malachite a été amélioré. Appuie sur Actualiser pour l’installer.</span></div><button type="button" class="b1">Actualiser</button>';
   var button=notice.querySelector('button');
-  button.addEventListener('click',function(){
-   if(applying)return;
-   applying=true;
-   button.disabled=true;
-   button.textContent='Actualisation rapide…';
-   reg.waiting.postMessage({type:'SKIP_WAITING'});
-  });
+  button.addEventListener('click',function(){if(applying)return;applying=true;malUpdateProgressBegin();malUpdateProgressStep(12,'Préparation de la nouvelle version…');button.disabled=true;button.textContent='Installation…';reg.waiting.postMessage({type:'SKIP_WAITING'})});
   document.body.appendChild(notice);
  }
- navigator.serviceWorker.addEventListener('controllerchange',function(){
-  if(applying)window.location.reload();
- });
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(applying){malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload()}});
  navigator.serviceWorker.register('./sw.js').then(function(reg){
-  swr=reg;
-  offerUpdate(reg);
-  reg.addEventListener('updatefound',function(){
-   var worker=reg.installing;
-   if(!worker)return;
-   worker.addEventListener('statechange',function(){
-    if(worker.state==='installed')offerUpdate(reg);
-   });
-  });
+  swr=reg;offerUpdate(reg);
+  reg.addEventListener('updatefound',function(){var worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',function(){if(worker.state==='installed')offerUpdate(reg)})});
   reg.update().then(function(){offerUpdate(reg)}).catch(function(){});
-  window.addEventListener('online',function(){reg.update().then(function(){offerUpdate(reg)}).catch(function(){});});
-  setInterval(function(){reg.update().then(function(){offerUpdate(reg)}).catch(function(){});},300000);
+  window.addEventListener('online',function(){reg.update().then(function(){offerUpdate(reg)}).catch(function(){})});
+  setInterval(function(){reg.update().then(function(){offerUpdate(reg)}).catch(function(){})},300000);
  }).catch(function(error){console.warn('Mise à jour Malachite indisponible',error)});
 }
 initSW();
+malUpdateProgressStep(45,'Chargement de la nouvelle interface…');
 function askNotif(){if(!('Notification' in window)){alert('Ton navigateur ne gère pas les notifications.');return}Notification.requestPermission().then(function(){draw(true)})}
 function rdvEvents(){var cur={},now=Date.now();rdvs.forEach(function(x){cur[x.id]=x.statut});if(rseen)rdvs.forEach(function(x){if(rseen[x.id]===undefined&&x.a==me.id)notify('📅 Invitation à un rendez-vous',((prof(x.de)||{}).prenom||'Quelqu’un')+' · '+x.lieu,'rdv','rdv-'+x.id);else if(rseen[x.id]==='attente'&&x.statut=='confirme'&&x.de==me.id)notify('✅ Rendez-vous confirmé',((prof(x.a)||{}).prenom||'Ton match')+' a confirmé','rdv','rdv-'+x.id)});rseen=cur;rdvs.forEach(function(x){var t=new Date(x.quand)-now;if(x.statut=='confirme'&&t>0&&t<3*36e5&&!notified['r'+x.id]){notified['r'+x.id]=1;notify('🔔 Rappel : rendez-vous bientôt','Dans '+Math.round(t/6e4)+' min · '+x.lieu,'rdv','reminder-rdv-'+x.id)}})}
 var pollBusy=false,rdvPolledAt=0;
@@ -1429,5 +1414,12 @@ var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-malResumeAt<1500)return;malResumeBusy=true;malResumeAt=Date.now();try{var r=await sb.auth.getSession();if(r.error)throw r.error;var next=r.data&&r.data.session?r.data.session.user:null;var sameWarmUser=!!(next&&me&&next.id===me.id&&loadedUid===next.id&&profs.length&&Date.now()-profilesLoadedAt<60000);me=next;if(me){restoreMalView();if(sameWarmUser){draw(true);if(tab==='chat'&&open)loadChat();return}await load();if(tab==='chat'&&open)await loadChat()}else{open=null;msgs=[]}draw(true)}catch(e){console.warn('Malachite session refresh failed',e);draw(true)}finally{malResumeBusy=false}}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)malResumeSession()});
 window.addEventListener('pageshow',function(e){if(e.persisted)malResumeSession()});
-draw(); // Le logo reste seul à l’écran pendant une courte transition.
-sb.auth.getSession().then(function(r){if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;if(me){restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite profile load failed',error);draw(true)})}else draw()}).catch(function(error){console.warn('Malachite session restore failed',error);malStartupPending=false;malStartupMessage='';malAuthBooted=true;draw()});
+draw();malUpdateProgressStep(58,'Vérification de ta session…');
+sb.auth.getSession().then(function(r){
+ if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;malUpdateProgressStep(68,'Session vérifiée…');
+ if(me){restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}
+  draw(true);malUpdateProgressStep(76,'Synchronisation des profils et des données…');
+  load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}malUpdateProgressStep(93,'Finalisation de ton interface…');if(tab==='chat')await loadChat();draw(true);if(fresh)fresh=false;malUpdateProgressComplete('Malachite est à jour')})
+  .catch(function(error){console.warn('Malachite profile load failed',error);draw(true);malUpdateProgressComplete('Version installée · certaines données restent à synchroniser')});
+ }else{draw();malUpdateProgressComplete('Version installée')}
+}).catch(function(error){console.warn('Malachite session restore failed',error);malStartupPending=false;malStartupMessage='';malAuthBooted=true;draw();malUpdateProgressComplete('Version installée · vérifie ta connexion')});
