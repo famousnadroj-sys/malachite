@@ -694,8 +694,12 @@ const installHandlerEnd = updateServiceWorker.indexOf('self.addEventListener("me
 const installHandler = installHandlerStart >= 0 && installHandlerEnd > installHandlerStart
   ? updateServiceWorker.slice(installHandlerStart, installHandlerEnd)
   : '';
-if (!installHandler || installHandler.includes('skipWaiting') || !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"') || !updateServiceWorker.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting()')) {
-  throw new Error('Updated app shell must wait until the user taps Actualiser, then activate via the explicit SKIP_WAITING message.');
+if (!installHandler || !installHandler.includes('await self.skipWaiting()') ||
+    !installHandler.includes('Required app-shell asset failed') ||
+    !installHandler.includes('await Promise.all(downloaded.map') ||
+    !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"') ||
+    !updateServiceWorker.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting()')) {
+  throw new Error('PWA update must cache all critical assets before automatic activation and retain the manual compatibility message.');
 }
 if (!updateServiceWorker.includes('malachite-static-v121')) {
   throw new Error('Static cache version must change when a new release is prepared.');
@@ -788,7 +792,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v130')) {
+    !fastRefreshWorker.includes('malachite-static-v131')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');

@@ -999,7 +999,7 @@ function initSW(){
   button.addEventListener('click',function(){if(applying)return;applying=true;malUpdateProgressBegin();malUpdateProgressStep(12,'Préparation de la nouvelle version…');button.disabled=true;button.textContent='Installation…';reg.waiting.postMessage({type:'SKIP_WAITING'})});
   document.body.appendChild(notice);
  }
- navigator.serviceWorker.addEventListener('controllerchange',function(){if(applying){malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload()}});
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(window.__malControllerReloadStarted)return;window.__malControllerReloadStarted=true;if(applying)malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload()});
  navigator.serviceWorker.register('./sw.js').then(function(reg){
   swr=reg;offerUpdate(reg);
   reg.addEventListener('updatefound',function(){var worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',function(){if(worker.state==='installed')offerUpdate(reg)})});
