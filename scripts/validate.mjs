@@ -792,7 +792,7 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
-if (!callsSource.includes('Promise.all([watchAcceptedCall(callState),joinJitsi(callState)])') || !callsSource.includes('startCallStatusPolling')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
+if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
 if (!fastRefreshWorker.includes('"./app-core.js?v=20261203-fast-restore-v2"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
