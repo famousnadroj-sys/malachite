@@ -40,7 +40,7 @@ const app = await get("app-core.js", "https://tscsmemsvgacqioncash.supabase.co")
 if (app.includes("sbawknyxcjslvhknomkd")) throw new Error("Staging Supabase reference leaked into production JavaScript.");
 
 if (!html.includes("./calls.js?v=" + callCacheKey)) {
-  throw new Error("Public homepage is not referencing the current signed-photo cache fix.");
+  throw new Error("Public homepage is not referencing the current stable call/media cache key.");
 }
 await get("sw.js", staticCacheMarker);
 const calls = await get("calls.js?v=" + callCacheKey, "performance.now()");
