@@ -4,13 +4,13 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync('index.html', 'utf8');
-for (const asset of ['./app-core.js?v=20261203-fast-restore-v1', './calls.js?v=20261203-whatsapp-call-ui-v1']) {
+for (const asset of ['./app-core.js?v=20261203-refresh-progress-v1', './calls.js?v=20261203-direct-call-v2']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261203-fast-restore-v1" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261203-whatsapp-call-ui-v1" fetchpriority="low"')) {
+if (!html.includes('href="./app-core.js?v=20261203-refresh-progress-v1" fetchpriority="high"') ||
+    !html.includes('href="./calls.js?v=20261203-direct-call-v2" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const frontendFiles = ['app-core.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
@@ -57,7 +57,7 @@ if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src='https://8x8.vc/external_api.js'") ||
     !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
-    !callsSource.includes('prejoinConfig:{enabled:true,showAudioTest:true,showHangUp:true}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video'") || callsSource.includes('disableInitialGUM:false') || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') || !callsSource.includes('mal-wa-control') || !callsSource.includes('malFlipCamera') || !callsSource.includes('toggleCamera') ||
+    !callsSource.includes('prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video'") || !callsSource.includes('disableInitialGUM:false') || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') || !callsSource.includes('mal-wa-control') || !callsSource.includes('malFlipCamera') || !callsSource.includes('toggleCamera') ||
     callsSource.includes('prejoinPageEnabled')) {
   throw new Error('JaaS calls must use the current authenticated provider and supported prejoin configuration.');
 }
@@ -206,7 +206,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261203-whatsapp-call-ui-v1"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261203-direct-call-v2"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
     calls.includes('me.email==="famousnadroj@gmail.com"') ||
     !calls.includes("sb.rpc('malachite_ai_manager_is_admin')") ||
@@ -783,14 +783,16 @@ const fastRefreshWorker = fs.readFileSync('sw.js', 'utf8');
 if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
     !fastRefreshSource.includes('malFastHomePending') ||
     !fastRefreshSource.includes('malStartupNav()') ||
-    !fastRefreshSource.includes('Actualisation rapide')) {
+    !fastRefreshSource.includes('Actualisation rapide') && fastRefreshSource.includes('malUpdateProgressBegin') && fastRefreshSource.includes('malUpdateProgressComplete')) {
   throw new Error('PWA refresh must restore the public discovery view and navigation before data refresh.');
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v125')) {
+    !fastRefreshWorker.includes('malachite-static-v126')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261203-fast-restore-v1"')) {
+if (!html.includes('malachite-update-progress') || !html.includes('malUpdateProgressUI')) throw new Error('Update progress UI must render before the dependency loader completes.');
+if (!callsSource.includes('Promise.all([watchAcceptedCall(callState),joinJitsi(callState)])') || !callsSource.includes('startCallStatusPolling')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261203-refresh-progress-v1"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
