@@ -14,8 +14,7 @@ self.addEventListener("install", (event) => {
     }));
     await Promise.all(EXTERNAL_SHELL.map(async (url) => { try { const response = await fetch(url, { cache: "reload", mode: "cors", signal: AbortSignal.timeout(3000) }); if (response && response.ok && response.type !== "opaque") await cache.put(url, response); } catch (_) {} }));
   }));
-  // Activate the updated worker automatically; do not leave users on stale app code.
-  event.waitUntil(caches.open(CACHE).then(() => self.skipWaiting()));
+  // Keep the new worker waiting until the user taps Actualiser. The page then sends SKIP_WAITING.
 });
 
 self.addEventListener("message", (event) => {
