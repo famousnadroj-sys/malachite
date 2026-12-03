@@ -3,8 +3,8 @@ import process from "node:process";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = isPullRequest ? "20261202-call-audio-hangup-audio-v1" : "20261203-jaas-native-media-v1";
-const staticCacheMarker = isPullRequest ? "malachite-static-v118" : "malachite-static-v119";
+const callCacheKey = isPullRequest ? "20261203-jaas-native-media-v1" : "20261203-stable-prejoin-v2";
+const staticCacheMarker = isPullRequest ? "malachite-static-v119" : "malachite-static-v121";
 
 const siteUrl = process.env.SITE_URL || "https://famousnadroj-sys.github.io/malachite/";
 const base = new URL(siteUrl);
@@ -48,7 +48,7 @@ if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error("Live call client still persists expiring signed photo URLs.");
 }
-if (!calls.includes("callFrame.setAttribute('allow'") || !calls.includes("updateCallAudioStatus")) {
+if (!calls.includes("callFrame.setAttribute('allow'") || !calls.includes("updateCallAudioStatus") || !calls.includes("prejoinConfig:{enabled:true,showAudioTest:false,showHangUp:true}")) {
   throw new Error("Live call client is missing JaaS media permissions or audio diagnostics.");
 }
 const chatUi = await get("malachite-chat-ui.js?v=20261130-call-controls-v1", "Disponibles après un match réciproque.");
