@@ -747,7 +747,7 @@ body.mal-chat-mode .recbar{position:fixed!important;left:0!important;right:0!imp
     script.onload=function(){if(finished)return;if(window.supabase&&typeof window.supabase.createClient==="function"){finished=true;startCore();}else fallback();};
     script.onerror=fallback;
     document.head.appendChild(script);
-    window.setTimeout(fallback,4000);
+    window.setTimeout(fallback,2500);
   }
   loadLibrary(0);
 })();
