@@ -3,8 +3,9 @@ import process from "node:process";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261203-whatsapp-call-ui-v1";
-const staticCacheMarker = isPullRequest ? "malachite-static-v124" : "malachite-static-v126";
+const callCacheKey = "20261203-call-ui-clean-v2";
+const publicCallCacheKey = isPullRequest ? "20261203-whatsapp-call-ui-v1" : callCacheKey;
+const staticCacheMarker = isPullRequest ? "malachite-static-v126" : "malachite-static-v127";
 
 const siteUrl = process.env.SITE_URL || "https://famousnadroj-sys.github.io/malachite/";
 const base = new URL(siteUrl);
@@ -40,11 +41,11 @@ const app = await get("app-core.js", "https://tscsmemsvgacqioncash.supabase.co")
 if (app.includes("sbawknyxcjslvhknomkd")) throw new Error("Staging Supabase reference leaked into production JavaScript.");
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
 
-if (!html.includes("./calls.js?v=" + callCacheKey)) {
+if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
   throw new Error("Public homepage is not referencing the current stable call/media cache key.");
 }
 await get("sw.js", staticCacheMarker);
-const calls = await get("calls.js?v=" + callCacheKey, "performance.now()");
+const calls = await get("calls.js?v=" + publicCallCacheKey, "performance.now()");
 if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error("Live call client still persists expiring signed photo URLs.");

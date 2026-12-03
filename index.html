@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Découvre des profils, fais de belles rencontres et échange en toute simplicité sur MALACHITE.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="google" content="notranslate">
-<title>Malachite – Rencontres à Lubumbashi</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23D81B60' d='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://tscsmemsvgacqioncash.supabase.co" crossorigin><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" crossorigin="anonymous" fetchpriority="high"><link rel="preload" as="script" href="./app-core.js?v=20261203-fast-restore-v1" fetchpriority="high"><link rel="preload" as="script" href="./calls.js?v=20261203-whatsapp-call-ui-v1" fetchpriority="low"><!-- Optional display fonts load after the first render; system fonts keep startup independent of Google Fonts. --><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap"></noscript>
+<title>Malachite – Rencontres à Lubumbashi</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23D81B60' d='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://tscsmemsvgacqioncash.supabase.co" crossorigin><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" crossorigin="anonymous" fetchpriority="high"><link rel="preload" as="script" href="./app-core.js?v=20261203-fast-restore-v1" fetchpriority="high"><link rel="preload" as="script" href="./calls.js?v=20261203-call-ui-clean-v2" fetchpriority="low"><!-- Optional display fonts load after the first render; system fonts keep startup independent of Google Fonts. --><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap"></noscript>
 
 
 <style>
@@ -671,6 +671,15 @@ body.mal-chat-mode .recbar{position:fixed!important;left:0!important;right:0!imp
 </style><style id="mal-mobile-nav-scroll">
 @media(max-width:600px){#nav{justify-content:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}#nav::-webkit-scrollbar{display:none}#nav button{flex:0 0 64px;min-width:64px}}
 </style>
+
+<style id="malachite-classic-navigation-restore">
+/* Restore the original simple, full-width bottom navigation. */
+nav#nav{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;transform:none!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))!important;display:flex!important;justify-content:space-around!important;overflow:visible!important;white-space:normal!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+nav#nav button{flex:1 1 0!important;min-width:0!important;width:auto!important;min-height:0!important;height:auto!important;padding:6px 1px!important;display:grid!important;justify-items:center!important;gap:2px!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--muted)!important;font-size:11px!important;font-weight:500!important;transform:none!important;box-shadow:none!important;transition:none!important;}
+nav#nav button span{font-size:20px!important;line-height:1!important;animation:none!important;}
+nav#nav button.on{background:transparent!important;color:var(--pink)!important;font-weight:700!important;transform:none!important;box-shadow:none!important;}
+@media(min-width:760px){nav#nav{position:static!important;max-width:720px!important;margin:12px auto 24px!important;border-radius:0!important;}}
+</style>
 </head>
 <body>
 <header><div class="lg0"><svg class="logo" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><path d="M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z" fill="url(#lg)"/><path d="M11.5 6 20 11 28.5 6M4 13.5h32M4 13.5 20 35 36 13.5M13 13.5 20 11 27 13.5 20 35z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-linejoin="round"/><path d="M33 1v6M30 4h6" stroke="#C9A227" stroke-width="1.1" stroke-linecap="round"/></svg><div class="brand">Malachite</div></div><div class="tag2">Lubumbashi</div></header>
@@ -732,7 +741,7 @@ body.mal-chat-mode .recbar{position:fixed!important;left:0!important;right:0!imp
     if(coreStarted)return;coreStarted=true;
     var core=document.createElement("script");core.src="./app-core.js?v=20261203-fast-restore-v1";
     core.onload=function(){
-      var calls=document.createElement("script");calls.src="./calls.js?v=20261203-whatsapp-call-ui-v1";calls.async=false;
+      var calls=document.createElement("script");calls.src="./calls.js?v=20261203-call-ui-clean-v2";calls.async=false;
       calls.onerror=function(){console.error("Le module d’appels MALACHITE n’a pas pu être chargé.");};
       document.head.appendChild(calls);
     };
