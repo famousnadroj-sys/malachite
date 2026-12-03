@@ -87,7 +87,7 @@ if (!avatarUi.includes("var MAL_PAYMENTS_ENABLED=false;") ||
 if (!calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
     !calls.includes("s.src='https://8x8.vc/external_api.js'") ||
     calls.includes("s.src='https://meet.jit.si/external_api.js'") ||
-    !calls.includes("configOverwrite:{prejoinConfig:{enabled:true,showAudioTest:false,showHangUp:true},enableWelcomePage:false,startWithAudioMuted:true,startWithVideoMuted:true,startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,p2p:{enabled:false},toolbarButtons:state.mode==='audio'?['microphone','hangup']:['microphone','camera','hangup']}") || calls.includes("toolbarButtons:[]")) {
+    !calls.includes("configOverwrite:{prejoinConfig:{enabled:true,showAudioTest:true,showHangUp:true},enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video',startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,hideConferenceTimer:true,p2p:{enabled:false},toolbarButtons:[]}") || !calls.includes("toolbarButtons:[]")) {
   throw new Error("Audio/video calls must use authenticated JaaS, keep Pass Appels gated, and use the current prejoin configuration.");
 }
 const discoveryHtml = await get("decouvrir.html", "Pass Appels");

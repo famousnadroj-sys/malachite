@@ -4,13 +4,13 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync('index.html', 'utf8');
-for (const asset of ['./app-core.js', './calls.js?v=20261203-stable-prejoin-v2']) {
+for (const asset of ['./app-core.js', './calls.js?v=20261203-call-ui-media-v3']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
 if (!html.includes('href="./app-core.js" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261203-stable-prejoin-v2" fetchpriority="low"')) {
+    !html.includes('href="./calls.js?v=20261203-call-ui-media-v3" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const frontendFiles = ['app-core.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
@@ -57,7 +57,7 @@ if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src='https://8x8.vc/external_api.js'") ||
     !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
-    !callsSource.includes('prejoinConfig:{enabled:true,showAudioTest:false,showHangUp:true}') || !callsSource.includes('startWithAudioMuted:true,startWithVideoMuted:true') || callsSource.includes('disableInitialGUM:false') || callsSource.includes('toolbarButtons:[]') || !callsSource.includes("toolbarButtons:state.mode==='audio'?['microphone','hangup']:['microphone','camera','hangup']") ||
+    !callsSource.includes('prejoinConfig:{enabled:true,showAudioTest:true,showHangUp:true}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video'") || callsSource.includes('disableInitialGUM:false') || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') ||
     callsSource.includes('prejoinPageEnabled')) {
   throw new Error('JaaS calls must use the current authenticated provider and supported prejoin configuration.');
 }
@@ -206,7 +206,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261203-stable-prejoin-v2"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261203-call-ui-media-v3"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
     calls.includes('me.email==="famousnadroj@gmail.com"') ||
     !calls.includes("sb.rpc('malachite_ai_manager_is_admin')") ||
