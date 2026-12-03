@@ -694,8 +694,12 @@ const installHandlerEnd = updateServiceWorker.indexOf('self.addEventListener("me
 const installHandler = installHandlerStart >= 0 && installHandlerEnd > installHandlerStart
   ? updateServiceWorker.slice(installHandlerStart, installHandlerEnd)
   : '';
-if (!installHandler || installHandler.includes('skipWaiting') || !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"') || !updateServiceWorker.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting()')) {
-  throw new Error('Updated app shell must wait until the user taps Actualiser, then activate via the explicit SKIP_WAITING message.');
+if (!installHandler || !installHandler.includes('await self.skipWaiting()') ||
+    !installHandler.includes('Required app-shell asset failed') ||
+    !installHandler.includes('await Promise.all(downloaded.map') ||
+    !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"') ||
+    !updateServiceWorker.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting()')) {
+  throw new Error('PWA update must cache all critical assets before automatic activation and retain the manual compatibility message.');
 }
 if (!updateServiceWorker.includes('malachite-static-v121')) {
   throw new Error('Static cache version must change when a new release is prepared.');
