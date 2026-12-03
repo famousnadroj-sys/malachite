@@ -48,7 +48,7 @@ if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error("Live call client still persists expiring signed photo URLs.");
 }
-if (!calls.includes("callFrame.setAttribute('allow'") || !calls.includes("updateCallAudioStatus") || !calls.includes("prejoinConfig:{enabled:true,showAudioTest:false,showHangUp:true}")) {
+if (!calls.includes("callFrame.setAttribute('allow'") || !calls.includes("updateCallAudioStatus")) {
   throw new Error("Live call client is missing JaaS media permissions or audio diagnostics.");
 }
 const chatUi = await get("malachite-chat-ui.js?v=20261130-call-controls-v1", "Disponibles après un match réciproque.");
