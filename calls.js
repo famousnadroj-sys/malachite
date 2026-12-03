@@ -422,13 +422,15 @@
    var r=await sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,created_at,expires_at,ended_at').or('caller_id.eq.'+uid+',callee_id.eq.'+uid).order('created_at',{ascending:false}).limit(50);
    if(r.error)throw r.error;if(!me||me.id!==uid||tab!=='calls')return;
    callCenterRows=r.data||[];
-   var active=callCenterRows.filter(function(x){return x.status==='pending'||x.status==='accepted'}),historyRows=callCenterRows.filter(function(x){return ['ended','rejected','expired'].indexOf(x.status)>=0}).slice(0,30);
+   var active=callCenterRows.filter(function(x){return (x.status==='pending'||x.status==='accepted')&&Date.parse(x.expires_at)>Date.now()}),historyRows=callCenterRows.filter(function(x){return ['ended','rejected','expired'].indexOf(x.status)>=0||((x.status==='pending'||x.status==='accepted')&&Date.parse(x.expires_at)<=Date.now())}).slice(0,30);
    function card(row,isActive){
     var name=callCenterName(row),out=row.caller_id===uid,expired=Date.parse(row.expires_at)<=Date.now(),buttons='',kind=out?'Appel envoyé':'Appel reçu',mode=row.mode==='video'?'Vidéo':'Audio';
     if(isActive){
      if(row.status==='pending'&&!out&&!expired)buttons+='<button class="mal-call-center-primary" onclick="malCallCenterAnswer(\''+esc(row.id)+'\')">Répondre</button><button onclick="malCallCenterReject(\''+esc(row.id)+'\')">Refuser</button>';
      if(row.status==='accepted'&&!expired)buttons+='<button class="mal-call-center-primary" onclick="malCallCenterResume(\''+esc(row.id)+'\')">Reprendre l’appel</button>';
      buttons+='<button class="mal-call-center-danger" onclick="malCallCenterEnd(\''+esc(row.id)+'\')">'+(row.status==='accepted'?'Terminer':'Annuler')+'</button>';
+    }else if(expired&&(row.status==='pending'||row.status==='accepted')){
+     buttons+='<button class="mal-call-center-danger" onclick="malCallCenterEnd(\''+esc(row.id)+'\')">Fermer la session</button>';
     }
     return '<article class="mal-call-center-row"><div class="mal-call-center-avatar">'+esc((name||'M').slice(0,1).toUpperCase())+'</div><div class="mal-call-center-details"><b>'+esc(name)+'</b><span>'+kind+' · '+mode+' · '+callCenterDate(row.created_at)+'</span><small class="'+(isActive?'mal-call-center-live':'')+'">'+callCenterLabel(row)+'</small>'+(buttons?'<div class="mal-call-center-actions">'+buttons+'</div>':'')+'</div></article>';
    }
