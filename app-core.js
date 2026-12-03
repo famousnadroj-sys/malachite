@@ -1392,7 +1392,11 @@ async function save(){
   profileSaving=false;profileSaveFeedback('Le profil est affiché, mais sa sauvegarde n’est pas confirmée : '+(error&&error.message?error.message:'erreur inconnue')+'. Ouvre « Modifier mon profil » et réessaie.');
  }
 }
-function malStartupView(){return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt="Malachite"></section>'}
+var malFastHomeSnapshot=null,malFastHomePending=false;
+function malReadFastHome(){try{var raw=sessionStorage.getItem('malachite:fast-home:v1');if(!raw)return null;var snap=JSON.parse(raw);if(!snap||!snap.uid||!snap.html||snap.html.length>350000||Date.now()-snap.at>43200000)return null;return snap}catch(e){return null}}
+function malSaveFastHome(html){if(!me||tab!=='home'||!html||html.length>350000)return;try{var snap={uid:me.id,at:Date.now(),html:html};sessionStorage.setItem('malachite:fast-home:v1',JSON.stringify(snap));malFastHomeSnapshot=snap}catch(e){}}
+function malStartupNav(){return [['💘','Découvrir'],['💗','Match'],['🔍','Recherche'],['💬','Messages'],['📞','Appels'],['📅','RDV'],['⭐','Offres'],['👤','Moi']].map(function(x){return '<button type="button" disabled aria-hidden="true"><span>'+x[0]+'</span>'+x[1]+'</button>'}).join('')}
+function malStartupView(){var snap=malReadFastHome();if(snap&&snap.html)return '<div class="mal-fast-refresh-note" role="status">Actualisation rapide · restauration de ton interface…</div>'+snap.html;return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt="Malachite"><p style="text-align:center;color:#8b6075;font-size:13px">Restauration de ton interface…</p></section>'}
 async function malRetrySession(){malStartupMessage='Vérification de ta session…';draw();try{var r=await sb.auth.getSession();if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;if(!me){malStartupPending=false;malStartupMessage='';malAuthBooted=true;draw();return}restoreMalView();await load();malStartupPending=false;malStartupMessage='';malAuthBooted=true;if(tab==='chat')await loadChat();draw(true)}catch(e){malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.';draw()}}
 function founderDashboard(){
  if(!me||!malAdminAuthorized)return '<section class="card"><h2>Accès réservé</h2><p class="note">Cet espace est privé.</p></section>';
