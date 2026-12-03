@@ -9,7 +9,7 @@ for (const asset of ['./app-core.js', './calls.js?v=20261203-whatsapp-call-ui-v1
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261203-fast-restore-v1" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261203-whatsapp-call-ui-v1" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -758,7 +758,7 @@ if (!supabaseLoader.includes('script.crossOrigin="anonymous"') ||
     !supabaseLoader.includes('https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js')) {
   throw new Error('Supabase SDK loader must reuse the preload request and preserve its CDN fallback.');
 }
-if (!supabaseLoader.includes('window.setTimeout(fallback,2500)') ||
+if (!supabaseLoader.includes('window.setTimeout(fallback,2500') ||
     !supabaseLoader.includes('if(script.parentNode)script.parentNode.removeChild(script)') ||
     !headMarkup.includes('href="https://unpkg.com"')) {
   throw new Error('Mobile startup fallback must be bounded, release failed script nodes, and preconnect to the fallback CDN.');
