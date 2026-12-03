@@ -422,6 +422,64 @@
  var originalGo=window.go;
  if(typeof originalGo==='function')window.go=function(t){originalGo(t);if(t==='offres')setTimeout(loadMyPayments,0)};
 
+
+ var callCenterBusy=false,callCenterRows=[],callCenterTimerStarted=false;
+ function callCenterLabel(row){
+  if(row.status==='accepted')return Date.parse(row.expires_at)<=Date.now()?'Session expirée · à fermer':'Appel en cours';
+  if(row.status==='pending')return Date.parse(row.expires_at)<=Date.now()?'Invitation expirée · à fermer':'En attente de réponse';
+  if(row.status==='rejected')return 'Appel refusé';
+  if(row.status==='expired')return 'Sans réponse';
+  return 'Appel terminé';
+ }
+ function callCenterName(row){var other=row.caller_id===me.id?row.callee_id:row.caller_id,p=prof(other)||{};return p.prenom||'Membre Malachite'}
+ function callCenterDate(value){try{return new Date(value).toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+ window.malRenderCallCenter=function(){
+  if(!callCenterTimerStarted){callCenterTimerStarted=true;setInterval(function(){if(tab==='calls'&&!document.hidden&&me)loadCallCenter()},20000)}
+  setTimeout(loadCallCenter,0);
+  return '<section class="mal-call-center"><div class="mal-call-center-head"><div><small>MALACHITE · COMMUNICATION</small><h2>Appels</h2><p>Retrouve tes appels et reprends une session encore active.</p></div><button onclick="malRefreshCallCenter()">↻ Actualiser</button></div><div id="malCallCenterBody"><div class="mal-call-center-empty">Chargement de tes appels…</div></div></section>';
+ };
+ window.malRefreshCallCenter=function(){return loadCallCenter()};
+ async function loadCallCenter(){
+  if(!me||tab!=='calls'||callCenterBusy)return;
+  callCenterBusy=true;var uid=me.id;
+  try{
+   var r=await sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,created_at,expires_at,ended_at').or('caller_id.eq.'+uid+',callee_id.eq.'+uid).order('created_at',{ascending:false}).limit(50);
+   if(r.error)throw r.error;if(!me||me.id!==uid||tab!=='calls')return;
+   callCenterRows=r.data||[];
+   var active=callCenterRows.filter(function(x){return x.status==='pending'||x.status==='accepted'}),historyRows=callCenterRows.filter(function(x){return ['ended','rejected','expired'].indexOf(x.status)>=0}).slice(0,30);
+   function card(row,isActive){
+    var name=callCenterName(row),out=row.caller_id===uid,expired=Date.parse(row.expires_at)<=Date.now(),buttons='',kind=out?'Appel envoyé':'Appel reçu',mode=row.mode==='video'?'Vidéo':'Audio';
+    if(isActive){
+     if(row.status==='pending'&&!out&&!expired)buttons+='<button class="mal-call-center-primary" onclick="malCallCenterAnswer(\''+esc(row.id)+'\')">Répondre</button><button onclick="malCallCenterReject(\''+esc(row.id)+'\')">Refuser</button>';
+     if(row.status==='accepted'&&!expired)buttons+='<button class="mal-call-center-primary" onclick="malCallCenterResume(\''+esc(row.id)+'\')">Reprendre l’appel</button>';
+     buttons+='<button class="mal-call-center-danger" onclick="malCallCenterEnd(\''+esc(row.id)+'\')">'+(row.status==='accepted'?'Terminer':'Annuler')+'</button>';
+    }
+    return '<article class="mal-call-center-row"><div class="mal-call-center-avatar">'+esc((name||'M').slice(0,1).toUpperCase())+'</div><div class="mal-call-center-details"><b>'+esc(name)+'</b><span>'+kind+' · '+mode+' · '+callCenterDate(row.created_at)+'</span><small class="'+(isActive?'mal-call-center-live':'')+'">'+callCenterLabel(row)+'</small>'+(buttons?'<div class="mal-call-center-actions">'+buttons+'</div>':'')+'</div></article>';
+   }
+   var node=document.getElementById('malCallCenterBody');if(!node)return;
+   node.innerHTML='<section class="mal-call-center-section"><h3>En cours <span>'+active.length+'</span></h3>'+(active.length?active.map(function(x){return card(x,true)}).join(''):'<div class="mal-call-center-empty">Aucun appel actif. Si un appel bloque encore la création, actualise cette liste pour le retrouver.</div>')+'</section><section class="mal-call-center-section"><h3>Historique récent <span>'+historyRows.length+'</span></h3>'+(historyRows.length?historyRows.map(function(x){return card(x,false)}).join(''):'<div class="mal-call-center-empty">Tes appels reçus et envoyés apparaîtront ici après leur fin.</div>')+'</section>';
+  }catch(e){console.warn('Historique des appels Malachite',e);var node=document.getElementById('malCallCenterBody');if(node)node.innerHTML='<div class="mal-call-center-empty">Impossible de charger les appels. Vérifie ta connexion puis actualise.<small>'+esc(e&&e.message||'Erreur réseau')+'</small></div>'}
+  finally{callCenterBusy=false}
+ }
+ async function callCenterGet(id){if(!me||!id)throw new Error('Session utilisateur absente.');var r=await sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,created_at,expires_at,ended_at').eq('id',id).maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('Cet appel n’est plus accessible.');return r.data}
+ window.malCallCenterAnswer=async function(id){try{if(!(await refreshCallProviderStatus()))throw new Error('Le fournisseur d’appels est temporairement indisponible.');var row=await callCenterGet(id);if(row.callee_id!==me.id||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');incoming=row;await acceptIncoming()}catch(e){alert('Impossible de répondre : '+(e.message||'erreur réseau'));loadCallCenter()}};
+ window.malCallCenterReject=async function(id){try{var row=await callCenterGet(id);if(row.callee_id!==me.id||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');var r=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'rejected'});if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);closeUI();loadCallCenter()}catch(e){alert('Impossible de refuser : '+(e.message||'erreur réseau'))}};
+ window.malCallCenterResume=async function(id){
+  if(callState||callBusy){alert('Un autre appel est déjà ouvert. Termine-le avant de reprendre celui-ci.');return}
+  try{if(!(await refreshCallProviderStatus()))throw new Error('Le fournisseur d’appels est temporairement indisponible.');var row=await callCenterGet(id);if(row.status!=='accepted'||Date.parse(row.expires_at)<=Date.now())throw new Error('Cette session a expiré. Termine-la puis relance un appel depuis la conversation.');callBusy=true;callState={id:row.id,caller:row.caller_id===me.id,caller_id:row.caller_id,callee_id:row.callee_id,mode:row.mode,room:row.room,status:row.status};await watchAcceptedCall(callState);if(callState&&callState.id===id)await joinJitsi(callState)}
+  catch(e){console.error('Reprise d’appel Malachite',e);if(callState&&callState.id===id)await finishCall(true);alert('Impossible de reprendre : '+(e.message||'erreur réseau'))}
+  finally{callBusy=false}
+ };
+ window.malCallCenterEnd=async function(id){
+  if(!confirm('Terminer cet appel et libérer la session ?'))return;
+  try{if(callState&&callState.id===id)await finishCall(true);else{var row=await callCenterGet(id);if(['pending','accepted'].indexOf(row.status)<0){loadCallCenter();return}var r=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'ended'});if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);if(document.getElementById('malCallOverlay'))closeUI()}await loadCallCenter()}
+  catch(e){alert('Impossible de fermer cet appel côté serveur : '+(e.message||'erreur réseau')+'. Réessaie après reconnexion.')}
+ };
+ window.addEventListener('visibilitychange',function(){if(!document.hidden&&tab==='calls'&&me)loadCallCenter()});
+ var callCenterStyle=document.createElement('style');
+ callCenterStyle.textContent='.mal-call-center{max-width:760px;margin:0 auto;padding:clamp(12px,3vw,24px);color:var(--text,#30222a)}.mal-call-center-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;border:1px solid #f3d6e2;border-radius:22px;background:linear-gradient(135deg,#fff8fb,#fff 70%);box-shadow:0 8px 26px #8d36500c}.mal-call-center-head small{color:#a13c68;font-weight:800;letter-spacing:.12em;font-size:10px}.mal-call-center-head h2{margin:5px 0;font-size:28px;color:#7d2348}.mal-call-center-head p{margin:0;color:#886a78;font-size:13px}.mal-call-center-head>button{border:1px solid #edc7d8;border-radius:999px;padding:10px 13px;background:#fff;color:#8e2852;font-weight:800;white-space:nowrap}.mal-call-center-section{margin-top:20px}.mal-call-center-section h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:0 0 10px}.mal-call-center-section h3 span{font-size:12px;border-radius:999px;background:#fce8f1;color:#9b315e;padding:3px 8px}.mal-call-center-row{display:flex;align-items:flex-start;gap:12px;padding:13px 12px;margin:8px 0;border:1px solid #f1e2e9;border-radius:17px;background:#fff}.mal-call-center-avatar{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f9d7e5,#ed9dbb);color:#7d2348;font-weight:900}.mal-call-center-details{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}.mal-call-center-details>b{font-size:15px}.mal-call-center-details>span,.mal-call-center-details>small{font-size:12px;color:#8a7180}.mal-call-center-details .mal-call-center-live{color:#a32f60;font-weight:800}.mal-call-center-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}.mal-call-center-actions button{border:1px solid #efd5e1;border-radius:999px;padding:7px 11px;background:#fff;color:#7f3655;font-size:12px;font-weight:800}.mal-call-center-actions .mal-call-center-primary{background:#d81b60;border-color:#d81b60;color:#fff}.mal-call-center-actions .mal-call-center-danger{background:#fff1f5;border-color:#f3c4d5;color:#b42353}.mal-call-center-empty{padding:15px;border:1px dashed #edcedb;border-radius:15px;color:#927484;font-size:13px;background:#fffafd}.mal-call-center-empty small{display:block;margin-top:6px;overflow-wrap:anywhere}@media(max-width:420px){.mal-call-center-head{align-items:flex-start;padding:14px}.mal-call-center-head h2{font-size:24px}.mal-call-center-head>button{padding:9px;font-size:12px}.mal-call-center-row{gap:9px;padding:11px 9px}}';
+ document.head.appendChild(callCenterStyle);
+
  var style=document.createElement('style');style.textContent='.mal-call-entry{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mal-call-entry>span{font-weight:700;margin-right:auto}.mal-call-hint{width:100%;font-size:12px;color:#7a5566}.mal-call-entry button:disabled{opacity:.45;cursor:not-allowed}.mal-call-entry button{border:0;border-radius:999px;padding:9px 13px;font-weight:800}.mal-call-audio{background:#e6195e!important;color:#fff!important}.mal-call-video{background:#ffe3ee!important;color:#7a1b43!important}.mal-call-head{border:0!important;border-radius:50%!important;width:38px;height:38px;padding:0!important;background:#fce9f0!important;color:#9b315e!important;font-size:18px!important;flex:none}.mal-call-overlay{position:fixed;inset:0;z-index:100000;background:#0c1218e8;display:flex;align-items:center;justify-content:center;padding:12px}.mal-call-card{width:min(100%,720px);background:#fff;border-radius:20px;overflow:hidden;color:#25313a}.mal-call-card header{display:flex;justify-content:space-between;padding:14px 16px;background:#075e54;color:#fff}.mal-call-body{text-align:center;padding:12px}.mal-call-live{font-size:13px;font-weight:700}.mal-call-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:8px}.mal-call-controls button{border:0;border-radius:999px;padding:10px 14px;background:#edf3f4;color:#203338;font-weight:700}.mal-call-controls small{display:block;width:100%;font-weight:400;color:#667}.mal-audio-route{display:flex;align-items:center;gap:6px;font-size:12px;color:#344;max-width:100%}.mal-audio-route select{max-width:150px;border:1px solid #d4e0e2;border-radius:10px;padding:8px;background:#fff;color:#203338}.mal-call-actions{display:flex;justify-content:center;gap:10px;padding:12px}.mal-call-actions button{border:0;border-radius:12px;padding:12px 18px;font-weight:700}.mal-call-actions .accept{background:#087e55;color:white}.mal-call-actions .reject,.mal-call-actions .hangup{background:#c62828;color:white}#malJitsiMount{width:100%;height:min(68vh,620px);min-height:340px;background:#101820}@media(max-width:520px){.mal-call-overlay{padding:0}.mal-call-card{width:100%;height:100%;border-radius:0;display:flex;flex-direction:column}.mal-call-body{padding:10px 8px}.mal-call-live{flex:none}#malJitsiMount{flex:1;height:auto;min-height:0}.mal-call-actions{flex:none}}';document.head.appendChild(style);
  sb.auth.onAuthStateChange(function(event,session){
   var next=session&&session.user?session.user:null;
