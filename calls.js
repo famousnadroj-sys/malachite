@@ -244,7 +244,7 @@
    select.innerHTML='<option value="">Sortie audio automatique</option>'+audioOutputDevices.map(function(d){return '<option value="'+esc(d.deviceId)+'">'+esc(d.label||'Sortie audio')+'</option>'}).join('');
    if(current&&audioOutputDevices.some(function(d){return d.deviceId===current}))select.value=current;
    else if(audioOutputDevices.length===1&&audioOutputDevices[0].deviceId!=='default')select.value=audioOutputDevices[0].deviceId;
-   select.disabled=audioOutputDevices.length===0;var route=document.getElementById('malAudioRoute');if(route)route.style.display='flex';if(select)select.style.display='none';var speaker=document.getElementById('malAudioSpeaker');if(speaker){speaker.disabled=audioOutputDevices.length<2||typeof jitsiApi.setAudioOutputDevice!=='function';speaker.title=speaker.disabled?'Le navigateur ne propose pas de sortie audio alternative':'Basculer le haut-parleur'}
+   select.disabled=audioOutputDevices.length===0;var route=document.getElementById('malAudioRoute');if(route)route.style.display='flex';if(select)select.style.display='none';var speaker=document.getElementById('malAudioSpeaker');if(speaker){speaker.disabled=!audioOutputDevices.some(function(d){return d.deviceId&&d.deviceId!=='default'})||typeof jitsiApi.setAudioOutputDevice!=='function';speaker.title=speaker.disabled?'Le navigateur ne propose pas de sortie audio alternative':'Basculer le haut-parleur'}
   }catch(e){console.warn('Liste des sorties audio indisponible',e)}
  }
  window.malSetAudioOutput=async function(deviceId){
@@ -260,7 +260,7 @@
   if(typeof jitsiApi.setAudioOutputDevice!=='function'){var status=document.getElementById('malCallStatus');if(status)status.textContent='Le navigateur ne permet pas de changer la sortie audio ici. Utilise le bouton haut-parleur Android.';return}
   var select=document.getElementById('malAudioOutput'),current=select?select.value:'',candidates=audioOutputDevices.filter(function(d){return d.deviceId&&d.deviceId!=='default'}),speaker=candidates.find(function(d){return /speaker|haut.?parleur|loudspeaker/i.test(d.label||'')})||candidates[0];
   if(!speaker){var status=document.getElementById('malCallStatus');if(status)status.textContent='Aucune sortie audio alternative détectée sur ce téléphone.';return}
-  if(current===speaker.deviceId){var fallback=audioOutputDevices.find(function(d){return d.deviceId==='default'})||audioOutputDevices[0];await window.malSetAudioOutput(fallback.deviceId);if(select)select.value=fallback.deviceId;return}
+  if(current===speaker.deviceId){var fallback=audioOutputDevices.find(function(d){return d.deviceId==='default'});if(fallback){await window.malSetAudioOutput(fallback.deviceId);if(select)select.value=fallback.deviceId}else{await jitsiApi.setAudioOutputDevice('Default','default');if(select)select.value='';var button=document.getElementById('malAudioSpeaker');if(button){button.classList.remove('is-on');button.setAttribute('aria-pressed','false')}}return}
   await window.malSetAudioOutput(speaker.deviceId);if(select)select.value=speaker.deviceId;
  };
  async function finishCall(updateServer){
