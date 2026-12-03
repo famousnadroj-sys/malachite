@@ -783,7 +783,7 @@ const fastRefreshWorker = fs.readFileSync('sw.js', 'utf8');
 if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
     !fastRefreshSource.includes('malFastHomePending') ||
     !fastRefreshSource.includes('malStartupNav()') ||
-    !fastRefreshSource.includes('Actualisation rapide') && fastRefreshSource.includes('malUpdateProgressBegin') && fastRefreshSource.includes('malUpdateProgressComplete')) {
+    !fastRefreshSource.includes('Actualisation rapide') || !fastRefreshSource.includes('malUpdateProgressBegin') || !fastRefreshSource.includes('malUpdateProgressComplete')) {
   throw new Error('PWA refresh must restore the public discovery view and navigation before data refresh.');
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
