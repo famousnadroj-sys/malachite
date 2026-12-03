@@ -4,12 +4,12 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync('index.html', 'utf8');
-for (const asset of ['./app-core.js?v=20261203-auto-update-v4', './calls.js?v=20261203-call-media-v4']) {
+for (const asset of ['./app-core.js?v=20261203-startup-restore-v3', './calls.js?v=20261203-call-media-v4']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261203-auto-update-v4" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261203-startup-restore-v3" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261203-call-media-v4" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -793,6 +793,6 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261203-auto-update-v4"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261203-startup-restore-v3"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
