@@ -4,13 +4,13 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync('index.html', 'utf8');
-for (const asset of ['./app-core.js', './calls.js?v=20261203-jaas-native-media-v1']) {
+for (const asset of ['./app-core.js', './calls.js?v=20261203-stable-prejoin-v2']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
 if (!html.includes('href="./app-core.js" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261203-jaas-native-media-v1" fetchpriority="low"')) {
+    !html.includes('href="./calls.js?v=20261203-stable-prejoin-v2" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const frontendFiles = ['app-core.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
@@ -57,7 +57,7 @@ if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src='https://8x8.vc/external_api.js'") ||
     !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
-    !callsSource.includes('disableInitialGUM:false') || callsSource.includes('toolbarButtons:[]') || !callsSource.includes("toolbarButtons:state.mode==='audio'?['microphone','hangup']:['microphone','camera','hangup']") ||
+    !callsSource.includes('prejoinConfig:{enabled:true,showAudioTest:false,showHangUp:true}') || !callsSource.includes('startWithAudioMuted:true,startWithVideoMuted:true') || callsSource.includes('disableInitialGUM:false') || callsSource.includes('toolbarButtons:[]') || !callsSource.includes("toolbarButtons:state.mode==='audio'?['microphone','hangup']:['microphone','camera','hangup']") ||
     callsSource.includes('prejoinPageEnabled')) {
   throw new Error('JaaS calls must use the current authenticated provider and supported prejoin configuration.');
 }
@@ -206,7 +206,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261203-jaas-native-media-v1"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261203-stable-prejoin-v2"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
     calls.includes('me.email==="famousnadroj@gmail.com"') ||
     !calls.includes("sb.rpc('malachite_ai_manager_is_admin')") ||
@@ -694,10 +694,10 @@ const installHandlerEnd = updateServiceWorker.indexOf('self.addEventListener("me
 const installHandler = installHandlerStart >= 0 && installHandlerEnd > installHandlerStart
   ? updateServiceWorker.slice(installHandlerStart, installHandlerEnd)
   : '';
-if (!installHandler || installHandler.includes('skipWaiting') || !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"')) {
-  throw new Error('Service worker updates must wait for an explicit user action.');
+if (!installHandler || !installHandler.includes('skipWaiting') || !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"')) {
+  throw new Error('Updated app shell must activate automatically while preserving the explicit update message contract.');
 }
-if (!updateServiceWorker.includes('malachite-static-v119')) {
+if (!updateServiceWorker.includes('malachite-static-v121')) {
   throw new Error('Static cache version must change when a new release is prepared.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
@@ -726,7 +726,7 @@ if (!headMarkup.includes('rel="stylesheet" href="https://fonts.googleapis.com/cs
     headMarkup.includes('rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces')) {
   throw new Error('Optional Google Fonts must remain non-render-blocking with the system-font fallback.');
 }
-if (!serviceWorker.includes('malachite-static-v119')) {
+if (!serviceWorker.includes('malachite-static-v121')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
