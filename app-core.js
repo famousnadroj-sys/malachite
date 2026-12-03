@@ -961,6 +961,24 @@ function beep(){try{var a=new (window.AudioContext||window.webkitAudioContext)()
 function toast(t,b,dest,id){var d=document.createElement('div');d.className='toast';d.innerHTML='<b>'+esc(t)+'</b><span>'+esc(b)+'</span>';d.onclick=function(){d.remove();if(dest=='chat'){open=id||null;go('chat')}else go(dest)};document.body.appendChild(d);setTimeout(function(){d.remove()},5500)}
 function notify(t,b,dest,id){toast(t,b,dest,id);try{if(navigator.vibrate)navigator.vibrate([100,50,100])}catch(e){}if(document.hidden&&'Notification' in window&&Notification.permission=='granted'&&swr)swr.showNotification(t,{body:b,tag:t+b,vibrate:[100,50,100]});beep()}
 var MAL_UPDATE_PROGRESS_KEY='malachite:update-progress:v1';
+function malUpdateProgressUI(percent,label,complete){
+ var node=document.getElementById('malUpdateProgressNotice');
+ if(!node){
+  node=document.createElement('aside');node.id='malUpdateProgressNotice';node.setAttribute('role','status');node.setAttribute('aria-live','polite');
+  node.style.cssText='position:fixed;z-index:2147483500;top:12px;left:50%;transform:translateX(-50%);width:min(92vw,420px);padding:13px 15px;border:1px solid #efd7e1;border-radius:14px;background:#fff;color:#321624;box-shadow:0 12px 36px rgba(45,12,27,.16);font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif';
+  var top=document.createElement('div');top.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px';
+  var title=document.createElement('strong');title.textContent='Actualisation de Malachite';title.style.cssText='font-size:13px;font-weight:650';
+  var value=document.createElement('span');value.id='malUpdateProgressPercent';value.style.cssText='font-variant-numeric:tabular-nums;font-weight:700;color:#b52c63';top.appendChild(title);top.appendChild(value);
+  var track=document.createElement('div');track.style.cssText='height:5px;border-radius:99px;background:#f5e7ed;overflow:hidden';
+  var bar=document.createElement('div');bar.id='malUpdateProgressBar';bar.style.cssText='height:100%;width:0%;border-radius:99px;background:#d81b60;transition:width .22s ease';track.appendChild(bar);
+  var detail=document.createElement('div');detail.id='malUpdateProgressLabel';detail.style.cssText='margin-top:7px;color:#806372;font-size:12px';
+  node.appendChild(top);node.appendChild(track);node.appendChild(detail);document.body.appendChild(node);
+ }
+ var n=Math.max(0,Math.min(100,Number(percent)||0)),v=document.getElementById('malUpdateProgressPercent'),bar=document.getElementById('malUpdateProgressBar'),d=document.getElementById('malUpdateProgressLabel');
+ if(v)v.textContent=Math.round(n)+'%';if(bar)bar.style.width=n+'%';if(d)d.textContent=label||'Mise à jour en cours…';
+ if(complete)setTimeout(function(){var current=document.getElementById('malUpdateProgressNotice');if(current)current.remove()},1700);
+}
+window.malUpdateProgressUI=malUpdateProgressUI;
 function malUpdateProgressState(){try{var state=JSON.parse(sessionStorage.getItem(MAL_UPDATE_PROGRESS_KEY)||'null');if(!state||!Number.isFinite(state.startedAt)||Date.now()-state.startedAt>180000){if(state)sessionStorage.removeItem(MAL_UPDATE_PROGRESS_KEY);return null}return state}catch(e){return null}}
 function malUpdateProgressStep(percent,label){var state=malUpdateProgressState();if(!state)return;state.percent=Math.max(state.percent||0,Math.min(100,Math.max(0,percent)));state.label=label||state.label;try{sessionStorage.setItem(MAL_UPDATE_PROGRESS_KEY,JSON.stringify(state))}catch(e){}if(window.malUpdateProgressUI)window.malUpdateProgressUI(state.percent,state.label,false)}
 function malUpdateProgressBegin(){var state={percent:0,label:'Préparation de la mise à jour…',startedAt:Date.now()};try{sessionStorage.setItem(MAL_UPDATE_PROGRESS_KEY,JSON.stringify(state))}catch(e){}if(window.malUpdateProgressUI)window.malUpdateProgressUI(0,state.label,false)}
