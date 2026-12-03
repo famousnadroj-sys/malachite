@@ -4,7 +4,7 @@ import process from "node:process";
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = isPullRequest ? "20261203-call-ui-media-v3" : "20261203-whatsapp-call-ui-v1";
-const staticCacheMarker = isPullRequest ? "malachite-static-v123" : "malachite-static-v124";
+const staticCacheMarker = isPullRequest ? "malachite-static-v123" : "malachite-static-v125";
 
 const siteUrl = process.env.SITE_URL || "https://famousnadroj-sys.github.io/malachite/";
 const base = new URL(siteUrl);
