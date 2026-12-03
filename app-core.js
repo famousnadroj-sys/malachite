@@ -270,7 +270,16 @@ async function ensureSignupProfile(user,metadata){
   return null;
  }
 }
-async function load(){
+var malProfileLoadPromise=null,malProfileLoadUid=null;
+function load(){
+ var uid=me&&me.id;if(!uid)return Promise.resolve();
+ if(loadedUid===uid&&profs.length&&Date.now()-profilesLoadedAt<300000){sub();return Promise.resolve()}
+ if(malProfileLoadPromise&&malProfileLoadUid===uid)return malProfileLoadPromise;
+ malProfileLoadUid=uid;
+ malProfileLoadPromise=loadInternal();
+ return malProfileLoadPromise.finally(function(){if(malProfileLoadUid===uid){malProfileLoadPromise=null;malProfileLoadUid=null}});
+}
+async function loadInternal(){
  var uid=me&&me.id;if(!uid)return;var seq=++loadSeq;
  var keepWarmCache=loadedUid===uid&&profs.length>0&&Date.now()-profilesLoadedAt<300000;
  if(keepWarmCache){sub();return;}

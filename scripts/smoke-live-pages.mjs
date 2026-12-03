@@ -3,8 +3,8 @@ import process from "node:process";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = isPullRequest ? "20261202-call-audio-hangup-audio-v1" : "20261203-jaas-native-media-v1";
-const staticCacheMarker = isPullRequest ? "malachite-static-v118" : "malachite-static-v119";
+const callCacheKey = isPullRequest ? "20261203-jaas-native-media-v1" : "20261203-stable-prejoin-v2";
+const staticCacheMarker = isPullRequest ? "malachite-static-v119" : "malachite-static-v121";
 
 const siteUrl = process.env.SITE_URL || "https://famousnadroj-sys.github.io/malachite/";
 const base = new URL(siteUrl);
@@ -40,7 +40,7 @@ const app = await get("app-core.js", "https://tscsmemsvgacqioncash.supabase.co")
 if (app.includes("sbawknyxcjslvhknomkd")) throw new Error("Staging Supabase reference leaked into production JavaScript.");
 
 if (!html.includes("./calls.js?v=" + callCacheKey)) {
-  throw new Error("Public homepage is not referencing the current signed-photo cache fix.");
+  throw new Error("Public homepage is not referencing the current stable call/media cache key.");
 }
 await get("sw.js", staticCacheMarker);
 const calls = await get("calls.js?v=" + callCacheKey, "performance.now()");

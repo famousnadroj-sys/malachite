@@ -87,7 +87,7 @@ if (!avatarUi.includes("var MAL_PAYMENTS_ENABLED=false;") ||
 if (!calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
     !calls.includes("s.src='https://8x8.vc/external_api.js'") ||
     calls.includes("s.src='https://meet.jit.si/external_api.js'") ||
-    !calls.includes("configOverwrite:{prejoinConfig:{enabled:false},disableInitialGUM:false,enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode==='audio',startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,p2p:{enabled:false},toolbarButtons:state.mode==='audio'?['microphone','hangup']:['microphone','camera','hangup']}") || calls.includes("toolbarButtons:[]")) {
+    !calls.includes("configOverwrite:{prejoinConfig:{enabled:true,showAudioTest:false,showHangUp:true},enableWelcomePage:false,startWithAudioMuted:true,startWithVideoMuted:true,startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,p2p:{enabled:false},toolbarButtons:state.mode==='audio'?['microphone','hangup']:['microphone','camera','hangup']}") || calls.includes("toolbarButtons:[]")) {
   throw new Error("Audio/video calls must use authenticated JaaS, keep Pass Appels gated, and use the current prejoin configuration.");
 }
 const discoveryHtml = await get("decouvrir.html", "Pass Appels");
@@ -96,7 +96,7 @@ for (const retiredValue of ["2 $", "0,50 $", "Pour 30 jours", "Pour 24 heures"])
     throw new Error(`Un tarif ou une durée non approuvés sont encore publiés : ${retiredValue}`);
   }
 }
-await get("404.html", "ERREUR 404");
+await get("404.html", "Retour à Malachite");
 const sitemap = await get("sitemap.xml", "<urlset");
 if (sitemap.includes("partenaires.html")) {
   throw new Error("La page Partenaires retirée est encore présente dans le sitemap public.");
