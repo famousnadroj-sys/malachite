@@ -325,7 +325,7 @@ async function loadInternal(){
   if(seq!==loadSeq||!me||me.id!==uid)return;
   blocked=tasks[0].error?[]:(tasks[0].data||[]);blockedProfiles=tasks[1].error?[]:(tasks[1].data||[]);
   st={};(tasks[2].data||[]).forEach(function(x){st[x.user_id]=x});NUM='';ORANGE='';(tasks[3].data||[]).forEach(function(x){if(x.cle==='airtel')NUM=x.valeur||'';if(x.cle==='orange')ORANGE=x.valeur||''});
-  if(tab==='home'||tab==='search')draw(true);
+  if(tab==='home')malFastHomePending=false;if(tab==='home'||tab==='search')draw(true);
   await Promise.all([othersPhotos,loadRdv(),loadAns(),loadMyAvis()]);
   await loadMatchData();
   if(seq!==loadSeq||!me||me.id!==uid)return;
@@ -978,7 +978,7 @@ function initSW(){
    if(applying)return;
    applying=true;
    button.disabled=true;
-   button.textContent='Actualisation…';
+   button.textContent='Actualisation rapide…';
    reg.waiting.postMessage({type:'SKIP_WAITING'});
   });
   document.body.appendChild(notice);
@@ -1412,7 +1412,7 @@ function founderDashboard(){
  '<h2>Décision actuelle</h2><div class="card"><b>Le site est publié, mais il n’est pas encore certifié prêt au lancement.</b><p class="note">Les contrôles CI et les vérifications de ressources publiées sont utiles, mais les essais réels à deux comptes, la restauration et l’activation du garde-fou d’expiration en production restent des points distincts.</p></div>'+
  '<p class="note" style="text-align:center;margin:16px 0">Dernier état vérifié : 1 décembre 2026 · Les données privées des membres ne sont pas affichées dans ce tableau.</p>';
 }
-function draw(keep){if(!me){malFounderLandingDone=false;malAdminAuthorized=false;malAdminCheckedFor=null;}else if(malAdminCheckedFor!==me.id){malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(me&&malAdminAuthorized&&!malFounderLandingDone){tab='adm';malFounderLandingDone=true;}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v'),nav=$('nav');if(root)root.innerHTML=malStartupView();if(nav)nav.innerHTML='';return}var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'&&open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
+function draw(keep){if(!me){malFounderLandingDone=false;malAdminAuthorized=false;malAdminCheckedFor=null;}else if(malAdminCheckedFor!==me.id){malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(me&&malAdminAuthorized&&!malFounderLandingDone){tab='adm';malFounderLandingDone=true;}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v'),nav=$('nav');if(root)root.innerHTML=malStartupView();if(nav)nav.innerHTML=malStartupNav();return}var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'&&open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
 var malPageHTML;
 if(!me)malPageHTML=authView();
 else if(malFastHomeUse)malPageHTML=banner()+malFastHomeSnapshot.html;
@@ -1430,4 +1430,4 @@ async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-m
 document.addEventListener('visibilitychange',function(){if(!document.hidden)malResumeSession()});
 window.addEventListener('pageshow',function(e){if(e.persisted)malResumeSession()});
 draw(); // Le logo reste seul à l’écran pendant une courte transition.
-sb.auth.getSession().then(function(r){if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;if(me){restoreMalView();draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite profile load failed',error);draw(true)})}else draw()}).catch(function(error){console.warn('Malachite session restore failed',error);malStartupPending=false;malStartupMessage='';malAuthBooted=true;draw()});
+sb.auth.getSession().then(function(r){if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;if(me){restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite profile load failed',error);draw(true)})}else draw()}).catch(function(error){console.warn('Malachite session restore failed',error);malStartupPending=false;malStartupMessage='';malAuthBooted=true;draw()});
