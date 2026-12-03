@@ -197,7 +197,7 @@
    if(!mount)throw new Error('Interface de l’appel introuvable.');
    jitsiApi=new JitsiMeetExternalAPI(tokenResult.data.domain,{
     roomName:tokenResult.data.roomName,jwt:tokenResult.data.jwt,parentNode:mount,width:'100%',height:'100%',userInfo:{displayName:name},
-    configOverwrite:{prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false},enableWelcomePage:false,disableInitialGUM:true,startWithAudioMuted:true,startWithVideoMuted:true,startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,disableInviteFunctions:true,hideConferenceTimer:true,resolution:480,p2p:{enabled:true},toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:[],SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,SHOW_POWERED_BY:false,DEFAULT_BACKGROUND:'#09090d'}
+    configOverwrite:{prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false},enableWelcomePage:false,disableInitialGUM:false,startAudioOnly:state.mode==='audio',startWithAudioMuted:true,startWithVideoMuted:true,startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,disableInviteFunctions:true,hideConferenceTimer:true,resolution:480,p2p:{enabled:true},toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:[],SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,SHOW_POWERED_BY:false,DEFAULT_BACKGROUND:'#09090d'}
    });
    var callFrame=typeof jitsiApi.getIFrame==='function'?jitsiApi.getIFrame():null;
    if(callFrame){callFrame.setAttribute('allow','camera *; microphone *; autoplay *; speaker-selection *; fullscreen *; display-capture *; clipboard-write *');callFrame.setAttribute('allowfullscreen','true');callFrame.setAttribute('playsinline','true');callFrame.style.width='100%';callFrame.style.height='100%'}
@@ -205,7 +205,7 @@
    clearInterval(callClockTimer);callClockTimer=null;
    jitsiApi.addListener('videoConferenceJoined',function(){
     // Keep outgoing ringback until the remote participant actually joins; incoming ring is stopped on accept.
-    // JaaS recommends disableInitialGUM:true with prejoin disabled: the first explicit unmute requests device permission.
+    // Keep initial GUM enabled so JaaS can initialize remote audio playback. Both local tracks stay muted; audio-only calls do not request camera capture.
     // Malachite supplies the name and keeps its own compact call controls.
     try{Promise.all([jitsiApi.isAudioMuted(),jitsiApi.isVideoMuted(),jitsiApi.isAudioAvailable(),jitsiApi.isVideoAvailable()]).then(function(states){if(!jitsiApi)return;var node=document.getElementById('malCallStatus');if(node){if(states[0]||state.mode==='video'&&states[1])node.textContent='Active ton micro'+(state.mode==='video'?' et ta caméra':'')+' dans les commandes de l’appel.';else if(states[2]===false)node.textContent='Micro indisponible : autorise le microphone dans la fenêtre d’appel.';else if(state.mode==='video'&&states[3]===false)node.textContent='Caméra indisponible : autorise la caméra dans la fenêtre d’appel.';else node.textContent='Appel connecté';}}).catch(function(error){console.warn('Vérification des périphériques média impossible',error)})}catch(error){console.warn('Vérification des périphériques média impossible',error)}
     var node=document.getElementById('malCallStatus');if(node&&!remoteParticipantConnected)node.textContent='En attente du correspondant…';loadAudioOutputDevices();updateCallAudioStatus();
