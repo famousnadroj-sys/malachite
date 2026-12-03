@@ -57,7 +57,7 @@ if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src='https://8x8.vc/external_api.js'") ||
     !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
-    !callsSource.includes('prejoinConfig:{enabled:true,showAudioTest:true,showHangUp:true}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video'") || callsSource.includes('disableInitialGUM:false') || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') || !callsSource.includes('mal-wa-control') || !callsSource.includes('malFlipCamera') || !callsSource.includes('toggleCamera') ||
+    !callsSource.includes('prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video'") || !callsSource.includes('disableInitialGUM:false') || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') || !callsSource.includes('mal-wa-control') || !callsSource.includes('malFlipCamera') || !callsSource.includes('toggleCamera') ||
     callsSource.includes('prejoinPageEnabled')) {
   throw new Error('JaaS calls must use the current authenticated provider and supported prejoin configuration.');
 }
@@ -783,14 +783,16 @@ const fastRefreshWorker = fs.readFileSync('sw.js', 'utf8');
 if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
     !fastRefreshSource.includes('malFastHomePending') ||
     !fastRefreshSource.includes('malStartupNav()') ||
-    !fastRefreshSource.includes('Actualisation rapide')) {
+    !fastRefreshSource.includes('Actualisation rapide') || !fastRefreshSource.includes('malUpdateProgressBegin') || !fastRefreshSource.includes('malUpdateProgressComplete')) {
   throw new Error('PWA refresh must restore the public discovery view and navigation before data refresh.');
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v125')) {
+    !fastRefreshWorker.includes('malachite-static-v126')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
+if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
+if (!callsSource.includes('Promise.all([watchAcceptedCall(callState),joinJitsi(callState)])') || !callsSource.includes('startCallStatusPolling')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
 if (!fastRefreshWorker.includes('"./app-core.js?v=20261203-fast-restore-v1"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }

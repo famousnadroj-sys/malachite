@@ -55,6 +55,7 @@ const productionAssets = [
 for (const [path, marker] of productionAssets) await get(path, marker);
 
 const appCore = await get("app-core.js", "rpc('update_my_preferences'");
+if (!appCore.includes("malUpdateProgressComplete") || !appCore.includes("function malUpdateProgressUI(")) throw new Error("The deployed app core must provide persistent refresh progress.");
 const calls = await get("calls.js", "JitsiMeetExternalAPI");
 const avatarUi = await get("malachite-avatar-ui.js", "async function malSubmitPayment");
 const offerUi = await get("malachite-user-experience.js");
@@ -87,7 +88,7 @@ if (!avatarUi.includes("var MAL_PAYMENTS_ENABLED=false;") ||
 if (!calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
     !calls.includes("s.src='https://8x8.vc/external_api.js'") ||
     calls.includes("s.src='https://meet.jit.si/external_api.js'") ||
-    !calls.includes("configOverwrite:{prejoinConfig:{enabled:true,showAudioTest:true,showHangUp:true},enableWelcomePage:false,startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video',startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,hideConferenceTimer:true,p2p:{enabled:false},toolbarButtons:[]}") || !calls.includes("toolbarButtons:[]") || !calls.includes("mal-wa-control") || !calls.includes("malFlipCamera") || !calls.includes("toggleCamera")) {
+    !calls.includes("configOverwrite:{prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false},enableWelcomePage:false,disableInitialGUM:false,startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video',startSilent:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,hideConferenceTimer:true,p2p:{enabled:false},toolbarButtons:[]}") || !calls.includes("Promise.all([watchAcceptedCall(callState),joinJitsi(callState)])") || !calls.includes("startCallStatusPolling") || !calls.includes("toolbarButtons:[]") || !calls.includes("mal-wa-control") || !calls.includes("malFlipCamera") || !calls.includes("toggleCamera")) {
   throw new Error("Audio/video calls must use authenticated JaaS, keep Pass Appels gated, and use the current prejoin configuration.");
 }
 const discoveryHtml = await get("decouvrir.html", "Pass Appels");
