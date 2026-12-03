@@ -697,6 +697,8 @@ const installHandler = installHandlerStart >= 0 && installHandlerEnd > installHa
 if (!installHandler || !installHandler.includes('await self.skipWaiting()') ||
     !installHandler.includes('Required app-shell asset failed') ||
     !installHandler.includes('await Promise.all(downloaded.map') ||
+    !updateServiceWorker.includes('replacingPreviousCache') ||
+    !updateServiceWorker.includes('client.navigate(client.url)') ||
     !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"') ||
     !updateServiceWorker.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting()')) {
   throw new Error('PWA update must cache all critical assets before automatic activation and retain the manual compatibility message.');
