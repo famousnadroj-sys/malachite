@@ -31,6 +31,7 @@ async function get(path, expectedText = null) {
 }
 
 const productionHtml = await get("", "MALACHITE");
+if (!productionHtml.includes('malachite-update-progress') || !productionHtml.includes('refresh-progress-v1')) throw new Error('The deployed page must expose the persistent refresh progress indicator and versioned app core.');
 if (!productionHtml.includes("offres payantes prévues au lancement")) {
   throw new Error("La page d'accueil doit présenter les offres comme prévues, pas comme déjà actives.");
 }
