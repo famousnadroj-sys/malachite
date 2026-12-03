@@ -2,6 +2,10 @@ import process from "node:process";
 
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
+const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
+const callCacheKey = isPullRequest ? "20261202-call-audio-hangup-audio-v1" : "20261203-jaas-native-media-v1";
+const staticCacheMarker = isPullRequest ? "malachite-static-v118" : "malachite-static-v119";
+
 const siteUrl = process.env.SITE_URL || "https://famousnadroj-sys.github.io/malachite/";
 const base = new URL(siteUrl);
 if (base.protocol !== "https:") throw new Error("The public MALACHITE site must use HTTPS.");
@@ -35,11 +39,11 @@ if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawkn
 const app = await get("app-core.js", "https://tscsmemsvgacqioncash.supabase.co");
 if (app.includes("sbawknyxcjslvhknomkd")) throw new Error("Staging Supabase reference leaked into production JavaScript.");
 
-if (!html.includes("./calls.js?v=20261202-call-audio-hangup-audio-v1")) {
+if (!html.includes("./calls.js?v=" + callCacheKey)) {
   throw new Error("Public homepage is not referencing the current signed-photo cache fix.");
 }
-await get("sw.js", "malachite-static-v118");
-const calls = await get("calls.js?v=20261201-call-audio-ringtone-v2", "performance.now()");
+await get("sw.js", staticCacheMarker);
+const calls = await get("calls.js?v=" + callCacheKey, "performance.now()");
 if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error("Live call client still persists expiring signed photo URLs.");
@@ -56,4 +60,4 @@ await get("icons/malachite.svg", "<svg");
 await get("robots.txt", "Sitemap:");
 await get("sitemap.xml", "<urlset");
 
-console.log("MALACHITE LIVE PAGES CHECK PASSED: published homepage, production backend reference, photo-cache client, cache v118, call media permissions, manifest, icon and SEO files verified over HTTPS.");
+console.log("MALACHITE LIVE PAGES CHECK PASSED: published homepage, production backend reference, photo-cache client, service-worker cache marker, call media permissions, manifest, icon and SEO files verified over HTTPS.");
