@@ -4,13 +4,13 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync('index.html', 'utf8');
-for (const asset of ['./app-core.js?v=20261203-refresh-progress-v1', './calls.js?v=20261203-direct-call-v2']) {
+for (const asset of ['./app-core.js?v=20261203-fast-restore-v1', './calls.js?v=20261203-whatsapp-call-ui-v1']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261203-refresh-progress-v1" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261203-direct-call-v2" fetchpriority="low"')) {
+if (!html.includes('href="./app-core.js?v=20261203-fast-restore-v1" fetchpriority="high"') ||
+    !html.includes('href="./calls.js?v=20261203-whatsapp-call-ui-v1" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const frontendFiles = ['app-core.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
@@ -206,7 +206,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261203-direct-call-v2"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261203-whatsapp-call-ui-v1"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
     calls.includes('me.email==="famousnadroj@gmail.com"') ||
     !calls.includes("sb.rpc('malachite_ai_manager_is_admin')") ||
@@ -791,8 +791,8 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('malachite-static-v126')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
-if (!html.includes('malachite-update-progress') || !html.includes('malUpdateProgressUI')) throw new Error('Update progress UI must render before the dependency loader completes.');
+if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
 if (!callsSource.includes('Promise.all([watchAcceptedCall(callState),joinJitsi(callState)])') || !callsSource.includes('startCallStatusPolling')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261203-refresh-progress-v1"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261203-fast-restore-v1"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
