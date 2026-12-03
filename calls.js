@@ -196,8 +196,8 @@
    clearInterval(callClockTimer);callClockTimer=null;
    jitsiApi.addListener('videoConferenceJoined',function(){
     stopRingtone();
-    // JaaS disableInitialGUM defers capture until the first unmute.
-    // Start muted, then request microphone access from inside the JaaS iframe.
+    // With prejoin disabled, JaaS requests device permissions as the call iframe loads.
+    // Malachite supplies the name and keeps its own compact call controls.
     try{Promise.all([jitsiApi.isAudioMuted(),jitsiApi.isVideoMuted(),jitsiApi.isAudioAvailable(),jitsiApi.isVideoAvailable()]).then(function(states){if(!jitsiApi)return;var node=document.getElementById('malCallStatus');if(node){if(states[2]===false)node.textContent='Micro indisponible : autorise le microphone dans la fenêtre d’appel.';else if(state.mode==='video'&&states[3]===false)node.textContent='Caméra indisponible : autorise la caméra dans la fenêtre d’appel.';else if(states[0]||state.mode==='video'&&states[1])node.textContent='Active ton micro'+(state.mode==='video'?' et ta caméra':'')+' dans les commandes de l’appel.';else node.textContent='Appel connecté';}}).catch(function(error){console.warn('Vérification des périphériques média impossible',error)})}catch(error){console.warn('Vérification des périphériques média impossible',error)}
     callStartedAt=Date.now();clearInterval(callClockTimer);
     callClockTimer=setInterval(function(){var node=document.getElementById('malCallTimer');if(node&&callStartedAt){var n=Math.floor((Date.now()-callStartedAt)/1000);node.textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}},1000);
