@@ -1464,7 +1464,7 @@ sb.auth.getSession().then(function(r){
  if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;malUpdateProgressStep(68,'Session vérifiée…');
  if(me){malUpdateProgressStep(76,'Restauration de ton interface…');restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}
   draw(true);
-  var initialProfileLoad=load(),startupDeadline=new Promise(function(resolve){setTimeout(function(){resolve({slow:true})},12000)});
+  var initialProfileLoad=load(),startupDeadline=new Promise(function(resolve){setTimeout(function(){resolve({slow:true})},8000)});
   Promise.race([initialProfileLoad.then(function(){return {ready:true}},function(error){return {error:error}}),startupDeadline]).then(async function(result){
    if(result.slow){
     draw(true);malUpdateProgressComplete('Connexion lente · interface restaurée, synchronisation en cours');
