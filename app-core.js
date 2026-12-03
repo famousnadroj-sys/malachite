@@ -284,14 +284,19 @@ async function loadInternal(){
  var keepWarmCache=loadedUid===uid&&profs.length>0&&Date.now()-profilesLoadedAt<300000;
  if(keepWarmCache){sub();return;}
  if(!keepWarmCache){mine=null;profileDraft={};ph=[];phUrls=[];priv={};privLoadFailed=false;}
+ var profileColumns='id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private';
  var results=await Promise.all([
-  sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private'),
-  sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle()
+  sb.from('profiles').select(profileColumns).order('created_at',{ascending:false}).limit(60),
+  sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle(),
+  sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle()
  ]);
  if(seq!==loadSeq||!me||me.id!==uid)return;
- var r=results[0],q=results[1];
+ var r=results[0],q=results[1],self=results[2];
  if(r.error){msg='Impossible de charger les profils : '+r.error.message;return}
- profs=r.data||[];mine=profs.filter(function(p){return p.id===uid})[0]||null;if(mine&&mine.avatar&&(mine.avatar.type==='pro-vector'||mine.avatar.type==='pro-photo')&&mine.avatar.config){var savedAvatar=Object.assign({},mine.avatar.config);if(savedAvatar.gender==='female')savedAvatar.gender='woman';if(savedAvatar.gender==='male')savedAvatar.gender='man';Object.keys(malAvatarState).forEach(function(k){if(savedAvatar[k]!==undefined)malAvatarState[k]=savedAvatar[k]})}malAvatarTouched=false;
+ profs=r.data||[];
+ mine=profs.filter(function(p){return p.id===uid})[0]||(!self.error?self.data:null);
+ if(mine&&!profs.some(function(p){return p.id===uid}))profs.unshift(mine);
+ if(!mine&&self.error){msg='Impossible de vérifier ton profil : '+self.error.message;return}if(mine&&mine.avatar&&(mine.avatar.type==='pro-vector'||mine.avatar.type==='pro-photo')&&mine.avatar.config){var savedAvatar=Object.assign({},mine.avatar.config);if(savedAvatar.gender==='female')savedAvatar.gender='woman';if(savedAvatar.gender==='male')savedAvatar.gender='man';Object.keys(malAvatarState).forEach(function(k){if(savedAvatar[k]!==undefined)malAvatarState[k]=savedAvatar[k]})}malAvatarTouched=false;
  if(!mine){
   var signupMeta=me.user_metadata||{};
   if(pendingSignupPhoto&&pendingSignupEmail&&me.email===pendingSignupEmail)pendingProfileFile=pendingSignupPhoto;
@@ -448,7 +453,7 @@ function discoverCard(p){
 }
 function home(){
  var o=others();
- return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · HAUT-KATANGA</span><h1>Les rencontres commencent <i>ici.</i></h1><p>Découvre les membres de Malachite à Lubumbashi.</p></div><div class="mal-discover-count"><b>'+o.length+'</b><small>membre'+(o.length>1?'s':'')+'</small></div></section><div class="mal-discover-photo-strip"><img src="https://images.pexels.com/photos/32103487/pexels-photo-32103487/free-photo-of-happy-african-couple-enjoying-time-together-outdoors.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Couple africain partageant un moment complice dans un café" loading="eager"><img src="https://images.pexels.com/photos/9705741/pexels-photo-9705741.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Couple africain riant ensemble" loading="lazy"><img src="https://images.pexels.com/photos/35752214/pexels-photo-35752214/free-photo-of-group-of-happy-african-people-outdoors.png?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Amis africains réunis et souriants en plein air" loading="lazy"><img src="https://images.pexels.com/photos/9705732/pexels-photo-9705732.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Famille africaine partageant un moment chaleureux" loading="lazy"></div><div class="mal-discover-section-head"><div><span class="ml-auth-kicker">À RENCONTRER</span><h2>Les membres</h2><p>Fais défiler les profils de gauche à droite.</p></div><button class="b1" onclick="qreset()">Tout découvrir →</button></div><div class="mal-discover-carousel" aria-label="Profils des membres">'+(o.length?o.map(discoverCard).join(''):'<div class="box" style="min-width:100%;text-align:center"><b>Les premières rencontres arrivent bientôt.</b><p class="note">Les profils des membres apparaîtront ici dès leur inscription.</p></div>')+'</div><div class="mal-discover-footer"><span>📍 Lubumbashi · Haut-Katanga</span><span>Les portraits du bandeau sont des images d’illustration.</span></div>'+mascotHint();
+ return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · HAUT-KATANGA</span><h1>Les rencontres commencent <i>ici.</i></h1><p>Découvre les membres de Malachite à Lubumbashi.</p></div><div class="mal-discover-count"><b>'+o.length+'</b><small>membre'+(o.length>1?'s':'')+'</small></div></section><div class="mal-discover-photo-strip"><img src="https://images.pexels.com/photos/32103487/pexels-photo-32103487/free-photo-of-happy-african-couple-enjoying-time-together-outdoors.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Couple africain partageant un moment complice dans un café" loading="eager"><img src="https://images.pexels.com/photos/9705741/pexels-photo-9705741.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Couple africain riant ensemble" loading="lazy"><img src="https://images.pexels.com/photos/35752214/pexels-photo-35752214/free-photo-of-group-of-happy-african-people-outdoors.png?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Amis africains réunis et souriants en plein air" loading="lazy"><img src="https://images.pexels.com/photos/9705732/pexels-photo-9705732.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Famille africaine partageant un moment chaleureux" loading="lazy"></div><div class="mal-discover-section-head"><div><span class="ml-auth-kicker">À RENCONTRER</span><h2>Les membres</h2><p>Fais défiler les profils de gauche à droite.</p></div><button class="b1" onclick="qreset()">Tout découvrir →</button></div><div class="mal-discover-carousel" aria-label="Profils des membres">'+(o.length?o.map(discoverCard).join(''):'<div class="box" style="min-width:100%;text-align:center"><b>Les premières rencontres arrivent bientôt.</b><p class="note">Les profils des membres apparaîtront ici dès leur inscription.</p></div>')+'</div><div class="mal-discover-footer"><span>Lubumbashi · Haut-Katanga</span><span>Les portraits du bandeau sont des images d’illustration.</span></div>';
 }
 function matchPage(){return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · RENCONTRES</span><h1>MALACHITE <i>Match.</i> 💗</h1><p>Découvre les profils compatibles, fais ton choix et trouve une vraie connexion.</p></div></section>'+matchExperience()+'<div class="note" style="text-align:center;margin:12px 0">Tes préférences et tes choix restent liés à ton compte.</div>';}
 function prof(id){return profs.filter(function(p){return p.id==id})[0]}
@@ -1398,7 +1403,7 @@ async function save(){
 var malFastHomeSnapshot=null,malFastHomePending=false;
 function malReadFastHome(){try{var raw=sessionStorage.getItem('malachite:fast-home:v1');if(!raw)return null;var snap=JSON.parse(raw);if(!snap||!snap.uid||!snap.html||snap.html.length>350000||Date.now()-snap.at>43200000)return null;return snap}catch(e){return null}}
 function malSaveFastHome(html){if(!me||tab!=='home'||!html||html.length>350000)return;try{var snap={uid:me.id,at:Date.now(),html:html};sessionStorage.setItem('malachite:fast-home:v1',JSON.stringify(snap));malFastHomeSnapshot=snap}catch(e){}}
-function malStartupNav(){return [['💘','Découvrir'],['💗','Match'],['🔍','Recherche'],['💬','Messages'],['📞','Appels'],['📅','RDV'],['⭐','Offres'],['👤','Moi']].map(function(x){return '<button type="button" disabled aria-hidden="true"><span>'+x[0]+'</span>'+x[1]+'</button>'}).join('')}
+function malStartupNav(){return [['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['offres','Offres'],['me','Moi']].map(function(x){return '<button type="button" disabled aria-hidden="true"><span>'+ico(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('')}
 function malStartupView(){var snap=malReadFastHome();if(snap&&snap.html)return '<div class="mal-fast-refresh-note" role="status" style="padding:8px 12px;text-align:center;font:12px system-ui;color:#8b6075;background:#fff4f8;border-bottom:1px solid #f1d2df">Actualisation rapide · restauration de ton interface…</div>'+snap.html;return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt="Malachite"><p style="text-align:center;color:#8b6075;font-size:13px">Restauration de ton interface…</p></section>'}
 async function malRetrySession(){malStartupMessage='Vérification de ta session…';draw();try{var r=await sb.auth.getSession();if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;if(!me){malStartupPending=false;malStartupMessage='';malAuthBooted=true;draw();return}restoreMalView();await load();malStartupPending=false;malStartupMessage='';malAuthBooted=true;if(tab==='chat')await loadChat();draw(true)}catch(e){malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.';draw()}}
 function founderDashboard(){
@@ -1435,9 +1440,19 @@ window.addEventListener('pageshow',function(e){if(e.persisted)malResumeSession()
 draw();malUpdateProgressStep(58,'Vérification de ta session…');
 sb.auth.getSession().then(function(r){
  if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;malUpdateProgressStep(68,'Session vérifiée…');
- if(me){restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}
-  draw(true);malUpdateProgressStep(76,'Chargement de ton profil principal…');
-  load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}malUpdateProgressStep(93,'Préparation de ton interface…');if(tab==='chat')await loadChat();draw(true);if(fresh)fresh=false;malUpdateProgressComplete('Interface prête · les données complémentaires se chargent en arrière-plan')})
-  .catch(function(error){console.warn('Malachite profile load failed',error);draw(true);malUpdateProgressComplete('Version installée · certaines données restent à synchroniser')});
+ if(me){malUpdateProgressStep(76,'Restauration de ton interface…');restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}
+  draw(true);
+  var initialProfileLoad=load(),startupDeadline=new Promise(function(resolve){setTimeout(function(){resolve({slow:true})},12000)});
+  Promise.race([initialProfileLoad.then(function(){return {ready:true}},function(error){return {error:error}}),startupDeadline]).then(async function(result){
+   if(result.slow){
+    draw(true);malUpdateProgressComplete('Connexion lente · interface restaurée, synchronisation en cours');
+    initialProfileLoad.then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')await loadChat();draw(true);if(fresh)fresh=false})
+     .catch(function(error){console.warn('Malachite profile load failed',error);draw(true)});
+    return;
+   }
+   if(result.error)throw result.error;
+   try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}
+   malUpdateProgressStep(93,'Préparation de ton interface…');if(tab==='chat')await loadChat();draw(true);if(fresh)fresh=false;malUpdateProgressComplete('Interface prête · les données complémentaires se chargent en arrière-plan');
+  }).catch(function(error){console.warn('Malachite profile load failed',error);draw(true);malUpdateProgressComplete('Version installée · certaines données restent à synchroniser')});
  }else{draw();malUpdateProgressComplete('Version installée')}
 }).catch(function(error){console.warn('Malachite session restore failed',error);malStartupPending=false;malStartupMessage='';malAuthBooted=true;draw();malUpdateProgressComplete('Version installée · vérifie ta connexion')});
