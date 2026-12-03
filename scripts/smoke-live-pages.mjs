@@ -3,8 +3,8 @@ import process from "node:process";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = isPullRequest ? "20261203-jaas-native-media-v1" : "20261203-stable-prejoin-v2";
-const staticCacheMarker = isPullRequest ? "malachite-static-v119" : "malachite-static-v121";
+const callCacheKey = isPullRequest ? "20261203-stable-prejoin-v2" : "20261203-stable-prejoin-v2";
+const staticCacheMarker = isPullRequest ? "malachite-static-v121" : "malachite-static-v122";
 
 const siteUrl = process.env.SITE_URL || "https://famousnadroj-sys.github.io/malachite/";
 const base = new URL(siteUrl);
