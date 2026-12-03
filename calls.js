@@ -240,9 +240,11 @@
    var devices=await jitsiApi.getAvailableDevices();
    audioOutputDevices=devices&&Array.isArray(devices.audioOutput)?devices.audioOutput:[];
    var select=document.getElementById('malAudioOutput');if(!select)return;
-   var current=select.value;
+   var current=select.value,selectedDeviceId='';
+   try{if(typeof jitsiApi.getCurrentDevices==='function'){var selected=await jitsiApi.getCurrentDevices();selectedDeviceId=selected&&selected.audioOutput&&selected.audioOutput.deviceId||''}}catch(e){console.warn('Sortie audio active non détectée',e)}
    select.innerHTML='<option value="">Sortie audio automatique</option>'+audioOutputDevices.map(function(d){return '<option value="'+esc(d.deviceId)+'">'+esc(d.label||'Sortie audio')+'</option>'}).join('');
-   if(current&&audioOutputDevices.some(function(d){return d.deviceId===current}))select.value=current;
+   if(selectedDeviceId&&audioOutputDevices.some(function(d){return d.deviceId===selectedDeviceId}))select.value=selectedDeviceId;
+   else if(current&&audioOutputDevices.some(function(d){return d.deviceId===current}))select.value=current;
    else if(audioOutputDevices.length===1&&audioOutputDevices[0].deviceId!=='default')select.value=audioOutputDevices[0].deviceId;
    select.disabled=audioOutputDevices.length===0;var route=document.getElementById('malAudioRoute');if(route)route.style.display='flex';if(select)select.style.display='none';var speaker=document.getElementById('malAudioSpeaker');if(speaker){speaker.disabled=!audioOutputDevices.some(function(d){return d.deviceId&&d.deviceId!=='default'})||typeof jitsiApi.setAudioOutputDevice!=='function';speaker.title=speaker.disabled?'Le navigateur ne propose pas de sortie audio alternative':'Basculer le haut-parleur'}
   }catch(e){console.warn('Liste des sorties audio indisponible',e)}
