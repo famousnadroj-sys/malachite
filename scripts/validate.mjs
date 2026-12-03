@@ -791,6 +791,6 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('malachite-static-v125')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
-if (!fastRefreshWorker.includes('"./app-core.js"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261203-fast-restore-v1"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
