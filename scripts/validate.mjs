@@ -9,7 +9,7 @@ for (const asset of ['./app-core.js', './calls.js?v=20261203-whatsapp-call-ui-v1
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261203-fast-restore-v1" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261203-whatsapp-call-ui-v1" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -791,7 +791,6 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('malachite-static-v125')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
-if (!html.includes('app-core.js?v=20261203-fast-restore-v1') ||
-    !html.includes('core.src="./app-core.js?v=20261203-fast-restore-v1"')) {
-  throw new Error('App core must use a versioned asset key for reliable refresh.');
+if (!fastRefreshWorker.includes('"./app-core.js"')) {
+  throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
