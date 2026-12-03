@@ -1404,6 +1404,28 @@ var malFastHomeSnapshot=null,malFastHomePending=false;
 function malReadFastHome(){try{var raw=sessionStorage.getItem('malachite:fast-home:v1');if(!raw)return null;var snap=JSON.parse(raw);if(!snap||!snap.uid||!snap.html||snap.html.length>350000||Date.now()-snap.at>43200000)return null;return snap}catch(e){return null}}
 function malSaveFastHome(html){if(!me||tab!=='home'||!html||html.length>350000)return;try{var snap={uid:me.id,at:Date.now(),html:html};sessionStorage.setItem('malachite:fast-home:v1',JSON.stringify(snap));malFastHomeSnapshot=snap}catch(e){}}
 function malStartupNav(){return [['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['offres','Offres'],['me','Moi']].map(function(x){return '<button type="button" disabled aria-hidden="true"><span>'+ico(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('')}
+var MAL_VIEW_STATE_KEY='malachite:view:v1';
+function persistMalView(){
+ if(!me)return;
+ var allowed=['home','match','search','chat','calls','rdv','offres','me','adm'];
+ var savedTab=allowed.indexOf(tab)>=0?tab:'home';
+ var savedOpen=savedTab==='chat'&&open&&open!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(open))?String(open):null;
+ try{sessionStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify({uid:me.id,tab:savedTab,open:savedOpen,at:Date.now()}))}catch(e){}
+}
+function restoreMalView(){
+ var allowed=['home','match','search','chat','calls','rdv','offres','me','adm'];
+ try{
+  var raw=sessionStorage.getItem(MAL_VIEW_STATE_KEY),saved=raw?JSON.parse(raw):null;
+  if(saved&&me&&saved.uid===me.id&&allowed.indexOf(saved.tab)>=0){
+   tab=saved.tab;
+   open=tab==='chat'&&saved.open&&saved.open!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(saved.open))?String(saved.open):null;
+   return true;
+  }
+ }catch(e){}
+ if(allowed.indexOf(tab)<0)tab='home';
+ if(!me||tab!=='chat'||!open||open===me.id)open=null;
+ return false;
+}
 function malStartupView(){var snap=malReadFastHome();if(snap&&snap.html)return '<div class="mal-fast-refresh-note" role="status" style="padding:8px 12px;text-align:center;font:12px system-ui;color:#8b6075;background:#fff4f8;border-bottom:1px solid #f1d2df">Actualisation rapide · restauration de ton interface…</div>'+snap.html;return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt="Malachite"><p style="text-align:center;color:#8b6075;font-size:13px">Restauration de ton interface…</p></section>'}
 async function malRetrySession(){malStartupMessage='Vérification de ta session…';draw();try{var r=await sb.auth.getSession();if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;if(!me){malStartupPending=false;malStartupMessage='';malAuthBooted=true;draw();return}restoreMalView();await load();malStartupPending=false;malStartupMessage='';malAuthBooted=true;if(tab==='chat')await loadChat();draw(true)}catch(e){malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.';draw()}}
 function founderDashboard(){
@@ -1431,7 +1453,7 @@ else{
  if(tab==='home')malSaveFastHome(malPageContent);
 }
 $('v').innerHTML=malPageHTML;if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;$('nav').innerHTML=me?[['home','💘','Découvrir'],['match','💗','Match'],['search','🔍','Recherche'],['chat','💬','Messages'],['calls','📞','Appels'],['rdv','📅','RDV'],['offres','⭐','Offres'],['me','👤','Moi']].concat(malAdminAuthorized?[['adm','🛠','Admin']]:[]).map(function(x){return '<button data-k="'+x[0]+'" class="'+(tab==x[0]?'on':'')+'" onclick="goTab(\''+x[0]+'\')"><span>'+ico(x[0])+bdg(x[0])+'</span>'+x[2]+'</button>'}).join(''):'';if(!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
-function go(t){if(t!=='chat')closeTypingChannel();document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});tab=t;msg='';lastSig='';clearInterval(timer);if(t=='chat'){loadChat();timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return}else if(t=='home'||t=='search'||t=='match'){load().then(draw)}else if(t=='rdv'){loadRdv().then(draw)}else if(t=='adm'){loadAdm()}draw();/* Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer ici une seconde signature Storage concurrente à l’ouverture de Moi. */}
+function go(t){if(t!=='chat')closeTypingChannel();document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});tab=t;persistMalView();msg='';lastSig='';clearInterval(timer);if(t=='chat'){loadChat();timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return}else if(t=='home'||t=='search'||t=='match'){load().then(draw)}else if(t=='rdv'){loadRdv().then(draw)}else if(t=='adm'){loadAdm()}draw();/* Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer ici une seconde signature Storage concurrente à l’ouverture de Moi. */}
 sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION')return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();if(loadedUid===me.id&&profs.length&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-malResumeAt<1500)return;malResumeBusy=true;malResumeAt=Date.now();try{var r=await sb.auth.getSession();if(r.error)throw r.error;var next=r.data&&r.data.session?r.data.session.user:null;var sameWarmUser=!!(next&&me&&next.id===me.id&&loadedUid===next.id&&profs.length&&Date.now()-profilesLoadedAt<60000);me=next;if(me){restoreMalView();if(sameWarmUser){draw(true);if(tab==='chat'&&open)loadChat();return}await load();if(tab==='chat'&&open)await loadChat()}else{open=null;msgs=[]}draw(true)}catch(e){console.warn('Malachite session refresh failed',e);draw(true)}finally{malResumeBusy=false}}
