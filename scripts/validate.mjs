@@ -17,19 +17,19 @@ const frontendFiles = ['app-core.js', 'calls.js', 'malachite-avatar-ui.js', 'mal
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
 
-const appCoreSource = frontendScripts[0];
-const startupRealtimeCall = appCoreSource.indexOf("if(me)startMessageRealtime();malStartupPending=false;");
-const startupProfileLoad = appCoreSource.indexOf("var initialProfileLoad=load()");
-const authRealtimeCall = appCoreSource.indexOf("me=nextUser;if(me)startMessageRealtime();");
-const realtimeFunction = appCoreSource.indexOf("function startMessageRealtime(){");
-const subscriptionReuse = appCoreSource.indexOf("function sub(){");
+const startupAppCoreSource = frontendScripts[0];
+const startupRealtimeCall = startupAppCoreSource.indexOf("if(me)startMessageRealtime();malStartupPending=false;");
+const startupProfileLoad = startupAppCoreSource.indexOf("var initialProfileLoad=load()");
+const authRealtimeCall = startupAppCoreSource.indexOf("me=nextUser;if(me)startMessageRealtime();");
+const realtimeFunction = startupAppCoreSource.indexOf("function startMessageRealtime(){");
+const subscriptionReuse = startupAppCoreSource.indexOf("function sub(){");
 if (realtimeFunction < 0 || subscriptionReuse < realtimeFunction ||
     startupRealtimeCall < 0 || startupProfileLoad < 0 || startupRealtimeCall > startupProfileLoad ||
     authRealtimeCall < 0 ||
-    !appCoreSource.slice(subscriptionReuse, appCoreSource.indexOf("var cel={};", subscriptionReuse)).includes("startMessageRealtime();")) {
+    !startupAppCoreSource.slice(subscriptionReuse, startupAppCoreSource.indexOf("var cel={};", subscriptionReuse)).includes("startMessageRealtime();")) {
   throw new Error("Message/receipt Realtime must start immediately after session restoration/sign-in and be reused after profile loading.");
 }
-if (appCoreSource.includes("&&!msgRealtimeReady)loadChat()")) {
+if (startupAppCoreSource.includes("&&!msgRealtimeReady)loadChat()")) {
   throw new Error("Foreground chat refresh must remain a fallback even when Realtime reports SUBSCRIBED.");
 }
 const callsSource = fs.readFileSync('calls.js', 'utf8');
