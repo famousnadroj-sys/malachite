@@ -15,7 +15,7 @@ set search_path = ''
 as $function$
 declare
   v_uid uuid := auth.uid();
-  v_server_expires_at timestamptz := clock_timestamp() + interval '90 seconds';
+  v_server_expires_at timestamptz;
 begin
   if v_uid is null then raise exception 'not_authenticated' using errcode='28000'; end if;
   if not public.call_provider_is_enabled() then raise exception 'secure_call_provider_unavailable' using errcode='55000'; end if;
@@ -59,6 +59,7 @@ begin
       and cs.status in ('pending','accepted') and cs.expires_at>clock_timestamp()
   ) then raise exception 'call_already_active' using errcode='55000'; end if;
 
+  v_server_expires_at := clock_timestamp() + interval '90 seconds';
   return query
     insert into public.call_sessions(id,caller_id,callee_id,room,mode,status,expires_at)
     values(p_id,v_uid,p_callee_id,p_room,p_mode,'pending',v_server_expires_at)
