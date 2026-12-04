@@ -16,6 +16,22 @@ if (!html.includes('href="./app-core.js?v=20261203-startup-restore-v3" fetchprio
 const frontendFiles = ['app-core.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
+
+const appCoreSource = frontendScripts[0];
+const startupRealtimeCall = appCoreSource.indexOf("if(me)startMessageRealtime();malStartupPending=false;");
+const startupProfileLoad = appCoreSource.indexOf("var initialProfileLoad=load()");
+const authRealtimeCall = appCoreSource.indexOf("me=nextUser;if(me)startMessageRealtime();");
+const realtimeFunction = appCoreSource.indexOf("function startMessageRealtime(){");
+const subscriptionReuse = appCoreSource.indexOf("function sub(){");
+if (realtimeFunction < 0 || subscriptionReuse < realtimeFunction ||
+    startupRealtimeCall < 0 || startupProfileLoad < 0 || startupRealtimeCall > startupProfileLoad ||
+    authRealtimeCall < 0 ||
+    !appCoreSource.slice(subscriptionReuse, appCoreSource.indexOf("var cel={};", subscriptionReuse)).includes("startMessageRealtime();")) {
+  throw new Error("Message/receipt Realtime must start immediately after session restoration/sign-in and be reused after profile loading.");
+}
+if (/setInterval\\(function\\(\\)\\{if\\(tab===['"]chat['"][^}]*!msgRealtimeReady[^}]*loadChat\\(\\)\\}/.test(appCoreSource)) {
+  throw new Error("Foreground chat refresh must remain a fallback even when Realtime reports SUBSCRIBED.");
+}
 const callsSource = fs.readFileSync('calls.js', 'utf8');
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
