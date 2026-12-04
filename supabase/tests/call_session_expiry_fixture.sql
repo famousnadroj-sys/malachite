@@ -22,6 +22,7 @@ create or replace function auth.uid()
 returns uuid language sql stable
 as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
 
+create schema if not exists private;
 create table public.profiles(id uuid primary key);
 create table public.statuts(user_id uuid not null, premium_until timestamptz);
 create table public.paiements(
