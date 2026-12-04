@@ -39,6 +39,13 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 
+  if (body.action === "public-key") {
+    const { data: secrets, error } = await admin.rpc("get_malachite_push_secrets");
+    const publicKey = String(secrets?.malachite_vapid_public || "");
+    if (error || !publicKey) return json({ error: "vapid_public_key_unavailable" }, 503);
+    return json({ publicKey });
+  }
+
   if (body.action === "subscribe") {
     const sub = body.subscription as any;
     const endpoint = typeof sub?.endpoint === "string" ? sub.endpoint : "";
