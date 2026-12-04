@@ -1,26 +1,26 @@
 create schema if not exists auth;
-do $
+do $$
 begin
   create role anon;
 exception when duplicate_object then null;
 end
-$;
-do $
+$$;
+do $$
 begin
   create role authenticated;
 exception when duplicate_object then null;
 end
-$;
-do $
+$$;
+do $$
 begin
   create role service_role;
 exception when duplicate_object then null;
 end
-$;
+$$;
 
 create or replace function auth.uid()
 returns uuid language sql stable
-as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 
 create schema if not exists private;
 create table public.profiles(id uuid primary key);
@@ -32,11 +32,11 @@ create table public.paiements(
 create table public.avis_match(user_id uuid not null, autre uuid not null, ok boolean not null);
 
 create or replace function private.is_suspended(p_user_id uuid)
-returns boolean language sql stable set search_path = '' as $ select false $;
+returns boolean language sql stable set search_path = '' as $$ select false $$;
 create or replace function private.is_blocked_with(p_other_id uuid)
-returns boolean language sql stable set search_path = '' as $ select false $;
+returns boolean language sql stable set search_path = '' as $$ select false $$;
 create or replace function public.call_provider_is_enabled()
-returns boolean language sql stable set search_path = '' as $ select true $;
+returns boolean language sql stable set search_path = '' as $$ select true $$;
 
 -- Minimal production-shaped fixture: the existing status-transition guard
 -- is installed first, then the new expiry guard is applied by the workflow.
