@@ -89,7 +89,7 @@ for (const item of [
 }
 if (!callPushSource.includes('callerProfile?.prenom') ||
     !callPushSource.includes('callerImage || undefined') ||
-    !callsSource.includes("action:'notify',session_id:created.id") {
+    !callsSource.includes("action:'notify',session_id:created.id")) {
   throw new Error('Incoming call push must carry caller identity/photo and be sent for the created call session.');
 }
 const clientMutationSource = frontend;
