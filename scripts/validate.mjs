@@ -45,6 +45,15 @@ if (!startupAppCoreSource.includes("chatListLoading=true;chatListLoadError=''") 
     !startupAppCoreSource.includes('Réessayer')) {
   throw new Error('The conversation list must expose loading and retry states instead of appearing empty after a failed request.');
 }
+
+if (!startupAppCoreSource.includes('discoverRenderedCount=12') ||
+    !startupAppCoreSource.includes('visible=o.slice(0,discoverRenderedCount)') ||
+    !startupAppCoreSource.includes('visible.map(discoverCard)') ||
+    !startupAppCoreSource.includes('function bindDiscoverCarousel()') ||
+    !startupAppCoreSource.includes('el.scrollLeft+el.clientWidth<el.scrollWidth-420') ||
+    !startupAppCoreSource.includes('discoverRenderedCount+=batch.length')) {
+  throw new Error('Discovery must render an initial 12-card batch and append the next batch only as the user scrolls.');
+}
 const callsSource = fs.readFileSync('calls.js', 'utf8');
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
