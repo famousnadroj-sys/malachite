@@ -1,4 +1,5 @@
 import process from "node:process";
+import { readFileSync } from "node:fs";
 
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
@@ -6,6 +7,32 @@ const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261203-call-media-v6";
 const publicCallCacheKey = callCacheKey;
 const staticCacheMarker = "malachite-static-v135";
+
+// Pull requests validate the exact candidate files checked out by Actions.
+// The public Pages site is tested only after a main-branch deployment, so a
+// PR cannot pass by observing an older production cache or script.
+if (isPullRequest) {
+  const html = readFileSync("index.html", "utf8");
+  const worker = readFileSync("sw.js", "utf8");
+  const calls = readFileSync("calls.js", "utf8");
+  if (!html.includes("./calls.js?v=" + callCacheKey)) {
+    throw new Error("PR candidate index.html is not referencing call-media-v6.");
+  }
+  if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
+    throw new Error("PR candidate service worker is not aligned to cache v135 and call-media-v6.");
+  }
+  if (!calls.includes("sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}})") ||
+      !calls.includes("result.data.enabled!==true||result.data.configured!==true")) {
+    throw new Error("PR candidate does not preserve the authenticated JaaS status/configuration gate.");
+  }
+  if (!calls.includes("callFrame.setAttribute('allow'") ||
+      !calls.includes("updateCallAudioStatus") ||
+      !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}")) {
+    throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
+  }
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js and sw.js are aligned to call-media-v6/cache-v135; authenticated provider gate and media permission markers retained.");
+  process.exit(0);
+}
 
 const siteUrl = process.env.SITE_URL || "https://famousnadroj-sys.github.io/malachite/";
 const base = new URL(siteUrl);
