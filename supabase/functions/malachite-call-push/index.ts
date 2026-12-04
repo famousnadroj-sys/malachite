@@ -39,6 +39,13 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 
+  if (body.action === "public-key") {
+    const { data: secrets, error } = await admin.rpc("get_malachite_push_secrets");
+    const publicKey = String(secrets?.malachite_vapid_public || "");
+    if (error || !publicKey) return json({ error: "vapid_public_key_unavailable" }, 503);
+    return json({ publicKey });
+  }
+
   if (body.action === "subscribe") {
     const sub = body.subscription as any;
     const endpoint = typeof sub?.endpoint === "string" ? sub.endpoint : "";
@@ -85,10 +92,34 @@ Deno.serve(async (req: Request) => {
   webpush.setVapidDetails("mailto:admin@malachite.app", publicKey, privateKey);
 
   const mode = session.mode === "video" ? "vidéo" : "audio";
-  const { data: callerProfile } = await admin.from("profiles").select("prenom").eq("id", session.caller_id).maybeSingle();
+  const { data: callerProfile } = await admin.from("profiles").select("prenom,photos").eq("id", session.caller_id).maybeSingle();
   const callerName = typeof callerProfile?.prenom === "string" && callerProfile.prenom.trim()
     ? callerProfile.prenom.trim().slice(0, 60)
     : "Un membre";
+  let callerImage = "";
+  const rawPhoto = Array.isArray(callerProfile?.photos) ? callerProfile.photos[0] : "";
+  const photo = typeof rawPhoto === "string" ? rawPhoto : typeof rawPhoto?.path === "string" ? rawPhoto.path : "";
+  if (photo) {
+    if (photo.startsWith("https://") && !photo.includes("/storage/v1/object/")) callerImage = photo;
+    else {
+      let bucket = "profile-photos";
+      let path = photo;
+      const marker = "/storage/v1/object/";
+      const markerIndex = path.indexOf(marker);
+      if (markerIndex >= 0) {
+        const parts = path.slice(markerIndex + marker.length).split("/");
+        if (["public", "sign", "authenticated"].includes(parts[0])) parts.shift();
+        bucket = decodeURIComponent(parts.shift() || bucket);
+        path = parts.map(decodeURIComponent).join("/");
+      } else {
+        path = path.replace(/^\/+/, "");
+        if (path.startsWith("photos/")) { bucket = "photos"; path = path.slice(7); }
+        else if (path.startsWith("profile-photos/")) path = path.slice(15);
+      }
+      const signed = await admin.storage.from(bucket).createSignedUrl(path, 180);
+      if (!signed.error && signed.data?.signedUrl) callerImage = signed.data.signedUrl;
+    }
+  }
   const payload = JSON.stringify({
     type: "incoming_call",
     title: "Malachite · " + callerName,
@@ -96,6 +127,7 @@ Deno.serve(async (req: Request) => {
     tag: "malachite-call-" + session.id,
     url: "./?incoming_call=" + encodeURIComponent(session.id),
     call_session_id: session.id,
+    image: callerImage || undefined,
   });
   let sent = 0, removed = 0, failed = 0;
   await Promise.all(subscriptions.map(async (sub: any) => {
@@ -117,5 +149,6 @@ Deno.serve(async (req: Request) => {
       }
     }
   }));
+  console.info('[Malachite call push] provider result', { subscriptionCount: subscriptions.length, sent, removed, failed });
   return json({ ok: true, sent, removed, failed });
 });

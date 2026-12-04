@@ -1,7 +1,7 @@
 name: Malachite validation
 on:
   push:
-    branches: [main, fix/security-hardening, website/public-launch-cleanup-2026-11-24]
+    branches: [main, fix/security-hardening, website/public-launch-cleanup-2026-11-24, fix/calls-root-cause-diagnostics-20261204]
   pull_request:
     branches: [main]
 permissions:
@@ -17,6 +17,7 @@ jobs:
       - name: Check application JavaScript
         run: |
           node scripts/validate.mjs
+          node --test scripts/call-runtime.test.mjs
           node --check malachite-ai.js
           node --check scripts/smoke-deployed-site.mjs
       - uses: denoland/setup-deno@v2
@@ -30,6 +31,7 @@ jobs:
           deno check supabase/functions/username-login/index.ts
           deno check supabase/functions/malachite-admin-push/index.ts
           deno check supabase/functions/malachite-jaas-token/index.ts
+          deno check supabase/functions/malachite-call-push/index.ts
           deno check supabase/functions/malachite-ad-creative/index.ts
       - uses: actions/setup-python@v5
         with:
