@@ -110,11 +110,14 @@
    if(!me||!subscription)throw new Error('Souscription push ou session utilisateur absente.');
    var saved=await sb.functions.invoke('malachite-call-push',{body:{action:'subscribe',subscription:subscription.toJSON(),device_label:'Malachite · Android'}});
    if(saved.error||!saved.data||saved.data.registered!==true)throw saved.error||new Error('Enregistrement de la souscription push non confirmé.');
+   callDiag('push-subscription-registered',{registered:true});
    return true;
   }
   async function syncCallPushSubscription(){
-   if(!me||!navigator.serviceWorker||!window.PushManager||!('Notification' in window)||Notification.permission!=='granted')return false;
-   try{var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return false;await saveCallPushSubscription(sub);return true}catch(error){console.warn('Réactualisation de la souscription push d’appel impossible',error);return false}
+   if(!me)return false;
+   if(!navigator.serviceWorker||!window.PushManager||!('Notification' in window)){callDiag('push-sync-unsupported',{serviceWorker:!!navigator.serviceWorker,pushManager:!!window.PushManager,notificationApi:('Notification' in window)});return false}
+   if(Notification.permission!=='granted'){callDiag('push-sync-skipped',{permission:Notification.permission,reason:'permission-not-granted'});return false}
+   try{var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();callDiag('push-subscription-state',{permission:Notification.permission,subscriptionPresent:!!sub});if(!sub)return false;await saveCallPushSubscription(sub);return true}catch(error){callDiag('push-subscription-sync-error',{errorName:error&&typeof error.name==='string'?error.name:'unknown'});console.warn('Réactualisation de la souscription push d’appel impossible',error);return false}
   }
   window.malEnableCallNotifications=async function(){
    try{
