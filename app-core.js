@@ -330,7 +330,7 @@ async function loadInternal(){
   if(seq!==loadSeq||!me||me.id!==uid)return;
   blocked=tasks[0].error?[]:(tasks[0].data||[]);blockedProfiles=tasks[1].error?[]:(tasks[1].data||[]);
   st={};(tasks[2].data||[]).forEach(function(x){st[x.user_id]=x});NUM='';ORANGE='';(tasks[3].data||[]).forEach(function(x){if(x.cle==='airtel')NUM=x.valeur||'';if(x.cle==='orange')ORANGE=x.valeur||''});
-  if(tab==='home')malFastHomePending=false;if(tab==='home'||tab==='search')draw(true);
+  if(tab==='home')malFastHomePending=false;if(tab==='home'||tab==='search'||tab==='match')draw(true);
   await Promise.all([othersPhotos,loadRdv(),loadAns(),loadMyAvis()]);
   await loadMatchData();
   if(seq!==loadSeq||!me||me.id!==uid)return;
@@ -916,14 +916,18 @@ function celebrate(id){var d=document.createElement('div');d.className='wel';d.s
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button,.btn');if(!b)return;var h=document.createElement('span');h.className='mh';h.textContent='💗';h.style.left=(e.clientX-10)+'px';h.style.top=(e.clientY-10)+'px';document.body.appendChild(h);setTimeout(function(){h.remove()},900)});
 var ans={},ICE=['Salut ! Tu es de quelle commune ? 😊','Rumba ou Ndombolo ? 🎶','Ton plat congolais préféré ?','Un week-end idéal à Lubumbashi, ça ressemble à quoi ?','Karibu ! Comment s’est passée ta journée ?'];
 async function loadAns(){var r=await sb.from('avis_match').select('autre,ok');ans={};(r.data||[]).forEach(function(x){ans[x.autre]=x.ok})}
-var matchQuota=null,receivedLikesData=null,matchCompatibleIds=null,matchCompatibilityReady=false,matchCompatibilityError=false,matchLikesBusy=false;
-async function loadMatchData(){
- try{
-  var results=await Promise.all([sb.rpc('match_like_quota'),sb.rpc('match_received_likes'),sb.rpc('match_relation_compatible_ids')]);
-  matchQuota=results[0]&&!results[0].error?results[0].data:null;
-  receivedLikesData=results[1]&&!results[1].error?results[1].data:null;
-  matchCompatibilityReady=!!(results[2]&&!results[2].error&&Array.isArray(results[2].data));matchCompatibilityError=!matchCompatibilityReady;matchCompatibleIds=matchCompatibilityReady?results[2].data:null;
- }catch(e){matchQuota=null;receivedLikesData=null;matchCompatibleIds=null;matchCompatibilityReady=false;matchCompatibilityError=true;console.warn('Chargement des données Match',e)}
+var matchQuota=null,receivedLikesData=null,matchCompatibleIds=null,matchCompatibilityReady=false,matchCompatibilityError=false,matchLikesBusy=false,matchDataPromise=null;
+function loadMatchData(){
+ if(matchDataPromise)return matchDataPromise;
+ matchDataPromise=(async function(){
+  try{
+   var results=await Promise.all([sb.rpc('match_like_quota'),sb.rpc('match_received_likes'),sb.rpc('match_relation_compatible_ids')]);
+   matchQuota=results[0]&&!results[0].error?results[0].data:null;
+   receivedLikesData=results[1]&&!results[1].error?results[1].data:null;
+   matchCompatibilityReady=!!(results[2]&&!results[2].error&&Array.isArray(results[2].data));matchCompatibilityError=!matchCompatibilityReady;matchCompatibleIds=matchCompatibilityReady?results[2].data:null;
+  }catch(e){matchQuota=null;receivedLikesData=null;matchCompatibleIds=null;matchCompatibilityReady=false;matchCompatibilityError=true;console.warn('Chargement des données Match',e)}
+ })();
+ return matchDataPromise.finally(function(){matchDataPromise=null});
 }
 function matchQuotaMarkup(){
  if(!matchQuota)return '<span class="note">Limite quotidienne vérifiée au moment du like.</span>';
@@ -1493,7 +1497,12 @@ function go(t){
   timer=setInterval(function(){if(tab==='chat'&&!document.hidden)loadChat()},chatRefreshInterval);
   return;
  }
- if(t==='home'||t==='search'||t==='match'){
+ if(t==='match'){
+  draw(true);
+  Promise.all([load(),loadMatchData()]).then(function(){if(tab===t)draw(true)}).catch(function(error){console.warn('Actualisation de l’onglet Match',error);if(tab===t)draw(true)});
+  return;
+ }
+ if(t==='home'||t==='search'){
   if(me&&loadedUid===me.id&&profs.length&&Date.now()-profilesLoadedAt<60000){draw(true);return}
   load().then(function(){if(tab===t)draw(true)});draw(true);return;
  }
