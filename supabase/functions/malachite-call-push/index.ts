@@ -149,5 +149,6 @@ Deno.serve(async (req: Request) => {
       }
     }
   }));
+  console.info('[Malachite call push] provider result', { subscriptionCount: subscriptions.length, sent, removed, failed });
   return json({ ok: true, sent, removed, failed });
 });
