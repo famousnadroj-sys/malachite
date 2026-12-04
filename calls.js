@@ -326,7 +326,7 @@
   // reciprocal match. Do not append a second disabled pair here.
   if(html.indexOf('mal-call-entry')>=0)return html;
   var ready=!!mutual;
-  return html+'<div class="mrow mal-call-entry"><span>📞 Appels audio et vidéo</span>'+(ready?'':'<small class="mal-call-hint">Disponibles après un match réciproque.</small>')+'<button type="button" class="mal-call-audio" '+(ready?'':'disabled')+' onclick="window.call(\'audio\')">🎙️ Audio</button><button type="button" class="mal-call-video" '+(ready?'':'disabled')+' onclick="window.call(\'video\')">📹 Vidéo</button><button type="button" class="mal-call-push" onclick="window.malEnableCallPush&&window.malEnableCallPush()">🔔 Activer alertes</button></div>';
+  return html+'<div class="mrow mal-call-entry"><span>📞 Appels audio et vidéo</span>'+(ready?'':'<small class="mal-call-hint">Disponibles après un match réciproque.</small>')+'<button type="button" class="mal-call-audio" '+(ready?'':'disabled')+' onclick="window.call(\'audio\')">🎙️ Audio</button><button type="button" class="mal-call-video" '+(ready?'':'disabled')+' onclick="window.call(\'video\')">📹 Vidéo</button><button type="button" class="mal-call-push" onclick="window.malEnableCallNotifications&&window.malEnableCallNotifications()">🔔 Activer alertes</button></div>';
  };
  if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
  var oldThread=window.thread;
