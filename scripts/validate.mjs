@@ -34,8 +34,8 @@ if (startupAppCoreSource.includes("&&!msgRealtimeReady)loadChat()")) {
 }
 
 const chatUiSource = fs.readFileSync('malachite-chat-ui.js', 'utf8');
-if (!chatUiSource.includes('timer=setInterval(function(){if(tab==="chat"&&!document.hidden)loadChat()},15000)')) {
-  throw new Error('The active chat navigation override must keep a foreground fallback even when Realtime is connected.');
+if (!chatUiSource.includes('var chatRefreshInterval=open?15000:60000;timer=setInterval(function(){if(tab==="chat"&&!document.hidden)loadChat()},chatRefreshInterval)')) {
+  throw new Error('The active chat navigation override must poll open threads every 15s and the conversation list every 60s, even when Realtime is connected.');
 }
 if (!chatUiSource.includes('if(t==="home"||t==="search"||t==="match")')) {
   throw new Error('Returning to Match must refresh stale profile/match data through the shared loader.');
