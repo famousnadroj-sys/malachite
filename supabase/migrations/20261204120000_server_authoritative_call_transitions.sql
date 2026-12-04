@@ -1,5 +1,62 @@
 -- Use the database clock for invitation expiry and make stale lifecycle requests idempotent.
--- This migration is additive: it replaces two RPC definitions and does not alter existing rows.
+-- Keep the call-session row guard compatible with the accepted-call 60-minute extension.
+-- This migration is additive and does not alter existing rows.
+
+create or replace function private.guard_call_session_update()
+returns trigger
+language plpgsql
+set search_path = ''
+as $guard$
+begin
+  if new.id is distinct from old.id
+     or new.caller_id is distinct from old.caller_id
+     or new.callee_id is distinct from old.callee_id
+     or new.room is distinct from old.room
+     or new.mode is distinct from old.mode
+     or new.created_at is distinct from old.created_at then
+    raise exception 'call_session_immutable_fields';
+  end if;
+
+  -- Expiry may change only for the server-side pending -> accepted extension.
+  if new.expires_at is distinct from old.expires_at
+     and not (
+       old.status = 'pending'
+       and new.status = 'accepted'
+       and new.expires_at between statement_timestamp() + interval '59 minutes'
+                              and statement_timestamp() + interval '61 minutes'
+     ) then
+    raise exception 'call_session_immutable_fields';
+  end if;
+
+  -- ended_at is owned by this trigger, never by a client update.
+  if new.ended_at is distinct from old.ended_at then
+    raise exception 'call_session_immutable_fields';
+  end if;
+
+  if old.status in ('rejected','ended','expired') then
+    raise exception 'call_session_closed';
+  end if;
+  if old.status='pending' and new.status not in ('accepted','rejected','ended','expired') then
+    raise exception 'invalid_call_transition';
+  end if;
+  if old.status='accepted' and new.status<>'ended' then
+    raise exception 'invalid_call_transition';
+  end if;
+  if auth.uid()=old.caller_id and new.status in ('accepted','rejected') then
+    raise exception 'only_callee_can_answer';
+  end if;
+  if auth.uid()=old.callee_id and new.status='expired' then
+    raise exception 'callee_cannot_expire_call';
+  end if;
+
+  if old.status='pending' and new.status='accepted' then
+    new.expires_at := statement_timestamp() + interval '60 minutes';
+  elsif new.status in ('ended','rejected','expired') then
+    new.ended_at := statement_timestamp();
+  end if;
+  return new;
+end
+$guard$;
 
 create or replace function public.start_call_session(
   p_id uuid,
@@ -103,7 +160,6 @@ begin
   if v_session.status in ('rejected','ended','expired') then return v_session; end if;
 
   if p_status in ('accepted','rejected') then
-    -- A duplicate answer, or a stale reject after acceptance, cannot change state.
     if v_session.status='accepted' then return v_session; end if;
     if v_uid<>v_session.callee_id or v_session.status<>'pending' then
       raise exception 'call_transition_forbidden';
@@ -115,10 +171,8 @@ begin
       raise exception 'secure_call_provider_unavailable';
     end if;
   elsif p_status='expired' then
-    -- A late timeout must never overwrite an accepted or otherwise closed call.
     if v_session.status<>'pending' then return v_session; end if;
     if v_uid<>v_session.caller_id then raise exception 'call_transition_forbidden'; end if;
-    -- Small grace window absorbs network/timer scheduling jitter without trusting device time.
     if v_session.expires_at>clock_timestamp()+interval '5 seconds' then return v_session; end if;
   elsif p_status='ended' then
     if v_session.status not in ('pending','accepted') then return v_session; end if;
