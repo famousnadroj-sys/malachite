@@ -192,7 +192,7 @@
     else if(row.status==='ended'||row.status==='expired'){finishCall(false);if(row.status==='expired')alert('Pas de réponse.')} 
    });
    await subscribeReady(ch);sessionChannel=ch;
-   var ins=await sb.rpc('start_call_session',{p_id:id,p_callee_id:target,p_room:room,p_mode:mode,p_expires_at:new Date(Date.now()+90000).toISOString()});
+   var ins=await sb.rpc('start_call_session',{p_id:id,p_callee_id:target,p_room:room,p_mode:mode,p_expires_at:null});
    if(ins.error)throw ins.error;
    var created=Array.isArray(ins.data)?ins.data[0]:ins.data;
    if(!created||!created.id)throw new Error('La base n’a pas confirmé la création de l’appel.');
@@ -202,7 +202,25 @@
     .then(function(push){if(push.error)console.warn('Notification push de l’appel non envoyée',push.error);else callDiag('push-provider-result',{sent:Number(push.data&&push.data.sent||0),removed:Number(push.data&&push.data.removed||0),failed:Number(push.data&&push.data.failed||0),reason:typeof(push.data&&push.data.reason)==='string'?push.data.reason:'none'})})
     .catch(function(error){console.warn('Notification push de l’appel indisponible',error)});
    var targetPhoto=targetProfile.photoUrls&&targetProfile.photoUrls[0]||'',targetAvatar=targetPhoto?'<div id="malOutgoingAvatar" class="mal-caller-avatar"><img src="'+esc(targetPhoto)+'" alt=""></div>':'<div id="malOutgoingAvatar" class="mal-caller-avatar">'+esc((targetProfile.prenom||'M').slice(0,1).toUpperCase())+'</div>';overlay(mode==='video'?'Appel vidéo en cours':'Appel audio en cours',targetAvatar+'<div class="mal-call-person"><h2 class="mal-caller-name">'+esc(targetProfile.prenom||'Ton match')+'</h2><div class="mal-call-subtitle">Malachite · Appel sécurisé</div><div class="mal-call-statusline"><span id="malCallStatus">Appel sortant · En attente de réponse…</span></div></div>','<button class="hangup" onclick="malHangup()">Annuler l’appel</button>',false);hydrateCallAvatar('malOutgoingAvatar',targetProfile);var outgoingOverlay=document.getElementById('malCallOverlay');if(outgoingOverlay)outgoingOverlay.classList.add('mal-audio-mode');startRingtone(false);
-   callState.timeout=setTimeout(async function(){if(callState&&callState.id===id&&callState.status==='pending'){await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'expired'});finishCall(false);alert('Aucune réponse. Réessaie plus tard.')}},90000);
+   var expirePendingCall=async function(){
+    if(!callState||callState.id!==id||callState.finishing||callState.status!=='pending')return;
+    try{
+     var result=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'expired'});
+     if(result.error)throw result.error;
+     var latest=Array.isArray(result.data)?result.data[0]:result.data;
+     if(!latest||!latest.status)throw new Error('État serveur de l’appel non confirmé.');
+     callState.status=latest.status;
+     if(latest.status==='accepted'){if(callState.caller&&!jitsiApi)await joinJitsi(callState);return}
+     if(latest.status==='pending'){callState.timeout=setTimeout(expirePendingCall,3000);return}
+     if(latest.status==='expired'){finishCall(false);alert('Aucune réponse. Réessaie plus tard.');return}
+     if(latest.status==='rejected'){alert('L’autre membre a refusé l’appel.');finishCall(false);return}
+     if(latest.status==='ended'){finishCall(false);return}
+    }catch(error){
+     console.warn('Expiration de l’appel non confirmée, nouvelle vérification serveur',error);
+     if(callState&&callState.id===id&&!callState.finishing)callState.timeout=setTimeout(expirePendingCall,3000);
+    }
+   };
+   callState.timeout=setTimeout(expirePendingCall,90000);
   }catch(e){console.error('Appel Malachite',e);var em=e&&e.message?e.message:'erreur inconnue';if(em.indexOf('call_entitlement_required')>=0)em='Les appels nécessitent Premium actif ou un Pass Appels validé.';else if(em.indexOf('mutual_match_required')>=0)em='Appel impossible : ce membre ne figure pas comme match réciproque dans la base. Ouvre un match confirmé.';else if(em.indexOf('call_already_active')>=0)em='Un appel est déjà en cours pour toi ou ce membre. Termine-le avant de recommencer.';else if(em.indexOf('row-level security')>=0||em.indexOf('42501')>=0)em='La base a refusé la création de l’appel. Réessaie après reconnexion.';alert('Appel impossible : '+em);if(sessionChannel){sb.removeChannel(sessionChannel);sessionChannel=null}callState=null}
   finally{callBusy=false}
  }
