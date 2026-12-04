@@ -61,6 +61,37 @@ if (!callsSource.includes("window.malEnableCallNotifications=async function()") 
     callsSource.includes("window.malEnableCallPush")) {
   throw new Error("The call notification opt-in button must invoke the implemented Push permission and subscription flow.");
 }
+const jaasTokenSource = fs.readFileSync('supabase/functions/malachite-jaas-token/index.ts', 'utf8');
+const callRoomContract = [
+  "room='Malachite-'+id.replace(/-/g,'')",
+  "p_room:room",
+  "if(row.status==='accepted'&&callState.caller&&!jitsiApi)joinJitsi(callState)",
+  "watchAcceptedCall(callState);await joinJitsi(callState)",
+  "const roomName = appId + \"/\" + session.room",
+  "session.status !== \"accepted\"",
+  "return json({ jwt, domain: \"8x8.vc\", roomName, expires_in: tokenExpiry - now })",
+];
+for (const item of callRoomContract) {
+  if (!(callsSource + '\\n' + jaasTokenSource).includes(item)) {
+    throw new Error('Caller and recipient must use the same accepted, authenticated JaaS room: ' + item);
+  }
+}
+const callWorkerSource = fs.readFileSync('sw.js', 'utf8');
+for (const item of [
+  'requireInteraction: isCall',
+  'vibrate: isCall ? [500, 200, 500, 200, 500]',
+  'image: data.image || undefined',
+  'call_session_id: data.call_session_id || null',
+]) {
+  if (!callWorkerSource.includes(item)) {
+    throw new Error('Incoming-call notification must retain its call alert, vibration, identity/photo and session handoff: ' + item);
+  }
+}
+if (!callPushSource.includes('callerProfile?.prenom') ||
+    !callPushSource.includes('callerImage || undefined') ||
+    !callsSource.includes("sb.functions.invoke('malachite-call-push',{body:{action:'notify',session_id:created.id}})") {
+  throw new Error('Incoming call push must carry caller identity/photo and be sent for the created call session.');
+}
 const clientMutationSource = frontend;
 if (/\.from\(['"]prives['"]\)\s*\.(insert|upsert|update|delete)/.test(clientMutationSource) ||
     /\.from\(['"]login_names['"]\)\s*\.(insert|upsert|update|delete)/.test(clientMutationSource) ||
