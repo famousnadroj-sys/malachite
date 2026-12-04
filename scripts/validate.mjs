@@ -439,7 +439,9 @@ if (!chatUiNavigation || !chatUiSource.includes('clearInterval(timer);persistMal
 }
 const openConversationTimer = startupAppCoreSource.match(/function openConv\(id\)\{[^\n]*clearInterval\(timer\)[^\n]*timer=setInterval\(function\(\)\{if\(tab==='chat'&&open&&!document\.hidden\)loadChat\(\)\},15000\)/);
 if (!openConversationTimer) throw new Error('Opening a conversation must replace the list timer with a 15s foreground refresh.');
-if (startupAppCoreSource.includes('&&!msgRealtimeReady)loadChat()') || chatUiSource.includes('&&!msgRealtimeReady)loadChat()')) {\n  throw new Error('Foreground conversation refresh must remain active when Realtime is connected.');\n}
+if (startupAppCoreSource.includes('&&!msgRealtimeReady)loadChat()') || chatUiSource.includes('&&!msgRealtimeReady)loadChat()')) {
+  throw new Error('Foreground conversation refresh must remain active when Realtime is connected.');
+}
 if (!frontend.includes("id=\"chatSendError\"")) throw new Error('Message errors must update without rebuilding the conversation.');
 const insertChatStart = frontend.indexOf('async function insertChatMessage');
 const insertChatEnd = frontend.indexOf('async function snd()', insertChatStart);
