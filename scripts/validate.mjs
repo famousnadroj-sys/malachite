@@ -20,6 +20,42 @@ const callsSource = fs.readFileSync('calls.js', 'utf8');
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
 }
+const mediaStateContract = [
+  'Promise.all([jitsiApi.isAudioMuted(),jitsiApi.isAudioAvailable(),jitsiApi.getRoomsInfo(),jitsiApi.isVideoMuted(),jitsiApi.isVideoAvailable()])',
+  "jitsiApi.addListener('audioMuteStatusChanged'",
+  "jitsiApi.addListener('videoMuteStatusChanged'",
+  'jitsiApi.getConnectionStats()',
+  'bitrate.audio',
+];
+for (const item of mediaStateContract) {
+  if (!callsSource.includes(item)) throw new Error('Call media status must come from JaaS device/transport state, not from a button click: ' + item);
+}
+const callPushSource = fs.readFileSync('supabase/functions/malachite-call-push/index.ts', 'utf8');
+for (const item of [
+  'auth.getUser(token)',
+  'body.action === "subscribe"',
+  'user_id: auth.user.id',
+  'body.action !== "notify"',
+  '.eq("caller_id", auth.user.id)',
+  '.eq("status", "pending")',
+  'webpush.sendNotification(',
+  'status === 404 || status === 410',
+  '.delete().eq("id", sub.id)',
+  'return json({ ok: true, sent, removed, failed });',
+]) {
+  if (!callPushSource.includes(item)) throw new Error('Call push must authenticate, target the pending callee session and report delivery outcomes: ' + item);
+}
+if (!callsSource.includes("new URLSearchParams(location.search).get('incoming_call')") ||
+    !callsSource.includes(".eq('callee_id',uid).eq('status','pending')") ||
+    !serviceWorkerClickContract()) {
+  throw new Error('Push answer action must reopen only the matching pending call for the signed-in callee.');
+}
+function serviceWorkerClickContract() {
+  const source = fs.readFileSync('sw.js', 'utf8');
+  return source.includes('event.notification.data && event.notification.data.url') &&
+    source.includes('self.clients.openWindow(destination)') &&
+    source.includes("event.action === \"dismiss\"");
+}
 const clientMutationSource = frontend;
 if (/\.from\(['"]prives['"]\)\s*\.(insert|upsert|update|delete)/.test(clientMutationSource) ||
     /\.from\(['"]login_names['"]\)\s*\.(insert|upsert|update|delete)/.test(clientMutationSource) ||
