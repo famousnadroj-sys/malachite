@@ -37,18 +37,5 @@ function restoreMalView(){
  return tab;
 }
 var malAuthBooted=false;
-function go(t){
- if(t==='home'&&typeof loadPublicCampaigns==='function')loadPublicCampaigns();
- if(t==="centre"&&!me){malShowLegal();return}
- document.querySelectorAll(".sheetbg,.viewer,.lbx").forEach(function(e){e.remove()});
- tab=t;msg="";lastSig="";clearInterval(timer);persistMalView();
- if(t==="chat"){if(open&&chatCursorFor!==open){chatInitialLoading=true;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;msgs=[]}draw(true);loadChat();var chatRefreshInterval=open?15000:60000;timer=setInterval(function(){if(tab==="chat"&&!document.hidden)loadChat()},chatRefreshInterval);return}
- if(t==="home"||t==="search"||t==="match"){
-  if(loadedUid===me.id&&profs.length&&Date.now()-profilesLoadedAt<60000){draw(true);return}
-  load().then(function(){if(tab===t)draw(true)});draw(true);return
- }
- if(t==="rdv"){loadRdv().then(function(){if(tab===t)draw(true)});draw(true);return}
- if(t==="adm"){loadAdm();return}
- draw(true);
-}
+// Navigation and chat refresh are owned by app-core.js to avoid competing global go() definitions.
 IC.centre='<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>';
