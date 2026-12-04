@@ -19,12 +19,12 @@ security definer
 set search_path = ''
 as $function$
   select s.user_id,
-         coalesce(s.premium_until > statement_timestamp(), false),
-         coalesce(s.verified_until > statement_timestamp(), false),
-         coalesce(s.boost_until > statement_timestamp(), false)
+         coalesce(s.premium_until > now(), false),
+         coalesce(s.verified_until > now(), false),
+         coalesce(s.boost_until > now(), false)
   from public.statuts s
   join public.profiles p on p.id = s.user_id
-  where (coalesce(p.profile_private, false) = false or s.user_id = (select auth.uid()))
+  where (p.profile_private = false or s.user_id = (select auth.uid()))
     and not private.is_suspended(s.user_id)
     and (s.user_id = (select auth.uid()) or not private.is_blocked_with(s.user_id))
     and (select auth.uid()) is not null;
