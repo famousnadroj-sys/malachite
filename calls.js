@@ -336,7 +336,19 @@
   var api=jitsiApi;jitsiApi=null;if(api){try{api.dispose()}catch(e){}}
   closeUI();callState=null;callBusy=false;
   if(updateServer&&me&&s.status!=='ended'&&s.status!=='rejected'&&s.status!=='expired'){
-   try{var ended=await sb.rpc('update_my_call_session_status',{p_id:s.id,p_status:'ended'});if(ended&&ended.error)console.warn('Fin d’appel non confirmée côté serveur',ended.error)}catch(error){console.warn('Échec de synchronisation de la fin d’appel',error)}
+   var endConfirmed=false;
+   for(var endAttempt=0;endAttempt<3&&!endConfirmed;endAttempt++){
+    try{
+     var ended=await sb.rpc('update_my_call_session_status',{p_id:s.id,p_status:'ended'});
+     if(ended&&ended.error)throw ended.error;
+     var endRow=Array.isArray(ended.data)?ended.data[0]:ended.data;
+     if(endRow&&['ended','rejected','expired'].indexOf(endRow.status)>=0){endConfirmed=true;break}
+     throw new Error('La session reste active côté serveur.');
+    }catch(error){
+     if(endAttempt===2)console.warn('Fin d’appel non confirmée après trois tentatives',error);
+     else await new Promise(function(resolve){setTimeout(resolve,500*(endAttempt+1))});
+    }
+   }
   }
  }
  window.malHangup=function(){stopRingtone();finishCall(true)};
