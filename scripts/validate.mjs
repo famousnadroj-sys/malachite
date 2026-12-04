@@ -4,16 +4,16 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync('index.html', 'utf8');
-for (const asset of ['./app-core.js?v=20261203-startup-restore-v3', './calls.js?v=20261203-call-media-v6']) {
+for (const asset of ['./app-core.js?v=20261203-startup-restore-v3', './calls.js?v=20261204-call-media-v7']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
 if (!html.includes('href="./app-core.js?v=20261203-startup-restore-v3" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261203-call-media-v6" fetchpriority="low"')) {
+    !html.includes('href="./calls.js?v=20261204-call-media-v7" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
-const frontendFiles = ['app-core.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
+const frontendFiles = ['app-core.js', 'call-runtime.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
 const callsSource = fs.readFileSync('calls.js', 'utf8');
@@ -278,7 +278,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261203-call-media-v6"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261204-call-media-v7"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
     calls.includes('me.email==="famousnadroj@gmail.com"') ||
     !calls.includes("sb.rpc('malachite_ai_manager_is_admin')") ||
@@ -866,7 +866,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v135') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v136') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
