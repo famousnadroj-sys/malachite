@@ -42,7 +42,7 @@ function go(t){
  if(t==="centre"&&!me){malShowLegal();return}
  document.querySelectorAll(".sheetbg,.viewer,.lbx").forEach(function(e){e.remove()});
  tab=t;msg="";lastSig="";clearInterval(timer);persistMalView();
- if(t==="chat"){if(open&&chatCursorFor!==open){chatInitialLoading=true;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;msgs=[]}draw(true);loadChat();timer=setInterval(function(){if(tab==="chat"&&!document.hidden)loadChat()},15000);return}
+ if(t==="chat"){if(open&&chatCursorFor!==open){chatInitialLoading=true;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;msgs=[]}draw(true);loadChat();var chatRefreshInterval=open?15000:60000;timer=setInterval(function(){if(tab==="chat"&&!document.hidden)loadChat()},chatRefreshInterval);return}
  if(t==="home"||t==="search"||t==="match"){
   if(loadedUid===me.id&&profs.length&&Date.now()-profilesLoadedAt<60000){draw(true);return}
   load().then(function(){if(tab===t)draw(true)});draw(true);return
