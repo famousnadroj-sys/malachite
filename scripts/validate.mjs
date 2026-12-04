@@ -16,6 +16,46 @@ if (!html.includes('href="./app-core.js?v=20261203-startup-restore-v3" fetchprio
 const frontendFiles = ['app-core.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
+
+const startupAppCoreSource = frontendScripts[0];
+const startupRealtimeCall = startupAppCoreSource.indexOf("if(me)startMessageRealtime();malStartupPending=false;");
+const startupProfileLoad = startupAppCoreSource.indexOf("var initialProfileLoad=load()");
+const authRealtimeCall = startupAppCoreSource.indexOf("me=nextUser;if(me)startMessageRealtime();");
+const realtimeFunction = startupAppCoreSource.indexOf("function startMessageRealtime(){");
+const subscriptionReuse = startupAppCoreSource.indexOf("function sub(){");
+if (realtimeFunction < 0 || subscriptionReuse < realtimeFunction ||
+    startupRealtimeCall < 0 || startupProfileLoad < 0 || startupRealtimeCall > startupProfileLoad ||
+    authRealtimeCall < 0 ||
+    !startupAppCoreSource.slice(subscriptionReuse, startupAppCoreSource.indexOf("var cel={};", subscriptionReuse)).includes("startMessageRealtime();")) {
+  throw new Error("Message/receipt Realtime must start immediately after session restoration/sign-in and be reused after profile loading.");
+}
+if (startupAppCoreSource.includes("&&!msgRealtimeReady)loadChat()")) {
+  throw new Error("Foreground chat refresh must remain a fallback even when Realtime reports SUBSCRIBED.");
+}
+
+const chatUiSource = fs.readFileSync('malachite-chat-ui.js', 'utf8');
+if (chatUiSource.includes('function go(t)') || chatUiSource.includes('timer=setInterval')) {
+  throw new Error('The chat UI module must not define a competing navigation function or chat refresh timer.');
+}
+if (!startupAppCoreSource.includes("if(t==='match'){") ||
+    !startupAppCoreSource.includes("Promise.all([load(),loadMatchData()])") ||
+    !startupAppCoreSource.includes("if(t==='home'||t==='search'){")) {
+  throw new Error('Returning to Match must refresh its own RPC data even when the profile cache is warm.');
+}
+if (!startupAppCoreSource.includes("chatListLoading=true;chatListLoadError=''") ||
+    !startupAppCoreSource.includes("chatListLoadError='Impossible de charger tes conversations.") ||
+    !startupAppCoreSource.includes('Réessayer')) {
+  throw new Error('The conversation list must expose loading and retry states instead of appearing empty after a failed request.');
+}
+
+if (!startupAppCoreSource.includes('discoverRenderedCount=12') ||
+    !startupAppCoreSource.includes('visible=o.slice(0,discoverRenderedCount)') ||
+    !startupAppCoreSource.includes('visible.map(discoverCard)') ||
+    !startupAppCoreSource.includes('function bindDiscoverCarousel()') ||
+    !startupAppCoreSource.includes('el.scrollLeft+el.clientWidth<el.scrollWidth-420') ||
+    !startupAppCoreSource.includes('discoverRenderedCount+=batch.length')) {
+  throw new Error('Discovery must render an initial 12-card batch and append the next batch only as the user scrolls.');
+}
 const callsSource = fs.readFileSync('calls.js', 'utf8');
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
@@ -376,7 +416,7 @@ for (const item of [
 }
 if (moderationFunction.includes('ADMIN_EMAIL')) throw new Error('Admin identity must come from the private database allow-list.');
 if (!frontend.includes('function openConv(id){if(!id||!me)return;')) throw new Error('Conversation entry handler missing.');
-if (!frontend.includes("persistMalView();draw(true);loadChat();timer=setInterval(function(){if(tab==='chat'&&open&&!document.hidden&&!msgRealtimeReady)loadChat()},15000)")) throw new Error('Conversation must render immediately and use a 15-second fallback only when Realtime is unavailable.');
+if (!frontend.includes("persistMalView();draw(true);loadChat();timer=setInterval(function(){if(tab==='chat'&&open&&!document.hidden)loadChat()},15000)")) throw new Error('Conversation must render immediately and retain a 15-second foreground fallback.');
 if (!frontend.includes('if(firstLoad){\n    msgs=msgs.concat(fresh)')) throw new Error('Initial messages must render in the conversation.');
 if (!frontend.includes('resolveMessagesMedia(priorityMedia).then(function()') || !frontend.includes('var deferredMedia=firstLoad?mediaRows.slice(0,-12):[]')) throw new Error('Recent chat media must be prioritized and older media resolved in the background.');
 if (!frontend.includes("Promise.all([sb.from('avis_match').select('ok')")) throw new Error('Conversation match checks must run concurrently.');
@@ -391,7 +431,34 @@ if (!frontend.includes("chatLoadBusyKeys[key]")) throw new Error('Opening anothe
 if (!frontend.includes("appendChatRows([temp])") || !frontend.includes("pendingNode.replaceWith(holder.firstElementChild)")) throw new Error('Sending text must not redraw and interrupt media playback.');
 if (!frontend.includes("String(m.display_url).indexOf('blob:')===0")) throw new Error('Uploaded local media previews must still be replaced with private signed URLs.');
 if (frontend.includes("sb.channel('msgs').on('postgres_changes'")) throw new Error('Unfiltered global message realtime subscriptions are forbidden.');
-if (!frontend.includes("if(t=='chat'){loadChat();timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return}")) throw new Error('Chat navigation must load messages and use a conditional fallback sync.');
+const coreGoMatches = startupAppCoreSource.match(/function go\(t\)\{/g) || [];
+const coreGoStart = startupAppCoreSource.indexOf('function go(t){');
+const coreGoEnd = startupAppCoreSource.indexOf('\n}', coreGoStart);
+const coreGoBody = startupAppCoreSource.slice(coreGoStart, coreGoEnd);
+if (coreGoMatches.length !== 1 || !coreGoBody.includes("var chatRefreshInterval=open?15000:60000;") ||
+    !coreGoBody.includes("timer=setInterval(function(){if(tab==='chat'&&!document.hidden)loadChat()},chatRefreshInterval);") ||
+    coreGoBody.indexOf('clearInterval(timer)') < 0 ||
+    coreGoBody.indexOf('clearInterval(timer)') > coreGoBody.indexOf('timer=setInterval')) {
+  throw new Error('The single core navigation owner must replace the shared timer and refresh open threads every 15s or the conversation list every 60s.');
+}
+if (chatUiSource.includes('function go(t)') || chatUiSource.includes('timer=setInterval')) {
+  throw new Error('The chat UI module must not define a competing navigation function or chat refresh timer.');
+}
+if (!coreGoBody.includes("if(t==='home'&&typeof loadPublicCampaigns==='function')") ||
+    !coreGoBody.includes("if(t==='centre'&&!me)") ||
+    !coreGoBody.includes("profilesLoadedAt<60000")) {
+  throw new Error('Centralized navigation must preserve public campaigns, legal entry and warm profile rendering.');
+}
+if (!coreGoBody.includes("if(t==='match'){") || !coreGoBody.includes("Promise.all([load(),loadMatchData()])") ||
+    !startupAppCoreSource.includes("if(matchDataPromise)return matchDataPromise;") ||
+    !startupAppCoreSource.includes("tab==='home'||tab==='search'||tab==='match')draw(true)")) {
+  throw new Error('Match tab entry must load its three data RPCs even with a warm profile cache, deduplicate concurrent loads and redraw after background profile refresh.');
+}
+const openConversationTimer = startupAppCoreSource.match(/function openConv\(id\)\{[^\n]*clearInterval\(timer\)[^\n]*timer=setInterval\(function\(\)\{if\(tab==='chat'&&open&&!document\.hidden\)loadChat\(\)\},15000\)/);
+if (!openConversationTimer) throw new Error('Opening a conversation must replace the list timer with a 15s foreground refresh.');
+if (startupAppCoreSource.includes('&&!msgRealtimeReady)loadChat()') || chatUiSource.includes('&&!msgRealtimeReady)loadChat()')) {
+  throw new Error('Foreground conversation refresh must remain active when Realtime is connected.');
+}
 if (!frontend.includes("id=\"chatSendError\"")) throw new Error('Message errors must update without rebuilding the conversation.');
 const insertChatStart = frontend.indexOf('async function insertChatMessage');
 const insertChatEnd = frontend.indexOf('async function snd()', insertChatStart);
@@ -416,7 +483,10 @@ if (!frontend.includes('cache.expiresAt=now+3500000')) throw new Error('Signed m
 if (!frontend.includes("Signature des médias de la conversation ('+bucket+')")) throw new Error('Media URL resolution must isolate failures by storage bucket.');
 if (!sw.match(/malachite-static-v[0-9]+/) || !sw.includes('./calls.js') || !sw.includes('./malachite-ad-studio.js')) throw new Error('Service worker must cache a versioned app shell including the call client.');
 if (!frontend.includes("status==='SUBSCRIBED'")) throw new Error('Realtime recovery must immediately resync the active conversation after reconnect.');
-if (!frontend.includes("timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000)")) throw new Error('Fallback chat sync must pause while hidden and run only when Realtime is unavailable.');
+if (!coreGoBody.includes("var chatRefreshInterval=open?15000:60000;") ||
+    !coreGoBody.includes("timer=setInterval(function(){if(tab==='chat'&&!document.hidden)loadChat()},chatRefreshInterval);")) {
+  throw new Error('Foreground chat fallback must pause while hidden and poll open threads every 15s or the conversation list every 60s.');
+}
 if (!frontend.includes("sb.channel('malachite-online-v1'")) throw new Error('Realtime online presence channel is missing.');
 if (!frontend.includes('function refreshPresenceUI()') || !frontend.includes('function trackPresence()')) throw new Error('Online presence synchronization is missing.');
 if (!frontend.includes("on('broadcast',{event:'typing'}")) throw new Error('Realtime typing indicators are missing.');
