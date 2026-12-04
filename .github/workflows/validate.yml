@@ -17,6 +17,7 @@ jobs:
       - name: Check application JavaScript
         run: |
           node scripts/validate.mjs
+          node --test scripts/call-runtime.test.mjs
           node --check malachite-ai.js
           node --check scripts/smoke-deployed-site.mjs
       - uses: denoland/setup-deno@v2
