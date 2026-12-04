@@ -27,6 +27,7 @@ if (isPullRequest) {
   }
   if (!calls.includes("callFrame.setAttribute('allow'") ||
       !calls.includes("updateCallAudioStatus") ||
+      !calls.includes("disableInitialGUM:true,startAudioOnly:state.mode==='audio',startWithAudioMuted:true,startWithVideoMuted:true") ||
       !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}")) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
