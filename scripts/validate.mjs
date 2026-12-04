@@ -56,6 +56,11 @@ function serviceWorkerClickContract() {
     source.includes('self.clients.openWindow(destination)') &&
     source.includes("event.action === \"dismiss\"");
 }
+if (!callsSource.includes("window.malEnableCallNotifications=async function()") ||
+    !callsSource.includes("window.malEnableCallNotifications&&window.malEnableCallNotifications()") ||
+    callsSource.includes("window.malEnableCallPush")) {
+  throw new Error("The call notification opt-in button must invoke the implemented Push permission and subscription flow.");
+}
 const clientMutationSource = frontend;
 if (/\.from\(['"]prives['"]\)\s*\.(insert|upsert|update|delete)/.test(clientMutationSource) ||
     /\.from\(['"]login_names['"]\)\s*\.(insert|upsert|update|delete)/.test(clientMutationSource) ||
