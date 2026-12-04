@@ -477,8 +477,8 @@ if (!frontend.includes('cache.expiresAt=now+3500000')) throw new Error('Signed m
 if (!frontend.includes("Signature des médias de la conversation ('+bucket+')")) throw new Error('Media URL resolution must isolate failures by storage bucket.');
 if (!sw.match(/malachite-static-v[0-9]+/) || !sw.includes('./calls.js') || !sw.includes('./malachite-ad-studio.js')) throw new Error('Service worker must cache a versioned app shell including the call client.');
 if (!frontend.includes("status==='SUBSCRIBED'")) throw new Error('Realtime recovery must immediately resync the active conversation after reconnect.');
-if (!startupAppCoreSource.includes("timer=setInterval(function(){if(tab==='chat'&&!document.hidden)loadChat()},open?15000:60000)") ||
-    !chatUiSource.includes('var chatRefreshInterval=open?15000:60000;timer=setInterval(function(){if(tab==="chat"&&!document.hidden)loadChat()},chatRefreshInterval)')) {
+if (!coreGoBody.includes("var chatRefreshInterval=open?15000:60000;") ||
+    !coreGoBody.includes("timer=setInterval(function(){if(tab==='chat'&&!document.hidden)loadChat()},chatRefreshInterval);")) {
   throw new Error('Foreground chat fallback must pause while hidden and poll open threads every 15s or the conversation list every 60s.');
 }
 if (!frontend.includes("sb.channel('malachite-online-v1'")) throw new Error('Realtime online presence channel is missing.');
