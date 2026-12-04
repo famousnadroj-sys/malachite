@@ -429,13 +429,23 @@ if (!frontend.includes("chatLoadBusyKeys[key]")) throw new Error('Opening anothe
 if (!frontend.includes("appendChatRows([temp])") || !frontend.includes("pendingNode.replaceWith(holder.firstElementChild)")) throw new Error('Sending text must not redraw and interrupt media playback.');
 if (!frontend.includes("String(m.display_url).indexOf('blob:')===0")) throw new Error('Uploaded local media previews must still be replaced with private signed URLs.');
 if (frontend.includes("sb.channel('msgs').on('postgres_changes'")) throw new Error('Unfiltered global message realtime subscriptions are forbidden.');
-const coreChatNavigation = startupAppCoreSource.match(/function go\(t\)\{[^\n]*if\(t=='chat'\)\{loadChat\(\);timer=setInterval\(function\(\)\{if\(tab==='chat'&&!document\.hidden\)loadChat\(\)\},open\?15000:60000\);if\(open\)return\}/);
-if (!coreChatNavigation || !startupAppCoreSource.includes("clearInterval(timer);if(t=='chat')")) {
-  throw new Error('Core chat navigation must replace the shared timer and refresh open threads every 15s or the conversation list every 60s.');
+const coreGoMatches = startupAppCoreSource.match(/function go\(t\)\{/g) || [];
+const coreGoStart = startupAppCoreSource.indexOf('function go(t){');
+const coreGoEnd = startupAppCoreSource.indexOf('\n}', coreGoStart);
+const coreGoBody = startupAppCoreSource.slice(coreGoStart, coreGoEnd);
+if (coreGoMatches.length !== 1 || !coreGoBody.includes("var chatRefreshInterval=open?15000:60000;") ||
+    !coreGoBody.includes("timer=setInterval(function(){if(tab==='chat'&&!document.hidden)loadChat()},chatRefreshInterval);") ||
+    coreGoBody.indexOf('clearInterval(timer)') < 0 ||
+    coreGoBody.indexOf('clearInterval(timer)') > coreGoBody.indexOf('timer=setInterval')) {
+  throw new Error('The single core navigation owner must replace the shared timer and refresh open threads every 15s or the conversation list every 60s.');
 }
-const chatUiNavigation = chatUiSource.match(/if\(t==="chat"\)\{[^\n]*var chatRefreshInterval=open\?15000:60000;timer=setInterval\(function\(\)\{if\(tab==="chat"&&!document\.hidden\)loadChat\(\)\},chatRefreshInterval\)/);
-if (!chatUiNavigation || !chatUiSource.includes('clearInterval(timer);persistMalView();')) {
-  throw new Error('The active chat UI override must replace the shared timer and keep 15s/60s foreground refresh intervals.');
+if (chatUiSource.includes('function go(t)') || chatUiSource.includes('timer=setInterval')) {
+  throw new Error('The chat UI module must not define a competing navigation function or chat refresh timer.');
+}
+if (!coreGoBody.includes("if(t==='home'&&typeof loadPublicCampaigns==='function')") ||
+    !coreGoBody.includes("if(t==='centre'&&!me)") ||
+    !coreGoBody.includes("profilesLoadedAt<60000")) {
+  throw new Error('Centralized navigation must preserve public campaigns, legal entry and warm profile rendering.');
 }
 const openConversationTimer = startupAppCoreSource.match(/function openConv\(id\)\{[^\n]*clearInterval\(timer\)[^\n]*timer=setInterval\(function\(\)\{if\(tab==='chat'&&open&&!document\.hidden\)loadChat\(\)\},15000\)/);
 if (!openConversationTimer) throw new Error('Opening a conversation must replace the list timer with a 15s foreground refresh.');
