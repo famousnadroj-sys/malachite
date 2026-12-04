@@ -29,7 +29,7 @@ if (realtimeFunction < 0 || subscriptionReuse < realtimeFunction ||
     !appCoreSource.slice(subscriptionReuse, appCoreSource.indexOf("var cel={};", subscriptionReuse)).includes("startMessageRealtime();")) {
   throw new Error("Message/receipt Realtime must start immediately after session restoration/sign-in and be reused after profile loading.");
 }
-if (/setInterval\\(function\\(\\)\\{if\\(tab===['"]chat['"][^}]*!msgRealtimeReady[^}]*loadChat\\(\\)\\}/.test(appCoreSource)) {
+if (appCoreSource.includes("&&!msgRealtimeReady)loadChat()")) {
   throw new Error("Foreground chat refresh must remain a fallback even when Realtime reports SUBSCRIBED.");
 }
 const callsSource = fs.readFileSync('calls.js', 'utf8');
