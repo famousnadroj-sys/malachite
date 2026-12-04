@@ -126,7 +126,8 @@ Deno.serve(async (req: Request) => {
     body: callerName + " t’appelle en " + mode + ". Appuie pour répondre.",
     tag: "malachite-call-" + session.id,
     url: "./?incoming_call=" + encodeURIComponent(session.id),
-    call_session_id: session.id,\n    image: callerImage || undefined,
+    call_session_id: session.id,
+    image: callerImage || undefined,
   });
   let sent = 0, removed = 0, failed = 0;
   await Promise.all(subscriptions.map(async (sub: any) => {
