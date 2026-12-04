@@ -37,8 +37,9 @@ const chatUiSource = fs.readFileSync('malachite-chat-ui.js', 'utf8');
 if (chatUiSource.includes('function go(t)') || chatUiSource.includes('timer=setInterval')) {
   throw new Error('The chat UI module must not define a competing navigation function or chat refresh timer.');
 }
-if (!chatUiSource.includes('if(t==="home"||t==="search"||t==="match")')) {
-  throw new Error('Returning to Match must refresh stale profile/match data through the shared loader.');
+if (!startupAppCoreSource.includes("if(t==='home'||t==='search'||t==='match'){") ||
+    !startupAppCoreSource.includes("load().then(function(){if(tab===t)draw(true)});draw(true);return;")) {
+  throw new Error('Returning to Match must refresh stale profile/match data through the centralized shared loader.');
 }
 if (!startupAppCoreSource.includes("chatListLoading=true;chatListLoadError=''") ||
     !startupAppCoreSource.includes("chatListLoadError='Impossible de charger tes conversations.") ||
