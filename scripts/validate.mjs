@@ -32,6 +32,19 @@ if (realtimeFunction < 0 || subscriptionReuse < realtimeFunction ||
 if (startupAppCoreSource.includes("&&!msgRealtimeReady)loadChat()")) {
   throw new Error("Foreground chat refresh must remain a fallback even when Realtime reports SUBSCRIBED.");
 }
+
+const chatUiSource = fs.readFileSync('malachite-chat-ui.js', 'utf8');
+if (!chatUiSource.includes('timer=setInterval(function(){if(tab==="chat"&&!document.hidden)loadChat()},15000)')) {
+  throw new Error('The active chat navigation override must keep a foreground fallback even when Realtime is connected.');
+}
+if (!chatUiSource.includes('if(t==="home"||t==="search"||t==="match")')) {
+  throw new Error('Returning to Match must refresh stale profile/match data through the shared loader.');
+}
+if (!appCoreSource.includes("chatListLoading=true;chatListLoadError=''") ||
+    !appCoreSource.includes("chatListLoadError='Impossible de charger tes conversations.") ||
+    !appCoreSource.includes('Réessayer')) {
+  throw new Error('The conversation list must expose loading and retry states instead of appearing empty after a failed request.');
+}
 const callsSource = fs.readFileSync('calls.js', 'utf8');
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
