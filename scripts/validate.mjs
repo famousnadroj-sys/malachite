@@ -448,6 +448,11 @@ if (!coreGoBody.includes("if(t==='home'&&typeof loadPublicCampaigns==='function'
     !coreGoBody.includes("profilesLoadedAt<60000")) {
   throw new Error('Centralized navigation must preserve public campaigns, legal entry and warm profile rendering.');
 }
+if (!coreGoBody.includes("if(t==='match'){") || !coreGoBody.includes("Promise.all([load(),loadMatchData()])") ||
+    !startupAppCoreSource.includes("if(matchDataPromise)return matchDataPromise;") ||
+    !startupAppCoreSource.includes("tab==='home'||tab==='search'||tab==='match')draw(true)")) {
+  throw new Error('Match tab entry must load its three data RPCs even with a warm profile cache, deduplicate concurrent loads and redraw after background profile refresh.');
+}
 const openConversationTimer = startupAppCoreSource.match(/function openConv\(id\)\{[^\n]*clearInterval\(timer\)[^\n]*timer=setInterval\(function\(\)\{if\(tab==='chat'&&open&&!document\.hidden\)loadChat\(\)\},15000\)/);
 if (!openConversationTimer) throw new Error('Opening a conversation must replace the list timer with a 15s foreground refresh.');
 if (startupAppCoreSource.includes('&&!msgRealtimeReady)loadChat()') || chatUiSource.includes('&&!msgRealtimeReady)loadChat()')) {
