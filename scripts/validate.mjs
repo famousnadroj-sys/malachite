@@ -40,9 +40,9 @@ if (!chatUiSource.includes('timer=setInterval(function(){if(tab==="chat"&&!docum
 if (!chatUiSource.includes('if(t==="home"||t==="search"||t==="match")')) {
   throw new Error('Returning to Match must refresh stale profile/match data through the shared loader.');
 }
-if (!appCoreSource.includes("chatListLoading=true;chatListLoadError=''") ||
-    !appCoreSource.includes("chatListLoadError='Impossible de charger tes conversations.") ||
-    !appCoreSource.includes('Réessayer')) {
+if (!startupAppCoreSource.includes("chatListLoading=true;chatListLoadError=''") ||
+    !startupAppCoreSource.includes("chatListLoadError='Impossible de charger tes conversations.") ||
+    !startupAppCoreSource.includes('Réessayer')) {
   throw new Error('The conversation list must expose loading and retry states instead of appearing empty after a failed request.');
 }
 const callsSource = fs.readFileSync('calls.js', 'utf8');
