@@ -133,11 +133,11 @@ insert into public.call_sessions(id,caller_id,callee_id,room,mode,status,expires
 values ('10000000-0000-0000-0000-000000000006','20000000-0000-0000-0000-000000000006','30000000-0000-0000-0000-000000000006','room-cancel-pending','audio','pending',now()+interval '1 minute');
 select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000006',true);
 select (public.update_my_call_session_status('10000000-0000-0000-0000-000000000006','ended')).status;
-do $
+do $$
 begin
  if (select status from public.call_sessions where id='10000000-0000-0000-0000-000000000006')<>'ended'
  then raise exception 'test_failed_pending_cancel_not_recorded'; end if;
 end
-$;
+$$;
 
 rollback;
