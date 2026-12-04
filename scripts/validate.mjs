@@ -292,7 +292,7 @@ if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
     !calls.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
     !calls.includes("CALL_PROVIDER_ENABLED?'<option value=\"Appels\">") ||
     !calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
-    !calls.includes("s.src='https://8x8.vc/external_api.js'") ||
+    !calls.includes("s.src=scriptUrl") || !runtimeSource.includes("https://8x8.vc/'+appId+'/external_api.js") ||
     calls.includes("s.src='https://meet.jit.si/external_api.js'") ||
     calls.includes('onclick="call(&quot;audio&quot;)')) {
   throw new Error('Private JaaS calls must remain fail-closed and expose Pass Appels only when the authenticated provider is active.');
