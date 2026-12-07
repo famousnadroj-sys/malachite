@@ -25,5 +25,15 @@
     if(muted===true)return 'muted';
     return 'ready';
   }
-  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState};
+  function classifyLocalTransport(muted,available,uploadBitrate){
+    if(muted===true)return 'muted';
+    if(available!==true)return 'unavailable';
+    if(typeof uploadBitrate==='number'&&Number.isFinite(uploadBitrate)&&uploadBitrate>0)return 'sending';
+    return 'awaiting-rtp';
+  }
+  function classifyRemoteTransport(downloadBitrate,decodedFrames){
+    if((typeof downloadBitrate==='number'&&Number.isFinite(downloadBitrate)&&downloadBitrate>0)||(typeof decodedFrames==='number'&&Number.isFinite(decodedFrames)&&decodedFrames>0))return 'received';
+    return 'awaiting-rtp';
+  }
+  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport};
 });
