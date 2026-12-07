@@ -1,0 +1,157 @@
+name: MALACHITE isolated Android call test preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_ref:
+        description: "Validated PR branch or commit SHA"
+        required: true
+        default: "fix/android-jaas-media-capture"
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-call-test:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout current public site baseline (unchanged)
+        uses: actions/checkout@v4
+        with:
+          ref: 1342dd7954416e41cdea031bee2b5fd500c2cc28
+          path: public-source
+
+      - name: Checkout validated media-fix candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_ref }}
+          path: candidate-source
+
+      - name: Validate candidate media client
+        working-directory: candidate-source
+        env:
+          GITHUB_EVENT_NAME: pull_request
+        run: |
+          set -euo pipefail
+          if [[ "${{ inputs.candidate_ref }}" != "fix/android-jaas-media-capture" && ! "${{ inputs.candidate_ref }}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Use the approved media-fix branch or a full commit SHA."
+            exit 1
+          fi
+          node scripts/validate.mjs
+          node --test scripts/call-runtime.test.mjs
+          node scripts/smoke-live-pages.mjs
+
+      - name: Build unchanged public root plus isolated call-test path
+        env:
+          PROD_SUPABASE_REF: tscsmemsvgacqioncash
+          STAGING_SUPABASE_REF: sbawknyxcjslvhknomkd
+          PROD_PUBLISHABLE_KEY: sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0
+          STAGING_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
+        run: |
+          set -euo pipefail
+          mkdir -p _site/icons _site/call-test/icons
+          cp public-source/index.html public-source/*.js public-source/*.html public-source/manifest.webmanifest public-source/sw.js public-source/.nojekyll _site/
+          cp public-source/icons/malachite.svg _site/icons/
+          cp public-source/robots.txt public-source/sitemap.xml _site/
+          cp candidate-source/index.html candidate-source/*.js candidate-source/*.html candidate-source/manifest.webmanifest candidate-source/sw.js candidate-source/.nojekyll _site/call-test/
+          cp candidate-source/icons/malachite.svg _site/call-test/icons/
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          root = Path("_site/call-test")
+          replacements = {
+              os.environ["PROD_SUPABASE_REF"]: os.environ["STAGING_SUPABASE_REF"],
+              os.environ["PROD_PUBLISHABLE_KEY"]: os.environ["STAGING_PUBLISHABLE_KEY"],
+          }
+          counts = {old: 0 for old in replacements}
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for old, new in replacements.items():
+                  counts[old] += content.count(old)
+                  content = content.replace(old, new)
+              path.write_text(content, encoding="utf-8")
+          if not all(counts.values()):
+              raise SystemExit("Call-test preview: production Supabase configuration was not fully replaced.")
+          for path in root.rglob("*"):
+              if path.is_file():
+                  try:
+                      content = path.read_text(encoding="utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  if any(old in content for old in replacements):
+                      raise SystemExit(f"Production Supabase configuration remains in test preview: {path}")
+          html_path = root / "index.html"
+          html = html_path.read_text(encoding="utf-8")
+          noindex = '<meta name="robots" content="noindex,nofollow">'
+          pattern = r'<meta\\s+name=["\\']robots["\\'][^>]*>'
+          if re.search(pattern, html, flags=re.I):
+              html = re.sub(pattern, noindex, html, count=1, flags=re.I)
+          else:
+              html = html.replace("</head>", noindex + "</head>", 1)
+          banner = '<div id="mal-call-test-banner" role="status">MALACHITE · TEST DES APPELS · DONNÉES DE TEST UNIQUEMENT</div>'
+          style = '<style>#mal-call-test-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:8px 12px;font:700 12px system-ui}</style>'
+          if 'id="mal-call-test-banner"' not in html:
+              html = html.replace("</head>", style + "</head>", 1)
+              html, count = re.subn(r"(<body\\b[^>]*>)", lambda match: match.group(1) + banner, html, count=1, flags=re.I)
+              if count != 1:
+                  raise SystemExit("Call-test preview: body element not found.")
+          if 'name="robots" content="noindex,nofollow"' not in html:
+              raise SystemExit("Call-test preview must remain noindex.")
+          html_path.write_text(html, encoding="utf-8")
+          PY
+          test -f _site/index.html
+          test -f _site/call-test/index.html
+          grep -Fq 'MALACHITE · TEST DES APPELS' _site/call-test/index.html
+          grep -Fq 'sbawknyxcjslvhknomkd.supabase.co' _site/call-test/app-core.js
+          if grep -R -E 'tscsmemsvgacqioncash|sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0' _site/call-test; then
+            echo "Production Supabase configuration found in call-test preview."
+            exit 1
+          fi
+          echo "Public root copied unchanged from approved baseline; call-test path uses staging Supabase only."
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload isolated preview artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          name: malachite-pages
+
+      - name: Publish isolated call-test path
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: malachite-pages
+
+      - name: Verify the test page is live
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          PREVIEW_URL="${PAGE_URL%/}/call-test/"
+          for attempt in $(seq 1 12); do
+            if curl -fsS "${PREVIEW_URL}" -o /tmp/call-test.html; then
+              break
+            fi
+            sleep 5
+          done
+          grep -Fq 'MALACHITE · TEST DES APPELS' /tmp/call-test.html
+          grep -Fq 'noindex,nofollow' /tmp/call-test.html
+          curl -fsS "${PREVIEW_URL}calls.js?v=20261207-android-media-v8" | grep -Fq 'startCallMediaStatsPolling'
+          echo "Call-test preview: ${PREVIEW_URL}" >> "$GITHUB_STEP_SUMMARY"
