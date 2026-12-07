@@ -88,8 +88,16 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  if (event.action === "dismiss") return;
-  const destination = new URL((event.notification.data && event.notification.data.url) || "./", self.registration.scope).href;
+  const notificationData = event.notification.data || {};
+  const destinationUrl = new URL(notificationData.url || "./", self.registration.scope);
+  // "Refuser" must update the authoritative call session, not merely hide the OS alert.
+  // The app completes that authenticated RPC after it has restored the recipient session.
+  if (event.action === "reject" && notificationData.type === "incoming_call" &&
+      typeof notificationData.call_session_id === "string") {
+    destinationUrl.searchParams.set("incoming_action", "reject");
+    destinationUrl.searchParams.set("incoming_call", notificationData.call_session_id);
+  }
+  const destination = destinationUrl.href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       for (const client of clients) {
@@ -122,7 +130,7 @@ self.addEventListener("push", (event) => {
       requireInteraction: isCall,
       data: { url: data.url || "./", payment_id: data.payment_id || null, type: data.type || "general", call_session_id: data.call_session_id || null },
       actions: isCall
-        ? [{ action: "open", title: "Répondre" }, { action: "dismiss", title: "Ignorer" }]
+        ? [{ action: "answer", title: "Répondre" }, { action: "reject", title: "Refuser" }]
         : [{ action: "open", title: "Voir les paiements" }, { action: "dismiss", title: "Plus tard" }],
       vibrate: isCall ? [500, 200, 500, 200, 500] : [100, 50, 100]
     })
