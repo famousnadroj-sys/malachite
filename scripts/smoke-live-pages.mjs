@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261207-android-media-v8";
+const callCacheKey = "20261207-android-media-v9";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v137";
+const staticCacheMarker = "malachite-static-v138";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -16,7 +16,7 @@ if (isPullRequest) {
   const worker = readFileSync("sw.js", "utf8");
   const calls = readFileSync("calls.js", "utf8");
   const callRuntime = readFileSync("call-runtime.js", "utf8");
-  if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261207-call-runtime-v2")) {
+  if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261207-call-runtime-v3")) {
     throw new Error("PR candidate index.html is not referencing the current Android media cache keys.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
@@ -32,7 +32,7 @@ if (isPullRequest) {
       !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}")) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js and sw.js are aligned to call-media-v8/cache-v137; authenticated provider gate and media permission markers retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js and sw.js are aligned to call-media-v9/cache-v138; authenticated provider gate and media permission markers retained.");
   process.exit(0);
 }
 
