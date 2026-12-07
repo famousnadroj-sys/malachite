@@ -154,10 +154,22 @@
   }
   function syncPendingIncoming(){if(!me||me.id!==uid||callState||callBusy||incoming)return;sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,expires_at').eq('callee_id',uid).eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1).maybeSingle().then(function(result){if(!result.error&&result.data)showIncomingCall(result.data)}).catch(function(error){console.warn('Synchronisation des appels entrants impossible',error)})}
   callInbox=sb.channel('malachite-call-inbox-'+uid).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+uid},function(ev){var row=ev&&ev.new;if(!row||row.status!=='pending'||new Date(row.expires_at)<=new Date()||!me||me.id!==uid)return;if(callState||callBusy||incoming){if(!incoming||incoming.id!==row.id)sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'}).then(function(){});return}if(tab==='calls'&&!document.hidden)loadCallCenter();showIncomingCall(row)}).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_sessions',filter:'caller_id=eq.'+uid},function(){if(tab==='calls'&&!document.hidden)loadCallCenter()}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'call_sessions',filter:'caller_id=eq.'+uid},function(){if(tab==='calls'&&!document.hidden)loadCallCenter()}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+uid},function(){if(tab==='calls'&&!document.hidden)loadCallCenter()}).subscribe(function(status){if(status==='SUBSCRIBED')syncPendingIncoming();if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){if(callInboxUserId===uid){callInbox=null;callInboxUserId=null}console.warn('Réception des appels indisponible : '+status)}});
-  var incomingId=new URLSearchParams(location.search).get('incoming_call');
+  var notificationParams=new URLSearchParams(location.search),incomingId=notificationParams.get('incoming_call'),incomingAction=notificationParams.get('incoming_action');
   if(incomingId&&/^[0-9a-f-]{36}$/i.test(incomingId)){
    sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,expires_at').eq('id',incomingId).eq('callee_id',uid).eq('status','pending').gt('expires_at',new Date().toISOString()).maybeSingle()
-    .then(function(result){if(!result.error&&result.data){showIncomingCall(result.data);history.replaceState({},'',location.pathname+location.hash)}})
+    .then(function(result){
+     if(result.error||!result.data)return;
+     if(incomingAction==='reject'){
+      sb.rpc('update_my_call_session_status',{p_id:incomingId,p_status:'rejected'}).then(function(rejected){
+       if(rejected.error){console.warn('Refus depuis la notification non confirmé',rejected.error);showIncomingCall(result.data);return}
+       clearCallNotification(incomingId);
+       callDiag('incoming-call-rejected-from-notification',{confirmed:true});
+      }).catch(function(error){console.warn('Refus depuis la notification impossible',error);showIncomingCall(result.data)});
+     }else{
+      showIncomingCall(result.data);
+     }
+     history.replaceState({},'',location.pathname+location.hash);
+    })
     .catch(function(error){console.warn('Impossible de reprendre l’appel entrant depuis la notification',error)});
   }
  }
