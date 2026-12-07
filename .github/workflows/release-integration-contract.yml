@@ -55,8 +55,8 @@ jobs:
           else:
               raise SystemExit("Main index must contain exactly one recognized launch footer.")
           def normalize_call_cache_keys(value):
-              value = re.sub(r'(\\./calls\\.js\\?v=)[A-Za-z0-9._-]+', r'\\1<CALLS_CACHE_KEY>', value)
-              value = re.sub(r'(\\./call-runtime\\.js\\?v=)[A-Za-z0-9._-]+', r'\\1<CALL_RUNTIME_CACHE_KEY>', value)
+              value = re.sub(r'(\./calls\.js\?v=)[A-Za-z0-9._-]+', r'\1<CALLS_CACHE_KEY>', value)
+              value = re.sub(r'(\./call-runtime\.js\?v=)[A-Za-z0-9._-]+', r'\1<CALL_RUNTIME_CACHE_KEY>', value)
               return value
           if normalize_call_cache_keys(expected) != normalize_call_cache_keys(public):
               raise SystemExit("Public index must preserve current main markup and only apply the approved footer or call-asset cache-key changes.")
