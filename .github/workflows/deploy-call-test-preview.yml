@@ -94,7 +94,7 @@ jobs:
           html_path = root / "index.html"
           html = html_path.read_text(encoding="utf-8")
           noindex = '<meta name="robots" content="noindex,nofollow">'
-          pattern = r'<meta\s+name=["\\']robots["\\'][^>]*>'
+          pattern = r'<meta\s+name="robots"[^>]*>'
           if re.search(pattern, html, flags=re.I):
               html = re.sub(pattern, noindex, html, count=1, flags=re.I)
           else:
