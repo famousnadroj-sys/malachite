@@ -2,12 +2,6 @@ name: MALACHITE isolated Android call test preview
 
 on:
   workflow_dispatch:
-    inputs:
-      candidate_ref:
-        description: "Validated PR branch or commit SHA"
-        required: true
-        default: "fix/android-jaas-media-capture"
-        type: string
 
 permissions:
   contents: read
@@ -34,8 +28,13 @@ jobs:
       - name: Checkout validated media-fix candidate
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.candidate_ref }}
+          ref: f0c7921b5cc64e8804d57b1371ac8048b6524fbb
           path: candidate-source
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Validate candidate media client
         working-directory: candidate-source
@@ -43,10 +42,7 @@ jobs:
           GITHUB_EVENT_NAME: pull_request
         run: |
           set -euo pipefail
-          if [[ "${{ inputs.candidate_ref }}" != "fix/android-jaas-media-capture" && ! "${{ inputs.candidate_ref }}" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "Use the approved media-fix branch or a full commit SHA."
-            exit 1
-          fi
+          node --version
           node scripts/validate.mjs
           node --test scripts/call-runtime.test.mjs
           node scripts/smoke-live-pages.mjs
@@ -98,7 +94,7 @@ jobs:
           html_path = root / "index.html"
           html = html_path.read_text(encoding="utf-8")
           noindex = '<meta name="robots" content="noindex,nofollow">'
-          pattern = r'<meta\\s+name=["\\']robots["\\'][^>]*>'
+          pattern = r'<meta\s+name=["\\']robots["\\'][^>]*>'
           if re.search(pattern, html, flags=re.I):
               html = re.sub(pattern, noindex, html, count=1, flags=re.I)
           else:
@@ -107,7 +103,7 @@ jobs:
           style = '<style>#mal-call-test-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:8px 12px;font:700 12px system-ui}</style>'
           if 'id="mal-call-test-banner"' not in html:
               html = html.replace("</head>", style + "</head>", 1)
-              html, count = re.subn(r"(<body\\b[^>]*>)", lambda match: match.group(1) + banner, html, count=1, flags=re.I)
+              html, count = re.subn(r"(<body\b[^>]*>)", lambda match: match.group(1) + banner, html, count=1, flags=re.I)
               if count != 1:
                   raise SystemExit("Call-test preview: body element not found.")
           if 'name="robots" content="noindex,nofollow"' not in html:
