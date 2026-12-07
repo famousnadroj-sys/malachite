@@ -24,3 +24,16 @@ test("distinguishes permission denial, pending media initialization, device abse
   assert.equal(runtime.classifyMediaState("granted", true, true), "muted");
   assert.equal(runtime.classifyMediaState("granted", true, false), "ready");
 });
+
+test("media control only reports sending after outbound RTP is observed", () => {
+  assert.equal(runtime.classifyLocalTransport(true, true, 12), "muted");
+  assert.equal(runtime.classifyLocalTransport(false, false, 12), "unavailable");
+  assert.equal(runtime.classifyLocalTransport(false, true, 0), "awaiting-rtp");
+  assert.equal(runtime.classifyLocalTransport(false, true, 8.5), "sending");
+});
+
+test("remote media is confirmed only by inbound RTP or decoded video frames", () => {
+  assert.equal(runtime.classifyRemoteTransport(0, 0), "awaiting-rtp");
+  assert.equal(runtime.classifyRemoteTransport(14, 0), "received");
+  assert.equal(runtime.classifyRemoteTransport(0, 1), "received");
+});
