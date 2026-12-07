@@ -35,5 +35,12 @@
     if((typeof downloadBitrate==='number'&&Number.isFinite(downloadBitrate)&&downloadBitrate>0)||(typeof decodedFrames==='number'&&Number.isFinite(decodedFrames)&&decodedFrames>0))return 'received';
     return 'awaiting-rtp';
   }
-  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport};
+  function isMediaStatsFresh(updatedAt,now,maxAgeMs){
+    if(typeof updatedAt!=='number'||!Number.isFinite(updatedAt)||updatedAt<=0)return false;
+    now=typeof now==='number'&&Number.isFinite(now)?now:Date.now();
+    maxAgeMs=typeof maxAgeMs==='number'&&Number.isFinite(maxAgeMs)&&maxAgeMs>=0?maxAgeMs:7000;
+    var age=now-updatedAt;
+    return age>=0&&age<=maxAgeMs;
+  }
+  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport,isMediaStatsFresh:isMediaStatsFresh};
 });
