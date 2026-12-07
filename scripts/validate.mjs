@@ -46,16 +46,19 @@ for (const item of [
 ]) {
   if (!callPushSource.includes(item)) throw new Error('Call push must authenticate, target the pending callee session and report delivery outcomes: ' + item);
 }
-if (!callsSource.includes("new URLSearchParams(location.search).get('incoming_call')") ||
+if (!callsSource.includes("notificationParams=new URLSearchParams(location.search)") ||
+    !callsSource.includes("notificationParams.get('incoming_call')") ||
+    !callsSource.includes("notificationParams.get('incoming_action')") ||
     !callsSource.includes(".eq('callee_id',uid).eq('status','pending')") ||
     !serviceWorkerClickContract()) {
   throw new Error('Push answer action must reopen only the matching pending call for the signed-in callee.');
 }
 function serviceWorkerClickContract() {
   const source = fs.readFileSync('sw.js', 'utf8');
-  return source.includes('event.notification.data && event.notification.data.url') &&
+  return source.includes('const destinationUrl = new URL(notificationData.url || "./", self.registration.scope)') &&
     source.includes('self.clients.openWindow(destination)') &&
-    source.includes("event.action === \"dismiss\"");
+    source.includes('event.action === "reject"') &&
+    source.includes('destinationUrl.searchParams.set("incoming_action", "reject")');
 }
 if (!callsSource.includes("window.malEnableCallNotifications=async function()") ||
     !callsSource.includes("window.malEnableCallNotifications&&window.malEnableCallNotifications()") ||
