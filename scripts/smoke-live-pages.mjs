@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
-const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
+const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request" || process.env.MALACHITE_PR_CANDIDATE === "true";
 const callCacheKey = "20261207-android-media-v9";
 const publicCallCacheKey = callCacheKey;
 const staticCacheMarker = "malachite-static-v138";
