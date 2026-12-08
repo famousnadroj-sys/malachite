@@ -23,24 +23,31 @@ async function generatePrivateKeyPem(modulusLength: number): Promise<string> {
     true,
     ["sign", "verify"],
   );
-  return toPkcs8Pem(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
+  return {
+    pem: toPkcs8Pem(await crypto.subtle.exportKey("pkcs8", pair.privateKey)),
+    publicKey: pair.publicKey,
+  };
 }
 
 Deno.test("JaaS diagnostics identify the required 4096-bit RSA key and public fingerprint", async () => {
-  const pem = await generatePrivateKeyPem(4096);
-  const result = await inspectJaasPrivateKey(pem, true);
+  const generated = await generatePrivateKeyPem(4096);
+  const result = await inspectJaasPrivateKey(generated.pem, true);
   assert(result.valid, "A valid 4096-bit PKCS#8 key must import.");
   assert(result.keySizeBits === 4096, "The RSA modulus length must be 4096 bits.");
+  const publicDer = await crypto.subtle.exportKey("spki", generated.publicKey);
+  const digest = await crypto.subtle.digest("SHA-256", publicDer);
+  const expectedFingerprint = "SHA256:" + Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
   assert(
-    typeof result.publicKeyFingerprint === "string" &&
-      /^SHA256:[0-9a-f]{64}$/.test(result.publicKeyFingerprint),
-    "The derived public-key fingerprint must be a SHA-256 hex digest.",
+    result.publicKeyFingerprint === expectedFingerprint,
+    "The derived public-key fingerprint must match the generated RSA public key.",
   );
 });
 
 Deno.test("JaaS diagnostics report smaller RSA keys without treating them as 4096-bit", async () => {
-  const pem = await generatePrivateKeyPem(2048);
-  const result = await inspectJaasPrivateKey(pem, false);
+  const generated = await generatePrivateKeyPem(2048);
+  const result = await inspectJaasPrivateKey(generated.pem, false);
   assert(result.valid, "A valid 2048-bit PKCS#8 key must still be parseable.");
   assert(result.keySizeBits === 2048, "The actual RSA modulus length must be reported.");
   assert(result.publicKeyFingerprint === null, "The private key fingerprint must not be derived in token mode.");
