@@ -1,5 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { inspectJaasPrivateKey, type JaaSPrivateKeyDiagnostics } from "../_shared/jaas-key-diagnostics.ts";
 
+// Diagnostic endpoint only reports public-key metadata; it never returns private key material.
 const APP_ORIGIN = "https://famousnadroj-sys.github.io";
 const corsHeaders = {
   "Access-Control-Allow-Origin": APP_ORIGIN,
@@ -52,20 +54,6 @@ function normalizeKeyId(appId: string, keyId: string): string {
   return normalized;
 }
 
-async function privateKeyIsValid(pem: string): Promise<boolean> {
-  try {
-    await crypto.subtle.importKey(
-      "pkcs8",
-      pemToDer(pem),
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      false,
-      ["sign"],
-    );
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 async function signJaasJwt(appId: string, keyId: string, pem: string, roomName: string, userId: string, displayName: string, expiresAt: number): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
@@ -157,18 +145,30 @@ Deno.serve(async (req: Request) => {
     const { data: enabled, error: statusError } = await admin.rpc("call_provider_is_enabled");
     if (statusError) return json({ error: "provider_status_unavailable" }, 500);
     let normalizedKeyId = "";
-    let privateKeyValid = false;
+    let keyDiagnostics: JaaSPrivateKeyDiagnostics = {
+      valid: false,
+      keySizeBits: null,
+      publicKeyFingerprint: null,
+    };
     try {
       if (appId && keyId && privateKey) {
         normalizedKeyId = normalizeKeyId(appId, keyId);
-        privateKeyValid = await privateKeyIsValid(privateKey);
+        keyDiagnostics = await inspectJaasPrivateKey(privateKey, true);
       }
     } catch {
       normalizedKeyId = "";
     }
-    const providerConfigured = !!appId && !!normalizedKeyId && privateKeyValid
+    const keySizeValid = keyDiagnostics.valid && keyDiagnostics.keySizeBits === 4096;
+    const providerConfigured = !!appId && !!normalizedKeyId && keyDiagnostics.valid
       && appId.startsWith("vpaas-magic-cookie-") && !appId.includes("/");
-    return json({ enabled: enabled === true && providerConfigured, configured: providerConfigured, provider: "jaas" });
+    return json({
+      enabled: enabled === true && providerConfigured,
+      configured: providerConfigured,
+      provider: "jaas",
+      keySizeBits: keyDiagnostics.keySizeBits,
+      keySizeValid,
+      publicKeyFingerprint: keyDiagnostics.publicKeyFingerprint,
+    });
   }
 
   if (!appId || !keyId || !privateKey) return json({ error: "secure_call_provider_not_configured" }, 503);
@@ -179,6 +179,8 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ error: "invalid_jaas_api_key_id" }, 503);
   }
+  const keyDiagnostics = await inspectJaasPrivateKey(privateKey, false);
+  if (!keyDiagnostics.valid) return json({ error: "invalid_jaas_private_key" }, 503);
 
   const sessionId = typeof (body as { session_id?: unknown }).session_id === "string"
     ? (body as { session_id: string }).session_id
