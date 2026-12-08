@@ -161,6 +161,13 @@ Deno.serve(async (req: Request) => {
     const keySizeValid = keyDiagnostics.valid && keyDiagnostics.keySizeBits === 4096;
     const providerConfigured = !!appId && !!normalizedKeyId && keyDiagnostics.valid
       && appId.startsWith("vpaas-magic-cookie-") && !appId.includes("/");
+    console.info("JaaS key diagnostics", {
+      keySizeBits: keyDiagnostics.keySizeBits,
+      keySizeValid,
+      publicKeyFingerprint: keyDiagnostics.publicKeyFingerprint,
+      configured: providerConfigured,
+      enabled: enabled === true,
+    });
     return json({
       enabled: enabled === true && providerConfigured,
       configured: providerConfigured,
