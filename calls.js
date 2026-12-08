@@ -309,7 +309,7 @@
  function startCallClock(){if(callStartedAt)return;callStartedAt=Date.now();clearInterval(callClockTimer);callClockTimer=setInterval(function(){var node=document.getElementById('malCallTimer');if(node&&callStartedAt){var n=Math.floor((Date.now()-callStartedAt)/1000);node.textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}},1000)}
  async function joinJitsi(state){
   if(!state||!callState||callState.id!==state.id||joiningCallId===state.id||jitsiApi)return;
-  joiningCallId=state.id;callMicProblem='';callCameraProblem='';
+  joiningCallId=state.id;callMicProblem='';callCameraProblem='';state.conferenceJoined=false;if(state.joinTimeout)clearTimeout(state.joinTimeout);state.joinTimeout=setTimeout(function(){if(!callState||callState.id!==state.id||callState.finishing||state.conferenceJoined)return;callDiag('jaas-join-timeout',{sdkReady:!!window.JitsiMeetExternalAPI,iframeCreated:!!jitsiApi});var status=document.getElementById('malCallStatus');if(status)status.textContent='Connexion JaaS non confirmée après 20 secondes.';alert('Impossible de rejoindre la salle JaaS. L’appel a été terminé automatiquement. Réessaie dans un instant.');finishCall(true)},20000);
   try{
    var tokenResult=await sb.functions.invoke('malachite-jaas-token',{body:{action:'token',session_id:state.id}});
    if(tokenResult.error||!tokenResult.data||typeof tokenResult.data.jwt!=='string'||tokenResult.data.domain!=='8x8.vc'||typeof tokenResult.data.roomName!=='string')throw tokenResult.error||new Error('Jeton JaaS invalide ou absent');
@@ -338,6 +338,7 @@
    callStartedAt=0;remoteParticipantConnected=false;
    clearInterval(callClockTimer);callClockTimer=null;if(callMediaStatsTimer){clearInterval(callMediaStatsTimer);callMediaStatsTimer=null}callMediaStatsBusy=false;callMediaStats={audioUpload:0,audioDownload:0,videoUpload:0,videoDownload:0,videoFramesDecoded:0,updatedAt:0,iceState:'unknown'};statsApiMissing=false;callStatsApiLogged=false;
    jitsiApi.addListener('videoConferenceJoined',function(){
+    state.conferenceJoined=true;if(state.joinTimeout){clearTimeout(state.joinTimeout);state.joinTimeout=null}
     callDiag('conference-joined',{mode:state.mode});
     var node=document.getElementById('malCallStatus');
     if(node)node.textContent='Appel connecté · activation du média à vérifier';
@@ -355,7 +356,7 @@
     jitsiApi.addListener('micError',function(event){var errorType=event&&typeof event.type==='string'?event.type:'unknown';callDiag('microphone-error',{errorType:errorType});callMicProblem='Erreur micro : '+errorType+' · vérifie la permission et l’entrée audio';updateCallAudioStatus()});
    jitsiApi.addListener('connectionQualityChanged',function(event){var node=document.getElementById('malCallStatus');if(node&&event){if(event.connectionQuality==='poor')node.textContent='Connexion faible · vérifie ton réseau';else if(remoteParticipantConnected)node.textContent='Appel connecté'}});
    jitsiApi.addListener('peerConnectionFailure',function(event){callDiag('peer-connection-failure',{wasConnected:!!(event&&event.wasConnected)});var node=document.getElementById('malCallStatus');if(node)node.textContent=event&&event.wasConnected?'Connexion interrompue · tentative de reconnexion…':'Connexion réseau impossible · vérifie le réseau des deux téléphones'});
-   jitsiApi.addListener('errorOccurred',function(event){if(event&&event.type==='CONNECTION'){var node=document.getElementById('malCallStatus');if(node)node.textContent=event.isFatal?'Connexion perdue · termine l’appel puis réessaie':'Connexion instable · reconnexion…';console.warn('JaaS connection error',event)}});
+   jitsiApi.addListener('errorOccurred',function(event){var errorType=event&&typeof event.type==='string'?event.type:'unknown',fatal=!!(event&&event.isFatal);callDiag('jaas-error',{errorType:errorType.slice(0,80),fatal:fatal});if(errorType==='CONNECTION'){var node=document.getElementById('malCallStatus');if(node)node.textContent=fatal?'Connexion perdue · termine l’appel puis réessaie':'Connexion instable · reconnexion…';console.warn('JaaS connection error',{type:errorType,fatal:fatal})}else if(fatal){var status=document.getElementById('malCallStatus');if(status)status.textContent='Erreur JaaS · fermeture de l’appel…';console.warn('JaaS fatal error',{type:errorType})}});
    jitsiApi.addListener('audioMuteStatusChanged',function(){updateCallAudioStatus()});
    jitsiApi.addListener('videoMuteStatusChanged',function(){updateCallAudioStatus()});
    jitsiApi.addListener('readyToClose',function(){finishCall(true)});
@@ -510,7 +511,7 @@
   var s=callState;if(!s){stopRingtone();clearInterval(callClockTimer);callClockTimer=null;return}
   if(s.finishing)return;
   s.finishing=true;
-  stopRingtone();if(s.timeout)clearTimeout(s.timeout);
+  stopRingtone();if(s.timeout)clearTimeout(s.timeout);if(s.joinTimeout)clearTimeout(s.joinTimeout);
   clearInterval(callClockTimer);callClockTimer=null;remoteParticipantConnected=false;if(callStatusPollTimer){clearInterval(callStatusPollTimer);callStatusPollTimer=null}callStatusPollBusy=false;if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}callStartedAt=0;joiningCallId=null;audioOutputDevices=[];callMicProblem='';callCameraProblem='';callMicPermissionReason='';callCameraPermissionReason='';if(callMediaStatsTimer){clearInterval(callMediaStatsTimer);callMediaStatsTimer=null}callMediaStatsBusy=false;
   if(sessionChannel){var ch=sessionChannel;sessionChannel=null;try{sb.removeChannel(ch)}catch(e){}}
   var api=jitsiApi;jitsiApi=null;if(api){try{api.dispose()}catch(e){}}
