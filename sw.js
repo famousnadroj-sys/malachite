@@ -90,10 +90,11 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const notificationData = event.notification.data || {};
   const destinationUrl = new URL(notificationData.url || "./", self.registration.scope);
+  const isIncomingCall = notificationData.type === "incoming_call" &&
+    typeof notificationData.call_session_id === "string";
   // "Refuser" must update the authoritative call session, not merely hide the OS alert.
   // The app completes that authenticated RPC after it has restored the recipient session.
-  if (event.action === "reject" && notificationData.type === "incoming_call" &&
-      typeof notificationData.call_session_id === "string") {
+  if (event.action === "reject" && isIncomingCall) {
     destinationUrl.searchParams.set("incoming_action", "reject");
     destinationUrl.searchParams.set("incoming_call", notificationData.call_session_id);
   }
@@ -102,7 +103,19 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       for (const client of clients) {
         if (client.url.startsWith(self.registration.scope)) {
-          try { await client.navigate(destination); } catch (_) {}
+          if (isIncomingCall) {
+            // The open page may be carrying an active call: never reload it.
+            // Hand the action to the page, which applies it without any navigation.
+            try {
+              client.postMessage({
+                type: "malachite-call-notification-action",
+                action: event.action === "reject" ? "reject" : "answer",
+                call_session_id: notificationData.call_session_id
+              });
+            } catch (_) {}
+          } else {
+            try { await client.navigate(destination); } catch (_) {}
+          }
           return client.focus();
         }
       }
@@ -126,7 +139,6 @@ self.addEventListener("push", (event) => {
       badge: "./icons/malachite.svg",
       tag: data.tag || "malachite",
       renotify: true,
-      silent: false,
       requireInteraction: isCall,
       data: { url: data.url || "./", payment_id: data.payment_id || null, type: data.type || "general", call_session_id: data.call_session_id || null },
       actions: isCall
