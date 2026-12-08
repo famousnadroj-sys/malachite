@@ -8,6 +8,10 @@ on:
       - "calls.js"
       - "sw.js"
       - "scripts/call-lifecycle.test.mjs"
+      - "scripts/validate.mjs"
+      - "scripts/smoke-live-pages.mjs"
+      - "index.html"
+      - "call-runtime.js"
       - ".github/workflows/call-lifecycle-tests.yml"
   pull_request:
     branches:
@@ -35,5 +39,13 @@ jobs:
         run: |
           node --check calls.js
           node --check sw.js
+          node --check scripts/validate.mjs
+          node --check scripts/smoke-live-pages.mjs
+      - name: Run repository validation
+        run: node scripts/validate.mjs
+      - name: Run public-site candidate smoke checks
+        env:
+          GITHUB_EVENT_NAME: pull_request
+        run: node scripts/smoke-live-pages.mjs
       - name: Run call lifecycle regression tests
         run: node --test scripts/call-lifecycle.test.mjs
