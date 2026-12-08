@@ -1,0 +1,33 @@
+name: JaaS key diagnostics tests
+
+on:
+  push:
+    branches:
+      - fix/jaas-key-fingerprint-diagnostics
+    paths:
+      - "supabase/functions/_shared/jaas-key-diagnostics.ts"
+      - "supabase/functions/malachite-jaas-token/**"
+      - ".github/workflows/jaas-key-diagnostics.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/_shared/jaas-key-diagnostics.ts"
+      - "supabase/functions/malachite-jaas-token/**"
+      - ".github/workflows/jaas-key-diagnostics.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  jaas-key-diagnostics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check the production JaaS Edge Function
+        run: deno check supabase/functions/malachite-jaas-token/index.ts
+      - name: Test RSA key-size and fingerprint diagnostics
+        run: deno test supabase/functions/malachite-jaas-token/index_test.ts
