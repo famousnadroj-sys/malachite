@@ -12,7 +12,7 @@ function toPkcs8Pem(der: ArrayBuffer): string {
   return "-----BEGIN PRIVATE KEY-----\n" + lines.join("\n") + "\n-----END PRIVATE KEY-----";
 }
 
-async function generatePrivateKeyPem(modulusLength: number): Promise<string> {
+async function generatePrivateKeyPem(modulusLength: number): Promise<{ pem: string; publicKey: CryptoKey }> {
   const pair = await crypto.subtle.generateKey(
     {
       name: "RSASSA-PKCS1-v1_5",
