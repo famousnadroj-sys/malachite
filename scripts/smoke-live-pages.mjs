@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
-const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
+const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request" || process.env.MALACHITE_PR_CANDIDATE === "true";
 const callCacheKey = "20261207-android-media-v9";
 const publicCallCacheKey = callCacheKey;
 const staticCacheMarker = "malachite-static-v138";
@@ -28,7 +28,7 @@ if (isPullRequest) {
   }
   if (!callRuntime.includes("jaasApiScriptUrl") || !calls.includes("loadJitsi(jaasAppId)") || !calls.includes("callFrame.setAttribute('allow'") ||
       !calls.includes("updateCallAudioStatus") ||
-      !calls.includes("disableInitialGUM:false,startAudioOnly:state.mode==='audio',startWithAudioMuted:true,startWithVideoMuted:true") ||
+      !calls.includes("disableInitialGUM:false,startAudioOnly:state.mode==='audio',startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video'") ||
       !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}")) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
