@@ -25,11 +25,16 @@ test('incoming call screen and ringtone stop when the caller cancels, refuses or
   assert.match(calls, /if\(!incoming\|\|incoming\.id!==id\|\|callBusy\|\|callState\)return false/);
 });
 
-test('microphone and camera permissions are requested at the tap, before the call is created or accepted', () => {
+test('outgoing calls preflight media, but incoming calls can always be answered without microphone access', () => {
   assert.match(calls, /async function preflightMedia\(mode\)/);
   assert.match(calls, /var media=await preflightMedia\(mode\);/);
-  assert.match(calls, /var media=await preflightMedia\(row\.mode\);/);
   assert.ok(calls.indexOf('var media=await preflightMedia(mode)') < calls.indexOf("sb.rpc('start_call_session'"));
+  const acceptStart = calls.indexOf('async function acceptIncoming()');
+  const acceptEnd = calls.indexOf('async function rejectIncoming()', acceptStart);
+  assert.ok(acceptStart >= 0 && acceptEnd > acceptStart, 'incoming acceptance handler must exist');
+  const acceptHandler = calls.slice(acceptStart, acceptEnd);
+  assert.doesNotMatch(acceptHandler, /getUserMedia|preflightMedia/);
+  assert.ok(acceptHandler.indexOf("sb.rpc('update_my_call_session_status'") < acceptHandler.indexOf('joinJitsi(callState)'), 'acceptance must be recorded before joining JaaS');
 });
 
 test('media diagnostics keep working when one Jitsi query fails, and a missing stats API is reported', () => {
