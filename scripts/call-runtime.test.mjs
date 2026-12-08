@@ -1,4 +1,6 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import runtime from "../call-runtime.js";
 
@@ -36,4 +38,67 @@ test("remote media is confirmed only by inbound RTP or decoded video frames", ()
   assert.equal(runtime.classifyRemoteTransport(0, 0), "awaiting-rtp");
   assert.equal(runtime.classifyRemoteTransport(14, 0), "received");
   assert.equal(runtime.classifyRemoteTransport(0, 1), "received");
+});
+
+test("media statistics must be recent before a transport state can be trusted", () => {
+  assert.equal(runtime.isMediaStatsFresh(10000, 15000, 7000), true);
+  assert.equal(runtime.isMediaStatsFresh(10000, 18001, 7000), false);
+  assert.equal(runtime.isMediaStatsFresh(0, 15000, 7000), false);
+  assert.equal(runtime.isMediaStatsFresh(20000, 15000, 7000), false);
+});
+
+test("Android call notification Refuser routes to the authenticated rejection handler", async () => {
+  const handlers = {};
+  let opened = "";
+  const context = {
+    URL,
+    self: {
+      registration: { scope: "https://famousnadroj-sys.github.io/malachite/" },
+      addEventListener: (name, handler) => { handlers[name] = handler; },
+      clients: {
+        matchAll: async () => [],
+        openWindow: async (url) => { opened = url; }
+      }
+    }
+  };
+  vm.runInNewContext(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), context);
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  let pending;
+  handlers.notificationclick({
+    action: "reject",
+    notification: {
+      data: { type: "incoming_call", call_session_id: id, url: "./?incoming_call=" + id },
+      close() {}
+    },
+    waitUntil: (promise) => { pending = promise; }
+  });
+  await pending;
+  const result = new URL(opened);
+  assert.equal(result.searchParams.get("incoming_call"), id);
+  assert.equal(result.searchParams.get("incoming_action"), "reject");
+});
+
+test("Android call notification answer opens the call without rejecting it", async () => {
+  const handlers = {};
+  let opened = "";
+  const context = {
+    URL,
+    self: {
+      registration: { scope: "https://famousnadroj-sys.github.io/malachite/" },
+      addEventListener: (name, handler) => { handlers[name] = handler; },
+      clients: { matchAll: async () => [], openWindow: async (url) => { opened = url; } }
+    }
+  };
+  vm.runInNewContext(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), context);
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  let pending;
+  handlers.notificationclick({
+    action: "answer",
+    notification: { data: { type: "incoming_call", call_session_id: id, url: "./?incoming_call=" + id }, close() {} },
+    waitUntil: (promise) => { pending = promise; }
+  });
+  await pending;
+  const result = new URL(opened);
+  assert.equal(result.searchParams.get("incoming_call"), id);
+  assert.equal(result.searchParams.has("incoming_action"), false);
 });

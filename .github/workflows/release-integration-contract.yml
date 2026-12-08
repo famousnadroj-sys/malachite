@@ -42,6 +42,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           app = Path("main-source/index.html").read_text(encoding="utf-8")
           public = Path("public-source/index.html").read_text(encoding="utf-8")
           old = '<p style="margin:6px 0 0">Les offres payantes disponibles au lancement sont Premium, Boost et Pass Appels.</p>'
@@ -53,8 +54,12 @@ jobs:
               expected = app
           else:
               raise SystemExit("Main index must contain exactly one recognized launch footer.")
-          if expected != public:
-              raise SystemExit("Public index must preserve the current main index and only apply the approved launch footer.")
+          def normalize_call_cache_keys(value):
+              value = re.sub(r'(\./calls\.js\?v=)[A-Za-z0-9._-]+', r'\1<CALLS_CACHE_KEY>', value)
+              value = re.sub(r'(\./call-runtime\.js\?v=)[A-Za-z0-9._-]+', r'\1<CALL_RUNTIME_CACHE_KEY>', value)
+              return value
+          if normalize_call_cache_keys(expected) != normalize_call_cache_keys(public):
+              raise SystemExit("Public index must preserve current main markup and only apply the approved footer or call-asset cache-key changes.")
           PY
       - name: Assemble non-deployable release artifact
         env:

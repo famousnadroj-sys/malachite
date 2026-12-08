@@ -1,10 +1,10 @@
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124.
-const CACHE = "malachite-static-v137";
+const CACHE = "malachite-static-v138";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js", "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"];
-const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261207-android-media-v8", "./call-runtime.js?v=20261207-call-runtime-v2", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261122-chat-premium-v9", "./app-core.js?v=20261203-startup-restore-v3", "./malachite-avatar-ui.js", "./malachite-chat-ui.js?v=20261130-call-controls-v1", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
+const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261207-android-media-v9", "./call-runtime.js?v=20261207-call-runtime-v3", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261122-chat-premium-v9", "./app-core.js?v=20261203-startup-restore-v3", "./malachite-avatar-ui.js", "./malachite-chat-ui.js?v=20261130-call-controls-v1", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261207-android-media-v8", "./i18n.js", "./app-core.js?v=20261203-startup-restore-v3"];
+const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261207-android-media-v9", "./i18n.js", "./app-core.js?v=20261203-startup-restore-v3"];
 
 self.addEventListener("install", (event) => {
   // An unavailable optional asset must not abort installation of the whole app shell.
@@ -88,8 +88,16 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  if (event.action === "dismiss") return;
-  const destination = new URL((event.notification.data && event.notification.data.url) || "./", self.registration.scope).href;
+  const notificationData = event.notification.data || {};
+  const destinationUrl = new URL(notificationData.url || "./", self.registration.scope);
+  // "Refuser" must update the authoritative call session, not merely hide the OS alert.
+  // The app completes that authenticated RPC after it has restored the recipient session.
+  if (event.action === "reject" && notificationData.type === "incoming_call" &&
+      typeof notificationData.call_session_id === "string") {
+    destinationUrl.searchParams.set("incoming_action", "reject");
+    destinationUrl.searchParams.set("incoming_call", notificationData.call_session_id);
+  }
+  const destination = destinationUrl.href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       for (const client of clients) {
@@ -122,7 +130,7 @@ self.addEventListener("push", (event) => {
       requireInteraction: isCall,
       data: { url: data.url || "./", payment_id: data.payment_id || null, type: data.type || "general", call_session_id: data.call_session_id || null },
       actions: isCall
-        ? [{ action: "open", title: "Répondre" }, { action: "dismiss", title: "Ignorer" }]
+        ? [{ action: "answer", title: "Répondre" }, { action: "reject", title: "Refuser" }]
         : [{ action: "open", title: "Voir les paiements" }, { action: "dismiss", title: "Plus tard" }],
       vibrate: isCall ? [500, 200, 500, 200, 500] : [100, 50, 100]
     })
