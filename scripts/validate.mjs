@@ -22,7 +22,8 @@ if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSour
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
 }
 const mediaStateContract = [
-  'Promise.all([jitsiApi.isAudioMuted(),jitsiApi.isAudioAvailable(),jitsiApi.getRoomsInfo(),jitsiApi.isVideoMuted(),jitsiApi.isVideoAvailable()])',
+  'jitsiApi.isAudioMuted(),jitsiApi.isAudioAvailable(),jitsiApi.getRoomsInfo(),jitsiApi.isVideoMuted(),jitsiApi.isVideoAvailable()',
+  '.map(function(query){return Promise.resolve(query).catch(function(){return undefined})})',
   "jitsiApi.addListener('audioMuteStatusChanged'",
   "jitsiApi.addListener('videoMuteStatusChanged'",
   'jitsiApi.getConnectionStats()',
