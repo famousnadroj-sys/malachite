@@ -71,3 +71,10 @@ test('"Répondre" with a page open but the inbox not started falls back to the s
   assert.ok(guard > 0, 'the active-call guard must run before the reload fallback');
   assert.match(calls, /if\(!notificationBridge\.show\)\{location\.href=location\.pathname\+'\?incoming_call='/);
 });
+test('JaaS join failures are surfaced and the accepted call is cleaned up after 20 seconds', () => {
+  assert.match(calls, /state\.joinTimeout=setTimeout\(function\(\)/);
+  assert.match(calls, /jaas-join-timeout/);
+  assert.match(calls, /state\.conferenceJoined=true;if\(state\.joinTimeout\)\{clearTimeout\(state\.joinTimeout\);state\.joinTimeout=null\}/);
+  assert.match(calls, /if\(s\.joinTimeout\)clearTimeout\(s\.joinTimeout\)/);
+  assert.match(calls, /callDiag\('jaas-error'/);
+});
