@@ -78,3 +78,8 @@ test('JaaS join failures are surfaced and the accepted call is cleaned up after 
   assert.match(calls, /if\(s\.joinTimeout\)clearTimeout\(s\.joinTimeout\)/);
   assert.match(calls, /callDiag\('jaas-error'/);
 });
+
+test('video calls promote the remote participant to the large stage when JaaS supports it', () => {
+  assert.match(calls, /state\.mode==='video'&&event&&typeof event\.id==='string'&&event\.id&&typeof jitsiApi\.setLargeVideoParticipant==='function'/);
+  assert.match(calls, /jitsiApi\.setLargeVideoParticipant\(event\.id\)/);
+});
