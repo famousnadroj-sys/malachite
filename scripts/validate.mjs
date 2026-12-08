@@ -359,8 +359,10 @@ const jaasTokenFunction = fs.readFileSync('supabase/functions/malachite-jaas-tok
 for (const item of [
   'function normalizeKeyId(appId: string, keyId: string)',
   'const prefix = appId + "/"',
-  'function privateKeyIsValid(pem: string)',
-  'privateKeyValid = await privateKeyIsValid(privateKey)',
+  'import { inspectJaasPrivateKey, type JaaSPrivateKeyDiagnostics } from "../_shared/jaas-key-diagnostics.ts"',
+  'const keyDiagnostics = await inspectJaasPrivateKey(privateKey, false)',
+  'if (!keyDiagnostics.valid) return json({ error: "invalid_jaas_private_key" }, 503)',
+  'publicKeyFingerprint: keyDiagnostics.publicKeyFingerprint',
   'signJaasJwt(appId, normalizedKeyId, privateKey',
   'p_user_id: user.id',
 ]) {
