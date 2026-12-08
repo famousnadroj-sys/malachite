@@ -88,3 +88,10 @@ test('JaaS diagnostics capture the iframe error code without exposing credential
   assert.match(calls, /errorName=event&&typeof event\.name==='string'\?event\.name\.slice\(0,120\):'unknown'/);
   assert.match(calls, /callDiag\('jaas-error'/);
 });
+
+test('accepted calls are ended when the remote participant never joins', () => {
+  assert.match(calls, /state\.remoteJoinTimeout=setTimeout\(function\(\)/);
+  assert.match(calls, /jaas-remote-join-timeout/);
+  assert.match(calls, /if\(s\.remoteJoinTimeout\)clearTimeout\(s\.remoteJoinTimeout\)/);
+  assert.match(calls, /if\(state\.remoteJoinTimeout\)\{clearTimeout\(state\.remoteJoinTimeout\);state\.remoteJoinTimeout=null\}/);
+});
