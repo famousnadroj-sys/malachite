@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { inspectJaasPrivateKey, type JaaSPrivateKeyDiagnostics } from "../_shared/jaas-key-diagnostics.ts";
 
+// Diagnostic endpoint only reports public-key metadata; it never returns private key material.
 const APP_ORIGIN = "https://famousnadroj-sys.github.io";
 const corsHeaders = {
   "Access-Control-Allow-Origin": APP_ORIGIN,
