@@ -28,7 +28,7 @@ if (isPullRequest) {
   }
   if (!callRuntime.includes("jaasApiScriptUrl") || !calls.includes("loadJitsi(jaasAppId)") || !calls.includes("callFrame.setAttribute('allow'") ||
       !calls.includes("updateCallAudioStatus") ||
-      !calls.includes("disableInitialGUM:false,startAudioOnly:state.mode==='audio',startWithAudioMuted:true,startWithVideoMuted:true") ||
+      !calls.includes("disableInitialGUM:false,startAudioOnly:state.mode==='audio',startWithAudioMuted:false,startWithVideoMuted:state.mode!=='video'") ||
       !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}")) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
