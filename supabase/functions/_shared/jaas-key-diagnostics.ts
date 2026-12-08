@@ -16,7 +16,7 @@ export async function inspectJaasPrivateKey(
     const body = normalized
       .replace("-----BEGIN PRIVATE KEY-----", "")
       .replace("-----END PRIVATE KEY-----", "")
-      .replace(/\\s/g, "");
+      .replace(/\s/g, "");
     const binary = atob(body);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
