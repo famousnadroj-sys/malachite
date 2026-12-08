@@ -45,7 +45,7 @@ jobs:
         run: node scripts/validate.mjs
       - name: Run public-site candidate smoke checks
         env:
-          GITHUB_EVENT_NAME: pull_request
+          MALACHITE_PR_CANDIDATE: "true"
         run: node scripts/smoke-live-pages.mjs
       - name: Run call lifecycle regression tests
         run: node --test scripts/call-lifecycle.test.mjs
