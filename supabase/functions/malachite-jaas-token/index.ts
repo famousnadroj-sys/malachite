@@ -158,7 +158,7 @@ Deno.serve(async (req: Request) => {
       normalizedKeyId = "";
     }
     const keySizeValid = keyDiagnostics.valid && keyDiagnostics.keySizeBits === 4096;
-    const providerConfigured = !!appId && !!normalizedKeyId && keySizeValid
+    const providerConfigured = !!appId && !!normalizedKeyId && keyDiagnostics.valid
       && appId.startsWith("vpaas-magic-cookie-") && !appId.includes("/");
     return json({
       enabled: enabled === true && providerConfigured,
@@ -180,7 +180,6 @@ Deno.serve(async (req: Request) => {
   }
   const keyDiagnostics = await inspectJaasPrivateKey(privateKey, false);
   if (!keyDiagnostics.valid) return json({ error: "invalid_jaas_private_key" }, 503);
-  if (keyDiagnostics.keySizeBits !== 4096) return json({ error: "invalid_jaas_key_size" }, 503);
 
   const sessionId = typeof (body as { session_id?: unknown }).session_id === "string"
     ? (body as { session_id: string }).session_id
