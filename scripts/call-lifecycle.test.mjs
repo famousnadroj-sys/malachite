@@ -83,3 +83,8 @@ test('video calls promote the remote participant to the large stage when JaaS su
   assert.match(calls, /state\.mode==='video'&&event&&typeof event\.id==='string'&&event\.id&&typeof jitsiApi\.setLargeVideoParticipant==='function'/);
   assert.match(calls, /jitsiApi\.setLargeVideoParticipant\(event\.id\)/);
 });
+
+test('JaaS diagnostics capture the iframe error code without exposing credentials', () => {
+  assert.match(calls, /errorName=event&&typeof event\.name==='string'\?event\.name\.slice\(0,120\):'unknown'/);
+  assert.match(calls, /callDiag\('jaas-error'/);
+});
