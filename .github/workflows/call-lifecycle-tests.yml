@@ -1,0 +1,39 @@
+name: Call lifecycle tests
+
+on:
+  push:
+    branches:
+      - fix/call-lifecycle-step1
+    paths:
+      - "calls.js"
+      - "sw.js"
+      - "scripts/call-lifecycle.test.mjs"
+      - ".github/workflows/call-lifecycle-tests.yml"
+  pull_request:
+    branches:
+      - fix/call-notification-actions-audit-v2
+    paths:
+      - "calls.js"
+      - "sw.js"
+      - "scripts/call-lifecycle.test.mjs"
+      - ".github/workflows/call-lifecycle-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  call-lifecycle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check calls.js
+          node --check sw.js
+      - name: Run call lifecycle regression tests
+        run: node --test scripts/call-lifecycle.test.mjs
