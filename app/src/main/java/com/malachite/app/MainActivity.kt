@@ -51,7 +51,7 @@ class MainActivity : Activity() {
         }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
-                if (!isAllowedOrigin(request.origin) ||
+                if (!isAllowedMediaOrigin(request.origin) ||
                     request.resources.any { it != PermissionRequest.RESOURCE_AUDIO_CAPTURE && it != PermissionRequest.RESOURCE_VIDEO_CAPTURE }) {
                     request.deny()
                     return
@@ -60,7 +60,6 @@ class MainActivity : Activity() {
                 val needsCamera = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
                 val missing = mutableListOf<String>()
                 if (needsAudio && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) missing += Manifest.permission.RECORD_AUDIO
-                if (needsAudio && Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) missing += Manifest.permission.BLUETOOTH_CONNECT
                 if (needsCamera && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) missing += Manifest.permission.CAMERA
                 if (missing.isEmpty()) request.grant(request.resources) else {
                     pendingWebPermission = request
@@ -116,6 +115,12 @@ class MainActivity : Activity() {
     private fun isAllowedOrigin(uri: Uri): Boolean =
         uri.scheme == "https" && uri.host == ALLOWED_HOST
 
+    // WebRTC capture is requested by the cross-origin JaaS iframe, not by the
+    // top-level GitHub Pages document. Keep this allowlist limited to Malachite
+    // and the HTTPS 8x8 JaaS domain; the JS bridge remains Malachite-only.
+    private fun isAllowedMediaOrigin(uri: Uri): Boolean =
+        uri.scheme == "https" && (uri.host == ALLOWED_HOST || uri.host == JAAS_HOST || uri.host?.endsWith(".$JAAS_HOST") == true)
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == permissionRequestCode) {
@@ -124,7 +129,7 @@ class MainActivity : Activity() {
             if (request != null) {
                 val audioOk = !request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
                 val cameraOk = !request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                if (audioOk && cameraOk && isAllowedOrigin(request.origin)) request.grant(request.resources) else request.deny()
+                if (audioOk && cameraOk && isAllowedMediaOrigin(request.origin)) request.grant(request.resources) else request.deny()
             }
         }
     }
@@ -205,5 +210,6 @@ class MainActivity : Activity() {
     companion object {
         private const val APP_URL = "https://famousnadroj-sys.github.io/malachite/"
         private const val ALLOWED_HOST = "famousnadroj-sys.github.io"
+        private const val JAAS_HOST = "8x8.vc"
     }
 }
