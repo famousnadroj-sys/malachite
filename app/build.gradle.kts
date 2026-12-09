@@ -14,6 +14,7 @@ val hasReleaseSigning = !releaseStoreFile.isNullOrBlank() &&
 android {
     namespace = "com.malachite.app"
     compileSdk = 35
+    buildFeatures { buildConfig = true }
     defaultConfig {
         applicationId = "com.malachite.app"
         minSdk = 26
