@@ -72,11 +72,12 @@ jobs:
       - name: Publish versioned APK for in-app updates
         run: cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/Malachite.apk
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v0.2.0
-          name: Malachite Android v0.2.0
-          target_commitish: ${{ github.sha }}
-          files: app/build/outputs/apk/release/Malachite.apk
-          make_latest: true
-          fail_on_unmatched_files: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION_NAME=$(sed -n 's/.*versionName = "\\([^"]*\\)".*/\\1/p' app/build.gradle.kts)
+          TAG="v$VERSION_NAME"
+          gh release create "$TAG" app/build/outputs/apk/release/Malachite.apk \
+            --title "Malachite Android $VERSION_NAME" \
+            --notes "Version Android signée de Malachite. Les prochaines mises à jour seront proposées depuis l'application." \
+            --latest
