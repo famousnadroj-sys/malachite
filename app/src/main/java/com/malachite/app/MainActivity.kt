@@ -210,13 +210,28 @@ class MainActivity : Activity() {
             setPadding(dp(8), 0, 0, 0)
         }
         brandRow.addView(brand, LinearLayout.LayoutParams(-2, -2))
+        val tagline = TextView(this).apply {
+            text = "Des rencontres sincères"
+            textSize = 15f
+            setTextColor(Color.rgb(110, 70, 85))
+            gravity = Gravity.CENTER
+            letterSpacing = 0.04f
+            setPadding(0, dp(8), 0, dp(18))
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+        }
         loadingText = TextView(this).apply {
             text = "Ouverture de Malachite… 0 %"; textSize = 14f
             setTextColor(Color.rgb(110, 70, 85)); gravity = Gravity.CENTER
             setPadding(0, dp(14), 0, dp(12))
         }
-        loadingBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = 0 }
+        loadingBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(216, 27, 96))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(245, 225, 235))
+        }
         loadingOverlay.addView(brandRow, LinearLayout.LayoutParams(-1, -2))
+        loadingOverlay.addView(tagline, LinearLayout.LayoutParams(-1, -2))
         loadingOverlay.addView(loadingText, LinearLayout.LayoutParams(-1, -2))
         loadingOverlay.addView(loadingBar, LinearLayout.LayoutParams(-1, dp(5)))
         root.addView(loadingOverlay, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
