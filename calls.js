@@ -430,6 +430,27 @@
  };
   window.malFlipCamera=async function(){if(!jitsiApi||!callState||callState.mode!=='video')return;try{if(await jitsiApi.isVideoMuted()){var status=document.getElementById('malCallStatus');if(status)status.textContent='Active d’abord ta caméra pour changer d’objectif.';return}jitsiApi.executeCommand('toggleCamera');var button=document.getElementById('malFlipCameraBtn');if(button){button.classList.add('is-on');setTimeout(function(){button.classList.remove('is-on')},350)}}catch(e){console.warn('Changement de caméra indisponible',e);var node=document.getElementById('malCallStatus');if(node)node.textContent='Changement de caméra indisponible sur ce navigateur.'}};
  async function loadAudioOutputDevices(){
+  if(window.MalachiteAudio&&typeof window.MalachiteAudio.getAudioRoutes==='function'){
+   try{
+    var nativeRoutes=JSON.parse(window.MalachiteAudio.getAudioRoutes()||'[]').filter(function(d){return d&&d.available!==false});
+    audioOutputDevices=nativeRoutes;
+    var nativeSelect=document.getElementById('malAudioOutput'),nativeButton=document.getElementById('malAudioSpeaker');
+    var nativeCurrent=window.MalachiteAudio.getCurrentAudioRoute()||'auto';
+    if(nativeSelect){
+     nativeSelect.innerHTML=nativeRoutes.map(function(d){return '<option value="'+esc(d.id)+'">'+esc(d.label||'Sortie audio')+'</option>'}).join('');
+     nativeSelect.value=nativeRoutes.some(function(d){return d.id===nativeCurrent})?nativeCurrent:'auto';
+     nativeSelect.disabled=nativeRoutes.length<2;nativeSelect.style.display='block';
+    }
+    var nativeRoute=document.getElementById('malAudioRoute');if(nativeRoute)nativeRoute.style.display='flex';
+    if(nativeButton){
+     nativeButton.disabled=!nativeRoutes.some(function(d){return d.id==='speaker'})||!nativeRoutes.some(function(d){return d.id==='earpiece'||d.id==='auto'});
+     nativeButton.classList.toggle('is-on',nativeCurrent==='speaker');
+     nativeButton.setAttribute('aria-pressed',String(nativeCurrent==='speaker'));
+     nativeButton.title='Basculer entre écouteur et haut-parleur';
+    }
+    return;
+   }catch(nativeError){callDiag('native-audio-routes-unavailable',{errorType:nativeError&&typeof nativeError.name==='string'?nativeError.name:'unknown'})}
+  }
   if(!jitsiApi||typeof jitsiApi.getAvailableDevices!=='function')return;
   try{
    var devices=await jitsiApi.getAvailableDevices();
@@ -445,13 +466,36 @@
   }catch(e){console.warn('Liste des sorties audio indisponible',e)}
  }
  window.malSetAudioOutput=async function(deviceId){
-  if(!jitsiApi||!deviceId)return;
+  if(!deviceId)return;
+  if(window.MalachiteAudio&&typeof window.MalachiteAudio.selectAudioRoute==='function'){
+   try{
+    var nativeOk=window.MalachiteAudio.selectAudioRoute(deviceId);
+    if(!nativeOk)throw new Error('route-unavailable');
+    var nativeButton=document.getElementById('malAudioSpeaker');
+    if(nativeButton){nativeButton.classList.toggle('is-on',deviceId==='speaker');nativeButton.setAttribute('aria-pressed',String(deviceId==='speaker'))}
+    var nativeStatus=document.getElementById('malCallStatus');
+    if(nativeStatus)nativeStatus.textContent=deviceId==='speaker'?'Son sur haut-parleur':deviceId==='earpiece'?'Son sur écouteur du téléphone':deviceId==='bluetooth'?'Son sur casque Bluetooth':deviceId==='wired'?'Son sur écouteurs':'Sortie audio automatique';
+    return;
+   }catch(nativeError){var nativeStatus=document.getElementById('malCallStatus');if(nativeStatus)nativeStatus.textContent='Changement de sortie audio impossible sur cet appareil.';return}
+  }
+  if(!jitsiApi)return;
   var device=audioOutputDevices.find(function(d){return d.deviceId===deviceId});
   if(!device)return;
   try{await jitsiApi.setAudioOutputDevice(device.label||'',device.deviceId);var button=document.getElementById('malAudioSpeaker');if(button){button.classList.toggle('is-on',/speaker|haut.?parleur|loudspeaker/i.test(device.label||''));button.setAttribute('aria-pressed',String(button.classList.contains('is-on')))}}
   catch(e){alert('Ce navigateur ne permet pas de changer la sortie audio. Utilise le réglage haut-parleur de ton téléphone.')}
  };
  window.malToggleSpeaker=async function(){
+  if(window.MalachiteAudio&&typeof window.MalachiteAudio.selectAudioRoute==='function'){
+   var nativeCurrent=window.MalachiteAudio.getCurrentAudioRoute()||'auto';
+   var nativeTarget=nativeCurrent==='speaker'?'earpiece':'speaker';
+   var nativeRoutes=audioOutputDevices.length?audioOutputDevices:JSON.parse(window.MalachiteAudio.getAudioRoutes()||'[]');
+   if(!nativeRoutes.some(function(d){return d.id===nativeTarget&&d.available!==false}))nativeTarget=nativeCurrent==='speaker'?'auto':'speaker';
+   if(nativeRoutes.some(function(d){return d.id===nativeTarget&&d.available!==false})){
+    await window.malSetAudioOutput(nativeTarget);
+    var nativeSelect=document.getElementById('malAudioOutput');if(nativeSelect)nativeSelect.value=nativeTarget;
+   }else{var nativeStatus=document.getElementById('malCallStatus');if(nativeStatus)nativeStatus.textContent='Cette sortie audio n’est pas disponible sur ce téléphone.'}
+   return;
+  }
   if(!jitsiApi)return;
   if(!audioOutputDevices.length)await loadAudioOutputDevices();
   if(typeof jitsiApi.setAudioOutputDevice!=='function'){var status=document.getElementById('malCallStatus');if(status)status.textContent='Le navigateur ne permet pas de changer la sortie audio ici. Utilise le bouton haut-parleur Android.';return}
