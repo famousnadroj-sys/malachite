@@ -131,9 +131,22 @@ class MainActivity : Activity() {
             val request = pendingWebPermission
             pendingWebPermission = null
             if (request != null) {
-                val audioOk = !request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                val cameraOk = !request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                if (audioOk && cameraOk && isAllowedMediaOrigin(request.origin)) request.grant(request.resources) else request.deny()
+                if (!isAllowedMediaOrigin(request.origin)) {
+                    request.deny()
+                    return
+                }
+                // Grant each WebRTC capability independently. Refusing camera
+                // must never revoke an already-approved microphone request.
+                val grantedResources = request.resources.filter { resource ->
+                    when (resource) {
+                        PermissionRequest.RESOURCE_AUDIO_CAPTURE ->
+                            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                        PermissionRequest.RESOURCE_VIDEO_CAPTURE ->
+                            checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                        else -> false
+                    }
+                }
+                if (grantedResources.isNotEmpty()) request.grant(grantedResources.toTypedArray()) else request.deny()
             }
         }
     }
