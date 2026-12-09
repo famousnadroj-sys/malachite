@@ -193,10 +193,9 @@
   if(!mutual){alert('Appel impossible : un match réciproque est nécessaire.');return}
   if(callBusy||callState){alert('Un appel est déjà en cours.');return}
   var target=open,targetProfile=prof(target)||{};
-  callBusy=true;
+  callBusy=true;preloadJitsiSdk();
   try{
    if(!(await hasPass())){alert('Accès aux appels non actif : Premium ou Pass Appels validé (1 USD / 7 jours) requis.');go('offres');return}
-   preloadJitsiSdk();
    if(!me||open!==target)throw new Error('La conversation a changé. Relance l’appel depuis la bonne conversation.');
    var id=crypto.randomUUID(),room='Malachite-'+id.replace(/-/g,'');
    var ch=sb.channel('malachite-call-session-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'call_sessions',filter:'id=eq.'+id},function(ev){
@@ -239,26 +238,28 @@
   finally{callBusy=false}
  }
  async function loadJitsi(appId){
-  if(window.JitsiMeetExternalAPI)return Promise.resolve();
+  if(window.JitsiMeetExternalAPI){if(jaasSdkAppId&&jaasSdkAppId!==appId)return Promise.reject(new Error('Le SDK JaaS chargé ne correspond pas à l’application de la session.'));return Promise.resolve()}
   if(jaasSdkPromise){
    if(jaasSdkAppId!==appId)return Promise.reject(new Error('Le SDK JaaS préchargé ne correspond pas à l’application de la session.'));
    return jaasSdkPromise;
   }
   var scriptUrl=window.MalCallRuntime.jaasApiScriptUrl(appId);
+  var existing=document.querySelector('script[data-mal-jitsi]');
+  if(existing&&existing.src!==scriptUrl)return Promise.reject(new Error('Le SDK JaaS chargé ne correspond pas à l’AppID de la session.'));
   jaasSdkAppId=appId;
   jaasSdkPromise=new Promise(function(resolve,reject){
-   var settled=false,timer=null,s=document.querySelector('script[data-mal-jitsi]');
+   var settled=false,timer=null,s=existing,created=!s;
    function finish(error){
     if(settled)return;settled=true;if(timer)clearTimeout(timer);
     if(error){jaasSdkPromise=null;jaasSdkAppId=null;if(s&&s.parentNode)s.parentNode.removeChild(s);reject(error);return}
     if(!window.JitsiMeetExternalAPI){jaasSdkPromise=null;jaasSdkAppId=null;reject(new Error('Le SDK JaaS est chargé mais son API est indisponible.'));return}
     callDiag('jaas-sdk-loaded',{sdkOrigin:new URL(scriptUrl).origin,appScopedUrl:true});resolve();
    }
-   if(s&&s.src!==scriptUrl){finish(new Error('Le SDK JaaS chargé ne correspond pas à l’AppID de la session.'));return}
-   if(!s){s=document.createElement('script');s.src=scriptUrl;s.async=true;s.dataset.malJitsi='1';document.head.appendChild(s)}
+   if(!s){s=document.createElement('script');s.src=scriptUrl;s.async=true;s.dataset.malJitsi='1'}
    s.addEventListener('load',function(){finish()},{once:true});
    s.addEventListener('error',function(){finish(new Error('Impossible de charger le SDK JaaS pour cette application.'))},{once:true});
    timer=setTimeout(function(){if(window.JitsiMeetExternalAPI)finish();else finish(new Error('Délai du SDK JaaS dépassé.'))},15000);
+   if(created)document.head.appendChild(s);
    if(window.JitsiMeetExternalAPI)finish();
   });
   return jaasSdkPromise;
