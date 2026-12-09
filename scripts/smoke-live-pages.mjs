@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261209-mic-default-v10";
+const callCacheKey = "20261209-mic-fast-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v139";
+const staticCacheMarker = "malachite-static-v140";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -28,11 +28,12 @@ if (isPullRequest) {
   }
   if (!callRuntime.includes("jaasApiScriptUrl") || !calls.includes("loadJitsi(jaasAppId)") || !calls.includes("callFrame.setAttribute('allow'") ||
       !calls.includes("updateCallAudioStatus") ||
+      !calls.includes('function preloadJitsiSdk()') || !calls.includes('startRingtone();preloadJitsiSdk();') ||
       !calls.includes("disableInitialGUM:false,startAudioOnly:state.mode==='audio',startWithAudioMuted:false,startWithVideoMuted:true") ||
       !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}")) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js and sw.js are aligned to mic-default-v10/cache-v139; authenticated provider gate and media permission markers retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js and sw.js are aligned to mic-fast-v11/cache-v140; authenticated provider gate and media permission markers retained.");
   process.exit(0);
 }
 
