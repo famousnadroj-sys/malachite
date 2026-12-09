@@ -52,6 +52,7 @@ class MainActivity : Activity() {
     private val permissionRequestCode = 4102
     private val mainHandler = Handler(Looper.getMainLooper())
     private var updatePromptShown = false
+    private var lastAndroidUpdateCheckAt = 0L
     private var lastPageProgress = 0
     private val startupTimeoutTask = Runnable {
         if (::loadingOverlay.isInitialized && loadingOverlay.visibility == View.VISIBLE) showLoadingFailure()
@@ -239,6 +240,9 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun checkForAndroidUpdate(manual: Boolean) {
+        val now = System.currentTimeMillis()
+        if (!manual && now - lastAndroidUpdateCheckAt < 15 * 60 * 1000L) return
+        lastAndroidUpdateCheckAt = now
         Thread {
             try {
                 val connection = (URL(UPDATE_MANIFEST_URL).openConnection() as HttpURLConnection).apply {
@@ -334,6 +338,10 @@ class MainActivity : Activity() {
         super.onResume()
         if (pendingInstallUri != null && Build.VERSION.SDK_INT >= 26 && packageManager.canRequestPackageInstalls()) {
             installerPermissionRequested = false; installDownloadedApk()
+        }
+        if (updatePromptShown && pendingInstallUri == null && activeDownloadId < 0 &&
+            System.currentTimeMillis() - lastAndroidUpdateCheckAt >= 15 * 60 * 1000L) {
+            checkForAndroidUpdate(manual = false)
         }
     }
     private fun showUpdateError(message: String) {
