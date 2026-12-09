@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261209-call-ui-premium-v1";
+const callCacheKey = "20261209-native-audio-routing-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v143";
+const staticCacheMarker = "malachite-static-v144";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -20,7 +20,7 @@ if (isPullRequest) {
     throw new Error("PR candidate index.html is not referencing the current Android media cache keys.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
-    throw new Error("PR candidate service worker is not aligned to cache v140 and mic-fast-v11.");
+    throw new Error("PR candidate service worker is not aligned to cache v144 and native Android audio routing.");
   }
   if (!calls.includes("sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}})") ||
       !calls.includes("result.data.enabled!==true||result.data.configured!==true")) {
@@ -33,7 +33,7 @@ if (isPullRequest) {
       !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}")) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js and sw.js are aligned to call-ui-premium-v1/cache-v143; authenticated provider gate and media permission markers retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js and sw.js are aligned to native-audio-routing-v1/cache-v144; authenticated provider gate and native Android audio routing markers retained.");
   process.exit(0);
 }
 
@@ -76,6 +76,9 @@ if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
 }
 await get("sw.js", staticCacheMarker);
 const calls = await get("calls.js?v=" + publicCallCacheKey, "performance.now()");
+if (!calls.includes("function malNativeAudio(action,value)") || !calls.includes("malNativeAudio('beginCallAudio')") || !calls.includes("malNativeAudio('getCurrentAudioRoute')") || !calls.includes("malNativeAudio('selectAudioRoute',route)") || !calls.includes("malNativeAudio('endCallAudio')")) {
+  throw new Error("Live call client is missing the native Android audio routing bridge.");
+}
 if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error("Live call client still persists expiring signed photo URLs.");
