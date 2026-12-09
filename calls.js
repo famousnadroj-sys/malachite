@@ -5,6 +5,38 @@
  var CALL_PROVIDER_ENABLED=false,callMicProblem='',callCameraProblem='',callMicPermissionState='unknown',callCameraPermissionState='unknown',callMicPermissionReason='',callCameraPermissionReason='',callMediaStatsTimer=null,callMediaStatsBusy=false,callMediaStats={audioUpload:0,audioDownload:0,videoUpload:0,videoDownload:0,videoFramesDecoded:0,updatedAt:0,iceState:'unknown',iceState:'unknown'},photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,remoteParticipantConnected=false,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false,ringTimer=null,ringContext=null,callStatusPollTimer=null,callStatusPollBusy=false,remoteLeaveTimer=null;
  var JAAS_PUBLIC_APP_ID='vpaas-magic-cookie-bebfd233024f4037b3baf6310511dc10',jaasSdkPromise=null,jaasSdkAppId=null;
  function callDiag(stage,details){var base={stage:stage,secureContext:!!window.isSecureContext,mediaDevicesAvailable:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),jitsiApiReady:!!window.JitsiMeetExternalAPI};if(details&&typeof details==='object')Object.keys(details).forEach(function(k){base[k]=details[k]});console.info('[Malachite call diagnostic]',base)}
+ function malNativeAudio(action,value){
+  var bridge=window.MalachiteAudio;
+  if(!bridge||typeof bridge.postMessage!=='function')return Promise.resolve(null);
+  return new Promise(function(resolve){
+   var id='mal-audio-'+Date.now()+'-'+Math.random().toString(36).slice(2),settled=false,timer=null;
+   function cleanup(){if(timer)clearTimeout(timer);if(bridge.removeEventListener)bridge.removeEventListener('message',onMessage)}
+   function finish(result){if(settled)return;settled=true;cleanup();resolve(result)}
+   function onMessage(event){var data;try{data=JSON.parse(event.data||'{}')}catch(e){return}if(data&&data.id===id)finish(data.result)}
+   if(!bridge.addEventListener){finish(null);return}
+   bridge.addEventListener('message',onMessage);
+   timer=setTimeout(function(){finish(null)},1800);
+   try{bridge.postMessage(JSON.stringify({id:id,action:action,value:value||''}))}catch(e){finish(null)}
+  });
+ }
+ function malNativeAudioAvailable(){return !!(window.MalachiteAudio&&typeof window.MalachiteAudio.postMessage==='function')}
+ async function malPrepareNativeCallAudio(){
+  if(!malNativeAudioAvailable())return false;
+  var ready=await malNativeAudio('beginCallAudio');
+  callDiag('android-audio-mode',{available:ready===true});
+  return ready===true;
+ }
+ async function malSetNativeAudioRoute(route){
+  var result=await malNativeAudio('selectAudioRoute',route);
+  if(result===true){
+   var button=document.getElementById('malAudioSpeaker');
+   if(button){button.classList.toggle('is-on',route==='speaker');button.setAttribute('aria-pressed',String(route==='speaker'));button.disabled=false}
+   var status=document.getElementById('malCallStatus');if(status)status.textContent=route==='speaker'?'Haut-parleur activé':'Sortie audio automatique';
+   callDiag('android-audio-route',{route:route,success:true});
+   return true;
+  }
+  return false;
+ }
  if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
  window.CALL_PROVIDER_ENABLED=false;
  window.MAL_PAYMENTS_ENABLED=false;
@@ -276,10 +308,12 @@
   joiningCallId=state.id;callMicProblem='';callCameraProblem='';
   try{
    var tokenResult=await sb.functions.invoke('malachite-jaas-token',{body:{action:'token',session_id:state.id}});
+   callDiag('call-token-request-start',{mode:state.mode});
    if(tokenResult.error||!tokenResult.data||typeof tokenResult.data.jwt!=='string'||tokenResult.data.domain!=='8x8.vc'||typeof tokenResult.data.roomName!=='string')throw tokenResult.error||new Error('Jeton JaaS invalide ou absent');
    var jaasAppId=window.MalCallRuntime.jaasAppIdFromRoomName(tokenResult.data.roomName);callDiag('jaas-token-validated',{domain:tokenResult.data.domain,appIdFormatValid:true,roomFormatValid:true});
    await loadJitsi(jaasAppId);
    if(!callState||callState.id!==state.id)return;
+   await malPrepareNativeCallAudio();
    var p=prof(state.caller?state.callee_id:state.caller_id)||{},name=(mine&&mine.prenom)||'Membre Malachite';
    var callTitle=state.mode==='video'?'Appel vidéo':'Appel audio';
    var remotePhoto=p.photoUrls&&p.photoUrls[0]||'',remoteAvatar=remotePhoto?'<div id="malConnectedAvatar" class="mal-caller-avatar"><img src="'+esc(remotePhoto)+'" alt=""></div>':'<div id="malConnectedAvatar" class="mal-caller-avatar">'+esc((p.prenom||'M').slice(0,1).toUpperCase())+'</div>';var callBody=remoteAvatar+'<div class="mal-call-person"><b class="mal-caller-name">'+esc(p.prenom||'Ton match')+'</b><div class="mal-call-subtitle">Malachite · Appel sécurisé</div><div class="mal-call-statusline"><span id="malCallStatus">Connexion à l’appel…</span><small id="malCallTimer"></small></div><details id="malMediaDiagnostics"><summary>Diagnostic média</summary><pre id="malMediaDiagnosticText">En attente des états micro, caméra et transport…</pre></details></div>';
@@ -442,7 +476,7 @@
    if(selectedDeviceId&&audioOutputDevices.some(function(d){return d.deviceId===selectedDeviceId}))select.value=selectedDeviceId;
    else if(current&&audioOutputDevices.some(function(d){return d.deviceId===current}))select.value=current;
    else if(audioOutputDevices.length===1&&audioOutputDevices[0].deviceId!=='default')select.value=audioOutputDevices[0].deviceId;
-   select.disabled=audioOutputDevices.length===0;var route=document.getElementById('malAudioRoute');if(route)route.style.display='flex';if(select)select.style.display='none';var speaker=document.getElementById('malAudioSpeaker');if(speaker){speaker.disabled=!audioOutputDevices.some(function(d){return d.deviceId&&d.deviceId!=='default'})||typeof jitsiApi.setAudioOutputDevice!=='function';speaker.title=speaker.disabled?'Le navigateur ne propose pas de sortie audio alternative':'Basculer le haut-parleur'}
+   select.disabled=audioOutputDevices.length===0;var route=document.getElementById('malAudioRoute');if(route)route.style.display='flex';if(select)select.style.display='none';var speaker=document.getElementById('malAudioSpeaker');if(speaker){speaker.disabled=!malNativeAudioAvailable()&&(!audioOutputDevices.some(function(d){return d.deviceId&&d.deviceId!=='default'})||typeof jitsiApi.setAudioOutputDevice!=='function');speaker.title=speaker.disabled?'Aucun contrôle de sortie audio disponible':'Basculer le haut-parleur'}
   }catch(e){console.warn('Liste des sorties audio indisponible',e)}
  }
  window.malSetAudioOutput=async function(deviceId){
@@ -454,6 +488,11 @@
  };
  window.malToggleSpeaker=async function(){
   if(!jitsiApi)return;
+  if(malNativeAudioAvailable()){
+   var currentRoute=await malNativeAudio('getCurrentAudioRoute');
+   var targetRoute=currentRoute==='speaker'?'auto':'speaker';
+   if(await malSetNativeAudioRoute(targetRoute))return;
+  }
   if(!audioOutputDevices.length)await loadAudioOutputDevices();
   if(typeof jitsiApi.setAudioOutputDevice!=='function'){var status=document.getElementById('malCallStatus');if(status)status.textContent='Le navigateur ne permet pas de changer la sortie audio ici. Utilise le bouton haut-parleur Android.';return}
   var select=document.getElementById('malAudioOutput'),current=select?select.value:'',candidates=audioOutputDevices.filter(function(d){return d.deviceId&&d.deviceId!=='default'}),speaker=candidates.find(function(d){return /speaker|haut.?parleur|loudspeaker/i.test(d.label||'')})||candidates.find(function(d){return !/earpiece|headset|headphones|bluetooth|casque|écouteur/i.test(d.label||'')})||(candidates.length===1?candidates[0]:null);
@@ -469,6 +508,7 @@
   clearInterval(callClockTimer);callClockTimer=null;remoteParticipantConnected=false;if(callStatusPollTimer){clearInterval(callStatusPollTimer);callStatusPollTimer=null}callStatusPollBusy=false;if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}callStartedAt=0;joiningCallId=null;audioOutputDevices=[];callMicProblem='';callCameraProblem='';callMicPermissionReason='';callCameraPermissionReason='';if(callMediaStatsTimer){clearInterval(callMediaStatsTimer);callMediaStatsTimer=null}callMediaStatsBusy=false;
   if(sessionChannel){var ch=sessionChannel;sessionChannel=null;try{sb.removeChannel(ch)}catch(e){}}
   var api=jitsiApi;jitsiApi=null;if(api){try{api.dispose()}catch(e){}}
+  if(malNativeAudioAvailable()){var audioEnded=await malNativeAudio('endCallAudio');callDiag('android-audio-mode-ended',{success:audioEnded===true})}
   closeUI();callState=null;callBusy=false;
   if(updateServer&&me&&s.status!=='ended'&&s.status!=='rejected'&&s.status!=='expired'){
    var endConfirmed=false;
