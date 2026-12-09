@@ -9,6 +9,17 @@
   var toastSeen = Object.create(null);
   var soundEnabled = localStorage.getItem('mal-notif-sound') !== 'off';
   var vibrationEnabled = localStorage.getItem('mal-notif-vibration') !== 'off';
+  var displaySettings = {
+    text: Number(localStorage.getItem('mal-display-text')) || 100,
+    photos: Number(localStorage.getItem('mal-display-photos')) || 80,
+    density: Number(localStorage.getItem('mal-display-density')) || 90
+  };
+  function applyDisplaySettings() {
+    var root = document.documentElement;
+    root.style.setProperty('--mal-text-scale', Math.max(85, Math.min(120, displaySettings.text)) / 100);
+    root.style.setProperty('--mal-photo-scale', Math.max(65, Math.min(100, displaySettings.photos)) / 100);
+    root.style.setProperty('--mal-ui-density', Math.max(80, Math.min(110, displaySettings.density)) / 100);
+  }
 
   function currentUser() { return window.me && window.me.id ? window.me : null; }
   function esc(value) {
@@ -307,7 +318,16 @@
     var html = '<section class="mal-notification-settings"><h3>Préférences</h3>' +
       '<label><input id="malNotifSound" type="checkbox"' + (soundEnabled ? ' checked' : '') + '> Son des notifications</label>' +
       '<label><input id="malNotifVibration" type="checkbox"' + (vibrationEnabled ? ' checked' : '') + '> Vibration sur cet appareil</label>' +
-      '<p class="note">Les notifications restent dans ton historique jusqu’à ce que tu les consultes.</p></section>';
+      '<p class="note">Les notifications restent dans ton historique jusqu’à ce que tu les consultes.</p></section>' +
+      '<section class="mal-display-settings"><h3>Affichage et confort</h3>' +
+      '<label for="malDisplayText">Taille des textes et messages <b id="malDisplayTextValue">' + displaySettings.text + '%</b></label>' +
+      '<input id="malDisplayText" type="range" min="85" max="120" step="5" value="' + displaySettings.text + '">' +
+      '<label for="malDisplayPhotos">Taille des photos de profils <b id="malDisplayPhotosValue">' + displaySettings.photos + '%</b></label>' +
+      '<input id="malDisplayPhotos" type="range" min="65" max="100" step="5" value="' + displaySettings.photos + '">' +
+      '<label for="malDisplayDensity">Taille des éléments de l’interface <b id="malDisplayDensityValue">' + displaySettings.density + '%</b></label>' +
+      '<input id="malDisplayDensity" type="range" min="80" max="110" step="5" value="' + displaySettings.density + '">' +
+      '<p class="note">Ces réglages s’appliquent à cet appareil uniquement. Tu peux les modifier à tout moment.</p>' +
+      '<button type="button" data-action="reset-display">Réinitialiser l’affichage</button></section>';
     if (isAdmin()) {
       html += '<section class="mal-announcement-composer"><h3>Publier une annonce</h3>' +
         '<label>Type<select id="malAnnouncementCategory"><option value="news">Actualité</option><option value="alert">Alerte importante</option><option value="system">Information générale</option></select></label>' +
@@ -378,6 +398,14 @@
           if (action.dataset.action === 'back-to-site') { closeInbox(); if (typeof window.go === 'function') window.go('home'); }
           if (action.dataset.action === 'mark-all') markAllRead();
           if (action.dataset.action === 'publish') publishAnnouncement();
+          if (action.dataset.action === 'reset-display') {
+            displaySettings = { text: 100, photos: 80, density: 90 };
+            localStorage.removeItem('mal-display-text');
+            localStorage.removeItem('mal-display-photos');
+            localStorage.removeItem('mal-display-density');
+            applyDisplaySettings();
+            renderInbox();
+          }
           return;
         }
         var item = event.target.closest('[data-notification-id]');
@@ -392,6 +420,17 @@
           vibrationEnabled = !!event.target.checked;
           localStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
         }
+      });
+      backdrop.addEventListener('input', function (event) {
+        var id = event.target && event.target.id;
+        if (id === 'malDisplayText') displaySettings.text = Number(event.target.value);
+        else if (id === 'malDisplayPhotos') displaySettings.photos = Number(event.target.value);
+        else if (id === 'malDisplayDensity') displaySettings.density = Number(event.target.value);
+        else return;
+        localStorage.setItem(id === 'malDisplayText' ? 'mal-display-text' : id === 'malDisplayPhotos' ? 'mal-display-photos' : 'mal-display-density', String(Number(event.target.value)));
+        applyDisplaySettings();
+        var output = document.getElementById(id + 'Value');
+        if (output) output.textContent = event.target.value + '%';
       });
       document.body.appendChild(backdrop);
       inbox.drawer = backdrop;
@@ -624,6 +663,8 @@
       'body.mal-chat-mode .sendbar{position:relative!important;bottom:auto!important;left:auto!important;right:auto!important;flex:0 0 auto!important;margin-top:0!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))!important;z-index:20!important}',
       '@media(max-width:420px){.mal-user-menu-trigger{right:10px;top:10px;padding:8px 10px}.mal-user-menu-label{display:none}.mal-notif-panel-head h2{font-size:22px}.mal-signup-photos-expanded img{height:68px}}',
       '@media(prefers-reduced-motion:reduce){.mal-portrait-motion,.mal-notif-panel,.mal-user-notice-toast{animation:none!important;transition:none!important}}',
+      '.mal-display-settings{display:grid;gap:9px;padding:14px;border:1px solid #f0d9e2;border-radius:16px;margin-bottom:12px;background:#fff}.mal-display-settings h3{margin:0 0 3px;font-size:15px}.mal-display-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:#68495a}.mal-display-settings label b{color:#c2185b;font-size:12px}.mal-display-settings input[type=range]{width:100%;height:26px;accent-color:#d81b60}.mal-display-settings button{padding:9px 12px;border:1px solid #eed5df;border-radius:11px;background:#fff5f8;color:#9b315e;font-size:12px;font-weight:800}',
+      'body{font-size:calc(15px * var(--mal-text-scale,1))!important}body.mal-chat-mode .chat .m{font-size:calc(14px * var(--mal-text-scale,1))!important}body.mal-chat-mode .chat .m .tm{font-size:calc(10px * var(--mal-text-scale,1))!important}.mal-profile-card .mal-card-bio,.mal-view-bio{font-size:calc(14px * var(--mal-text-scale,1))!important}.mal-card-cover{height:clamp(220px,calc(72vw * var(--mal-photo-scale,.8)),320px)!important}.dph{height:clamp(220px,calc(78vw * var(--mal-photo-scale,.8)),360px)!important}.mal-profile-card{padding:calc(12px * var(--mal-ui-density,.9))!important}.mal-profile-card .mal-card-heading{gap:calc(10px * var(--mal-ui-density,.9))!important}.mal-profile-card .acts button{min-height:calc(42px * var(--mal-ui-density,.9))!important}',
           "/* MALACHITE CHAT — premium rose editorial layer; injected last so it wins over legacy rules */\nbody.mal-chat-mode{--mc-ink:#30232b;--mc-muted:#907c86;--mc-line:#eee3e9;--mc-rose:#a83b68;--mc-rose-deep:#84294f;background:#faf7f9!important;color:var(--mc-ink)!important;font-family:Inter,\"Segoe UI\",system-ui,sans-serif!important;-webkit-font-smoothing:antialiased}\nbody.mal-chat-mode main#v{background:#faf7f9!important}\nbody.mal-chat-mode .chtop{background:rgba(255,255,255,.97)!important;color:var(--mc-ink)!important;border:0!important;border-bottom:1px solid #eee4e9!important;border-radius:0!important;box-shadow:0 5px 22px rgba(54,25,40,.045)!important;backdrop-filter:blur(18px)!important}\nbody.mal-chat-mode .chtop .top>button:not(.mal-chat-profile){background:#fff!important;color:#775b69!important;border:1px solid #eee2e9!important;border-radius:13px!important;box-shadow:0 2px 8px rgba(50,20,38,.04)!important}\nbody.mal-chat-mode .mal-chat-profile .av{border:3px solid #fff!important;box-shadow:0 0 0 1px #e8cbd8,0 3px 10px rgba(65,24,45,.08)!important}\nbody.mal-chat-mode .mal-chat-profile b{color:#30232b!important;font-size:15px!important;font-weight:700!important;letter-spacing:-.035em!important}\nbody.mal-chat-mode .mal-chat-profile small{color:#927e88!important;font-size:11px!important}\nbody.mal-chat-mode .mal-chat-profile small .on2{color:#927e88!important}\nbody.mal-chat-mode .mal-chat-profile small .on2:before{background:#b77b96!important;box-shadow:0 0 0 3px #f7edf2!important}\nbody.mal-chat-mode .chtop .mrow{background:#fff7fa!important;border:1px solid #efdee6!important;border-radius:12px!important;color:#795b6b!important}\nbody.mal-chat-mode .chtop .mrow button{background:#a83b68!important;color:#fff!important;border-radius:9px!important}\nbody.mal-chat-mode .chat{background-color:#faf7f9!important;background-image:radial-gradient(rgba(155,105,130,.12) .65px,transparent .65px)!important;background-size:24px 24px!important;scrollbar-color:#dec8d3 transparent}\nbody.mal-chat-mode .dsep{background:#fff!important;color:#9a8290!important;border:1px solid #eee4e9!important;border-radius:99px!important;padding:6px 13px!important;font-size:10px!important;font-weight:650!important;letter-spacing:.055em!important;box-shadow:0 2px 8px rgba(50,20,38,.035)!important}\nbody.mal-chat-mode .chat .m{padding:12px 15px 9px!important;border:1px solid #eee5ea!important;border-radius:17px!important;background:#fff!important;color:#382b32!important;font-size:14px!important;line-height:1.58!important;font-weight:430!important;box-shadow:0 4px 15px rgba(55,25,42,.05)!important}\nbody.mal-chat-mode .chat .m.in{background:#fff!important;border-color:#eee5ea!important;border-top-left-radius:6px!important}\nbody.mal-chat-mode .chat .m.out{background:linear-gradient(145deg,#f8eaf0,#f1dfe8)!important;border-color:#ead3df!important;color:#382b32!important;border-top-right-radius:6px!important;box-shadow:0 4px 15px rgba(140,50,90,.06)!important}\nbody.mal-chat-mode .chat .m .tm{color:#a08b96!important;font-size:10px!important}\nbody.mal-chat-mode .chat .m.out .msg-status.read{color:#a83b68!important}\nbody.mal-chat-mode .chat .m .pic{display:block;width:min(100%,360px)!important;max-height:420px!important;object-fit:contain!important;background:#f5eef2!important;border:1px solid #eadde5!important;border-radius:12px!important}\nbody.mal-chat-mode .chat .m:has(.pic){padding:7px!important;overflow:hidden!important}\nbody.mal-chat-mode .chat .m video{display:block;width:100%!important;max-width:390px!important;max-height:340px!important;object-fit:contain!important;background:#211a1e!important;border-radius:12px!important}\nbody.mal-chat-mode .chat .m:has(video){padding:7px!important;overflow:hidden!important}\nbody.mal-chat-mode .chat .m .aud{width:min(280px,70vw)!important;height:42px!important}\nbody.mal-chat-mode .chat .m .chat-document{background:#fff9fc!important;border:1px solid #eadde5!important;border-radius:12px!important}\nbody.mal-chat-mode .ice button{background:#fff!important;color:#91375d!important;border:1px solid #ead6e0!important;border-radius:22px!important;font-weight:650!important;box-shadow:0 2px 8px rgba(55,25,42,.04)!important}\nbody.mal-chat-mode .sendbar{background:rgba(255,255,255,.98)!important;border:0!important;border-top:1px solid #eee4e9!important;box-shadow:0 -7px 24px rgba(55,25,42,.04)!important;backdrop-filter:blur(16px)!important}\nbody.mal-chat-mode .sendbar .send>label.btn{background:#fbf5f8!important;color:#92677b!important;border:1px solid #f0e3e9!important;border-radius:14px!important}\nbody.mal-chat-mode .sendbar .send>input{background:#fcfafb!important;color:#382b32!important;border:1px solid #ece1e7!important;border-radius:15px!important}\nbody.mal-chat-mode .sendbar .send>input:focus{background:#fff!important;border-color:#d7a4ba!important;box-shadow:0 0 0 3px rgba(168,59,104,.09)!important}\nbody.mal-chat-mode .sendbar .send>input::placeholder{color:#ad9aa4!important}\nbody.mal-chat-mode .sendbar .send>button,body.mal-chat-mode .sendbar .send>button.chat-send{background:linear-gradient(145deg,#b64c79,#91345f)!important;color:#fff!important;border-radius:15px!important;box-shadow:0 5px 14px rgba(150,48,90,.22)!important}\nbody.mal-chat-mode .reply-preview{background:#fff!important;border:1px solid #eee1e8!important;border-left:3px solid #a83b68!important;border-radius:12px!important}\nbody.mal-chat-mode .reply-preview b{color:#91345f!important}\nbody.mal-chat-mode .recbar{background:#fff!important;border-top:1px solid #eee4e9!important}\nbody.mal-chat-mode .msg-action-backdrop{background:rgba(38,22,32,.36)!important;backdrop-filter:blur(5px)!important}\nbody.mal-chat-mode .msg-action-sheet{background:#fff!important;border:1px solid #eee1e8!important;border-radius:22px 22px 0 0!important;box-shadow:0 -15px 45px rgba(42,20,32,.15)!important}\nbody.mal-chat-mode .msg-action-grip{background:#dfcbd5!important}\nbody.mal-chat-mode .msg-action-quote{background:#fcf6f9!important;border:1px solid #f0e3e9!important;border-radius:12px!important}\nbody.mal-chat-mode .msg-action-buttons button,body.mal-chat-mode .chat-attach-menu button{background:#fcf8fa!important;color:#715363!important;border:1px solid #eee2e9!important;border-radius:12px!important}\nbody.mal-chat-mode .chat-attach-menu{background:#fff!important;border:1px solid #eee2e9!important;border-radius:17px!important;box-shadow:0 14px 38px rgba(54,25,39,.12)!important}\nbody.mal-chat-mode .chat-emoji-panel{background:#fff!important;border:1px solid #eee2e9!important;border-radius:16px!important}\nbody.mal-chat-mode .callbtn{background:#fff!important;color:#a43d68!important;border:1px solid #ead6e0!important;border-radius:11px!important}\n@media(max-width:420px){body.mal-chat-mode .chat .m{max-width:89%!important;padding:10px 12px 8px!important;font-size:13.5px!important}body.mal-chat-mode .chat .m .pic{max-height:340px!important}body.mal-chat-mode .chat .m video{max-height:270px!important}}\n@media(prefers-reduced-motion:reduce){body.mal-chat-mode *{animation:none!important;transition:none!important}}",
 ].join('');
     document.head.appendChild(style);
@@ -748,6 +789,7 @@
     if (event.key === 'Escape') closeInbox();
   });
 
+  applyDisplaySettings();
   injectStyles();
   ensureBell();
   enhancePortraits();
@@ -781,7 +823,11 @@
     });
     galleryObserver.observe(document.body, { childList: true, subtree: true });
   }
-  if (currentUser()) refreshInbox();
+  if (currentUser()) refreshInbox(true);
+  window.setInterval(function () { if (!document.hidden && currentUser()) refreshInbox(true); }, 30000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && currentUser()) { ensureBell(); refreshInbox(true); }
+  });
   var pendingNotificationId = new URLSearchParams(window.location.search).get('openNotification');
   var pendingNotificationsPanel = new URLSearchParams(window.location.search).has('openNotifications');
   async function processNotificationDeepLink() {
