@@ -93,14 +93,17 @@ jobs:
           STAGING_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
         run: |
           set -euo pipefail
-          mkdir -p _site/icons _site/preview/icons
+          mkdir -p _site/icons _site/android _site/preview/icons
           cp production-source/index.html production-source/*.js production-source/*.html production-source/manifest.webmanifest production-source/sw.js production-source/.nojekyll _site/
           cp production-source/icons/malachite.svg _site/icons/
+          cp production-source/android/latest.json _site/android/latest.json
           cp production-source/robots.txt production-source/sitemap.xml _site/
           test -f _site/index.html
           test -f _site/app-core.js
           test -f _site/malachite-founder-finance.js
           test -f _site/icons/malachite.svg
+          test -f _site/android/latest.json
+          python3 -m json.tool _site/android/latest.json >/dev/null
           grep -Fq 'https://famousnadroj-sys.github.io/malachite/sitemap.xml' _site/robots.txt
           if grep -Fq 'partenaires.html' _site/sitemap.xml; then
             echo "Retired partner page must not be listed in the public sitemap."
