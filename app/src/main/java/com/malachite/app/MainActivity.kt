@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.JavaScriptReplyProxy
@@ -37,9 +38,24 @@ class MainActivity : Activity() {
         webView.settings.allowFileAccess = false
         webView.settings.allowContentAccess = false
         webView.settings.javaScriptCanOpenWindowsAutomatically = false
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val uri = request.url
+                return !isAllowedOrigin(uri)
+            }
+
+            @Suppress("DEPRECATION")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                return !isAllowedOrigin(Uri.parse(url))
+            }
+        }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
+                if (!isAllowedOrigin(request.origin) ||
+                    request.resources.any { it != PermissionRequest.RESOURCE_AUDIO_CAPTURE && it != PermissionRequest.RESOURCE_VIDEO_CAPTURE }) {
+                    request.deny()
+                    return
+                }
                 val needsAudio = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
                 val needsCamera = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
                 val missing = mutableListOf<String>()
@@ -59,7 +75,7 @@ class MainActivity : Activity() {
             WebViewCompat.addWebMessageListener(
                 webView,
                 "MalachiteAudio",
-                setOf("https://famousnadroj-sys.github.io"),
+                setOf("https://$ALLOWED_HOST"),
                 object : WebViewCompat.WebMessageListener {
                     override fun onPostMessage(
                         view: WebView,
@@ -68,7 +84,7 @@ class MainActivity : Activity() {
                         isMainFrame: Boolean,
                         replyProxy: JavaScriptReplyProxy
                     ) {
-                        if (!isMainFrame || sourceOrigin.host != ALLOWED_HOST) return
+                        if (!isMainFrame || !isAllowedOrigin(sourceOrigin)) return
                         val request = try { JSONObject(message.data ?: "{}") } catch (_: Exception) { return }
                         val requestId = request.optString("id")
                         val action = request.optString("action")
@@ -97,6 +113,9 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) webView.loadUrl(APP_URL) else webView.restoreState(savedInstanceState)
     }
 
+    private fun isAllowedOrigin(uri: Uri): Boolean =
+        uri.scheme == "https" && uri.host == ALLOWED_HOST
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == permissionRequestCode) {
@@ -105,7 +124,7 @@ class MainActivity : Activity() {
             if (request != null) {
                 val audioOk = !request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
                 val cameraOk = !request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                if (audioOk && cameraOk) request.grant(request.resources) else request.deny()
+                if (audioOk && cameraOk && isAllowedOrigin(request.origin)) request.grant(request.resources) else request.deny()
             }
         }
     }
