@@ -1,6 +1,11 @@
 name: Malachite Android builds and updates
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/android-debug.yml'
   pull_request:
     paths:
       - 'app/**'
@@ -15,6 +20,7 @@ permissions:
 
 jobs:
   build-debug:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,8 +40,8 @@ jobs:
           retention-days: 14
 
   publish-release:
-    # A manual run from a feature branch must never publish a public APK.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    # Publish only after this workflow is merged to main, or on an explicit main-branch dispatch.
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
