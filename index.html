@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Découvre des profils, fais de belles rencontres et échange en toute simplicité sur MALACHITE.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="google" content="notranslate">
-<title>Malachite – Rencontres à Lubumbashi</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23D81B60' d='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://tscsmemsvgacqioncash.supabase.co" crossorigin><link rel="preconnect" href="https://8x8.vc" crossorigin><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" crossorigin="anonymous" fetchpriority="high"><link rel="preload" as="script" href="./app-core.js?v=20261203-startup-restore-v3" fetchpriority="high"><link rel="preload" as="script" href="./calls.js?v=20261209-mic-fast-v11" fetchpriority="low"><!-- Optional display fonts load after the first render; system fonts keep startup independent of Google Fonts. --><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap"></noscript>
+<title>Malachite – Rencontres à Lubumbashi</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23D81B60' d='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://tscsmemsvgacqioncash.supabase.co" crossorigin><link rel="preconnect" href="https://8x8.vc" crossorigin><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" crossorigin="anonymous" fetchpriority="high"><link rel="preload" as="script" href="./app-core.js?v=20261209-anonymous-entry-v1" fetchpriority="high"><link rel="preload" as="script" href="./calls.js?v=20261209-call-ui-premium-v1" fetchpriority="low"><!-- Optional display fonts load after the first render; system fonts keep startup independent of Google Fonts. --><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap"></noscript>
 
 
 <style>
@@ -755,12 +755,12 @@ button:active,.btn:active{transform:none}
   ];
   function startCore(){
     if(coreStarted)return;coreStarted=true;
-    var core=document.createElement("script");core.src="./app-core.js?v=20261203-startup-restore-v3";
+    var core=document.createElement("script");core.src="./app-core.js?v=20261209-anonymous-entry-v1";
     core.onload=function(){
       var runtime=document.createElement("script");runtime.src="./call-runtime.js?v=20261207-call-runtime-v3";runtime.async=false;
       runtime.onerror=function(){console.error("Le module de diagnostic des appels MALACHITE n’a pas pu être chargé.");};
       runtime.onload=function(){
-        var calls=document.createElement("script");calls.src="./calls.js?v=20261209-mic-fast-v11";calls.async=false;
+        var calls=document.createElement("script");calls.src="./calls.js?v=20261209-call-ui-premium-v1";calls.async=false;
         calls.onerror=function(){console.error("Le module d’appels MALACHITE n’a pas pu être chargé.");};
         document.head.appendChild(calls);
       };
@@ -1328,7 +1328,7 @@ body.mal-chat-mode .msg-action-sheet{border-radius:14px 14px 0 0!important}
 
 <script src="admin-push.js" defer></script>
 <script src="malachite-share.js" defer></script>
-<script src="./malachite-user-experience.js?v=20261122-chat-premium-v9" defer></script>
+<script src="./malachite-user-experience.js?v=20261209-display-controls-v1" defer></script>
 <script src="./malachite-founder-finance.js?v=1" defer></script>
 
 <style id="malachite-messaging-premium-2026">
@@ -1712,5 +1712,46 @@ body:not(.mal-chat-mode)>header #malUserMenuTrigger .mal-notif-badge{background:
 @media(max-width:360px){body:not(.mal-chat-mode)>header .brand{font-size:22px!important}body:not(.mal-chat-mode)>header .tag2{font-size:8px;padding:4px 6px}}
 @media(prefers-reduced-motion:reduce){body:not(.mal-chat-mode)>header .brand{animation:none!important}}
 </style>
+
+<style id="malachite-anonymous-entry-v1">
+.ml-public-entry{width:min(1080px,100%);margin:0 auto;padding:clamp(18px,4vw,42px) 18px 48px;color:#321522}
+.ml-public-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(260px,.85fr);align-items:center;gap:clamp(18px,4vw,48px);min-height:420px;padding:clamp(22px,4vw,46px);overflow:hidden;border:1px solid #f1d9e4;border-radius:30px;background:linear-gradient(125deg,#fff 0%,#fff5f8 55%,#fceaf1 100%);box-shadow:0 18px 48px rgba(95,26,54,.09)}
+.ml-public-copy{position:relative;z-index:2;max-width:610px}
+.ml-public-copy h1{margin:18px 0 14px;font:600 clamp(36px,5.5vw,60px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.045em;color:#321522}
+.ml-public-copy h1 i{color:#d81b60}
+.ml-public-copy>p{max-width:560px;margin:0;color:#795968;font-size:clamp(14px,1.5vw,17px);line-height:1.75}
+.ml-public-actions{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 13px}
+.ml-public-primary,.ml-public-secondary{min-height:48px;padding:0 18px;border-radius:14px;font-weight:800;font-size:13px}
+.ml-public-primary{display:inline-flex;align-items:center;justify-content:center;gap:15px;border:0;background:linear-gradient(120deg,#d81b60,#f45b91);color:#fff;box-shadow:0 9px 22px rgba(216,27,96,.2)}
+.ml-public-primary span{font-size:19px}
+.ml-public-secondary{border:1px solid #ebd2dd;background:#fff;color:#7c3858}
+.ml-public-explore{display:inline-block;margin-top:7px;color:#9b315e;font-size:12px;font-weight:750;text-decoration:none}
+.ml-public-art{position:relative;min-height:310px;display:grid;place-items:center;overflow:hidden;border-radius:25px;background:radial-gradient(circle at 50% 50%,#ffe1ec 0,#f8d3e1 38%,#f4eaf0 72%,transparent 73%)}
+.ml-public-orbit{position:absolute;border:1px solid rgba(216,27,96,.18);border-radius:50%;transform:rotate(-22deg)}
+.ml-public-orbit.orbit-one{width:310px;height:190px}
+.ml-public-orbit.orbit-two{width:240px;height:330px;transform:rotate(38deg)}
+.ml-public-glass{position:relative;z-index:2;width:min(245px,75%);min-height:220px;display:flex;flex-direction:column;justify-content:space-between;padding:23px;border:1px solid #ffffffc9;border-radius:25px;background:linear-gradient(145deg,#b81450,#e43c78 60%,#f889b1);color:#fff;box-shadow:0 18px 42px rgba(110,21,58,.22);transform:rotate(-4deg)}
+.ml-public-glass>span{font-size:38px;line-height:1}
+.ml-public-glass b{font:600 27px/1.08 Fraunces,Georgia,serif}
+.ml-public-glass small{font-size:9px;font-weight:800;letter-spacing:.12em;color:#ffe5ee}
+.ml-public-chip{position:absolute;z-index:3;padding:9px 12px;border:1px solid #fff;border-radius:99px;background:#ffffffed;color:#8d3157;font-size:10px;font-weight:800;box-shadow:0 7px 18px rgba(90,22,48,.12)}
+.ml-public-chip.chip-one{top:22px;left:12px}.ml-public-chip.chip-two{right:12px;bottom:24px}
+.ml-public-features{padding:44px 4px 26px}
+.ml-public-section-head{max-width:660px;margin:0 auto 22px;text-align:center}
+.ml-public-section-head h2,.ml-public-bottom h2{margin:12px 0 8px;font:600 clamp(26px,4vw,38px)/1.1 Fraunces,Georgia,serif;letter-spacing:-.035em}
+.ml-public-section-head p,.ml-public-bottom p{margin:0;color:#806775;font-size:13px;line-height:1.7}
+.ml-public-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ml-public-feature-grid article{min-width:0;padding:18px;border:1px solid #f0dce5;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(70,20,40,.045)}
+.ml-public-feature-grid article>span{display:grid;place-items:center;width:30px;height:30px;margin-bottom:14px;border-radius:10px;background:#fff0f5;color:#c02b62;font-size:10px;font-weight:900}
+.ml-public-feature-grid article b{display:block;margin-bottom:5px;font:600 19px Fraunces,Georgia,serif}
+.ml-public-feature-grid article p{margin:0;color:#806775;font-size:12px;line-height:1.65}
+.ml-public-bottom{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:20px 0 10px;padding:23px 25px;border:1px solid #f0d9e3;border-radius:22px;background:linear-gradient(110deg,#fff2f7,#fff 75%)}
+.ml-public-bottom h2{font-size:25px}
+.ml-public-bottom .ml-public-primary{flex:none}
+.ml-public-foot{text-align:center;color:#927a86;font-size:10px;letter-spacing:.08em;padding:12px}
+@media(max-width:760px){.ml-public-entry{padding:12px 12px 36px}.ml-public-hero{grid-template-columns:1fr;gap:14px;min-height:0;padding:22px 18px;border-radius:23px}.ml-public-copy h1{font-size:39px;margin:14px 0 10px}.ml-public-copy>p{font-size:13px;line-height:1.65}.ml-public-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 8px}.ml-public-primary,.ml-public-secondary{padding:0 10px;font-size:11px;min-height:46px}.ml-public-art{min-height:230px}.ml-public-glass{width:205px;min-height:180px;padding:18px}.ml-public-glass b{font-size:23px}.ml-public-chip.chip-one{left:5px;top:12px}.ml-public-chip.chip-two{right:5px;bottom:12px}.ml-public-features{padding:30px 0 18px}.ml-public-section-head{text-align:left;margin-bottom:16px}.ml-public-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ml-public-feature-grid article{padding:14px}.ml-public-feature-grid article b{font-size:17px}.ml-public-bottom{display:block;padding:19px;margin-top:12px}.ml-public-bottom .ml-public-primary{width:100%;margin-top:15px}}
+@media(max-width:360px){.ml-public-copy h1{font-size:34px}.ml-public-actions{grid-template-columns:1fr}.ml-public-feature-grid{grid-template-columns:1fr 1fr}.ml-public-chip{font-size:9px;padding:7px 9px}}
+</style>
+
 </body>
 </html>
