@@ -256,7 +256,7 @@
     if(!window.JitsiMeetExternalAPI){jaasSdkPromise=null;jaasSdkAppId=null;reject(new Error('Le SDK JaaS est chargé mais son API est indisponible.'));return}
     callDiag('jaas-sdk-loaded',{sdkOrigin:new URL(scriptUrl).origin,appScopedUrl:true});resolve();
    }
-   if(!s){s=document.createElement('script');s.src=scriptUrl;s.async=true;s.dataset.malJitsi='1'}
+   if(!s){s=document.createElement('script');s.src=scriptUrl;s.async=true;s.fetchPriority='high';s.dataset.malJitsi='1'}
    s.addEventListener('load',function(){finish()},{once:true});
    s.addEventListener('error',function(){finish(new Error('Impossible de charger le SDK JaaS pour cette application.'))},{once:true});
    timer=setTimeout(function(){if(window.JitsiMeetExternalAPI)finish();else finish(new Error('Délai du SDK JaaS dépassé.'))},15000);
