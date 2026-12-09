@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261209-mic-fast-v11";
+const callCacheKey = "20261209-call-ui-premium-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v140";
+const staticCacheMarker = "malachite-static-v143";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -33,7 +33,7 @@ if (isPullRequest) {
       !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}")) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js and sw.js are aligned to mic-fast-v11/cache-v140; authenticated provider gate and media permission markers retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js and sw.js are aligned to call-ui-premium-v1/cache-v143; authenticated provider gate and media permission markers retained.");
   process.exit(0);
 }
 
