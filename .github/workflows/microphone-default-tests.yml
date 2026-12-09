@@ -1,0 +1,33 @@
+name: Microphone default regression
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "calls.js"
+      - "index.html"
+      - "sw.js"
+      - "scripts/validate.mjs"
+      - ".github/workflows/microphone-default-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  microphone-default:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact pull request commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check calls.js
+          node --check sw.js
+          node --check scripts/validate.mjs
+      - name: Run repository validation
+        run: node scripts/validate.mjs
