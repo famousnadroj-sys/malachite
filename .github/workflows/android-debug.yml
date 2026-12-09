@@ -5,6 +5,7 @@ on:
     paths:
       - 'app/**'
       - 'android/**'
+      - 'calls.js'
       - '*.gradle.kts'
       - 'gradle.properties'
       - '.github/workflows/android-debug.yml'
