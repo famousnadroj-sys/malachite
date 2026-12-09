@@ -51,6 +51,10 @@ class MainActivity : Activity() {
     private val permissionRequestCode = 4102
     private val mainHandler = Handler(Looper.getMainLooper())
     private var updatePromptShown = false
+    private var lastPageProgress = 0
+    private val startupTimeoutTask = Runnable {
+        if (::loadingOverlay.isInitialized && loadingOverlay.visibility == View.VISIBLE) showLoadingFailure()
+    }
     private var activeDownloadId = -1L
     private var pendingInstallUri: Uri? = null
     private var installerPermissionRequested = false
@@ -120,9 +124,10 @@ class MainActivity : Activity() {
         }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, progress: Int) {
+                lastPageProgress = progress
                 loadingBar.progress = progress
                 loadingText.text = "Ouverture de Malachite… $progress %"
-                if (progress >= 100) loadingOverlay.visibility = View.GONE
+                if (progress >= 100) { mainHandler.removeCallbacks(startupTimeoutTask); loadingOverlay.visibility = View.GONE }
                 else if (loadingOverlay.visibility != View.VISIBLE) loadingOverlay.visibility = View.VISIBLE
             }
             override fun onPermissionRequest(request: PermissionRequest) {
@@ -173,6 +178,7 @@ class MainActivity : Activity() {
                     }
                 })
         }
+        mainHandler.postDelayed(startupTimeoutTask, 25000)
         if (savedInstanceState == null) webView.loadUrl(APP_URL) else webView.restoreState(savedInstanceState)
     }
 
@@ -206,7 +212,7 @@ class MainActivity : Activity() {
 
     private fun showLoadingFailure() {
         loadingOverlay.visibility = View.VISIBLE
-        loadingText.text = "Connexion interrompue. Vérifie Internet puis réessaie."
+        loadingText.text = "Le chargement s’est arrêté à $lastPageProgress %. Vérifie Internet puis réessaie."
         loadingBar.visibility = View.GONE
         if (loadingOverlay.childCount < 4) {
             loadingOverlay.addView(Button(this).apply {
@@ -347,7 +353,7 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onBackPressed() { if (webView.canGoBack()) webView.goBack() else super.onBackPressed() }
     override fun onDestroy() {
-        mainHandler.removeCallbacks(downloadProgressTask); updateProgressDialog?.dismiss()
+        mainHandler.removeCallbacks(downloadProgressTask); mainHandler.removeCallbacks(startupTimeoutTask); updateProgressDialog?.dismiss()
         if (Build.VERSION.SDK_INT >= 31) audioManager.clearCommunicationDevice()
         @Suppress("DEPRECATION")
         audioManager.isSpeakerphoneOn = false
