@@ -30,6 +30,7 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.webkit.JavaScriptReplyProxy
@@ -192,18 +193,29 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.WHITE)
             elevation = dp(8).toFloat()
         }
-        val brand = TextView(this).apply {
-            text = "♥  Malachite"; textSize = 24f; setTextColor(Color.rgb(216, 27, 96))
+        val brandRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
         }
+        val brandLogo = ImageView(this).apply {
+            setImageResource(com.malachite.app.R.drawable.ic_malachite_foreground)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        brandRow.addView(brandLogo, LinearLayout.LayoutParams(dp(44), dp(44)))
+        val brand = TextView(this).apply {
+            text = "Malachite"; textSize = 24f; setTextColor(Color.rgb(216, 27, 96))
+            gravity = Gravity.CENTER_VERTICAL
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+            setPadding(dp(8), 0, 0, 0)
+        }
+        brandRow.addView(brand, LinearLayout.LayoutParams(-2, -2))
         loadingText = TextView(this).apply {
             text = "Ouverture de Malachite… 0 %"; textSize = 14f
             setTextColor(Color.rgb(110, 70, 85)); gravity = Gravity.CENTER
             setPadding(0, dp(14), 0, dp(12))
         }
         loadingBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = 0 }
-        loadingOverlay.addView(brand, LinearLayout.LayoutParams(-1, -2))
+        loadingOverlay.addView(brandRow, LinearLayout.LayoutParams(-1, -2))
         loadingOverlay.addView(loadingText, LinearLayout.LayoutParams(-1, -2))
         loadingOverlay.addView(loadingBar, LinearLayout.LayoutParams(-1, dp(5)))
         root.addView(loadingOverlay, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
