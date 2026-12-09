@@ -18,7 +18,7 @@ const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'
 const frontend = [html, ...frontendScripts].join('\n');
 const runtimeSource = fs.readFileSync('call-runtime.js', 'utf8');
 const callsSource = fs.readFileSync('calls.js', 'utf8');
-if (!html.includes('href="https://8x8.vc"') || !callsSource.includes("JAAS_PUBLIC_APP_ID='vpaas-magic-cookie-bebfd233024f4037b3baf6310511dc10'") || !callsSource.includes('function preloadJitsiSdk()') || !callsSource.includes('startRingtone();preloadJitsiSdk();') || !callsSource.includes('   preloadJitsiSdk();')) {
+if (!html.includes('href="https://8x8.vc"') || !callsSource.includes("JAAS_PUBLIC_APP_ID='vpaas-magic-cookie-bebfd233024f4037b3baf6310511dc10'") || !callsSource.includes('function preloadJitsiSdk()') || !callsSource.includes('startRingtone();preloadJitsiSdk();') || !callsSource.includes('callBusy=true;preloadJitsiSdk();')) {
   throw new Error('JaaS SDK must be preconnected and preloaded before an incoming or outgoing call is accepted.');
 }
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
