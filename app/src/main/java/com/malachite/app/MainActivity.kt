@@ -41,12 +41,16 @@ class MainActivity : Activity() {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
-                return !isAllowedOrigin(uri)
+                // Keep the top-level app pinned to GitHub Pages, but permit the
+                // trusted JaaS iframe to load its own HTTPS resources.
+                return if (request.isForMainFrame) !isAllowedOrigin(uri) else !isAllowedMediaOrigin(uri)
             }
 
             @Suppress("DEPRECATION")
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
-                return !isAllowedOrigin(Uri.parse(url))
+                // Legacy callback has no main-frame flag. Allow only the app
+                // origin and the dedicated JaaS origin family.
+                return !isAllowedMediaOrigin(Uri.parse(url))
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
