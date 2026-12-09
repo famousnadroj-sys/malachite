@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "0.3.0",
+  "versionCode": 4,
+  "versionName": "0.3.1",
   "apkUrl": "https://github.com/famousnadroj-sys/malachite/releases/latest/download/Malachite.apk",
-  "notes": "Première version Android publique de Malachite : expérience mobile, appels audio/vidéo et mises à jour intégrées."
+  "notes": "Malachite 0.3.1 : interface de lancement améliorée, actualisation intégrée et améliorations de stabilité."
 }
