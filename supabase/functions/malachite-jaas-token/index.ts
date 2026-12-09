@@ -86,6 +86,8 @@ async function signJaasJwt(appId: string, keyId: string, pem: string, roomName: 
     false,
     ["sign"],
   );
+  const keySizeBits = (key.algorithm as RsaHashedKeyAlgorithm).modulusLength;
+  if (keySizeBits !== 4096) throw new Error("JAAS_PRIVATE_KEY must be a valid 4096-bit RSA key");
   const signature = await crypto.subtle.sign(
     "RSASSA-PKCS1-v1_5",
     key,
@@ -186,9 +188,6 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ error: "invalid_jaas_api_key_id" }, 503);
   }
-  const keyDiagnostics = await inspectJaasPrivateKey(privateKey, false);
-  if (!keyDiagnostics.valid) return json({ error: "invalid_jaas_private_key" }, 503);
-
   const sessionId = typeof (body as { session_id?: unknown }).session_id === "string"
     ? (body as { session_id: string }).session_id
     : "";
@@ -209,21 +208,23 @@ Deno.serve(async (req: Request) => {
   if (session.status !== "accepted" || !session.expires_at || new Date(session.expires_at).getTime() <= Date.now()) {
     return json({ error: "call_session_not_active" }, 403);
   }
-  const { data: eligible, error: eligibilityError } = await admin.rpc("call_session_token_eligible", {
-    p_session_id: sessionId,
-    p_user_id: user.id,
-  });
-  if (eligibilityError) return json({ error: "call_eligibility_check_failed" }, 500);
-  if (eligible !== true) return json({ error: "call_participant_not_eligible" }, 403);
   if (typeof session.room !== "string" || !/^Malachite-[a-f0-9]{32}$/i.test(session.room)) {
     return json({ error: "invalid_call_room" }, 403);
   }
 
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("prenom")
-    .eq("id", user.id)
-    .maybeSingle();
+  // Eligibility and the caller's display name are independent reads. Run them
+  // together so token setup pays for one database round trip, not two.
+  const [eligibilityResult, profileResult] = await Promise.all([
+    admin.rpc("call_session_token_eligible", {
+      p_session_id: sessionId,
+      p_user_id: user.id,
+    }),
+    admin.from("profiles").select("prenom").eq("id", user.id).maybeSingle(),
+  ]);
+  const { data: eligible, error: eligibilityError } = eligibilityResult;
+  if (eligibilityError) return json({ error: "call_eligibility_check_failed" }, 500);
+  if (eligible !== true) return json({ error: "call_participant_not_eligible" }, 403);
+  const { data: profile } = profileResult;
   const displayName = typeof profile?.prenom === "string" && profile.prenom.trim()
     ? profile.prenom.trim().slice(0, 60)
     : "Membre Malachite";
