@@ -33,7 +33,8 @@ jobs:
           retention-days: 14
 
   publish-release:
-    if: github.event_name == 'workflow_dispatch'
+    # A manual run from a feature branch must never publish a public APK.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -55,7 +56,7 @@ jobs:
           test -n "$STORE_PASSWORD" || (echo "::error::Missing MALACHITE_ANDROID_STORE_PASSWORD"; exit 1)
           test -n "$KEY_ALIAS" || (echo "::error::Missing MALACHITE_ANDROID_KEY_ALIAS"; exit 1)
           test -n "$KEY_PASSWORD" || (echo "::error::Missing MALACHITE_ANDROID_KEY_PASSWORD"; exit 1)
-      - name: Prepare permanent signing key
+      - name: Prepare and verify permanent signing key
         env:
           KEYSTORE_B64: ${{ secrets.MALACHITE_ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.MALACHITE_ANDROID_STORE_PASSWORD }}
@@ -63,6 +64,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.MALACHITE_ANDROID_KEY_PASSWORD }}
         run: |
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/malachite-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/malachite-release.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
           echo "MALACHITE_ANDROID_KEYSTORE=$RUNNER_TEMP/malachite-release.jks" >> "$GITHUB_ENV"
           echo "MALACHITE_ANDROID_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "MALACHITE_ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
