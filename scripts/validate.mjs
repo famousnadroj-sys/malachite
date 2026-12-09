@@ -13,7 +13,7 @@ if (!html.includes('href="./app-core.js?v=20261209-anonymous-entry-v1" fetchprio
     !html.includes('href="./calls.js?v=20261209-call-ui-premium-v1" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
-const frontendFiles = ['app-core.js', 'call-runtime.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js'];
+const frontendFiles = ['app-core.js', 'call-runtime.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js', 'malachite-user-experience.js'];
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
 const runtimeSource = fs.readFileSync('call-runtime.js', 'utf8');
