@@ -75,8 +75,12 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH" || { echo "::error::Decoded signing keystore is empty"; exit 1; }
           echo "Decoded signing keystore size: $(wc -c < "$KEYSTORE_PATH") bytes"
-          if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" >/dev/null; then
-            echo "::error::Keystore cannot be opened. Check the Base64 keystore and store-password secret."
+          echo "Keystore file signature (first 8 bytes): $(od -An -tx1 -N8 "$KEYSTORE_PATH" | tr -d ' \n')"
+          if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" >/dev/null 2>"$RUNNER_TEMP/keytool-error.txt"; then
+            echo "::group::Sanitized keytool diagnostic"
+            sed -E 's/(password|passphrase)[^:]*:.*/\\1: [REDACTED]/Ig' "$RUNNER_TEMP/keytool-error.txt" | head -20
+            echo "::endgroup::"
+            echo "::error::Keystore validation failed. The diagnostic above identifies the Java keystore parser error; no secret values are printed."
             exit 1
           fi
           if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null; then
