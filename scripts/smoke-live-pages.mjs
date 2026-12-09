@@ -20,7 +20,7 @@ if (isPullRequest) {
     throw new Error("PR candidate index.html is not referencing the current Android media cache keys.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
-    throw new Error("PR candidate service worker is not aligned to cache v137 and call-media-v8.");
+    throw new Error("PR candidate service worker is not aligned to cache v140 and mic-fast-v11.");
   }
   if (!calls.includes("sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}})") ||
       !calls.includes("result.data.enabled!==true||result.data.configured!==true")) {
