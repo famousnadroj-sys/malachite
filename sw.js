@@ -73,7 +73,7 @@ self.addEventListener("fetch", (event) => {
     // Serve the cached app shell immediately, then refresh it in the background.
     const cachePromise = caches.open(CACHE).catch(() => null);
     const cachedPage = cachePromise.then((cache) => cache ? cache.match("./") : null);
-    const networkPage = fetch(request).then((response) => {
+    const networkPage = fetch(request, { signal: AbortSignal.timeout(15000) }).then((response) => {
       if (!response || !response.ok) return response;
       return cachePromise.then((cache) => cache ? cache.put("./", response.clone()) : undefined)
         .then(() => response, () => response);
@@ -88,7 +88,7 @@ self.addEventListener("fetch", (event) => {
   if (staticPaths.includes(url.pathname)) {
     // Start the network refresh and register its lifetime before the fetch event handler returns.
     const cachePromise = caches.open(CACHE).catch(() => null);
-    const refresh = fetch(request).then((response) => {
+    const refresh = fetch(request, { signal: AbortSignal.timeout(15000) }).then((response) => {
       if (!response || !response.ok) return response;
       return cachePromise.then((cache) => cache ? cache.put(request, response.clone()) : undefined)
         .then(() => response, () => response);
