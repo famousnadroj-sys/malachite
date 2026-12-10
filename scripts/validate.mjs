@@ -26,7 +26,8 @@ if (!callsSource.includes("resolution:480,p2p:{enabled:false}") || !callsSource.
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
 }
-if (!callsSource.includes('function waitForJitsiMuteState') ||
+if (!runtimeSource.includes('function withTimeout') || !callsSource.includes('MalCallRuntime.withTimeout') ||
+    !callsSource.includes('function waitForJitsiMuteState') ||
     !callsSource.includes('waitForMediaMuteState') ||
     callsSource.includes('setTimeout(resolve,450)') ||
     !callsSource.includes('Le nouvel état du micro n’a pas été confirmé après 3 secondes') ||
