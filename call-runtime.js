@@ -101,5 +101,24 @@
       check();
     });
   }
-  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport,isMediaStatsFresh:isMediaStatsFresh,withTimeout:withTimeout,waitForMediaMuteState:waitForMediaMuteState,ensureMediaUnmuted:ensureMediaUnmuted};
+
+  function findAndroidAudioRouteDevices(devices){
+    var list=Array.isArray(devices)?devices:[];
+    function find(pattern){
+      return list.find(function(device){
+        if(!device||typeof device.deviceId!=='string'||!device.deviceId||device.deviceId==='default')return false;
+        return pattern.test(String(device.label||''));
+      })||null;
+    }
+    var earpiece=find(/earpiece|receiver|écouteur interne/i);
+    var speakerphone=find(/speakerphone|speaker phone|loudspeaker|haut.?parleur/i);
+    if(!earpiece||!speakerphone||earpiece.deviceId===speakerphone.deviceId)return null;
+    return {earpiece:earpiece,speakerphone:speakerphone};
+  }
+  function isExternalAudioAccessory(device){
+    var label=String(device&&device.label||'');
+    if(/earpiece|écouteur interne/i.test(label))return false;
+    return /bluetooth|headphones|headset(?!.*earpiece)|wired|casque|écouteurs/i.test(label);
+  }
+  return {findAndroidAudioRouteDevices:findAndroidAudioRouteDevices,isExternalAudioAccessory:isExternalAudioAccessory,jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport,isMediaStatsFresh:isMediaStatsFresh,withTimeout:withTimeout,waitForMediaMuteState:waitForMediaMuteState,ensureMediaUnmuted:ensureMediaUnmuted};
 });
