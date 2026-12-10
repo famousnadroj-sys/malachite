@@ -151,3 +151,7 @@ test("Android call notification answer opens the call without rejecting it", asy
   assert.equal(result.searchParams.get("incoming_call"), id);
   assert.equal(result.searchParams.has("incoming_action"), false);
 });
+
+test("automatic microphone unmute waits for confirmed unmuted state",async()=>{let muted=true,commands=0;const result=await runtime.ensureMediaUnmuted(async()=>muted,async()=>{commands++;muted=false;},async()=>muted===false,()=>true,100);assert.equal(result,"unmuted");assert.equal(commands,1);});
+test("automatic microphone unmute respects a manual change before issuing a command",async()=>{let commands=0;const result=await runtime.ensureMediaUnmuted(async()=>true,async()=>{commands++;},async()=>true,()=>false,100);assert.equal(result,"manual-change");assert.equal(commands,0);});
+test("automatic microphone unmute does not claim success without state confirmation",async()=>{await assert.rejects(runtime.ensureMediaUnmuted(async()=>true,async()=>{},async()=>false,()=>true,30),/Microphone unmute state was not confirmed/);});
