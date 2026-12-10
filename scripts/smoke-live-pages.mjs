@@ -17,7 +17,7 @@ if (isPullRequest) {
   const calls = readFileSync("calls.js", "utf8");
   const callRuntime = readFileSync("call-runtime.js", "utf8");
   if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261210-call-runtime-v4")) {
-    throw new Error("PR candidate index.html is not referencing the current Android media cache keys.");
+    throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
     throw new Error("PR candidate service worker is not aligned to cache v146 and native Android audio routing.");
@@ -34,7 +34,7 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
   if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("callDiag('microphone-auto-unmute'")) throw new Error("PR candidate is missing the per-call microphone reset or direct Videobridge startup.");
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js and sw.js are aligned to call-audio-startup-v2/cache-v145; authenticated provider gate and native Android audio routing markers retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to call-audio-startup-v3/runtime-v4/cache-v146; authenticated provider gate retained.");
   process.exit(0);
 }
 
