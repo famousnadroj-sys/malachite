@@ -136,9 +136,13 @@ if (localSmoke) {
   let previewResponse;
   let robotsHeader = "";
   for (let attempt = 1; attempt <= 30; attempt++) {
-    previewResponse = await fetch(previewBase, { cache: "no-store", signal: AbortSignal.timeout(15000) });
-    robotsHeader = previewResponse.headers.get("x-robots-tag") || "";
-    if (previewResponse.ok && /noindex\s*,\s*nofollow/i.test(robotsHeader)) break;
+    try {
+      previewResponse = await fetch(previewBase, { cache: "no-store", signal: AbortSignal.timeout(15000) });
+      robotsHeader = previewResponse.headers.get("x-robots-tag") || "";
+      if (previewResponse.ok && /noindex\s*,\s*nofollow/i.test(robotsHeader)) break;
+    } catch (error) {
+      if (attempt === 30) throw error;
+    }
     if (attempt < 30) await new Promise(resolve => setTimeout(resolve, 2000));
   }
   if (!previewResponse?.ok || !/noindex\s*,\s*nofollow/i.test(robotsHeader)) {
