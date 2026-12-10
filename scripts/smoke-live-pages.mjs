@@ -110,7 +110,7 @@ await get("icons/malachite.svg", "<svg");
 await get("robots.txt", "Sitemap:");
 await get("sitemap.xml", "<urlset");
 const previewHtml = await get("match-preview/index.html", "MALACHITE · ENVIRONNEMENT DE TEST");
-if (!/<meta\\s+name="robots"\\s+content="noindex,nofollow">/i.test(previewHtml)) throw new Error("Match preview must remain noindex.");
+if (!/<meta\s+name="robots"\s+content="noindex,nofollow">/i.test(previewHtml)) throw new Error("Match preview must remain noindex.");
 const previewCore = await get("match-preview/app-core.js", "sbawknyxcjslvhknomkd.supabase.co");
 if (previewCore.includes("tscsmemsvgacqioncash") || previewCore.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) throw new Error("Production backend configuration leaked into Match preview.");
 
