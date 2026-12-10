@@ -832,7 +832,7 @@ button:active,.btn:active{transform:none}
 #malachite-companion .mal-buddy-body{transform-origin:50% 75%;animation:malBuddyBounce 2.5s ease-in-out infinite}
 #malachite-companion .mal-buddy-arm{transform-origin:18px 40px;animation:malBuddyWave 2.2s ease-in-out infinite}
 #malachite-companion .mal-buddy-eye{transform-origin:center;animation:malBuddyBlink 4.5s infinite}
-#malachite-companion .mal-buddy-bubble{display:none;max-width:205px;text-align:left;background:#fff;color:#7A2547;border:1px solid #F3CCDA;border-radius:16px 16px 4px 16px;padding:9px 12px;font-size:12px;line-height:1.35;font-weight:600}
+#malachite-companion .mal-buddy-bubble{position:absolute;right:0;bottom:calc(100% + 10px);display:none;width:min(205px,calc(100vw - 32px));max-width:205px;box-sizing:border-box;text-align:left;background:#fff;color:#7A2547;border:1px solid #F3CCDA;border-radius:16px 16px 4px 16px;padding:9px 12px;font-size:12px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
 #malachite-companion.speaking .mal-buddy-bubble{display:block;animation:malViewIn .2s ease}
 @keyframes malBuddyFloat{50%{transform:translateY(-7px)}}
 @keyframes malBuddyBounce{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
