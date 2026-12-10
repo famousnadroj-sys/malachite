@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v157";
+const staticCacheMarker = "malachite-static-v158";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -20,7 +20,7 @@ if (isPullRequest) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
-    throw new Error("PR candidate service worker is not aligned to the website call assets and cache v154.");
+    throw new Error("PR candidate service worker is not aligned to the website call assets and cache v158.");
   }
   if (!calls.includes("sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}})") ||
       !calls.includes("result.data.enabled!==true||result.data.configured!==true")) {
@@ -34,7 +34,7 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
   if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("ensureMediaUnmuted") || !calls.includes("callDiag('microphone-auto-unmute-result'")) throw new Error("PR candidate is missing guarded microphone auto-unmute or direct Videobridge startup.");
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to call-audio-startup-v11/runtime-v8/cache-v154; authenticated provider gate retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to call-audio-startup-v11/runtime-v8/cache-v158; authenticated provider gate retained.");
   process.exit(0);
 }
 
@@ -86,7 +86,7 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 }
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
 
-if (!isPullRequest && !html.includes("./app-core.js?v=20261210-empty-discovery-cache-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261210-profile-network-recovery-v1")) {
   throw new Error("Public homepage is not referencing the current discovery-count loading-state fix.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
@@ -113,9 +113,24 @@ await get("manifest.webmanifest", '"display"');
 await get("icons/malachite.svg", "<svg");
 await get("robots.txt", "Sitemap:");
 await get("sitemap.xml", "<urlset");
-const previewHtml = await get("match-preview/index.html", "MALACHITE · ENVIRONNEMENT DE TEST");
-if (!/<meta\s+name="robots"\s+content="noindex,nofollow">/i.test(previewHtml)) throw new Error("Match preview must remain noindex.");
-const previewCore = await get("match-preview/app-core.js", "sbawknyxcjslvhknomkd.supabase.co");
-if (previewCore.includes("tscsmemsvgacqioncash") || previewCore.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) throw new Error("Production backend configuration leaked into Match preview.");
+const previewBase = "https://malachite-call-preview.vercel.app/";
+const previewResponse = await fetch(previewBase, { cache: "no-store", signal: AbortSignal.timeout(15000) });
+const previewHtml = await previewResponse.text();
+if (!previewResponse.ok || !previewResponse.headers.get("x-robots-tag")?.match(/noindex\s*,\s*nofollow/i) ||
+    !previewHtml.includes("location.hostname!=='malachite-call-preview.vercel.app'") ||
+    !previewHtml.includes("MALACHITE · ENVIRONNEMENT DE ")) {
+  throw new Error("Dedicated Match preview must be reachable, visibly host-gated and excluded from search indexing.");
+}
+const previewCore = await get(new URL("app-core.js", previewBase).href, "sbawknyxcjslvhknomkd.supabase.co");
+if (!previewCore.includes("function matchExperience") ||
+    !previewCore.includes("var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';") ||
+    !previewCore.includes("sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5") ||
+    previewCore.includes("tscsmemsvgacqioncash") ||
+    previewCore.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
+  throw new Error("Production backend configuration leaked into the isolated Match preview.");
+}
+await get(new URL("sw.js", previewBase).href, "malachite-static-v157");
+await get(new URL("manifest.webmanifest", previewBase).href, '"display"');
+await get(new URL("icons/malachite.svg", previewBase).href, "<svg");
 
 console.log("MALACHITE LIVE PAGES CHECK PASSED: published homepage, production backend reference, photo-cache client, service-worker cache marker, call media permissions, manifest, icon and SEO files verified over HTTPS.");

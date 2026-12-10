@@ -286,11 +286,21 @@ async function loadInternal(){
  if(keepWarmCache){sub();return;}
  mine=null;profileDraft={};ph=[];phUrls=[];priv={};privLoadFailed=false;profs=[];st={};blocked=[];blockedProfiles=[];profileListStatus='loading';loadedUid=null;profilesLoadedAt=0;
  var profileColumns='id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private';
- var results=await Promise.all([
-  sb.from('profiles').select(profileColumns).order('created_at',{ascending:false}).limit(60),
-  sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle(),
-  sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle()
- ]);
+ var results;
+ try{
+  results=await Promise.all([
+   sb.from('profiles').select(profileColumns).order('created_at',{ascending:false}).limit(60),
+   sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle(),
+   sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle()
+  ]);
+ }catch(fetchError){
+  if(seq!==loadSeq||!me||me.id!==uid)return;
+  profileListStatus='error';
+  msg='Connexion interrompue pendant le chargement des profils. Vérifie ta connexion puis réessaie.';
+  if(tab==='home'||tab==='search')draw(true);
+  console.warn('Chargement des profils interrompu',fetchError);
+  return;
+ }
  if(seq!==loadSeq||!me||me.id!==uid)return;
  var r=results[0],q=results[1],self=results[2];
  if(r.error){profileListStatus='error';msg='Impossible de charger les profils : '+r.error.message;if(tab==='home'||tab==='search')draw(true);return}
