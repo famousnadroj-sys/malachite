@@ -41,6 +41,13 @@ test('profile refresh does not clear the last successful member list', () => {
   assert.match(app, /if\(refreshedMine\)mine=refreshedMine;else if\(!preserveCachedProfiles\)mine=null/);
 });
 
+test('profile and notification refreshes have bounded network waits', () => {
+  assert.match(app, /AbortSignal\.timeout\(20000\)/);
+  assert.match(app, /query\.abortSignal\(loadSignal\)/);
+  assert.match(ux, /AbortSignal\.timeout\(15000\)/);
+  assert.match(ux, /query\.abortSignal\(notificationSignal\)/);
+});
+
 test('notification refresh distinguishes loading, empty and network failure', () => {
   assert.match(ux, /inbox\.loadedUserId && inbox\.loadedUserId !== user\.id/);
   assert.match(ux, /inbox\.error = error/);
