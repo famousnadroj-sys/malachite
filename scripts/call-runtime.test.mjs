@@ -47,6 +47,55 @@ test("media statistics must be recent before a transport state can be trusted", 
   assert.equal(runtime.isMediaStatsFresh(20000, 15000, 7000), false);
 });
 
+test("Jitsi operation timeout rejects a promise that never settles", async () => {
+  await assert.rejects(
+    runtime.withTimeout(() => new Promise(() => {}), 25, "Jitsi read timed out"),
+    /Jitsi read timed out/
+  );
+});
+
+test("Jitsi operation timeout preserves a successful result and clears its timer", async () => {
+  assert.equal(await runtime.withTimeout(async () => true, 100, "unexpected timeout"), true);
+});
+
+test("media mute confirmation resolves after a delayed Jitsi state change", async () => {
+  let muted = false;
+  let listener;
+  const pending = runtime.waitForMediaMuteState(
+    async () => muted,
+    (notify) => { listener = notify; return () => { listener = undefined; }; },
+    true, 250, 10
+  );
+  await new Promise(resolve => setTimeout(resolve, 35));
+  muted = true;
+  listener();
+  assert.equal(await pending, true);
+  assert.equal(listener, undefined);
+});
+
+test("media mute confirmation falls back to polling when no event arrives", async () => {
+  let muted = false;
+  const pending = runtime.waitForMediaMuteState(async () => muted, null, true, 250, 8);
+  setTimeout(() => { muted = true; }, 30);
+  assert.equal(await pending, true);
+});
+
+test("media mute confirmation times out and releases its event listener", async () => {
+  let listener;
+  const pending = runtime.waitForMediaMuteState(
+    async () => false,
+    (notify) => { listener = notify; return () => { listener = undefined; }; },
+    true, 35, 5
+  );
+  assert.equal(await pending, false);
+  assert.equal(listener, undefined);
+});
+
+test("media mute confirmation times out when the state reader fails", async () => {
+  const pending = runtime.waitForMediaMuteState(async () => { throw new Error("Jitsi unavailable"); }, null, true, 25, 5);
+  assert.equal(await pending, false);
+});
+
 test("Android call notification Refuser routes to the authenticated rejection handler", async () => {
   const handlers = {};
   let opened = "";
@@ -101,4 +150,119 @@ test("Android call notification answer opens the call without rejecting it", asy
   const result = new URL(opened);
   assert.equal(result.searchParams.get("incoming_call"), id);
   assert.equal(result.searchParams.has("incoming_action"), false);
+});
+
+test("automatic microphone unmute waits for confirmed unmuted state",async()=>{let muted=true,commands=0;const result=await runtime.ensureMediaUnmuted(async()=>muted,async()=>{commands++;muted=false;},async()=>muted===false,()=>true,100);assert.equal(result,"unmuted");assert.equal(commands,1);});
+test("automatic microphone unmute respects a manual change before issuing a command",async()=>{let commands=0;const result=await runtime.ensureMediaUnmuted(async()=>true,async()=>{commands++;},async()=>true,()=>false,100);assert.equal(result,"manual-change");assert.equal(commands,0);});
+test("automatic microphone unmute does not claim success without state confirmation",async()=>{await assert.rejects(runtime.ensureMediaUnmuted(async()=>true,async()=>{},async()=>false,()=>true,30),/Microphone unmute state was not confirmed/);});
+
+test("speaker control prefers the matching earpiece and loudspeaker pair", () => {
+  const devices = [
+    { deviceId: "default", label: "Default" },
+    { deviceId: "receiver-1", label: "Headset earpiece" },
+    { deviceId: "speaker-1", label: "Speakerphone" }
+  ];
+  assert.equal(runtime.chooseAlternateAudioOutput(devices, "default").deviceId, "speaker-1");
+  assert.equal(runtime.chooseAlternateAudioOutput(devices, "receiver-1").deviceId, "speaker-1");
+  assert.equal(runtime.chooseAlternateAudioOutput(devices, "speaker-1").deviceId, "receiver-1");
+  assert.equal(runtime.chooseAlternateAudioOutput([{ deviceId: "default" }, { deviceId: "only" }], "default"), null);
+});
+
+test("Jitsi call config explicitly keeps browser echo cancellation and audio processing enabled", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /disableAEC:false/);
+  assert.match(calls, /disableAGC:false/);
+  assert.match(calls, /disableNS:false/);
+  assert.match(calls, /disableAP:false/);
+  assert.doesNotMatch(calls, /audioQuality:\s*\{\s*stereo:\s*true/);
+});
+
+test("web speaker switching never changes the microphone input or invokes a native bridge", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.equal(calls.includes("setAudioInputDevice("), false);
+  assert.equal(calls.includes("MalachiteAudio"), false);
+  assert.equal(calls.includes("malNativeAudio("), false);
+  assert.match(calls, /api\.setAudioOutputDevice\(target\.label\|\|'',target\.deviceId\)/);
+  assert.match(calls, /audioOutputDevices\.length<2/);
+});
+
+test("audio availability retries automatic microphone activation without overriding manual mute intent", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.ok(calls.includes("if(event&&event.available===true)requestCallMicAutoUnmute(jitsiApi,state.id)"));
+  assert.ok(calls.includes("function requestCallMicAutoUnmute(api,callId)"));
+  assert.ok(calls.includes("callMicManuallyChanged)return"));
+  assert.ok(calls.includes("if(callMicAutoUnmuteRetryId===callId)"));
+});
+
+test("audio output device refresh ignores results from a replaced call session", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /var api=jitsiApi,callId=callState&&callState\.id/);
+  assert.match(calls, /function isCurrentCall\(\)\{return jitsiApi===api&&!!callState&&callState\.id===callId\}/);
+  assert.match(calls, /if\(!isCurrentCall\(\)\)return;/);
+});
+
+test("speaker selection and explicit output selection stop after the call session changes", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /await api\.setAudioOutputDevice\(target\.label\|\|'',target\.deviceId\);\s*if\(!isCurrentCall\(\)\)return;/);
+  assert.match(calls, /await api\.setAudioOutputDevice\(device\.label\|\|'',device\.deviceId\);\s*if\(jitsiApi!==api\|\|!callState\|\|callState\.id!==callId\)return;/);
+});
+
+test("Jitsi event listeners are scoped to the exact active call and API instance", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /function isCurrentConference\(\)\{return jitsiApi===callApi&&!!callState&&callState\.id===state\.id\}/);
+  assert.match(calls, /remoteLeaveTimer=setTimeout\(function\(\)\{if\(!isCurrentConference\(\)\)return;remoteLeaveTimer=null;/);
+  const listenerLines = calls.split("\n").filter(line => line.includes("jitsiApi.addListener("));
+  assert.ok(listenerLines.length >= 10);
+  for (const line of listenerLines) {
+    assert.match(line, /if\(!isCurrentConference\(\)\)return/);
+  }
+});
+
+test("a stale Jitsi join failure cannot finish a newer call session", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /\}catch\(e\)\{\s*if\(!callState\|\|callState\.id!==state\.id\)return;\s*console\.error\('Connexion Jitsi Malachite',e\)/);
+});
+
+test("asynchronous RTP and media-status reads cannot overwrite a replacement call", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /function isCurrentCall\(\)\{return jitsiApi===api&&!!callState&&callState\.id===callId\}/);
+  assert.match(calls, /var stats=await api\.getConnectionStats\(\);\s*if\(!isCurrentCall\(\)\)return;/);
+  assert.match(calls, /var values=await Promise\.all\(\[api\.isAudioMuted\(\),api\.isAudioAvailable\(\),api\.getRoomsInfo\(\),api\.isVideoMuted\(\),api\.isVideoAvailable\(\)\]\);\s*if\(!isCurrentCall\(\)\)return;/);
+  assert.match(calls, /finally\{if\(isCurrentCall\(\)\)\{callMediaStatsBusy=false;updateCallAudioStatus\(\)\}\}/);
+  assert.match(calls, /var timer=null;[\s\S]*?clearInterval\(timer\);if\(callMediaStatsTimer===timer\)callMediaStatsTimer=null/);
+});
+
+test("manual microphone and camera controls cannot update a replacement call", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /window\.malToggleMic=async function\(\)\{\s*var api=jitsiApi,callId=callState&&callState\.id;\s*function isCurrentCall\(\)\{return jitsiApi===api&&!!callState&&callState\.id===callId\}/);
+  assert.match(calls, /window\.malToggleCamera=async function\(\)\{\s*var api=jitsiApi,callId=callState&&callState\.id;\s*function isCurrentCall\(\)\{return jitsiApi===api&&!!callState&&callState\.id===callId\}/);
+  assert.match(calls, /finally\{if\(isCurrentCall\(\)\)\{callMicToggleBusy=false/);
+  assert.match(calls, /finally\{if\(isCurrentCall\(\)\)\{callCameraToggleBusy=false/);
+  assert.match(calls, /setTimeout\(function\(\)\{if\(isCurrentCall\(\)\)Promise\.resolve\(\)\.then\(updateCallAudioStatus\)/);
+});
+
+test("server call-status polling cannot clear or mutate a replacement session", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /function startCallStatusPolling\(id\)\{\s*if\(callStatusPollTimer\)clearInterval\(callStatusPollTimer\);\s*var busy=false,timer=null/);
+  assert.match(calls, /if\(!callState\|\|callState\.id!==id\)\{if\(timer!==null\)clearInterval\(timer\);if\(callStatusPollTimer===timer\)callStatusPollTimer=null;return\}/);
+  assert.match(calls, /var current=await sb\.from\('call_sessions'\)[\s\S]*?if\(!callState\|\|callState\.id!==id\)return;/);
+  assert.match(calls, /finally\{if\(callState&&callState\.id===id\)busy=false\}/);
+});
+
+test("a delayed pending-call expiry response cannot terminate a newer call", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /var result=await sb\.rpc\('update_my_call_session_status',\{p_id:id,p_status:'expired'\}\);\s*if\(result\.error\)throw result\.error;\s*if\(!callState\|\|callState\.id!==id\)return;\s*var latest=/);
+});
+
+test("manual call-test preview deploys current candidate without restoring an old public baseline", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/deploy-call-test-preview.yml", import.meta.url), "utf8");
+  assert.match(workflow, /ref: main[\s\S]*path: public-source/);
+  assert.match(workflow, /ref: \$\{\{ github\.sha \}\}[\s\S]*path: candidate-source/);
+  assert.match(workflow, /git fetch --no-tags origin main/);
+  assert.match(workflow, /checked_out=.*git rev-parse HEAD/);
+  assert.match(workflow, /current_main=.*git rev-parse FETCH_HEAD/);
+  assert.match(workflow, /calls\.js\?v=20261210-call-audio-startup-v11/);
+  assert.match(workflow, /noindex,nofollow/);
+  assert.match(workflow, /STAGING_SUPABASE_REF: sbawknyxcjslvhknomkd/);
+  assert.doesNotMatch(workflow, /1342dd7954416e41cdea031bee2b5fd500c2cc28|f0c7921b5cc64e8804d57b1371ac8048b6524fbb|20261207-android-media-v8/);
 });

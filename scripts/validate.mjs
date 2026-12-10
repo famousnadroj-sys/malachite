@@ -4,31 +4,41 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync('index.html', 'utf8');
-for (const asset of ['./app-core.js?v=20261209-anonymous-entry-v1', './calls.js?v=20261209-native-audio-routing-v1']) {
+for (const asset of ['./app-core.js?v=20261210-preview-staging-v2', './calls.js?v=20261210-call-audio-startup-v11']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261209-anonymous-entry-v1" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261209-native-audio-routing-v1" fetchpriority="low"')) {
+if (!html.includes('href="./app-core.js?v=20261210-preview-staging-v2" fetchpriority="high"') ||
+    !html.includes('href="./calls.js?v=20261210-call-audio-startup-v11" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const frontendFiles = ['app-core.js', 'call-runtime.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js', 'malachite-user-experience.js'];
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
 const runtimeSource = fs.readFileSync('call-runtime.js', 'utf8');
+if (!html.includes('call-runtime.js?v=20261210-call-runtime-v8') || !runtimeSource.includes('waitForMediaMuteState') || !runtimeSource.includes('ensureMediaUnmuted')) throw new Error('Call runtime cache key and media-state confirmation helper must be aligned.');
 const callsSource = fs.readFileSync('calls.js', 'utf8');
 if (!html.includes('href="https://8x8.vc"') || !callsSource.includes("JAAS_PUBLIC_APP_ID='vpaas-magic-cookie-bebfd233024f4037b3baf6310511dc10'") || !callsSource.includes('function preloadJitsiSdk()') || !callsSource.includes('startRingtone();preloadJitsiSdk();') || !callsSource.includes('callBusy=true;preloadJitsiSdk();')) {
   throw new Error('JaaS SDK must be preconnected and preloaded before an incoming or outgoing call is accepted.');
 }
+if (!callsSource.includes("resolution:480,p2p:{enabled:false}") || !callsSource.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !callsSource.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !callsSource.includes('ensureMediaUnmuted') || !callsSource.includes("callDiag('microphone-auto-unmute-result'")) throw new Error('Call startup must bypass P2P fallback and confirm automatic microphone intent for every new session.');
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
 }
+if (!runtimeSource.includes('function withTimeout') || !callsSource.includes('MalCallRuntime.withTimeout') ||
+    !callsSource.includes('function waitForJitsiMuteState') ||
+    !callsSource.includes('waitForMediaMuteState') ||
+    callsSource.includes('setTimeout(resolve,450)') ||
+    !callsSource.includes('Le nouvel état du micro n’a pas été confirmé après 3 secondes') ||
+    !callsSource.includes('Le nouvel état de la caméra n’a pas été confirmé après 3 secondes')) {
+  throw new Error('Microphone and camera controls must wait for confirmed Jitsi mute state with a bounded timeout.');
+}
 const mediaStateContract = [
-  'Promise.all([jitsiApi.isAudioMuted(),jitsiApi.isAudioAvailable(),jitsiApi.getRoomsInfo(),jitsiApi.isVideoMuted(),jitsiApi.isVideoAvailable()])',
+  'Promise.all([api.isAudioMuted(),api.isAudioAvailable(),api.getRoomsInfo(),api.isVideoMuted(),api.isVideoAvailable()])',
   "jitsiApi.addListener('audioMuteStatusChanged'",
   "jitsiApi.addListener('videoMuteStatusChanged'",
-  'jitsiApi.getConnectionStats()',
+  'api.getConnectionStats()',
   'bitrate.audio',
 ];
 for (const item of mediaStateContract) {
@@ -136,7 +146,7 @@ if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src=scriptUrl") || !runtimeSource.includes("https://8x8.vc/'+appId+'/external_api.js") ||
     !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
-    !callsSource.includes('prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:true") || !callsSource.includes('disableInitialGUM:false') || callsSource.includes('disableInitialGUM:true') || !callsSource.includes("startAudioOnly:state.mode==='audio'") || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('window.malEnableCallNotifications') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') || !callsSource.includes('mal-wa-control') || !callsSource.includes('malFlipCamera') || !callsSource.includes('malFlipCameraBtn') || !callsSource.includes('toggleCamera') || !callsSource.includes('malAudioSpeaker') || !callsSource.includes('malToggleSpeaker') || !callsSource.includes('setAudioOutputDevice') || !callsSource.includes('getCurrentDevices') || !callsSource.includes('malAudioOutput') || !callsSource.includes('Accepter</button>') || !callsSource.includes('#16a34a') || !callsSource.includes("startCallStatusPolling(id);") || !callsSource.includes("event:'UPDATE',schema:'public',table:'call_sessions',filter:'caller_id=eq.'+uid") || !callsSource.includes("event:'UPDATE',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+uid") || !callsSource.includes('getNumberOfParticipants()<=1') || !callsSource.includes('remoteLeaveTimer') || !callsSource.includes('},15000)') || !callsSource.includes('Appel vidéo privé · Malachite') || !callsSource.includes("Date.parse(x.expires_at)>Date.now()") || !callsSource.includes('Fermer la session') || !callsSource.includes('remoteParticipantConnected') || !callsSource.includes('startCallClock()') || !callsSource.includes("'participantJoined'") || !callsSource.includes("'peerConnectionFailure'") || !callsSource.includes("'errorOccurred'") || callsSource.includes("'connectionInterrupted'") || callsSource.includes("'connectionRestored'") || !callsSource.includes('hydrateCallAvatar') || !callsSource.includes('malIncomingAvatar') || !callsSource.includes('malOutgoingAvatar') || !callsSource.includes('malConnectedAvatar') || !callsSource.includes("if(!row||!me||callBusy)return;callBusy=true") || !callsSource.includes("if(result.error)throw result.error;clearCallNotification(row.id)") || !callsSource.includes("Refus non confirmé · vérifie la connexion et réessaie") || !callsSource.includes('#malCallOverlay.mal-video-mode .mal-call-actions{gap:8px!important') || !callsSource.includes('flipBtn.disabled=!videoAvailable||videoMuted') || !callsSource.includes('await jitsiApi.isVideoMuted()') || !callsSource.includes('startCallMediaStatsPolling') || !callsSource.includes('classifyLocalTransport') || !callsSource.includes('malMediaDiagnostics') || !callsSource.includes('RTP sortant détecté') ||
+    !callsSource.includes('prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:true") || !callsSource.includes('disableInitialGUM:false') || callsSource.includes('disableInitialGUM:true') || !callsSource.includes("startAudioOnly:state.mode==='audio'") || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('window.malEnableCallNotifications') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') || !callsSource.includes('mal-wa-control') || !callsSource.includes('malFlipCamera') || !callsSource.includes('malFlipCameraBtn') || !callsSource.includes('toggleCamera') || !callsSource.includes('malAudioSpeaker') || !callsSource.includes('malToggleSpeaker') || !callsSource.includes('setAudioOutputDevice') || !callsSource.includes('getCurrentDevices') || !callsSource.includes('malAudioOutput') || !callsSource.includes('Accepter</button>') || !callsSource.includes('#16a34a') || !callsSource.includes("startCallStatusPolling(id);") || !callsSource.includes("event:'UPDATE',schema:'public',table:'call_sessions',filter:'caller_id=eq.'+uid") || !callsSource.includes("event:'UPDATE',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+uid") || !callsSource.includes('getNumberOfParticipants()<=1') || !callsSource.includes('remoteLeaveTimer') || !callsSource.includes('},15000)') || !callsSource.includes('Appel vidéo privé · Malachite') || !callsSource.includes("Date.parse(x.expires_at)>Date.now()") || !callsSource.includes('Fermer la session') || !callsSource.includes('remoteParticipantConnected') || !callsSource.includes('startCallClock()') || !callsSource.includes("'participantJoined'") || !callsSource.includes("'peerConnectionFailure'") || !callsSource.includes("'errorOccurred'") || callsSource.includes("'connectionInterrupted'") || callsSource.includes("'connectionRestored'") || !callsSource.includes('hydrateCallAvatar') || !callsSource.includes('malIncomingAvatar') || !callsSource.includes('malOutgoingAvatar') || !callsSource.includes('malConnectedAvatar') || !callsSource.includes("if(!row||!me||callBusy)return;callBusy=true") || !callsSource.includes("if(result.error)throw result.error;clearCallNotification(row.id)") || !callsSource.includes("Refus non confirmé · vérifie la connexion et réessaie") || !callsSource.includes('#malCallOverlay.mal-video-mode .mal-call-actions{gap:8px!important') || !callsSource.includes('flipBtn.disabled=!videoAvailable||videoMuted') || !callsSource.includes('await api.isVideoMuted()') || !callsSource.includes('startCallMediaStatsPolling') || !callsSource.includes('classifyLocalTransport') || !callsSource.includes('malMediaDiagnostics') || !callsSource.includes('RTP sortant détecté') ||
     callsSource.includes('prejoinPageEnabled')) {
   throw new Error('JaaS calls must use the current authenticated provider and supported prejoin configuration.');
 }
@@ -285,9 +295,13 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261209-native-audio-routing-v1"')) throw new Error('Call client must load only after app-core has defined its functions.');
-for (const marker of ["function malNativeAudio(action,value)", "await malPrepareNativeCallAudio();", "malNativeAudio('getCurrentAudioRoute')", "malNativeAudio('selectAudioRoute',route)", "malNativeAudio('endCallAudio')"]) {
-  if (!calls.includes(marker)) throw new Error('Native Android call-audio bridge marker missing: ' + marker);
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261210-call-audio-startup-v11"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (calls.includes('malNativeAudio(') ||
+    calls.includes('malPrepareNativeCallAudio(') ||
+    calls.includes('setAudioInputDevice(') ||
+    !calls.includes("api.setAudioOutputDevice(target.label||'',target.deviceId)") &&
+    !calls.includes("jitsiApi.setAudioOutputDevice(target.label||'',target.deviceId)")) {
+  throw new Error('Web call audio routing must use output-device selection only and must not invoke the Android bridge or switch microphone inputs.');
 }
 if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
     calls.includes('me.email==="famousnadroj@gmail.com"') ||
@@ -881,11 +895,19 @@ if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v144') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v154') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261209-anonymous-entry-v1"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261210-preview-staging-v2"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
+
+const callRuntimeTests = spawnSync(process.execPath, ['--test', 'scripts/call-runtime.test.mjs'], { encoding: 'utf8' });
+if (callRuntimeTests.status !== 0) {
+  process.stderr.write(callRuntimeTests.stdout || '');
+  process.stderr.write(callRuntimeTests.stderr || '');
+  throw new Error('Call runtime unit tests failed.');
+}
+process.stdout.write(callRuntimeTests.stdout || '');

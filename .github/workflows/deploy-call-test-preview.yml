@@ -1,4 +1,4 @@
-name: MALACHITE isolated Android call test preview
+name: MALACHITE isolated website call test preview
 
 on:
   workflow_dispatch:
@@ -22,13 +22,13 @@ jobs:
       - name: Checkout current public site baseline (unchanged)
         uses: actions/checkout@v4
         with:
-          ref: 1342dd7954416e41cdea031bee2b5fd500c2cc28
+          ref: main
           path: public-source
 
       - name: Checkout validated media-fix candidate
         uses: actions/checkout@v4
         with:
-          ref: f0c7921b5cc64e8804d57b1371ac8048b6524fbb
+          ref: ${{ github.sha }}
           path: candidate-source
 
       - name: Set up Node
@@ -120,6 +120,22 @@ jobs:
           fi
           echo "Public root copied unchanged from approved baseline; call-test path uses staging Supabase only."
 
+      - name: Refuse stale public baseline or production-branch candidate
+        working-directory: public-source
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+            echo "Select the validated call-fix branch, not main, for this preview."
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          checked_out="$(git rev-parse HEAD)"
+          current_main="$(git rev-parse FETCH_HEAD)"
+          if [ "$checked_out" != "$current_main" ]; then
+            echo "The public baseline changed during preview preparation; refusing to publish a stale root."
+            exit 1
+          fi
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
@@ -149,5 +165,5 @@ jobs:
           done
           grep -Fq 'MALACHITE · TEST DES APPELS' /tmp/call-test.html
           grep -Fq 'noindex,nofollow' /tmp/call-test.html
-          curl -fsS "${PREVIEW_URL}calls.js?v=20261207-android-media-v8" | grep -Fq 'startCallMediaStatsPolling'
+          curl -fsS "${PREVIEW_URL}calls.js?v=20261210-call-audio-startup-v11" | grep -Fq 'startCallMediaStatsPolling'
           echo "Call-test preview: ${PREVIEW_URL}" >> "$GITHUB_STEP_SUMMARY"

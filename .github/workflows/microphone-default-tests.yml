@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - "calls.js"
+      - "call-runtime.js"
+      - "scripts/call-runtime.test.mjs"
       - "index.html"
       - "sw.js"
       - "scripts/validate.mjs"
@@ -27,6 +29,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check calls.js
+          node --check call-runtime.js
+          node --check scripts/call-runtime.test.mjs
           node --check sw.js
           node --check scripts/validate.mjs
       - name: Run repository validation

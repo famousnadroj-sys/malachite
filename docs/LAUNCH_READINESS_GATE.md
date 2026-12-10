@@ -33,7 +33,7 @@ Ce document définit les contrôles humains obligatoires avant d'autoriser la pu
 - [ ] Nouvelle SIM Airtel Money dédiée reçue et titulaire/récupération vérifiés ; aucun ancien numéro ne doit être réutilisé sans confirmation explicite.
 - [ ] Prix Premium et Boost approuvés par le propriétaire, durée et avantages alignés sur le code.
 - [ ] Procédure de vérification des paiements et des reçus testée de bout en bout.
-- [ ] Fournisseur d'appels sécurisé configuré et testé si les appels sont annoncés comme disponibles. Le code actuel garde `SECURE_JITSI_PROVIDER_READY=false`, charge l'API publique `meet.jit.si` uniquement derrière ce verrou et ne contient pas d'Edge Function de jeton JaaS vérifiée. Il faut implémenter et tester le backend de jetons avant toute activation. Sinon, conserver les appels désactivés et ne pas vendre le Pass Appels.
+- [ ] Backend JaaS présent en production : Edge Function `malachite-jaas-token` active (version 11 au 10 décembre 2026), avec validation du jeton utilisateur, contrôle d'appartenance à la session acceptée, contrôle d'éligibilité côté serveur et signature JWT RS256. La configuration `private.call_provider_config.enabled` est actuellement `true`. Cela ne prouve toutefois pas que les identifiants JaaS sont valides ni que la création de jeton et une conversation réelle fonctionnent : vérifier le statut authentifié du fournisseur et effectuer le protocole de test réel à deux téléphones décrit ci-dessous avant d'annoncer les appels comme opérationnels. Ne pas vendre le Pass Appels avant ces vérifications.
 
 ## 5. Publication et exploitation
 
@@ -45,3 +45,20 @@ Ce document définit les contrôles humains obligatoires avant d'autoriser la pu
 - [ ] Le smoke test de l'artefact de publication passe avant toute publication.
 
 **Règle :** ne jamais définir les variables de déploiement pour faire passer un workflow. Elles attestent que les contrôles ont été effectués ; elles ne remplacent pas les contrôles.
+
+
+### Protocole obligatoire de validation réelle sur deux téléphones (site web uniquement)
+
+Effectuer le test sur deux téléphones distincts, avec deux comptes autorisés et deux navigateurs mobiles à jour. Ouvrir le site web Malachite en HTTPS sur les deux appareils ; ne pas utiliser l'application native Android pour ce protocole.
+
+- [ ] Vérifier que les deux comptes sont éligibles et peuvent s'appeler.
+- [ ] Téléphone A appelle B en audio ; B reçoit la sonnerie, accepte, et les deux voient l'état connecté.
+- [ ] Parler à tour de rôle : confirmer le son A vers B puis B vers A, sans déduire le succès du seul statut connecté.
+- [ ] Répéter en sens inverse (B appelle A), puis tester refus, annulation et expiration.
+- [ ] Tester le micro : ouvert par défaut à l'entrée, coupure et réactivation manuelles ; vérifier que la reconnexion ne remplace pas le choix manuel.
+- [ ] Tester l'appel vidéo dans les deux sens : image reçue et envoyée, caméra désactivée/réactivée.
+- [ ] Tester haut-parleur, écouteur, casque filaire et Bluetooth seulement lorsque les options sont exposées par le navigateur.
+- [ ] Couper puis rétablir le réseau sur un téléphone ; vérifier la reconnexion, l'absence de double commande et la possibilité de raccrocher.
+- [ ] Noter navigateur/version, modèle, réseau, heure, résultat, délai Accept vers conference joined, état micro, audio RTP entrant/sortant, vidéo RTP et erreurs. Ne jamais copier de jeton ni de donnée privée.
+
+**Critère de réussite :** conversation bidirectionnelle audible et stable, états micro/caméra cohérents, vidéo bidirectionnelle si testée, commandes récupérables après reconnexion. CI et HTTP 200 ne remplacent pas ce test. Toute étape non effectuée doit être marquée « non testée ».
