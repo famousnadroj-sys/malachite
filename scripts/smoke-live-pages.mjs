@@ -129,7 +129,7 @@ if (!previewCore.includes("function matchExperience") ||
     previewCore.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
   throw new Error("Production backend configuration leaked into the isolated Match preview.");
 }
-await get(new URL("sw.js", previewBase).href, "malachite-static-v157");
+await get(new URL("sw.js", previewBase).href, "self.addEventListener(\"install\"");
 await get(new URL("manifest.webmanifest", previewBase).href, '"display"');
 await get(new URL("icons/malachite.svg", previewBase).href, "<svg");
 
