@@ -123,11 +123,9 @@ if (!previewResponse.ok || !previewResponse.headers.get("x-robots-tag")?.match(/
 }
 const previewCore = await get(new URL("app-core.js", previewBase).href, "sbawknyxcjslvhknomkd.supabase.co");
 if (!previewCore.includes("function matchExperience") ||
-    !previewCore.includes("var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';") ||
-    !previewCore.includes("sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5") ||
-    previewCore.includes("tscsmemsvgacqioncash") ||
-    previewCore.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
-  throw new Error("Production backend configuration leaked into the isolated Match preview.");
+    !previewCore.includes(previewHostGuard) ||
+    !previewCore.includes(isolatedPreviewClient)) {
+  throw new Error("The isolated Match preview must select the staging Supabase project only when served on its dedicated Vercel hostname.");
 }
 await get(new URL("sw.js", previewBase).href, "self.addEventListener(\"install\"");
 await get(new URL("manifest.webmanifest", previewBase).href, '"display"');
