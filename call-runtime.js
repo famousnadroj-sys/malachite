@@ -42,6 +42,25 @@
     var age=now-updatedAt;
     return age>=0&&age<=maxAgeMs;
   }
+  function withTimeout(operation,timeoutMs,message){
+    timeoutMs=typeof timeoutMs==='number'&&Number.isFinite(timeoutMs)&&timeoutMs>0?timeoutMs:3000;
+    return new Promise(function(resolve,reject){
+      var settled=false,timer=setTimeout(function(){
+        if(settled)return;
+        settled=true;
+        reject(new Error(message||'Operation timed out'));
+      },timeoutMs);
+      Promise.resolve().then(function(){
+        return typeof operation==='function'?operation():operation;
+      }).then(function(value){
+        if(settled)return;
+        settled=true;clearTimeout(timer);resolve(value);
+      },function(error){
+        if(settled)return;
+        settled=true;clearTimeout(timer);reject(error);
+      });
+    });
+  }
   function waitForMediaMuteState(readState,subscribe,desired,timeoutMs,pollMs){
     if(typeof readState!=='function')return Promise.resolve(false);
     timeoutMs=typeof timeoutMs==='number'&&Number.isFinite(timeoutMs)&&timeoutMs>0?timeoutMs:3000;
@@ -69,5 +88,5 @@
       check();
     });
   }
-  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport,isMediaStatsFresh:isMediaStatsFresh,waitForMediaMuteState:waitForMediaMuteState};
+  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport,isMediaStatsFresh:isMediaStatsFresh,withTimeout:withTimeout,waitForMediaMuteState:waitForMediaMuteState};
 });
