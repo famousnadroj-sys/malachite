@@ -222,3 +222,11 @@ test("a stale Jitsi join failure cannot finish a newer call session", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
   assert.match(calls, /\}catch\(e\)\{\s*if\(!callState\|\|callState\.id!==state\.id\)return;\s*console\.error\('Connexion Jitsi Malachite',e\)/);
 });
+
+test("asynchronous RTP and media-status reads cannot overwrite a replacement call", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /function isCurrentCall\(\)\{return jitsiApi===api&&!!callState&&callState\.id===callId\}/);
+  assert.match(calls, /var stats=await api\.getConnectionStats\(\);\s*if\(!isCurrentCall\(\)\)return;/);
+  assert.match(calls, /var values=await Promise\.all\(\[api\.isAudioMuted\(\),api\.isAudioAvailable\(\),api\.getRoomsInfo\(\),api\.isVideoMuted\(\),api\.isVideoAvailable\(\)\]\);\s*if\(!isCurrentCall\(\)\)return;/);
+  assert.match(calls, /finally\{if\(isCurrentCall\(\)\)\{callMediaStatsBusy=false;updateCallAudioStatus\(\)\}\}/);
+});
