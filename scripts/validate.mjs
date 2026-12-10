@@ -4,12 +4,12 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync('index.html', 'utf8');
-for (const asset of ['./app-core.js?v=20261210-discovery-count-v1', './calls.js?v=20261210-call-audio-startup-v11']) {
+for (const asset of ['./app-core.js?v=20261210-empty-discovery-cache-v1', './calls.js?v=20261210-call-audio-startup-v11']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261210-discovery-count-v1" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261210-empty-discovery-cache-v1" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261210-call-audio-startup-v11" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -895,13 +895,14 @@ if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v156') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v157') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
 if (!fastRefreshSource.includes("profileListStatus='loading'") || !fastRefreshSource.includes("profileListStatus='error'") || !fastRefreshSource.includes("profileListStatus==='ready'?o.length:'—'") || !fastRefreshSource.includes('profils affichés') || !fastRefreshSource.includes('profileCards')) throw new Error('Discovery must distinguish loading, unavailable, and genuinely empty profile results instead of displaying a false zero.');
+if (!fastRefreshSource.includes("loadedUid===uid&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000") || !fastRefreshSource.includes("loadedUid===next.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<60000") || fastRefreshSource.includes('loadedUid===uid&&profs.length') || fastRefreshSource.includes('loadedUid===me.id&&profs.length') || fastRefreshSource.includes('loadedUid===next.id&&profs.length')) throw new Error('A successful empty discovery result must remain warm-cached until its normal expiry.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261210-discovery-count-v1"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261210-empty-discovery-cache-v1"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
 
