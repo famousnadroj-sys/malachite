@@ -106,7 +106,7 @@ if (sitemap.includes("partenaires.html")) {
   throw new Error("La page Partenaires retirée est encore présente dans le sitemap public.");
 }
 
-const previewHtml = await get("match-preview/", "MALACHITE · ENVIRONNEMENT DE TEST");
+const previewHtml = await get("match-preview/index.html", "MALACHITE · ENVIRONNEMENT DE TEST");
 if (!/<meta\s+name="robots"\s+content="noindex,nofollow">/i.test(previewHtml)) {
   throw new Error("La prévisualisation de test doit porter une balise noindex.");
 }
