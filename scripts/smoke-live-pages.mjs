@@ -64,6 +64,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
+const appCoreAsset = "app-core.js?v=20261210-preserve-profile-refresh-v1";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes("Match · aperçu")) throw new Error("Unexpected public page title.");
 if (!/<title>Malachite/i.test(html)) throw new Error("Unexpected public page title.");
@@ -71,7 +72,6 @@ if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawkn
   throw new Error("Staging marker or staging project reference leaked into the public HTML.");
 }
 
-const appCoreAsset = "app-core.js?v=20261210-signup-provisioning-recovery-v1";
 if (!html.includes("./" + appCoreAsset)) throw new Error("Public homepage is not referencing the current versioned app-core asset.");
 const app = await get(appCoreAsset, "https://tscsmemsvgacqioncash.supabase.co");
 if (!app.includes("profileListStatus") || !app.includes("profils affichés") || !app.includes("profileCards")) throw new Error("Live app core is missing the discovery count loading/error state fix.");
