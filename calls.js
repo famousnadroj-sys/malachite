@@ -455,25 +455,51 @@
    if(others.length&&others.every(function(person){return person.audioMuted===true})&&audioSending)node.textContent='Ton correspondant a coupé son micro';
   }catch(error){callDiag('media-status-check-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'})}
  }
+ function waitForJitsiMuteState(api,media,desired){
+  var audio=media==='audio',method=audio?'isAudioMuted':'isVideoMuted',eventName=audio?'audioMuteStatusChanged':'videoMuteStatusChanged';
+  return window.MalCallRuntime.waitForMediaMuteState(function(){
+   if(jitsiApi!==api)return Promise.reject(new Error('La session d’appel a changé'));
+   return api[method]();
+  },function(check){
+   if(typeof api.addListener!=='function'||typeof api.removeListener!=='function')return null;
+   var listener=function(event){if(event&&typeof event.muted==='boolean'&&event.muted!==desired)return;check()};
+   api.addListener(eventName,listener);
+   return function(){api.removeListener(eventName,listener)};
+  },desired,3000,120);
+ }
  window.malToggleMic=async function(){
   if(!jitsiApi||callMicToggleBusy)return;
+  var api=jitsiApi;
   callMicToggleBusy=true;callMicManuallyChanged=true;callMicProblem='';
   var button=document.getElementById('malMicBtn');
   if(button){button.disabled=true;button.classList.add('is-pending');button.setAttribute('aria-busy','true')}
-  try{jitsiApi.executeCommand('toggleAudio');await new Promise(function(resolve){setTimeout(resolve,450)});await updateCallAudioStatus();setTimeout(updateCallAudioStatus,1800)}
-  catch(error){callMicProblem='Activation du micro impossible ('+(error&&typeof error.name==='string'?error.name:'erreur')+')';callDiag('micro-toggle-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'});await updateCallAudioStatus()}
-  finally{callMicToggleBusy=false;if(button){button.disabled=false;button.classList.remove('is-pending');button.removeAttribute('aria-busy')}}
+  try{
+   var currentMuted=await api.isAudioMuted();
+   if(typeof currentMuted!=='boolean')throw new Error('État initial du micro indisponible');
+   var expectedMuted=!currentMuted;
+   await api.executeCommand('toggleAudio');
+   if(!await waitForJitsiMuteState(api,'audio',expectedMuted))throw new Error('Le nouvel état du micro n’a pas été confirmé après 3 secondes');
+   await updateCallAudioStatus();setTimeout(updateCallAudioStatus,1800);
+  }catch(error){callMicProblem='Activation du micro impossible : '+(error&&error.message?error.message:(error&&error.name?error.name:'erreur'));callDiag('micro-toggle-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'});await updateCallAudioStatus()}
+  finally{callMicToggleBusy=false;button=document.getElementById('malMicBtn');if(button){button.disabled=false;button.classList.remove('is-pending');button.removeAttribute('aria-busy')}}
  };
  window.malToggleCamera=async function(){
   if(!jitsiApi||callCameraToggleBusy)return;
+  var api=jitsiApi;
   callCameraToggleBusy=true;callCameraProblem='';
   var button=document.getElementById('malCameraBtn');
   if(button){button.disabled=true;button.classList.add('is-pending');button.setAttribute('aria-busy','true')}
-  try{jitsiApi.executeCommand('toggleVideo');await new Promise(function(resolve){setTimeout(resolve,450)});await updateCallAudioStatus();setTimeout(updateCallAudioStatus,1800)}
-  catch(error){callCameraProblem='Activation de la caméra impossible ('+(error&&typeof error.name==='string'?error.name:'erreur')+')';callDiag('camera-toggle-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'});await updateCallAudioStatus()}
-  finally{callCameraToggleBusy=false;if(button){button.disabled=false;button.classList.remove('is-pending');button.removeAttribute('aria-busy')}}
+  try{
+   var currentMuted=await api.isVideoMuted();
+   if(typeof currentMuted!=='boolean')throw new Error('État initial de la caméra indisponible');
+   var expectedMuted=!currentMuted;
+   await api.executeCommand('toggleVideo');
+   if(!await waitForJitsiMuteState(api,'video',expectedMuted))throw new Error('Le nouvel état de la caméra n’a pas été confirmé après 3 secondes');
+   await updateCallAudioStatus();setTimeout(updateCallAudioStatus,1800);
+  }catch(error){callCameraProblem='Activation de la caméra impossible : '+(error&&error.message?error.message:(error&&error.name?error.name:'erreur'));callDiag('camera-toggle-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'});await updateCallAudioStatus()}
+  finally{callCameraToggleBusy=false;button=document.getElementById('malCameraBtn');if(button){button.disabled=false;button.classList.remove('is-pending');button.removeAttribute('aria-busy')}}
  };
-  window.malFlipCamera=async function(){if(!jitsiApi||!callState||callState.mode!=='video')return;try{if(await jitsiApi.isVideoMuted()){var status=document.getElementById('malCallStatus');if(status)status.textContent='Active d’abord ta caméra pour changer d’objectif.';return}jitsiApi.executeCommand('toggleCamera');var button=document.getElementById('malFlipCameraBtn');if(button){button.classList.add('is-on');setTimeout(function(){button.classList.remove('is-on')},350)}}catch(e){console.warn('Changement de caméra indisponible',e);var node=document.getElementById('malCallStatus');if(node)node.textContent='Changement de caméra indisponible sur ce navigateur.'}};
+ window.malFlipCamera=async function(){if(!jitsiApi||!callState||callState.mode!=='video')return;try{if(await jitsiApi.isVideoMuted()){var status=document.getElementById('malCallStatus');if(status)status.textContent='Active d’abord ta caméra pour changer d’objectif.';return}jitsiApi.executeCommand('toggleCamera');var button=document.getElementById('malFlipCameraBtn');if(button){button.classList.add('is-on');setTimeout(function(){button.classList.remove('is-on')},350)}}catch(e){console.warn('Changement de caméra indisponible',e);var node=document.getElementById('malCallStatus');if(node)node.textContent='Changement de caméra indisponible sur ce navigateur.'}};
  async function loadAudioOutputDevices(){
   if(!jitsiApi||typeof jitsiApi.getAvailableDevices!=='function')return;
   try{
