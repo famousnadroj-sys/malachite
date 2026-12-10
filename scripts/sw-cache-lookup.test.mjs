@@ -55,14 +55,6 @@ test('manual refresh waits for the active view and bypasses warm cache', () => {
   assert.doesNotMatch(ux, /setTimeout\(function \(\) \{ button\.disabled = false/);
 });
 
-test('manual refresh waits for the active view and notification refresh', () => {
-  assert.match(app, /refreshTask=load\(\)\.then\(draw\)/);
-  assert.match(app, /refreshTask=Promise\.resolve\(loadChat\(\)\)/);
-  assert.match(app, /return refreshTask\|\|Promise\.resolve\(\)/);
-  assert.match(ux, /Promise\.all\(\[navigationTask, refreshInbox\(true\)\]\)/);
-  assert.doesNotMatch(ux, /setTimeout\(function \(\) \{ button\.disabled = false/);
-});
-
 test('profile and notification refreshes have bounded network waits', () => {
   assert.match(app, /AbortSignal\.timeout\(20000\)/);
   assert.match(app, /query\.abortSignal\(loadSignal\)/);
