@@ -456,44 +456,60 @@
   });
  }
  window.malToggleMic=async function(){
-  if(!jitsiApi||callMicToggleBusy)return;
-  var api=jitsiApi;
+  var api=jitsiApi,callId=callState&&callState.id;
+  function isCurrentCall(){return jitsiApi===api&&!!callState&&callState.id===callId}
+  if(!api||!callId||callMicToggleBusy)return;
   callMicToggleBusy=true;callMicManuallyChanged=true;callMicProblem='';
   var button=document.getElementById('malMicBtn');
   if(button){button.disabled=true;button.classList.add('is-pending');button.setAttribute('aria-busy','true')}
   try{
    var currentMuted=await window.MalCallRuntime.withTimeout(function(){return api.isAudioMuted()},3000,'Lecture de l’état du micro trop longue');
-   if(jitsiApi!==api)throw new Error('La session d’appel a changé');
+   if(!isCurrentCall())return;
    if(typeof currentMuted!=='boolean')throw new Error('État initial du micro indisponible');
    var expectedMuted=!currentMuted;
    await window.MalCallRuntime.withTimeout(function(){return api.executeCommand('toggleAudio')},3000,'Commande du micro trop longue');
+   if(!isCurrentCall())return;
    if(!await waitForJitsiMuteState(api,'audio',expectedMuted))throw new Error('Le nouvel état du micro n’a pas été confirmé après 3 secondes');
+   if(!isCurrentCall())return;
    Promise.resolve().then(updateCallAudioStatus).catch(function(){});
-   setTimeout(function(){Promise.resolve().then(updateCallAudioStatus).catch(function(){})},1800);
-  }catch(error){callMicProblem='Activation du micro impossible : '+(error&&error.message?error.message:(error&&error.name?error.name:'erreur'));callDiag('micro-toggle-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'});Promise.resolve().then(updateCallAudioStatus).catch(function(){})}
-  finally{callMicToggleBusy=false;button=document.getElementById('malMicBtn');if(button){button.disabled=false;button.classList.remove('is-pending');button.removeAttribute('aria-busy')}}
+   setTimeout(function(){if(isCurrentCall())Promise.resolve().then(updateCallAudioStatus).catch(function(){})},1800);
+  }catch(error){if(!isCurrentCall())return;callMicProblem='Activation du micro impossible : '+(error&&error.message?error.message:(error&&error.name?error.name:'erreur'));callDiag('micro-toggle-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'});Promise.resolve().then(updateCallAudioStatus).catch(function(){})}
+  finally{if(isCurrentCall()){callMicToggleBusy=false;button=document.getElementById('malMicBtn');if(button){button.disabled=false;button.classList.remove('is-pending');button.removeAttribute('aria-busy')}}}
  };
  window.malToggleCamera=async function(){
-  if(!jitsiApi||callCameraToggleBusy)return;
-  var api=jitsiApi;
+  var api=jitsiApi,callId=callState&&callState.id;
+  function isCurrentCall(){return jitsiApi===api&&!!callState&&callState.id===callId}
+  if(!api||!callId||callCameraToggleBusy)return;
   callCameraToggleBusy=true;callCameraProblem='';
   var button=document.getElementById('malCameraBtn');
   if(button){button.disabled=true;button.classList.add('is-pending');button.setAttribute('aria-busy','true')}
   try{
    var currentMuted=await window.MalCallRuntime.withTimeout(function(){return api.isVideoMuted()},3000,'Lecture de l’état de la caméra trop longue');
-   if(jitsiApi!==api)throw new Error('La session d’appel a changé');
+   if(!isCurrentCall())return;
    if(typeof currentMuted!=='boolean')throw new Error('État initial de la caméra indisponible');
    var expectedMuted=!currentMuted;
    await window.MalCallRuntime.withTimeout(function(){return api.executeCommand('toggleVideo')},3000,'Commande de la caméra trop longue');
+   if(!isCurrentCall())return;
    if(!await waitForJitsiMuteState(api,'video',expectedMuted))throw new Error('Le nouvel état de la caméra n’a pas été confirmé après 3 secondes');
+   if(!isCurrentCall())return;
    Promise.resolve().then(updateCallAudioStatus).catch(function(){});
-   setTimeout(function(){Promise.resolve().then(updateCallAudioStatus).catch(function(){})},1800);
-  }catch(error){callCameraProblem='Activation de la caméra impossible : '+(error&&error.message?error.message:(error&&error.name?error.name:'erreur'));callDiag('camera-toggle-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'});Promise.resolve().then(updateCallAudioStatus).catch(function(){})}
-  finally{callCameraToggleBusy=false;button=document.getElementById('malCameraBtn');if(button){button.disabled=false;button.classList.remove('is-pending');button.removeAttribute('aria-busy')}}
+   setTimeout(function(){if(isCurrentCall())Promise.resolve().then(updateCallAudioStatus).catch(function(){})},1800);
+  }catch(error){if(!isCurrentCall())return;callCameraProblem='Activation de la caméra impossible : '+(error&&error.message?error.message:(error&&error.name?error.name:'erreur'));callDiag('camera-toggle-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'});Promise.resolve().then(updateCallAudioStatus).catch(function(){})}
+  finally{if(isCurrentCall()){callCameraToggleBusy=false;button=document.getElementById('malCameraBtn');if(button){button.disabled=false;button.classList.remove('is-pending');button.removeAttribute('aria-busy')}}}
  };
- window.malFlipCamera=async function(){if(!jitsiApi||!callState||callState.mode!=='video')return;try{if(await jitsiApi.isVideoMuted()){var status=document.getElementById('malCallStatus');if(status)status.textContent='Active d’abord ta caméra pour changer d’objectif.';return}jitsiApi.executeCommand('toggleCamera');var button=document.getElementById('malFlipCameraBtn');if(button){button.classList.add('is-on');setTimeout(function(){button.classList.remove('is-on')},350)}}catch(e){console.warn('Changement de caméra indisponible',e);var node=document.getElementById('malCallStatus');if(node)node.textContent='Changement de caméra indisponible sur ce navigateur.'}};
-
- async function loadAudioOutputDevices(){
+ window.malFlipCamera=async function(){
+  var api=jitsiApi,callId=callState&&callState.id;
+  function isCurrentCall(){return jitsiApi===api&&!!callState&&callState.id===callId}
+  if(!api||!callId||callState.mode!=='video')return;
+  try{
+   if(await api.isVideoMuted()){if(!isCurrentCall())return;var status=document.getElementById('malCallStatus');if(status)status.textContent='Active d’abord ta caméra pour changer d’objectif.';return}
+   if(!isCurrentCall())return;
+   api.executeCommand('toggleCamera');
+   var button=document.getElementById('malFlipCameraBtn');
+   if(button){button.classList.add('is-on');setTimeout(function(){if(isCurrentCall()){var currentButton=document.getElementById('malFlipCameraBtn');if(currentButton)currentButton.classList.remove('is-on')}},350)}
+  }catch(e){if(!isCurrentCall())return;console.warn('Changement de caméra indisponible',e);var node=document.getElementById('malCallStatus');if(node)node.textContent='Changement de caméra indisponible sur ce navigateur.'}
+ };
+ async function loadAudioOutputDevices(){ async function loadAudioOutputDevices(){
   var api=jitsiApi,callId=callState&&callState.id;
   if(!api||!callId||typeof api.getAvailableDevices!=='function')return;
   function isCurrentCall(){return jitsiApi===api&&!!callState&&callState.id===callId}
