@@ -528,6 +528,8 @@ if (!frontend.includes('href="https://malachite-call-preview.vercel.app/"') || !
 const previewHtmlSource = fs.readFileSync('index.html', 'utf8');
 const vercelConfig = fs.readFileSync('vercel.json', 'utf8');
 if (!previewHtmlSource.includes("location.hostname!=='malachite-call-preview.vercel.app'") || !previewHtmlSource.includes('MALACHITE · ENVIRONNEMENT DE TEST') || !vercelConfig.includes('"X-Robots-Tag"') || !vercelConfig.includes('noindex, nofollow')) throw new Error('The dedicated Vercel Match preview must be visibly marked as staging and excluded from search indexing.');
+const deployedSmokeSource = fs.readFileSync('scripts/smoke-deployed-site.mjs', 'utf8');
+if (!deployedSmokeSource.includes('https://malachite-call-preview.vercel.app/') || !deployedSmokeSource.includes('X-Robots-Tag') || !deployedSmokeSource.includes('if (localSmoke)')) throw new Error('Live deployment smoke checks must verify the isolated Vercel preview separately from the GitHub Pages artifact.');
 
 const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 if (appCoreSource.includes("['founder','📊','Projet']")) throw new Error('Stale Projet navigation entry must not be exposed.');
