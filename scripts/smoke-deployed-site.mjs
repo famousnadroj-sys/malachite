@@ -43,7 +43,7 @@ const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["calls.js?v=20261210-call-audio-startup-v11", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["sw.js", "malachite-static-v159"],
+  ["sw.js", "malachite-static-v160"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
