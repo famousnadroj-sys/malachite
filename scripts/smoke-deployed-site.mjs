@@ -129,9 +129,10 @@ if (localSmoke) {
   const previewHtml = await get(previewBase, "MALACHITE · ENVIRONNEMENT DE ", 30);
   const previewCore = await get(new URL("app-core.js", previewBase).href, "sbawknyxcjslvhknomkd.supabase.co", 30);
   const stagingGuard = "var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';";
+  const stagingClientRoute = "var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0'";
   if (!previewCore.includes("function matchExperience") || !previewCore.includes(stagingGuard) ||
-      !previewCore.includes("sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5")) {
-    throw new Error("The Vercel preview must route exclusively through its host-gated staging Supabase configuration.");
+      !previewCore.includes(stagingClientRoute)) {
+    throw new Error("The Vercel preview must select the staging Supabase project only on its dedicated hostname.");
   }
   let previewResponse;
   let robotsHeader = "";
