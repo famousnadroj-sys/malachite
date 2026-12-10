@@ -75,6 +75,15 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH" || { echo "::error::Decoded signing keystore is empty"; exit 1; }
           echo "Decoded signing keystore size: $(wc -c < "$KEYSTORE_PATH") bytes"
+          echo "Decoded keystore SHA-256: $(sha256sum "$KEYSTORE_PATH" | awk '{print $1}')"
+          if [[ "$STORE_PASSWORD" =~ ^[[:space:]]|[[:space:]]$ ]]; then
+            echo "::error::MALACHITE_ANDROID_STORE_PASSWORD has leading or trailing whitespace"
+            exit 1
+          fi
+          if [[ "$KEY_PASSWORD" =~ ^[[:space:]]|[[:space:]]$ ]]; then
+            echo "::error::MALACHITE_ANDROID_KEY_PASSWORD has leading or trailing whitespace"
+            exit 1
+          fi
           echo "Keystore file signature (first 8 bytes): $(od -An -tx1 -N8 "$KEYSTORE_PATH" | tr -d ' \n')"
           if ! keytool -list -storetype PKCS12 -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" >"$RUNNER_TEMP/keytool-output.txt" 2>&1; then
             echo "::group::Sanitized keytool diagnostic"

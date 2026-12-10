@@ -73,6 +73,17 @@
         button.disabled = true;
         button.classList.add('is-refreshing');
         try {
+          // In the native Android app, also ask the host to check for a signed APK update.
+          try {
+            if (window.MalachiteAudio && typeof window.MalachiteAudio.postMessage === 'function') {
+              window.MalachiteAudio.postMessage(JSON.stringify({
+                id: 'mal-manual-update-' + Date.now(),
+                action: 'checkForUpdates'
+              }));
+            }
+          } catch (nativeUpdateError) {
+            console.warn('Vérification de la mise à jour Android indisponible', nativeUpdateError);
+          }
           if (currentUser() && typeof window.go === 'function') {
             window.go(window.tab || 'home');
             refreshInbox(true);

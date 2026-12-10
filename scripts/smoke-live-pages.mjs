@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261209-native-audio-routing-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v144";
+const staticCacheMarker = "malachite-static-v145";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
