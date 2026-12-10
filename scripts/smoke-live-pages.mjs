@@ -69,6 +69,7 @@ if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawkn
 }
 
 const app = await get("app-core.js", "https://tscsmemsvgacqioncash.supabase.co");
+if (!app.includes("profileListStatus") || !app.includes("profils affichés") || !app.includes("profileCards")) throw new Error("Live app core is missing the discovery count loading/error state fix.");
 const stagingProjectRef = "sbawknyxcjslvhknomkd";
 const stagingPublishableKey = "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5";
 const previewHostGuard = "var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';";
