@@ -309,7 +309,8 @@ async function loadInternal(){
  var r=results[0],q=results[1],self=results[2];
  if(r.error){profileListStatus=preserveCachedProfiles?'ready':'error';msg='Impossible de charger les profils : '+r.error.message;if(tab==='home'||tab==='search')draw(true);return}
  profs=r.data||[];profileListStatus='ready';if(tab==='home'||tab==='search')draw(true);
- mine=profs.filter(function(p){return p.id===uid})[0]||(!self.error?self.data:null);
+ var refreshedMine=profs.filter(function(p){return p.id===uid})[0]||(!self.error?self.data:null);
+ if(refreshedMine)mine=refreshedMine;else if(!preserveCachedProfiles)mine=null;
  if(mine&&!profs.some(function(p){return p.id===uid}))profs.unshift(mine);
  if(!mine&&self.error){msg='Impossible de vérifier ton profil : '+self.error.message;return}if(mine&&mine.avatar&&(mine.avatar.type==='pro-vector'||mine.avatar.type==='pro-photo')&&mine.avatar.config){var savedAvatar=Object.assign({},mine.avatar.config);if(savedAvatar.gender==='female')savedAvatar.gender='woman';if(savedAvatar.gender==='male')savedAvatar.gender='man';Object.keys(malAvatarState).forEach(function(k){if(savedAvatar[k]!==undefined)malAvatarState[k]=savedAvatar[k]})}malAvatarTouched=false;
  if(!mine){
@@ -329,7 +330,7 @@ async function loadInternal(){
   if(seq!==loadSeq||!me||me.id!==uid)return;
   if(created){mine=created.profile;priv=created.privateData;profs.push(mine)}
  }
- if(q.error){msg='Impossible de charger tes informations privées : '+q.error.message;priv={};privLoadFailed=true}else priv=q.data||{};if(typeof created!=='undefined'&&created)priv=created.privateData;
+ if(q.error){msg='Impossible de charger tes informations privées : '+q.error.message;if(!preserveCachedProfiles)priv={};privLoadFailed=true}else{priv=q.data||{};privLoadFailed=false}if(typeof created!=='undefined'&&created)priv=created.privateData;
  if(mine){
   mine.prefs=priv.prefs||{};
   if(mine.profile_private){var pf=(priv.prefs&&priv.prefs.profile_private)||{};['age','genre','commune','quartier','profession','bio','interets','prompts'].forEach(function(k){if(pf[k]!==undefined)mine[k]=pf[k]});if(Array.isArray(pf.photos))mine.photos=pf.photos.slice()}
@@ -1027,7 +1028,7 @@ function initSW(){
   noticeShown=true;var notice=document.createElement('aside');notice.id='malSwUpdateNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
   notice.innerHTML='<div class="mal-update-copy"><b>Une nouvelle version est prête</b><span>Malachite a été amélioré. Appuie sur Actualiser pour l’installer.</span></div><button type="button" class="b1">Actualiser</button>';
   var button=notice.querySelector('button');
-  button.addEventListener('click',function(){if(applying)return;var callOverlay=document.getElementById('malCallOverlay');if(callOverlay&&callOverlay.offsetParent!==null){alert('Termine ton appel avant d’installer la mise à jour de Malachite.');return}applying=true;malUpdateProgressBegin();malUpdateProgressStep(12,'Préparation de la nouvelle version…');button.disabled=true;button.textContent='Installation…';reg.waiting.postMessage({type:'SKIP_WAITING'})});
+  button.addEventListener('click',function(){if(applying)return;var callOverlay=document.getElementById('malCallOverlay');if(callOverlay&&callOverlay.getClientRects().length>0){alert('Termine ton appel avant d’installer la mise à jour de Malachite.');return}applying=true;malUpdateProgressBegin();malUpdateProgressStep(12,'Préparation de la nouvelle version…');button.disabled=true;button.textContent='Installation…';reg.waiting.postMessage({type:'SKIP_WAITING'})});
   document.body.appendChild(notice);
  }
  navigator.serviceWorker.addEventListener('controllerchange',function(){if(!applying||window.__malControllerReloadStarted)return;window.__malControllerReloadStarted=true;malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload()});
