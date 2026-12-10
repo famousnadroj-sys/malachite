@@ -519,8 +519,8 @@
    mutedBefore=await api.isAudioMuted();
    if(typeof mutedBefore!=='boolean')throw new Error('microphone-state-unavailable');
    if(previous.deviceId!==target.deviceId){
-    await api.setAudioInputDevice(target.label||'',target.deviceId);
     changed=true;
+    await api.setAudioInputDevice(target.label||'',target.deviceId);
    }
    var selected=await api.getCurrentDevices();
    if(!selected||!selected.audioInput||selected.audioInput.deviceId!==target.deviceId)throw new Error('audio-route-not-confirmed');
@@ -559,6 +559,7 @@
    var button=document.getElementById('malAudioSpeaker');
    if(!webAudioRoutes){
     if(button)button.disabled=true;
+    var unavailableStatus=document.getElementById('malCallStatus');if(unavailableStatus)unavailableStatus.textContent='Bascule écouteur/haut-parleur non disponible sur ce navigateur';
     callDiag('web-audio-route-unavailable',{audioInputLabels:audioInputDevices.map(function(d){return String(d&&d.label||'').slice(0,60)})});
     return false;
    }
@@ -600,7 +601,7 @@
    select.style.setProperty('display',showOutputPicker?'block':'none','important');
    select.setAttribute('aria-hidden',String(!showOutputPicker));
    var route=document.getElementById('malAudioRoute');if(route)route.style.display='flex';
-   var speaker=document.getElementById('malAudioSpeaker');if(speaker){speaker.disabled=!malNativeAudioAvailable()&&(!canChangeOutput||!hasAlternativeOutput);speaker.title=speaker.disabled?'Aucun contrôle de sortie audio disponible':'Basculer le haut-parleur'}
+   var speaker=document.getElementById('malAudioSpeaker');if(speaker)speaker.title='Basculer entre écouteur interne et haut-parleur';
   }catch(e){console.warn('Liste des sorties audio indisponible',e)}
  }
  window.malSetAudioOutput=async function(deviceId){
