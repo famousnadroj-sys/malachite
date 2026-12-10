@@ -182,7 +182,7 @@ test("web speaker switching never changes the microphone input or invokes a nati
   assert.equal(calls.includes("setAudioInputDevice("), false);
   assert.equal(calls.includes("MalachiteAudio"), false);
   assert.equal(calls.includes("malNativeAudio("), false);
-  assert.match(calls, /api\\.setAudioOutputDevice\\(target\\.label\\|\\|'',target\\.deviceId\\)/);
+  assert.match(calls, /api\.setAudioOutputDevice\(target\.label\|\|'',target\.deviceId\)/);
   assert.match(calls, /audioOutputDevices\.length<2/);
 });
 
