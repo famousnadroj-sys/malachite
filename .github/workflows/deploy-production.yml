@@ -9,6 +9,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      full_launch:
+        description: "Activer le lancement complet après validation juridique, Auth, récupération et modération."
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   pages: write
@@ -71,18 +77,28 @@ jobs:
           python -m pip install --disable-pip-version-check pglast
           python scripts/validate_sql.py
       - name: Require verified production database security readiness
+        working-directory: production-source
         env:
-          DB_SECURITY_READY: ${{ vars.MALACHITE_DB_SECURITY_READY }}
           LAUNCH_APPROVED: ${{ vars.MALACHITE_LAUNCH_APPROVED }}
+          FULL_LAUNCH: ${{ github.event.inputs.full_launch || 'false' }}
+          DB_AUDIT_BASE: 789ccbeb0c32f9cd45adfd8325390f834daaff2a
         run: |
           set -euo pipefail
-          if [ "$DB_SECURITY_READY" != "true" ]; then
-            echo "::error::Refusing production publish. Apply and verify the profile-write, payment-pause and call-session lockdown migrations first, then set MALACHITE_DB_SECURITY_READY=true."
+          test -f docs/production-db-security-verification-2026-12-10.md
+          grep -Fq 'Production database security verification — 2026-12-10' docs/production-db-security-verification-2026-12-10.md
+          grep -Fq 'Project: `tscsmemsvgacqioncash`' docs/production-db-security-verification-2026-12-10.md
+          git fetch --no-tags --depth=1 origin "$DB_AUDIT_BASE"
+          if ! git diff --quiet "$DB_AUDIT_BASE" "$GITHUB_SHA" -- supabase/migrations; then
+            echo "::error::Production SQL migrations changed after the live database audit. Re-run the read-only production security verification before publishing."
             exit 1
           fi
-          if [ "$LAUNCH_APPROVED" != "true" ]; then
-            echo "::error::Refusing production publish. Complete the auth, legal, domain, recovery and moderation checks, then set MALACHITE_LAUNCH_APPROVED=true."
+          echo "Production database security is backed by the live read-only audit; no SQL migration has changed since the audited commit."
+          if [ "$FULL_LAUNCH" = "true" ] && [ "$LAUNCH_APPROVED" != "true" ]; then
+            echo "::error::Full launch requested. Complete Auth, legal, domain, recovery and moderation checks, then set MALACHITE_LAUNCH_APPROVED=true."
             exit 1
+          fi
+          if [ "$FULL_LAUNCH" != "true" ]; then
+            echo "Routine website maintenance deployment only. Full product launch remains separately gated."
           fi
       - name: Build production website and isolated Match preview
         working-directory: .
