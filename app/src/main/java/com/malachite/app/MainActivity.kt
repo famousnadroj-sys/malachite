@@ -49,6 +49,8 @@ class MainActivity : Activity() {
     private lateinit var loadingText: TextView
     private lateinit var loadingBar: ProgressBar
     private var pendingWebPermission: PermissionRequest? = null
+    private var pendingNativeAudioPermissionReply: JavaScriptReplyProxy? = null
+    private var pendingNativeAudioPermissionId: String? = null
     private val permissionRequestCode = 4102
     private val mainHandler = Handler(Looper.getMainLooper())
     private var updatePromptShown = false
@@ -144,7 +146,7 @@ class MainActivity : Activity() {
                     checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) missing += Manifest.permission.CAMERA
                 if (missing.isEmpty()) request.grant(request.resources) else {
                     pendingWebPermission = request
-                    requestPermissions(missing.toTypedArray(), permissionRequestCode)
+                    if (pendingNativeAudioPermissionReply == null) requestPermissions(missing.toTypedArray(), permissionRequestCode)
                 }
             }
             override fun onPermissionRequestCanceled(request: PermissionRequest) {
@@ -161,6 +163,21 @@ class MainActivity : Activity() {
                         val requestId = request.optString("id")
                         val result: Any = try {
                             when (request.optString("action")) {
+                                "prepareCallAudio" -> {
+                                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+                                        true
+                                    } else {
+                                        pendingNativeAudioPermissionReply = replyProxy
+                                        pendingNativeAudioPermissionId = requestId
+                                        runOnUiThread {
+                                            if (pendingNativeAudioPermissionReply != null) requestPermissions(
+                                                arrayOf(Manifest.permission.RECORD_AUDIO), permissionRequestCode
+                                            )
+                                        }
+                                        null
+                                    }
+                                }
                                 "beginCallAudio" -> { audioManager.mode = AudioManager.MODE_IN_COMMUNICATION; true }
                                 "endCallAudio" -> {
                                     if (Build.VERSION.SDK_INT >= 31) audioManager.clearCommunicationDevice()
@@ -176,7 +193,7 @@ class MainActivity : Activity() {
                                 else -> false
                             }
                         } catch (_: SecurityException) { false }
-                        replyProxy.postMessage(JSONObject().put("id", requestId).put("result", result).toString())
+                        if (result != null) replyProxy.postMessage(JSONObject().put("id", requestId).put("result", result).toString())
                     }
                 })
         }
@@ -355,17 +372,27 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == permissionRequestCode) {
+            val audioGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
             val request = pendingWebPermission; pendingWebPermission = null
             if (request != null) {
-                if (!isAllowedMediaOrigin(request.origin)) { request.deny(); return }
-                val grantedResources = request.resources.filter { resource ->
-                    when (resource) {
-                        PermissionRequest.RESOURCE_AUDIO_CAPTURE -> checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                        PermissionRequest.RESOURCE_VIDEO_CAPTURE -> checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                        else -> false
+                if (!isAllowedMediaOrigin(request.origin)) request.deny() else {
+                    val grantedResources = request.resources.filter { resource ->
+                        when (resource) {
+                            PermissionRequest.RESOURCE_AUDIO_CAPTURE -> audioGranted
+                            PermissionRequest.RESOURCE_VIDEO_CAPTURE -> checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                            else -> false
+                        }
                     }
+                    if (grantedResources.isNotEmpty()) request.grant(grantedResources.toTypedArray()) else request.deny()
                 }
-                if (grantedResources.isNotEmpty()) request.grant(grantedResources.toTypedArray()) else request.deny()
+            }
+            val nativeReply = pendingNativeAudioPermissionReply
+            val nativeId = pendingNativeAudioPermissionId
+            pendingNativeAudioPermissionReply = null
+            pendingNativeAudioPermissionId = null
+            if (nativeReply != null && nativeId != null) {
+                if (audioGranted) audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+                nativeReply.postMessage(JSONObject().put("id", nativeId).put("result", audioGranted).toString())
             }
         }
     }
