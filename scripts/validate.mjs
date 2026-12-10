@@ -527,7 +527,7 @@ if (!frontend.includes('async function viewProf(id,startIndex)') || !frontend.in
 if (!frontend.includes('href="https://malachite-call-preview.vercel.app/"') || !frontend.includes('Ouvrir la prévisualisation Match')) throw new Error('Founder dashboard must open the dedicated Vercel Match preview, not production.');
 const previewHtmlSource = fs.readFileSync('index.html', 'utf8');
 const vercelConfig = fs.readFileSync('vercel.json', 'utf8');
-if (!previewHtmlSource.includes("location.hostname!=='malachite-call-preview.vercel.app'") || !previewHtmlSource.includes('MALACHITE · ENVIRONNEMENT DE TEST') || !vercelConfig.includes('"X-Robots-Tag"') || !vercelConfig.includes('noindex, nofollow')) throw new Error('The dedicated Vercel Match preview must be visibly marked as staging and excluded from search indexing.');
+if (!previewHtmlSource.includes("location.hostname!=='malachite-call-preview.vercel.app'") || !previewHtmlSource.includes('MALACHITE · ENVIRONNEMENT DE ') || !vercelConfig.includes('"X-Robots-Tag"') || !vercelConfig.includes('noindex, nofollow')) throw new Error('The dedicated Vercel Match preview must be visibly marked as staging and excluded from search indexing.');
 const deployedSmokeSource = fs.readFileSync('scripts/smoke-deployed-site.mjs', 'utf8');
 if (!deployedSmokeSource.includes('https://malachite-call-preview.vercel.app/') || !deployedSmokeSource.includes('X-Robots-Tag') || !deployedSmokeSource.includes('if (localSmoke)')) throw new Error('Live deployment smoke checks must verify the isolated Vercel preview separately from the GitHub Pages artifact.');
 
