@@ -1,27 +1,46 @@
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124.
-const CACHE = "malachite-static-v160";
+const CACHE = "malachite-static-v161";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js", "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"];
-const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261210-call-audio-startup-v11", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261209-display-controls-v1", "./app-core.js?v=20261210-signup-provisioning-recovery-v1", "./malachite-avatar-ui.js", "./malachite-chat-ui.js?v=20261130-call-controls-v1", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
+const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261210-call-audio-startup-v11", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261209-display-controls-v1", "./app-core.js?v=20261210-preserve-profile-refresh-v1", "./malachite-avatar-ui.js", "./malachite-chat-ui.js?v=20261130-call-controls-v1", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261210-call-audio-startup-v11", "./i18n.js", "./app-core.js?v=20261210-signup-provisioning-recovery-v1"];
+const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261210-call-audio-startup-v11", "./i18n.js", "./app-core.js?v=20261210-preserve-profile-refresh-v1"];
 
-self.addEventListener("install", (event) => {
-  // An unavailable optional asset must not abort installation of the whole app shell.
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    // Do not activate a partial release or delete the previous working cache.
-    const downloaded = await Promise.all(INSTALL_SHELL.map(async (path) => {
+async function fetchRequiredAsset(path) {
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
       const response = await fetch(path, {
         cache: "reload",
-        signal: AbortSignal.timeout(10000)
+        signal: AbortSignal.timeout(30000)
       });
-      if (!response || !response.ok) throw new Error("Required app-shell asset failed: " + path);
-      return [path, response];
-    }));
-    await Promise.all(downloaded.map(([path, response]) => cache.put(path, response)));
-    // Install only after the complete critical shell is safely cached.
-    await self.skipWaiting();
+      if (!response || !response.ok) {
+        throw new Error("Required app-shell asset failed: " + path);
+      }
+      return response;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+  throw lastError;
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      // Download the entire critical shell before writing any entry. A failed
+      // attempt leaves the previous active cache untouched and retries once.
+      const downloaded = await Promise.all(
+        INSTALL_SHELL.map(async (path) => [path, await fetchRequiredAsset(path)])
+      );
+      await Promise.all(downloaded.map(([path, response]) => cache.put(path, response)));
+      // Do not skip the waiting phase: the user chooses when to apply an update.
+    } catch (error) {
+      await caches.delete(CACHE);
+      throw error;
+    }
   })());
 });
 
@@ -32,16 +51,13 @@ self.addEventListener("message", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    const replacingPreviousCache = keys.some((key) => key.startsWith("malachite-static-") && key !== CACHE);
-    await Promise.all(keys.filter((key) => key.startsWith("malachite-static-") && key !== CACHE).map((key) => caches.delete(key)));
+    await Promise.all(
+      keys.filter((key) => key.startsWith("malachite-static-") && key !== CACHE)
+        .map((key) => caches.delete(key))
+    );
+    // Existing pages are not force-navigated. The app reloads only in the tab
+    // where the user explicitly accepted the waiting update.
     await self.clients.claim();
-    // Existing pages may still run an older app-core whose controllerchange
-    // handler reloads only after a manual tap. Navigate them after an upgrade.
-    if (replacingPreviousCache) {
-      const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      await Promise.all(clients.filter((client) => client.url.startsWith(self.registration.scope))
-        .map((client) => client.navigate(client.url).catch(() => null)));
-    }
   })());
 });
 
@@ -57,7 +73,7 @@ self.addEventListener("fetch", (event) => {
     // Serve the cached app shell immediately, then refresh it in the background.
     const cachePromise = caches.open(CACHE).catch(() => null);
     const cachedPage = cachePromise.then((cache) => cache ? cache.match("./") : null);
-    const networkPage = fetch(request).then((response) => {
+    const networkPage = fetch(request, { signal: AbortSignal.timeout(15000) }).then((response) => {
       if (!response || !response.ok) return response;
       return cachePromise.then((cache) => cache ? cache.put("./", response.clone()) : undefined)
         .then(() => response, () => response);
@@ -72,16 +88,25 @@ self.addEventListener("fetch", (event) => {
   if (staticPaths.includes(url.pathname)) {
     // Start the network refresh and register its lifetime before the fetch event handler returns.
     const cachePromise = caches.open(CACHE).catch(() => null);
-    const refresh = fetch(request).then((response) => {
+    const refresh = fetch(request, { signal: AbortSignal.timeout(15000) }).then((response) => {
       if (!response || !response.ok) return response;
       return cachePromise.then((cache) => cache ? cache.put(request, response.clone()) : undefined)
         .then(() => response, () => response);
     }).catch(() => null);
     event.waitUntil(refresh.then(() => undefined));
     event.respondWith(
-      cachePromise.then((cache) => cache ? cache.match(request, { ignoreSearch: true }) : null)
-        .then((cached) => cached || refresh)
-        .then((response) => response || Response.error())
+      cachePromise.then(async (cache) => {
+        // Query strings carry asset versions. Always prefer the exact URL;
+        // a stale version is only an offline fallback after the network fails.
+        const cached = cache ? await cache.match(request) : null;
+        if (cached) return cached;
+        const refreshed = await refresh;
+        if (refreshed) return refreshed;
+        const staleFallback = cache
+          ? await cache.match(request, { ignoreSearch: true })
+          : null;
+        return staleFallback || Response.error();
+      })
     );
   }
 });
@@ -118,7 +143,6 @@ self.addEventListener("push", (event) => {
   if (isCall) console.info("[Malachite SW] incoming-call push event", {hasCallSessionId: !!data.call_session_id, hasCallerTitle: !!data.title});
   event.waitUntil(
     self.registration.showNotification(data.title || "Malachite", {
-      silent: false,
       timestamp: Date.now(),
       body: data.body || (isCall ? "Tu reçois un appel. Appuie pour répondre." : "Un nouveau paiement attend ta vérification."),
       icon: "./icons/malachite.svg",

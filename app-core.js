@@ -272,30 +272,36 @@ async function ensureSignupProfile(user,metadata){
  }
 }
 var malProfileLoadPromise=null,malProfileLoadUid=null;
-function load(){
+function load(force){
  var uid=me&&me.id;if(!uid)return Promise.resolve();
- if(loadedUid===uid&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000){sub();return Promise.resolve()}
+ if(!force&&loadedUid===uid&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000){sub();return Promise.resolve()}
  if(malProfileLoadPromise&&malProfileLoadUid===uid)return malProfileLoadPromise;
  malProfileLoadUid=uid;
- malProfileLoadPromise=loadInternal();
+ malProfileLoadPromise=loadInternal(!!force);
  return malProfileLoadPromise.finally(function(){if(malProfileLoadUid===uid){malProfileLoadPromise=null;malProfileLoadUid=null}});
 }
-async function loadInternal(){
+async function loadInternal(force){
  var uid=me&&me.id;if(!uid)return;var seq=++loadSeq;
- var keepWarmCache=loadedUid===uid&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000;
+ var keepWarmCache=!force&&loadedUid===uid&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000;
  if(keepWarmCache){sub();return;}
- mine=null;profileDraft={};ph=[];phUrls=[];priv={};privLoadFailed=false;profs=[];st={};blocked=[];blockedProfiles=[];profileListStatus='loading';loadedUid=null;profilesLoadedAt=0;
+ var preserveCachedProfiles=loadedUid===uid&&profileListStatus==='ready';
+ if(!preserveCachedProfiles){
+  mine=null;profileDraft={};ph=[];phUrls=[];priv={};privLoadFailed=false;profs=[];st={};blocked=[];blockedProfiles=[];
+  profileListStatus='loading';loadedUid=null;profilesLoadedAt=0;
+ }
  var profileColumns='id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private';
  var results;
+ var loadSignal=typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(20000):null;
+ function boundProfileQuery(query){return loadSignal&&query&&typeof query.abortSignal==='function'?query.abortSignal(loadSignal):query}
  try{
   results=await Promise.all([
-   sb.from('profiles').select(profileColumns).order('created_at',{ascending:false}).limit(60),
-   sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle(),
-   sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle()
+   boundProfileQuery(sb.from('profiles').select(profileColumns).order('created_at',{ascending:false}).limit(60)),
+   boundProfileQuery(sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle()),
+   boundProfileQuery(sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle())
   ]);
  }catch(fetchError){
   if(seq!==loadSeq||!me||me.id!==uid)return;
-  profileListStatus='error';
+  profileListStatus=preserveCachedProfiles?'ready':'error';
   msg='Connexion interrompue pendant le chargement des profils. Vérifie ta connexion puis réessaie.';
   if(tab==='home'||tab==='search')draw(true);
   console.warn('Chargement des profils interrompu',fetchError);
@@ -303,9 +309,10 @@ async function loadInternal(){
  }
  if(seq!==loadSeq||!me||me.id!==uid)return;
  var r=results[0],q=results[1],self=results[2];
- if(r.error){profileListStatus='error';msg='Impossible de charger les profils : '+r.error.message;if(tab==='home'||tab==='search')draw(true);return}
+ if(r.error){profileListStatus=preserveCachedProfiles?'ready':'error';msg='Impossible de charger les profils : '+r.error.message;if(tab==='home'||tab==='search')draw(true);return}
  profs=r.data||[];profileListStatus='ready';if(tab==='home'||tab==='search')draw(true);
- mine=profs.filter(function(p){return p.id===uid})[0]||(!self.error?self.data:null);
+ var refreshedMine=profs.filter(function(p){return p.id===uid})[0]||(!self.error?self.data:null);
+ if(refreshedMine)mine=refreshedMine;else if(!preserveCachedProfiles)mine=null;
  if(mine&&!profs.some(function(p){return p.id===uid}))profs.unshift(mine);
  if(!mine&&self.error){msg='Impossible de vérifier ton profil : '+self.error.message;return}if(mine&&mine.avatar&&(mine.avatar.type==='pro-vector'||mine.avatar.type==='pro-photo')&&mine.avatar.config){var savedAvatar=Object.assign({},mine.avatar.config);if(savedAvatar.gender==='female')savedAvatar.gender='woman';if(savedAvatar.gender==='male')savedAvatar.gender='man';Object.keys(malAvatarState).forEach(function(k){if(savedAvatar[k]!==undefined)malAvatarState[k]=savedAvatar[k]})}malAvatarTouched=false;
  if(!mine){
@@ -325,7 +332,7 @@ async function loadInternal(){
   if(seq!==loadSeq||!me||me.id!==uid)return;
   if(created){mine=created.profile;priv=created.privateData;profs.push(mine)}
  }
- if(q.error){msg='Impossible de charger tes informations privées : '+q.error.message;priv={};privLoadFailed=true}else priv=q.data||{};if(typeof created!=='undefined'&&created)priv=created.privateData;
+ if(q.error){msg='Impossible de charger tes informations privées : '+q.error.message;if(!preserveCachedProfiles)priv={};privLoadFailed=true}else{priv=q.data||{};privLoadFailed=false}if(typeof created!=='undefined'&&created)priv=created.privateData;
  if(mine){
   mine.prefs=priv.prefs||{};
   if(mine.profile_private){var pf=(priv.prefs&&priv.prefs.profile_private)||{};['age','genre','commune','quartier','profession','bio','interets','prompts'].forEach(function(k){if(pf[k]!==undefined)mine[k]=pf[k]});if(Array.isArray(pf.photos))mine.photos=pf.photos.slice()}
@@ -636,7 +643,7 @@ async function sendSticker(emoji){
 }
 function talk(id){if(!id||!me)return;if(id===me.id){msg='Tu consultes ton propre profil : tu ne peux pas ouvrir une conversation avec toi-même.';return}if(blocked.indexOf(id)>-1){alert('Cette personne est bloquée. Débloque-la pour reprendre contact.');return}openConv(id)}
 var ST={attente:'En attente',confirme:'Confirmé ✔',refuse:'Refusé'};
-async function loadRdv(){var r=await sb.from('rendez_vous').select('*').order('quand');rdvs=r.data||[]}
+async function loadRdv(){var query=sb.from('rendez_vous').select('*').order('quand');if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'&&query&&typeof query.abortSignal==='function')query=query.abortSignal(AbortSignal.timeout(15000));var r=await query;if(r.error){msg='Impossible de charger les rendez-vous : '+r.error.message;return}rdvs=r.data||[]}
 function rdv(){var o=others();return '<h2>Mes rendez-vous</h2><div class="list">'+(rdvs.length?rdvs.map(function(x){var p=prof(x.de==me.id?x.a:x.de)||{},d=new Date(x.quand).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'});return '<div class="card"><div class="top">'+av(p)+'<div><div class="nm">'+esc(p.prenom||'Membre')+'</div><div class="sub">'+(x.de==me.id?'Tu as invité':'Invitation reçue')+' · '+ST[x.statut]+'</div></div></div><div>📅 '+esc(d)+'</div><div>📍 '+esc(x.lieu)+(/^https:\/\/maps\.google\.com\//.test(x.lien_carte||'')?' · <a href="'+esc(x.lien_carte)+'" target="_blank" rel="noopener">Voir sur la carte</a>':'')+'</div>'+(x.message?'<div class="note">'+esc(x.message)+'</div>':'')+(x.statut=='confirme'?'<button onclick="ics('+x.id+')">📆 Ajouter à mon calendrier</button>':'')+(x.a==me.id&&x.statut=='attente'?'<div class="acts"><button class="b1" onclick="repRdv('+x.id+',\'confirme\')">Confirmer</button><button onclick="repRdv('+x.id+',\'refuse\')">Refuser</button></div>':'')+'</div>'}).join(''):'<p class="note">Aucun rendez-vous.</p>')+'</div><h2>Créer un rendez-vous</h2><div class="box list"><p class="note" style="margin:0">Pour une première rencontre, choisis toujours un lieu public (restaurant, café).</p><label>Avec qui ?<select id="ra">'+o.map(function(p){return '<option value="'+p.id+'"'+(p.id==rdvFor?' selected':'')+'>'+esc(p.prenom)+'</option>'}).join('')+'</select></label><label>Date et heure<input id="rd" type="datetime-local"></label><label>Lieu (nom et quartier)<input id="rl" placeholder="Ex. Café du Centre, Lubumbashi"></label><label>Message<textarea id="rm" rows="2" maxlength="300"></textarea></label><button onclick="gps()">📍 Ajouter ma position</button><div class="note" style="color:var(--pink)" id="gp">'+esc(msg)+'</div><button class="b1" onclick="mkRdv()">Envoyer l’invitation</button></div>'}
 function gps(){navigator.geolocation.getCurrentPosition(function(p){pos='https://maps.google.com/?q='+p.coords.latitude+','+p.coords.longitude;$('gp').textContent='Position ajoutée ✔'},function(){$('gp').textContent='Position refusée.'})}
 async function mkRdv(){var a=$('ra').value,q=$('rd').value,l=$('rl').value.trim();if(!a||!q||!l){msg='Choisis la personne, la date et le lieu.';return draw()}var r=await sb.from('rendez_vous').insert({a:a,quand:new Date(q).toISOString(),lieu:l,message:$('rm').value.trim(),lien_carte:pos||null});msg=r.error?(/limite_rdv/.test(r.error.message)?'Les membres gratuits ont 1 rendez-vous par semaine. Passe en Premium (onglet Offres).':'Rendez-vous non créé.'):'Invitation envoyée ✔';pos='';await loadRdv();draw()}
@@ -1023,10 +1030,10 @@ function initSW(){
   noticeShown=true;var notice=document.createElement('aside');notice.id='malSwUpdateNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
   notice.innerHTML='<div class="mal-update-copy"><b>Une nouvelle version est prête</b><span>Malachite a été amélioré. Appuie sur Actualiser pour l’installer.</span></div><button type="button" class="b1">Actualiser</button>';
   var button=notice.querySelector('button');
-  button.addEventListener('click',function(){if(applying)return;applying=true;malUpdateProgressBegin();malUpdateProgressStep(12,'Préparation de la nouvelle version…');button.disabled=true;button.textContent='Installation…';reg.waiting.postMessage({type:'SKIP_WAITING'})});
+  button.addEventListener('click',function(){if(applying)return;var callOverlay=document.getElementById('malCallOverlay');if(callOverlay&&callOverlay.getClientRects().length>0){alert('Termine ton appel avant d’installer la mise à jour de Malachite.');return}applying=true;malUpdateProgressBegin();malUpdateProgressStep(12,'Préparation de la nouvelle version…');button.disabled=true;button.textContent='Installation…';reg.waiting.postMessage({type:'SKIP_WAITING'})});
   document.body.appendChild(notice);
  }
- navigator.serviceWorker.addEventListener('controllerchange',function(){if(window.__malControllerReloadStarted)return;window.__malControllerReloadStarted=true;if(applying)malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload()});
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!applying||window.__malControllerReloadStarted)return;window.__malControllerReloadStarted=true;malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload()});
  navigator.serviceWorker.register('./sw.js').then(function(reg){
   swr=reg;offerUpdate(reg);
   reg.addEventListener('updatefound',function(){var worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',function(){if(worker.state==='installed')offerUpdate(reg)})});
@@ -1480,7 +1487,7 @@ else{
  if(tab==='home')malSaveFastHome(malPageContent);
 }
 $('v').innerHTML=malPageHTML;if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;$('nav').innerHTML=me?[['home','💘','Découvrir'],['match','💗','Match'],['search','🔍','Recherche'],['chat','💬','Messages'],['calls','📞','Appels'],['rdv','📅','RDV'],['offres','⭐','Offres'],['me','👤','Moi']].concat(malAdminAuthorized?[['adm','🛠','Admin']]:[]).map(function(x){return '<button data-k="'+x[0]+'" class="'+(tab==x[0]?'on':'')+'" onclick="goTab(\''+x[0]+'\')"><span>'+ico(x[0])+bdg(x[0])+'</span>'+x[2]+'</button>'}).join(''):'';if(!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
-function go(t){if(t!=='chat')closeTypingChannel();document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});tab=t;persistMalView();msg='';lastSig='';clearInterval(timer);if(t=='chat'){loadChat();timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return}else if(t=='home'||t=='search'||t=='match'){load().then(draw)}else if(t=='rdv'){loadRdv().then(draw)}else if(t=='adm'){loadAdm()}draw();/* Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer ici une seconde signature Storage concurrente à l’ouverture de Moi. */}
+function go(t,forceRefresh){if(t!=='chat')closeTypingChannel();document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});tab=t;persistMalView();msg='';lastSig='';clearInterval(timer);var refreshTask=null;if(t=='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}else if(t=='home'||t=='search'||t=='match'||t=='me'){refreshTask=load(!!forceRefresh).then(draw)}else if(t=='rdv'){refreshTask=loadRdv().then(draw)}else if(t=='adm'){refreshTask=loadAdm()}draw();/* Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer ici une seconde signature Storage concurrente à l’ouverture de Moi. */return refreshTask||Promise.resolve()}
 sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION')return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-malResumeAt<1500)return;malResumeBusy=true;malResumeAt=Date.now();try{var r=await sb.auth.getSession();if(r.error)throw r.error;var next=r.data&&r.data.session?r.data.session.user:null;var sameWarmUser=!!(next&&me&&next.id===me.id&&loadedUid===next.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<60000);me=next;if(me){restoreMalView();if(sameWarmUser){draw(true);if(tab==='chat'&&open)loadChat();return}await load();if(tab==='chat'&&open)await loadChat()}else{open=null;msgs=[]}draw(true)}catch(e){console.warn('Malachite session refresh failed',e);draw(true)}finally{malResumeBusy=false}}

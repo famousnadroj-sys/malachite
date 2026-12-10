@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v160";
+const staticCacheMarker = "malachite-static-v161";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -34,7 +34,7 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
   if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("ensureMediaUnmuted") || !calls.includes("callDiag('microphone-auto-unmute-result'")) throw new Error("PR candidate is missing guarded microphone auto-unmute or direct Videobridge startup.");
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to call-audio-startup-v11/runtime-v8/cache-v158; authenticated provider gate retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to call-audio-startup-v11/runtime-v8/cache-v161; authenticated provider gate retained.");
   process.exit(0);
 }
 
@@ -88,7 +88,7 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 }
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
 
-if (!isPullRequest && !html.includes("./app-core.js?v=20261210-signup-provisioning-recovery-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261210-preserve-profile-refresh-v1")) {
   throw new Error("Public homepage is not referencing the current discovery-count loading-state fix.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {

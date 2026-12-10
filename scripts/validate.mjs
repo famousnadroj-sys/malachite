@@ -10,12 +10,12 @@ for (const required of ['coalesce(p.profile_private, false) = false', 'not priva
 }
 if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPreviewDefinition)) throw new Error('Referral preview must not expose contact details or private profile fields.');
 const html = fs.readFileSync('index.html', 'utf8');
-for (const asset of ['./app-core.js?v=20261210-signup-provisioning-recovery-v1', './calls.js?v=20261210-call-audio-startup-v11']) {
+for (const asset of ['./app-core.js?v=20261210-preserve-profile-refresh-v1', './calls.js?v=20261210-call-audio-startup-v11']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261210-signup-provisioning-recovery-v1" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261210-preserve-profile-refresh-v1" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261210-call-audio-startup-v11" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -225,11 +225,18 @@ if (!navigationSource.includes('const cachedPage = cachePromise.then') ||
     navigationSource.indexOf('event.waitUntil(networkPage.then(() => undefined))') > navigationSource.indexOf('event.respondWith(')) {
   throw new Error('Navigation cache refresh must be registered before respondWith and remain inside the fetch event lifetime.');
 }
-if (!serviceWorker.includes('cache.match(request, { ignoreSearch: true })') ||
-    !serviceWorker.includes('const refresh = fetch(request)') ||
+const staticLookupStart = serviceWorker.indexOf('const staticPaths');
+const staticLookupSource = staticLookupStart >= 0 ? serviceWorker.slice(staticLookupStart) : '';
+if (!staticLookupSource.includes('await cache.match(request)') ||
+    staticLookupSource.indexOf('await cache.match(request)') > staticLookupSource.indexOf('const refreshed = await refresh') ||
+    staticLookupSource.indexOf('const refreshed = await refresh') > staticLookupSource.indexOf('cache.match(request, { ignoreSearch: true })') ||
+    !serviceWorker.includes('const refresh = fetch(request, { signal: AbortSignal.timeout(15000) })') ||
     !serviceWorker.includes('cache.put(request, response.clone())') ||
-    !serviceWorker.includes('event.waitUntil(refresh.then(() => undefined))')) {
-  throw new Error('Static assets must refresh their cache in the background while serving cached files immediately.');
+    !serviceWorker.includes('event.waitUntil(refresh.then(() => undefined))') ||
+    !serviceWorker.includes('AbortSignal.timeout(30000)') ||
+    !serviceWorker.includes('attempt < 2') ||
+    serviceWorker.includes('await self.skipWaiting();')) {
+  throw new Error('Static assets must prefer exact versioned cache entries, use stale entries only after network failure, and retry critical installation assets before waiting for user approval.');
 }
 if (!serviceWorker.includes('(auth|rest|storage|functions)') || !serviceWorker.includes('url.pathname')) {
   throw new Error('Supabase API and private data requests must stay outside the static asset cache.');
@@ -498,7 +505,7 @@ if (!frontend.includes("chatLoadBusyKeys[key]")) throw new Error('Opening anothe
 if (!frontend.includes("appendChatRows([temp])") || !frontend.includes("pendingNode.replaceWith(holder.firstElementChild)")) throw new Error('Sending text must not redraw and interrupt media playback.');
 if (!frontend.includes("String(m.display_url).indexOf('blob:')===0")) throw new Error('Uploaded local media previews must still be replaced with private signed URLs.');
 if (frontend.includes("sb.channel('msgs').on('postgres_changes'")) throw new Error('Unfiltered global message realtime subscriptions are forbidden.');
-if (!frontend.includes("if(t=='chat'){loadChat();timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return}")) throw new Error('Chat navigation must load messages and use a conditional fallback sync.');
+if (!frontend.includes("if(t=='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}")) throw new Error('Chat navigation must load messages, return its refresh promise and use a conditional fallback sync.');
 if (!frontend.includes("id=\"chatSendError\"")) throw new Error('Message errors must update without rebuilding the conversation.');
 const insertChatStart = frontend.indexOf('async function insertChatMessage');
 const insertChatEnd = frontend.indexOf('async function snd()', insertChatStart);
@@ -806,14 +813,14 @@ const installHandlerEnd = updateServiceWorker.indexOf('self.addEventListener("me
 const installHandler = installHandlerStart >= 0 && installHandlerEnd > installHandlerStart
   ? updateServiceWorker.slice(installHandlerStart, installHandlerEnd)
   : '';
-if (!installHandler || !installHandler.includes('await self.skipWaiting()') ||
-    !installHandler.includes('Required app-shell asset failed') ||
+if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
+    !updateServiceWorker.includes('Required app-shell asset failed') ||
     !installHandler.includes('await Promise.all(downloaded.map') ||
-    !updateServiceWorker.includes('replacingPreviousCache') ||
-    !updateServiceWorker.includes('client.navigate(client.url)') ||
+    installHandler.includes('skipWaiting') ||
     !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"') ||
-    !updateServiceWorker.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting()')) {
-  throw new Error('PWA update must cache all critical assets before automatic activation and retain the manual compatibility message.');
+    !updateServiceWorker.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting()') ||
+    updateServiceWorker.includes('client.navigate(client.url)')) {
+  throw new Error('PWA update must retry and cache the complete critical shell, wait for explicit approval, and avoid forced navigation.');
 }
 if (!updateServiceWorker.includes('malachite-static-v121')) {
   throw new Error('Static cache version must change when a new release is prepared.');
@@ -906,7 +913,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v160') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v161') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
@@ -917,7 +924,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('secondaryResults=await Promise.allSettled') || !fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('A secondary request failure must not abort the remaining profile, discovery, appointment and Match loading tasks.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261210-signup-provisioning-recovery-v1"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261210-preserve-profile-refresh-v1"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
 
