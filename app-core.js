@@ -1497,30 +1497,21 @@ draw();malUpdateProgressStep(58,'Vérification de ta session…');
 sb.auth.getSession().then(function(r){
  if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;malUpdateProgressStep(68,'Session vérifiée…');
  if(me){malUpdateProgressStep(76,'Restauration de ton interface…');restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}
-  draw(true);
-  var startupSettled=false,startupDeadlineTimer=setTimeout(function(){
-   if(startupSettled)return;startupSettled=true;
-   try{draw(true)}catch(renderError){console.warn('Restauration visuelle Malachite différée',renderError)}
-   finally{malUpdateProgressComplete('Interface ouverte · synchronisation en arrière-plan')}
-  },6500);
+  // Paint completion before synchronous draw(): a blocked main thread prevents
+  // timers scheduled after draw() from ever clearing the visible 76% overlay.
+  malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…');
   var initialProfileLoad;
   try{initialProfileLoad=load()}catch(startError){initialProfileLoad=Promise.reject(startError)}
+  window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}catch(renderError){console.warn('Restauration visuelle Malachite différée',renderError)}},0)});
   Promise.resolve(initialProfileLoad).then(async function(){
-   if(!startupSettled){
-    startupSettled=true;clearTimeout(startupDeadlineTimer);
-    malUpdateProgressStep(93,'Préparation de ton interface…');
-    malUpdateProgressComplete(profileListStatus==='error'?'Interface ouverte · certaines données restent à synchroniser':'Interface prête · les données complémentaires se chargent en arrière-plan');
-   }
-   // Profile rendering is complete before optional avatar/chat work. These
-   // follow-ups must never keep the startup progress overlay open.
+   // Optional avatar/chat work must never keep the startup overlay open.
    try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}
    if(tab==='chat')try{await loadChat()}catch(chatError){console.warn('Chargement initial des messages différé',chatError)}
    try{draw(true)}catch(renderError){console.warn('Rendu secondaire Malachite différé',renderError)}
    if(fresh)fresh=false;
   }).catch(function(error){
-   clearTimeout(startupDeadlineTimer);console.warn('Malachite profile load failed',error);
+   console.warn('Malachite profile load failed',error);
    try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}
-   if(!startupSettled){startupSettled=true;malUpdateProgressComplete('Interface ouverte · certaines données restent à synchroniser')}
   });
  }else{draw();malUpdateProgressComplete('Version installée')}
 }).catch(function(error){console.warn('Malachite session restore failed',error);malStartupPending=false;malStartupMessage='';malAuthBooted=true;draw();malUpdateProgressComplete('Version installée · vérifie ta connexion')});
