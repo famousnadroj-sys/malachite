@@ -78,7 +78,7 @@
         }
         var navigationTask;
         try {
-          navigationTask = Promise.resolve(window.go(window.tab || 'home'));
+          navigationTask = Promise.resolve(window.go(window.tab || 'home', true));
         } catch (error) {
           navigationTask = Promise.reject(error);
         }
