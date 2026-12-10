@@ -126,16 +126,22 @@
     inbox.error = null;
     if (inbox.drawer) renderInbox();
     try {
+      var notificationSignal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(15000) : null;
+      function boundNotificationQuery(query) {
+        return notificationSignal && query && typeof query.abortSignal === 'function'
+          ? query.abortSignal(notificationSignal) : query;
+      }
       var results = await Promise.all([
-        window.sb.from('user_notifications')
+        boundNotificationQuery(window.sb.from('user_notifications')
           .select('id,kind,category,title,body,created_at,read_at,related_message_id,related_user_id,action_type,action_id')
           .eq('user_id', user.id)
           .order('created_at', { ascending: false })
-          .limit(100),
-        window.sb.from('user_notifications')
+          .limit(100)),
+        boundNotificationQuery(window.sb.from('user_notifications')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', user.id)
-          .is('read_at', null)
+          .is('read_at', null))
       ]);
       if (!currentUser() || currentUser().id !== user.id) return;
       if (results[0].error) throw results[0].error;
