@@ -341,6 +341,7 @@
     var node=document.getElementById('malCallStatus');
     if(node)node.textContent='Appel connecté · activation du média à vérifier';
     loadAudioOutputDevices();
+    loadWebAudioRouteDevices();
     updateCallAudioStatus();
     startCallMediaStatsPolling();
    });
