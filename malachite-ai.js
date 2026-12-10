@@ -3,7 +3,7 @@
   "use strict";
   if (window.__malAiManagerUiLoaded) return;
   window.__malAiManagerUiLoaded = true;
-  var history = [], busy = false, dashboardBusy = false, lastDashboard = null, lastDashboardAt = 0;
+  var history = [], busy = false, dashboardBusy = false, lastDashboard = null, lastDashboardAt = 0, operationsBusy = false, lastOperations = null, lastOperationsAt = 0;
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
@@ -11,6 +11,34 @@
   }
   function metric(label, value, hint, icon) {
     return '<div class="mal-ai-metric"><span>'+icon+'</span><div><small>'+label+'</small><b>'+esc(value == null ? "—" : value)+'</b><em>'+hint+'</em></div></div>';
+  }
+  function renderDashboard(d) {
+    var root = document.getElementById("malAiMetrics");
+    var state = document.getElementById("malAiState");
+    var updated = document.getElementById("malAiUpdated");
+    if (!root || !d) return;
+    root.innerHTML =
+      metric("Membres",d.members,"Total des profils","👥")+
+      metric("Nouveaux · 7 jours",d.new_members_7d,"Inscriptions récentes","✨")+
+      metric("Premium actifs",d.premium_active,"Abonnements en cours","⭐")+
+      metric("Paiements à vérifier",d.pending_payments,"À traiter manuellement","💳")+
+      metric("Signalements nouveaux",d.new_reports,"À examiner","🛡️")+
+      metric("Support ouvert",d.open_support,"Demandes en cours","💬")+
+      metric("Comptes suspendus",d.suspended_members,"État actuel","⛔")+
+      metric("Avis des membres",d.member_reviews,"Notes et commentaires","⭐")+
+      metric("Blocages",d.member_blocks,"Entre membres","🚫");
+    if (state) state.innerHTML = '<i class="'+(d.ai_ready ? "good" : "warn")+'"></i><span>'+(d.ai_ready ? "Tableau connecté · moteur IA prêt" : "Tableau connecté · clé du moteur IA à configurer")+'</span>';
+    var insightBox=document.getElementById("malAiInsights");
+    if(insightBox){
+      var tips=[];
+      if(d.pending_payments>0)tips.push(["À vérifier",d.pending_payments+" paiement(s) attendent un contrôle manuel.","💳"]);
+      if(d.new_reports>0)tips.push(["Priorité sécurité",d.new_reports+" signalement(s) sont nouveaux. Examine les cas avant toute sanction.","🛡️"]);
+      if(d.open_support>0)tips.push(["Service membres",d.open_support+" demande(s) de support sont ouvertes.","💬"]);
+      if(d.new_members_7d>0)tips.push(["Acquisition",d.new_members_7d+" nouveau(x) profil(s) sur les 7 derniers jours. Surveille la qualité des profils et l’accueil.","✨"]);
+      if(!tips.length)tips.push(["Tout est calme","Aucun paiement en attente, signalement nouveau ou ticket de support ouvert n’a été détecté dans les indicateurs disponibles.","✓"]);
+      insightBox.innerHTML=tips.map(function(t){return '<div class="mal-ai-insight"><span>'+t[2]+'</span><div><b>'+esc(t[0])+'</b><p>'+esc(t[1])+'</p></div></div>'}).join("");
+    }
+    if (updated) updated.textContent = "Actualisé à "+new Date(d.generated_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
   }
   function renderMessages() {
     var box = document.getElementById("malAiMessages");
@@ -27,7 +55,7 @@
       '<div class="mal-ai-section-title"><b>Vue d’ensemble</b><small id="malAiUpdated">Indicateurs agrégés</small></div>'+
       '<div class="mal-ai-metrics" id="malAiMetrics"><div class="mal-ai-skeleton"></div><div class="mal-ai-skeleton"></div><div class="mal-ai-skeleton"></div><div class="mal-ai-skeleton"></div></div>'+
       '<div class="mal-ai-section-title"><b>Centre des opérations</b><small>Informations administrateur · actualisation manuelle</small></div>'+
-      '<div class="mal-ai-ops-actions"><button type="button" onclick="malAiLoadOperations()">↻ Actualiser les dossiers</button></div>'+
+      '<div class="mal-ai-ops-actions"><button type="button" onclick="malAiLoadOperations(true)">↻ Actualiser les dossiers</button></div>'+
       '<div id="malAiOperations" class="mal-ai-operations"><p class="mal-ai-loading">Chargement des dossiers de gestion…</p></div>'+
       '<div class="mal-ai-section-title"><b>Conseils automatiques</b><small>Basés sur les chiffres réels</small></div><div id="malAiInsights" class="mal-ai-insights">Chargement des priorités…</div><div class="mal-ai-section-title"><b>Actions rapides</b><small>Surveillance automatique et alertes</small></div>'+
       '<div class="mal-ai-quick">'+
@@ -48,7 +76,7 @@
     var state = document.getElementById("malAiState");
     var updated = document.getElementById("malAiUpdated");
     if (dashboardBusy || !root) return;
-    if (!force && lastDashboard && Date.now() - lastDashboardAt < 20000) return;
+    if (!force && lastDashboard && Date.now() - lastDashboardAt < 20000) { renderDashboard(lastDashboard); window.malAiLoadOperations(); return; }
     if (!window.sb || !sb.functions || !sb.functions.invoke) {
       if (state) state.innerHTML = '<i class="bad"></i><span>Connexion Supabase indisponible.</span>';
       return;
@@ -65,28 +93,8 @@
       var d = result.data && result.data.metrics;
       if (!d) throw new Error("Indicateurs non reçus.");
       lastDashboard = d;
-      root.innerHTML =
-        metric("Membres",d.members,"Total des profils","👥")+
-        metric("Nouveaux · 7 jours",d.new_members_7d,"Inscriptions récentes","✨")+
-        metric("Premium actifs",d.premium_active,"Abonnements en cours","⭐")+
-        metric("Paiements à vérifier",d.pending_payments,"À traiter manuellement","💳")+
-        metric("Signalements nouveaux",d.new_reports,"À examiner","🛡️")+
-        metric("Support ouvert",d.open_support,"Demandes en cours","💬")+
-        metric("Comptes suspendus",d.suspended_members,"État actuel","⛔")+
-        metric("Avis des membres",d.member_reviews,"Notes et commentaires","⭐")+
-        metric("Blocages",d.member_blocks,"Entre membres","🚫");
-      if (state) state.innerHTML = '<i class="'+(d.ai_ready ? "good" : "warn")+'"></i><span>'+(d.ai_ready ? "Tableau connecté · moteur IA prêt" : "Tableau connecté · clé du moteur IA à configurer")+'</span>';
-      var insightBox=document.getElementById("malAiInsights");
-      if(insightBox){
-        var tips=[];
-        if(d.pending_payments>0)tips.push(["À vérifier",d.pending_payments+" paiement(s) attendent un contrôle manuel.","💳"]);
-        if(d.new_reports>0)tips.push(["Priorité sécurité",d.new_reports+" signalement(s) sont nouveaux. Examine les cas avant toute sanction.","🛡️"]);
-        if(d.open_support>0)tips.push(["Service membres",d.open_support+" demande(s) de support sont ouvertes.","💬"]);
-        if(d.new_members_7d>0)tips.push(["Acquisition",d.new_members_7d+" nouveau(x) profil(s) sur les 7 derniers jours. Surveille la qualité des profils et l’accueil.","✨"]);
-        if(!tips.length)tips.push(["Tout est calme","Aucun paiement en attente, signalement nouveau ou ticket de support ouvert n’a été détecté dans les indicateurs disponibles.","✓"]);
-        insightBox.innerHTML=tips.map(function(t){return '<div class="mal-ai-insight"><span>'+t[2]+'</span><div><b>'+esc(t[0])+'</b><p>'+esc(t[1])+'</p></div></div>'}).join("");
-      }
-      if (updated) updated.textContent = "Actualisé à "+new Date(d.generated_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+      lastDashboardAt = Date.now();
+      renderDashboard(d);
       window.malAiLoadOperations();
     } catch (e) {
       if (state) state.innerHTML = '<i class="bad"></i><span>Erreur de chargement des indicateurs.</span>';
@@ -140,31 +148,41 @@
     }
   };
 
-  window.malAiLoadOperations = async function () {
+  function renderOperations(o) {
+    var root=document.getElementById("malAiOperations");
+    if(!root || !o) return;
+    function group(title,rows,render){
+      return '<section class="mal-ai-op-group"><h4>'+esc(title)+' <span>'+rows.length+' élément(s) récents</span></h4>'+
+        (rows.length?rows.map(render).join(""):'<p class="mal-ai-op-empty">Aucun élément à afficher.</p>')+'</section>';
+    }
+    function item(title,sub,tag){return '<div class="mal-ai-op-item"><b>'+esc(title)+'</b><span>'+esc(sub||"")+'</span>'+(tag?'<span class="mal-ai-op-tag">'+esc(tag)+'</span>':"")+'</div>'}
+    root.innerHTML=
+      group("Historique des paiements",o.payments||[],function(x){return item("#"+x.id+" · "+x.offre,"Statut : "+x.statut+" · "+(x.operateur||"opérateur non précisé")+" · "+new Date(x.created_at).toLocaleString("fr-FR"),x.admin_reason||"")})+
+      group("Signalements",o.reports||[],function(x){return item("Signalement #"+x.id,x.motif+" · "+new Date(x.created_at).toLocaleString("fr-FR"),x.statut)})+
+      group("Comptes suspendus",o.suspensions||[],function(x){return item("Compte "+String(x.user_id).slice(0,8)+"…",x.motif+" · depuis "+new Date(x.depuis).toLocaleDateString("fr-FR"),"Suspendu")})+
+      group("Blocages entre membres",o.blocks||[],function(x){return item(String(x.user_id).slice(0,8)+"… a bloqué "+String(x.cible).slice(0,8)+"…",new Date(x.created_at).toLocaleString("fr-FR"),"Blocage utilisateur")})+
+      group("Avis et commentaires",o.reviews||[],function(x){return item((x.note||"—")+"/5 · "+(x.categorie||"Avis"),x.message+" · "+new Date(x.created_at).toLocaleDateString("fr-FR"),"Avis membre")})+
+      group("Demandes de support",o.support||[],function(x){return item(x.sujet,x.message+" · "+new Date(x.created_at).toLocaleDateString("fr-FR"),x.statut+" · "+x.categorie)})+
+      group("Alertes automatiques Malachite AI",o.alerts||[],function(x){return item(x.title, "Détectée : "+new Date(x.first_seen_at).toLocaleString("fr-FR")+" · dernière détection : "+new Date(x.last_seen_at).toLocaleString("fr-FR")+" · éléments : "+((x.details&&x.details.count)||0),x.status==="open"?"Ouverte · "+x.severity:"Résolue")})+
+      group("File de tâches IA — validation humaine",o.review_queue||[],function(x){var a=x.details&&x.details.automation||{};var extra=a.recommendation||"Analyse automatique en attente";if(a.response_draft)extra+=" · Brouillon : "+a.response_draft;var html=item(x.title,"Dossier #"+x.record_id+" · "+new Date(x.created_at).toLocaleString("fr-FR")+" · "+extra,x.status==="awaiting_human"?"Préparé · validation requise · risque "+x.risk_level:x.status+" · "+x.task_type);if(x.status==="awaiting_human"&&x.task_type==="support_review")html+='<div class="mal-ai-task-actions"><button type="button" onclick="malAiReviewTask('+Number(x.id)+',\'approve\')">Valider le brouillon</button><button type="button" onclick="malAiReviewTask('+Number(x.id)+',\'reject\')">Refuser</button></div>';return html});
+    var stamp=document.getElementById("malAiUpdated");
+    if(stamp)stamp.textContent="Dossiers actualisés à "+new Date(lastOperationsAt||Date.now()).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  }
+  window.malAiLoadOperations = async function (force) {
     var root=document.getElementById("malAiOperations");
     if(!root || !window.sb || !sb.functions || !sb.functions.invoke) return;
+    if(!force && lastOperations && Date.now()-lastOperationsAt<60000){renderOperations(lastOperations);return;}
+    if(operationsBusy)return;
+    operationsBusy=true;
     root.innerHTML='<p class="mal-ai-loading">Actualisation des dossiers…</p>';
     try{
       var result=await sb.functions.invoke("malachite-ai-manager",{body:{action:"operations"}});
       if(result.error || !result.data || !result.data.operations) throw new Error("Dossiers non accessibles. Vérifie la connexion administrateur.");
-      var o=result.data.operations;
-      function group(title,rows,render){
-        return '<section class="mal-ai-op-group"><h4>'+esc(title)+' <span>'+rows.length+' élément(s) récents</span></h4>'+
-          (rows.length?rows.map(render).join(""):'<p class="mal-ai-op-empty">Aucun élément à afficher.</p>')+'</section>';
-      }
-      function item(title,sub,tag){return '<div class="mal-ai-op-item"><b>'+esc(title)+'</b><span>'+esc(sub||"")+'</span>'+(tag?'<span class="mal-ai-op-tag">'+esc(tag)+'</span>':"")+'</div>'}
-      root.innerHTML=
-        group("Historique des paiements",o.payments||[],function(x){return item("#"+x.id+" · "+x.offre,"Statut : "+x.statut+" · "+(x.operateur||"opérateur non précisé")+" · "+new Date(x.created_at).toLocaleString("fr-FR"),x.admin_reason||"")})+
-        group("Signalements",o.reports||[],function(x){return item("Signalement #"+x.id,x.motif+" · "+new Date(x.created_at).toLocaleString("fr-FR"),x.statut)})+
-        group("Comptes suspendus",o.suspensions||[],function(x){return item("Compte "+String(x.user_id).slice(0,8)+"…",x.motif+" · depuis "+new Date(x.depuis).toLocaleDateString("fr-FR"),"Suspendu")})+
-        group("Blocages entre membres",o.blocks||[],function(x){return item(String(x.user_id).slice(0,8)+"… a bloqué "+String(x.cible).slice(0,8)+"…",new Date(x.created_at).toLocaleString("fr-FR"),"Blocage utilisateur")})+
-        group("Avis et commentaires",o.reviews||[],function(x){return item((x.note||"—")+"/5 · "+(x.categorie||"Avis"),x.message+" · "+new Date(x.created_at).toLocaleDateString("fr-FR"),"Avis membre")})+
-        group("Demandes de support",o.support||[],function(x){return item(x.sujet,x.message+" · "+new Date(x.created_at).toLocaleDateString("fr-FR"),x.statut+" · "+x.categorie)})+
-        group("Alertes automatiques Malachite AI",o.alerts||[],function(x){return item(x.title, "Détectée : "+new Date(x.first_seen_at).toLocaleString("fr-FR")+" · dernière détection : "+new Date(x.last_seen_at).toLocaleString("fr-FR")+" · éléments : "+((x.details&&x.details.count)||0),x.status==="open"?"Ouverte · "+x.severity:"Résolue")})+
-        group("File de tâches IA — validation humaine",o.review_queue||[],function(x){var a=x.details&&x.details.automation||{};var extra=a.recommendation||"Analyse automatique en attente";if(a.response_draft)extra+=" · Brouillon : "+a.response_draft;var html=item(x.title,"Dossier #"+x.record_id+" · "+new Date(x.created_at).toLocaleString("fr-FR")+" · "+extra,x.status==="awaiting_human"?"Préparé · validation requise · risque "+x.risk_level:x.status+" · "+x.task_type);if(x.status==="awaiting_human"&&x.task_type==="support_review")html+='<div class="mal-ai-task-actions"><button type="button" onclick="malAiReviewTask('+Number(x.id)+',\'approve\')">Valider le brouillon</button><button type="button" onclick="malAiReviewTask('+Number(x.id)+',\'reject\')">Refuser</button></div>';return html});
-      var stamp=document.getElementById("malAiUpdated");
-      if(stamp)stamp.textContent="Dossiers actualisés à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+      lastOperations=result.data.operations;
+      lastOperationsAt=Date.now();
+      renderOperations(lastOperations);
     }catch(e){root.innerHTML='<p class="mal-ai-error">'+esc(e.message||"Erreur de chargement des dossiers.")+'</p>';}
+    finally{operationsBusy=false;}
   };
 
   window.malAiReviewTask = async function(taskId, decision) {
@@ -177,7 +195,7 @@
         return;
       }
       window.alert(decision==="approve"?"Brouillon approuvé. Le travailleur Malachite l’enregistrera dans le dossier support lors de son prochain passage.":"Dossier refusé.");
-      window.malAiLoadOperations();
+      window.malAiLoadOperations(true);
     } catch (_) { window.alert("Erreur de connexion lors de la validation."); }
   };
   var originalDraw = window.draw;
