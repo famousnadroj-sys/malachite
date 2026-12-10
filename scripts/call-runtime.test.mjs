@@ -206,3 +206,13 @@ test("speaker selection and explicit output selection stop after the call sessio
   assert.match(calls, /await api\.setAudioOutputDevice\(target\.label\|\|'',target\.deviceId\);\s*if\(!isCurrentCall\(\)\)return;/);
   assert.match(calls, /await api\.setAudioOutputDevice\(device\.label\|\|'',device\.deviceId\);\s*if\(jitsiApi!==api\|\|!callState\|\|callState\.id!==callId\)return;/);
 });
+
+test("Jitsi event listeners are scoped to the exact active call and API instance", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /function isCurrentConference\(\)\{return jitsiApi===callApi&&!!callState&&callState\.id===state\.id\}/);
+  const listenerLines = calls.split("\n").filter(line => line.includes("jitsiApi.addListener("));
+  assert.ok(listenerLines.length >= 10);
+  for (const line of listenerLines) {
+    assert.match(line, /if\(!isCurrentConference\(\)\)return/);
+  }
+});
