@@ -51,7 +51,7 @@ jobs:
           STAGING_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
         run: |
           set -euo pipefail
-          mkdir -p _site/icons _site/preview/icons
+          mkdir -p _site/icons _site/match-preview/icons
           cp app-source/index.html app-source/*.js app-source/*.html app-source/manifest.webmanifest app-source/sw.js app-source/.nojekyll _site/
           cp app-source/icons/malachite.svg _site/icons/
           python3 - <<'PY'
@@ -72,13 +72,13 @@ jobs:
           cp app-source/decouvrir.html app-source/404.html _site/
           cp app-source/robots.txt app-source/sitemap.xml _site/
           rm -f _site/partenaires.html
-          cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/preview/
-          cp preview-source/icons/malachite.svg _site/preview/icons/
+          cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/match-preview/
+          cp preview-source/icons/malachite.svg _site/match-preview/icons/
           python3 - <<'PY'
           import os
           import re
           from pathlib import Path
-          root = Path("_site/preview")
+          root = Path("_site/match-preview")
           replacements = {
               os.environ["PROD_SUPABASE_REF"]: os.environ["STAGING_SUPABASE_REF"],
               os.environ["PROD_PUBLISHABLE_KEY"]: os.environ["STAGING_PUBLISHABLE_KEY"],
@@ -127,8 +127,8 @@ jobs:
           test -f _site/index.html
           test -f _site/decouvrir.html
           test -f _site/icons/malachite.svg
-          test -f _site/preview/index.html
-          test -f _site/preview/icons/malachite.svg
+          test -f _site/match-preview/index.html
+          test -f _site/match-preview/icons/malachite.svg
 
 
       - name: Smoke-test the assembled artifact without publishing
