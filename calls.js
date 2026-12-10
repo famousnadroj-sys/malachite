@@ -482,64 +482,84 @@
  window.malFlipCamera=async function(){if(!jitsiApi||!callState||callState.mode!=='video')return;try{if(await jitsiApi.isVideoMuted()){var status=document.getElementById('malCallStatus');if(status)status.textContent='Active d’abord ta caméra pour changer d’objectif.';return}jitsiApi.executeCommand('toggleCamera');var button=document.getElementById('malFlipCameraBtn');if(button){button.classList.add('is-on');setTimeout(function(){button.classList.remove('is-on')},350)}}catch(e){console.warn('Changement de caméra indisponible',e);var node=document.getElementById('malCallStatus');if(node)node.textContent='Changement de caméra indisponible sur ce navigateur.'}};
 
  async function loadAudioOutputDevices(){
-  if(!jitsiApi||typeof jitsiApi.getAvailableDevices!=='function')return;
+  var api=jitsiApi,callId=callState&&callState.id;
+  if(!api||!callId||typeof api.getAvailableDevices!=='function')return;
+  function isCurrentCall(){return jitsiApi===api&&!!callState&&callState.id===callId}
   try{
-   var devices=await jitsiApi.getAvailableDevices();
-   audioOutputDevices=devices&&Array.isArray(devices.audioOutput)?devices.audioOutput:[];
+   var devices=await api.getAvailableDevices();
+   if(!isCurrentCall())return;
+   var outputs=devices&&Array.isArray(devices.audioOutput)?devices.audioOutput:[];
+   var selectedDeviceId='',current='';
    var select=document.getElementById('malAudioOutput');if(!select)return;
-   var current=select.value,selectedDeviceId='';
-   try{if(typeof jitsiApi.getCurrentDevices==='function'){var selected=await jitsiApi.getCurrentDevices();selectedDeviceId=selected&&selected.audioOutput&&selected.audioOutput.deviceId||''}}catch(e){console.warn('Sortie audio active non détectée',e)}
-   select.innerHTML='<option value="">Sortie audio automatique</option>'+audioOutputDevices.map(function(d){return '<option value="'+esc(d.deviceId)+'">'+esc(d.label||'Sortie audio')+'</option>'}).join('');
-   if(selectedDeviceId&&audioOutputDevices.some(function(d){return d.deviceId===selectedDeviceId}))select.value=selectedDeviceId;
-   else if(current&&audioOutputDevices.some(function(d){return d.deviceId===current}))select.value=current;
-   else if(audioOutputDevices.length===1&&audioOutputDevices[0].deviceId!=='default')select.value=audioOutputDevices[0].deviceId;
-   var outputChangeAvailable=typeof jitsiApi.isDeviceChangeAvailable==='function'?await Promise.resolve(jitsiApi.isDeviceChangeAvailable('output')).catch(function(){return false}):typeof jitsiApi.setAudioOutputDevice==='function';
-   var canChangeOutput=outputChangeAvailable&&typeof jitsiApi.setAudioOutputDevice==='function';
-   var showOutputPicker=canChangeOutput&&audioOutputDevices.length>1;
-   select.disabled=!canChangeOutput||audioOutputDevices.length===0;
+   current=select.value;
+   try{if(typeof api.getCurrentDevices==='function'){var selected=await api.getCurrentDevices();if(!isCurrentCall())return;selectedDeviceId=selected&&selected.audioOutput&&selected.audioOutput.deviceId||''}}catch(e){if(!isCurrentCall())return;console.warn('Sortie audio active non détectée',e)}
+   if(!isCurrentCall())return;
+   audioOutputDevices=outputs;
+   select.innerHTML='<option value="">Sortie audio automatique</option>'+outputs.map(function(d){return '<option value="'+esc(d.deviceId)+'">'+esc(d.label||'Sortie audio')+'</option>'}).join('');
+   if(selectedDeviceId&&outputs.some(function(d){return d.deviceId===selectedDeviceId}))select.value=selectedDeviceId;
+   else if(current&&outputs.some(function(d){return d.deviceId===current}))select.value=current;
+   else if(outputs.length===1&&outputs[0].deviceId!=='default')select.value=outputs[0].deviceId;
+   var outputChangeAvailable=typeof api.isDeviceChangeAvailable==='function'?await Promise.resolve(api.isDeviceChangeAvailable('output')).catch(function(){return false}):typeof api.setAudioOutputDevice==='function';
+   if(!isCurrentCall())return;
+   var canChangeOutput=outputChangeAvailable&&typeof api.setAudioOutputDevice==='function';
+   var showOutputPicker=canChangeOutput&&outputs.length>1;
+   select.disabled=!canChangeOutput||outputs.length===0;
    select.style.setProperty('display',showOutputPicker?'block':'none','important');
    select.setAttribute('aria-hidden',String(!showOutputPicker));
    var route=document.getElementById('malAudioRoute');if(route)route.style.display='flex';
    var speaker=document.getElementById('malAudioSpeaker');
    if(speaker){
-    speaker.disabled=!canChangeOutput||audioOutputDevices.filter(function(d){return d&&d.deviceId&&d.deviceId!=='default'}).length<2;
+    speaker.disabled=!canChangeOutput||outputs.filter(function(d){return d&&d.deviceId&&d.deviceId!=='default'}).length<2;
     speaker.title=speaker.disabled?'Ce navigateur ne permet pas de choisir plusieurs sorties audio':'Basculer entre les sorties audio disponibles';
     speaker.setAttribute('aria-disabled',String(speaker.disabled));
    }
-  }catch(e){console.warn('Liste des sorties audio indisponible',e)}
+  }catch(e){if(isCurrentCall())console.warn('Liste des sorties audio indisponible',e)}
  }
  window.malSetAudioOutput=async function(deviceId){
-  if(!jitsiApi||!deviceId)return;
+  var api=jitsiApi,callId=callState&&callState.id;
+  if(!api||!callId||!deviceId)return;
   var device=audioOutputDevices.find(function(d){return d.deviceId===deviceId});
   if(!device)return;
-  try{if(typeof jitsiApi.setAudioOutputDevice!=='function')throw new Error('output-device-selection-unsupported');await jitsiApi.setAudioOutputDevice(device.label||'',device.deviceId);var button=document.getElementById('malAudioSpeaker');if(button){button.classList.toggle('is-on',/speaker|haut.?parleur|loudspeaker/i.test(device.label||''));button.setAttribute('aria-pressed',String(button.classList.contains('is-on')))}}
-  catch(e){var status=document.getElementById('malCallStatus');if(status)status.textContent='Cette sortie audio ne peut pas être sélectionnée dans ce navigateur. Le téléphone conserve sa sortie audio système.'}
+  try{
+   if(typeof api.setAudioOutputDevice!=='function')throw new Error('output-device-selection-unsupported');
+   await api.setAudioOutputDevice(device.label||'',device.deviceId);
+   if(jitsiApi!==api||!callState||callState.id!==callId)return;
+   var button=document.getElementById('malAudioSpeaker');if(button){button.classList.toggle('is-on',/speaker|haut.?parleur|loudspeaker/i.test(device.label||''));button.setAttribute('aria-pressed',String(button.classList.contains('is-on')))}
+  }catch(e){if(jitsiApi!==api||!callState||callState.id!==callId)return;var status=document.getElementById('malCallStatus');if(status)status.textContent='Cette sortie audio ne peut pas être sélectionnée dans ce navigateur. Le téléphone conserve sa sortie audio système.'}
  };
  window.malToggleSpeaker=async function(){
-  if(!jitsiApi||typeof jitsiApi.setAudioOutputDevice!=='function')return;
+  var api=jitsiApi,callId=callState&&callState.id;
+  if(!api||!callId||typeof api.setAudioOutputDevice!=='function')return;
   var button=document.getElementById('malAudioSpeaker'),status=document.getElementById('malCallStatus');
   if(!button||button.disabled||audioOutputDevices.length<2)return;
   button.disabled=true;button.classList.add('is-pending');
+  function isCurrentCall(){return jitsiApi===api&&!!callState&&callState.id===callId}
   try{
-   var current=typeof jitsiApi.getCurrentDevices==='function'?await jitsiApi.getCurrentDevices():null;
+   var current=typeof api.getCurrentDevices==='function'?await api.getCurrentDevices():null;
+   if(!isCurrentCall())return;
    var currentId=current&&current.audioOutput&&current.audioOutput.deviceId||'';
    var target=window.MalCallRuntime.chooseAlternateAudioOutput(audioOutputDevices,currentId);
    if(!target)throw new Error('multiple-output-devices-unavailable');
-   await jitsiApi.setAudioOutputDevice(target.label||'',target.deviceId);
-   var selected=typeof jitsiApi.getCurrentDevices==='function'?await jitsiApi.getCurrentDevices():null;
+   await api.setAudioOutputDevice(target.label||'',target.deviceId);
+   if(!isCurrentCall())return;
+   var selected=typeof api.getCurrentDevices==='function'?await api.getCurrentDevices():null;
+   if(!isCurrentCall())return;
    if(!selected||!selected.audioOutput||selected.audioOutput.deviceId!==target.deviceId)throw new Error('output-route-not-confirmed');
    button.classList.toggle('is-on',/speaker|haut.?parleur|loudspeaker/i.test(target.label||''));
    button.setAttribute('aria-pressed',String(button.classList.contains('is-on')));
    if(status)status.textContent='Sortie audio : '+(target.label||'périphérique sélectionné');
   }catch(error){
+   if(!isCurrentCall())return;
    callDiag('audio-output-route-failed',{errorType:error&&error.name||'unknown'});
    if(status)status.textContent='Changement de sortie audio non confirmé · appel conservé';
   }finally{
-   if(button)button.classList.remove('is-pending');
-   if(jitsiApi&&button){
-    var canChange=typeof jitsiApi.setAudioOutputDevice==='function';
-    try{if(typeof jitsiApi.isDeviceChangeAvailable==='function')canChange=!!(await Promise.resolve(jitsiApi.isDeviceChangeAvailable('output')).catch(function(){return false}))&&canChange}catch(routeCheckError){canChange=false}
-    button.disabled=!canChange||audioOutputDevices.filter(function(d){return d&&d.deviceId&&d.deviceId!=='default'}).length<2;
+   if(isCurrentCall()){
+    if(button)button.classList.remove('is-pending');
+    if(button){
+     var canChange=typeof api.setAudioOutputDevice==='function';
+     try{if(typeof api.isDeviceChangeAvailable==='function')canChange=!!(await Promise.resolve(api.isDeviceChangeAvailable('output')).catch(function(){return false}))&&canChange}catch(routeCheckError){canChange=false}
+     if(isCurrentCall())button.disabled=!canChange||audioOutputDevices.filter(function(d){return d&&d.deviceId&&d.deviceId!=='default'}).length<2;
+    }
    }
   }
  };
