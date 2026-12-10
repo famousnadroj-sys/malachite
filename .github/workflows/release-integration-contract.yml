@@ -20,46 +20,28 @@ jobs:
           ref: ${{ github.head_ref || 'main' }}
           path: app-source
 
-      - name: Checkout public launch pages
-        uses: actions/checkout@v4
-        with:
-          ref: website/public-launch-cleanup-2026-11-24
-          path: public-source
-
-      - name: Checkout current main baseline
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          path: main-source
-
       - name: Checkout isolated Match preview
         uses: actions/checkout@v4
         with:
           ref: preview/malachite-match-staging-clean
           path: preview-source
 
-      - name: Verify public index is only a footer overlay on current main
+      - name: Verify current production release pages
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
-          app = Path("main-source/index.html").read_text(encoding="utf-8")
-          public = Path("public-source/index.html").read_text(encoding="utf-8")
-          old = '<p style="margin:6px 0 0">Les offres payantes disponibles au lancement sont Premium, Boost et Pass Appels.</p>'
-          new = '<p style="margin:6px 0 0">Les seules offres payantes prévues au lancement sont Premium, Boost et Pass Appels. Les conditions et tarifs seront communiqués avant leur activation.</p>'
-          old_count, new_count = app.count(old), app.count(new)
-          if old_count == 1 and new_count == 0:
-              expected = app.replace(old, new, 1)
-          elif old_count == 0 and new_count == 1:
-              expected = app
-          else:
-              raise SystemExit("Main index must contain exactly one recognized launch footer.")
-          def normalize_call_cache_keys(value):
-              value = re.sub(r'(\./calls\.js\?v=)[A-Za-z0-9._-]+', r'\1<CALLS_CACHE_KEY>', value)
-              value = re.sub(r'(\./call-runtime\.js\?v=)[A-Za-z0-9._-]+', r'\1<CALL_RUNTIME_CACHE_KEY>', value)
-              return value
-          if normalize_call_cache_keys(expected) != normalize_call_cache_keys(public):
-              raise SystemExit("Public index must preserve current main markup and only apply the approved footer or call-asset cache-key changes.")
+          html = Path("app-source/index.html").read_text(encoding="utf-8")
+          footer = '<p style="margin:6px 0 0">Les seules offres payantes prévues au lancement sont Premium, Boost et Pass Appels. Les conditions et tarifs seront communiqués avant leur activation.</p>'
+          if html.count(footer) != 1:
+              raise SystemExit("Production index must contain the approved public pricing-status footer exactly once.")
+          if 'rel="canonical" href="https://famousnadroj-sys.github.io/malachite/"' not in html:
+              raise SystemExit("Production index is missing its canonical public URL.")
+          if "MALACHITE · ENVIRONNEMENT DE TEST" in html or "sbawknyxcjslvhknomkd" in html:
+              raise SystemExit("Staging configuration or banner must not appear in production HTML.")
+          for name in ("decouvrir.html", "404.html", "robots.txt", "sitemap.xml"):
+              if not Path("app-source", name).is_file():
+                  raise SystemExit(f"Production release is missing {name}.")
+          print("Current main branch is the single source of truth for public release pages.")
           PY
       - name: Assemble non-deployable release artifact
         env:
@@ -87,8 +69,8 @@ jobs:
               raise SystemExit("Secured app index must contain exactly one recognized launch footer.")
           path.write_text(html, encoding="utf-8")
           PY
-          cp public-source/decouvrir.html public-source/404.html _site/
-          cp public-source/robots.txt public-source/sitemap.xml _site/
+          cp app-source/decouvrir.html app-source/404.html _site/
+          cp app-source/robots.txt app-source/sitemap.xml _site/
           rm -f _site/partenaires.html
           cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/preview/
           cp preview-source/icons/malachite.svg _site/preview/icons/
