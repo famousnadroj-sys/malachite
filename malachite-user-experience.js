@@ -72,16 +72,22 @@
         if (button.disabled) return;
         button.disabled = true;
         button.classList.add('is-refreshing');
-        try {
-          if (currentUser() && typeof window.go === 'function') {
-            window.go(window.tab || 'home');
-            refreshInbox(true);
-          } else {
-            window.location.reload();
-          }
-        } finally {
-          window.setTimeout(function () { button.disabled = false; button.classList.remove('is-refreshing'); }, 1200);
+        if (!currentUser() || typeof window.go !== 'function') {
+          window.location.reload();
+          return;
         }
+        var navigationTask;
+        try {
+          navigationTask = Promise.resolve(window.go(window.tab || 'home'));
+        } catch (error) {
+          navigationTask = Promise.reject(error);
+        }
+        Promise.all([navigationTask, refreshInbox(true)]).catch(function (error) {
+          console.warn('Actualisation manuelle de Malachite interrompue', error);
+        }).finally(function () {
+          button.disabled = false;
+          button.classList.remove('is-refreshing');
+        });
       });
       header.appendChild(button);
     }
