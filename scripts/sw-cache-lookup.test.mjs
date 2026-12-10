@@ -35,4 +35,6 @@ test('profile refresh does not clear the last successful member list', () => {
   assert.match(app, /var preserveCachedProfiles=loadedUid===uid&&profileListStatus==='ready'/);
   assert.match(app, /profileListStatus=preserveCachedProfiles\?'ready':'error'/);
   assert.match(app, /if\(!preserveCachedProfiles\)\{/);
+  assert.match(app, /if\(!preserveCachedProfiles\)priv=\{\}/);
+  assert.match(app, /if\(refreshedMine\)mine=refreshedMine;else if\(!preserveCachedProfiles\)mine=null/);
 });
