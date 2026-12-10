@@ -268,7 +268,7 @@ async function ensureSignupProfile(user,metadata){
  }catch(err){
   if(uploaded){try{await sb.storage.from('profile-photos').remove([uploaded])}catch(cleanup){}}
   console.warn('Création initiale du profil Malachite non confirmée',err);
-  return null;
+  throw err;
  }
 }
 var malProfileLoadPromise=null,malProfileLoadUid=null;
