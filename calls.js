@@ -365,8 +365,9 @@
   var api=jitsiApi,callId=callState&&callState.id;
   function isCurrentCall(){return jitsiApi===api&&!!callState&&callState.id===callId}
   if(!api||!callId||typeof api.getConnectionStats!=='function')return;
+  var timer=null;
   var sample=async function(){
-   if(!isCurrentCall()){if(callMediaStatsTimer){clearInterval(callMediaStatsTimer);callMediaStatsTimer=null}return}
+   if(!isCurrentCall()){if(timer!==null)clearInterval(timer);if(callMediaStatsTimer===timer)callMediaStatsTimer=null;return}
    if(callMediaStatsBusy)return;
    callMediaStatsBusy=true;
    try{
@@ -388,7 +389,7 @@
    }
    finally{if(isCurrentCall()){callMediaStatsBusy=false;updateCallAudioStatus()}}
   };
-  sample();callMediaStatsTimer=setInterval(sample,2200);
+  sample();timer=setInterval(sample,2200);callMediaStatsTimer=timer;
  }
  async function updateCallAudioStatus(){
   var api=jitsiApi,callId=callState&&callState.id;
