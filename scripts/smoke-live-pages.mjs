@@ -20,7 +20,7 @@ if (isPullRequest) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
-    throw new Error("PR candidate service worker is not aligned to cache v146 and native Android audio routing.");
+    throw new Error("PR candidate service worker is not aligned to the website call assets and cache v146.");
   }
   if (!calls.includes("sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}})") ||
       !calls.includes("result.data.enabled!==true||result.data.configured!==true")) {
@@ -78,7 +78,7 @@ if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
 await get("sw.js", staticCacheMarker);
 const calls = await get("calls.js?v=" + publicCallCacheKey, "performance.now()");
 if (!calls.includes("function malNativeAudio(action,value)") || !calls.includes("malNativeAudio('beginCallAudio')") || !calls.includes("malNativeAudio('getCurrentAudioRoute')") || !calls.includes("malNativeAudio('selectAudioRoute',route)") || !calls.includes("malNativeAudio('endCallAudio')")) {
-  throw new Error("Live call client is missing the native Android audio routing bridge.");
+  throw new Error("Live call client is missing the website-exposed audio routing capability checks.");
 }
 if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
