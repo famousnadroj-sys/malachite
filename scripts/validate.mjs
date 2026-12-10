@@ -225,11 +225,18 @@ if (!navigationSource.includes('const cachedPage = cachePromise.then') ||
     navigationSource.indexOf('event.waitUntil(networkPage.then(() => undefined))') > navigationSource.indexOf('event.respondWith(')) {
   throw new Error('Navigation cache refresh must be registered before respondWith and remain inside the fetch event lifetime.');
 }
-if (!serviceWorker.includes('cache.match(request, { ignoreSearch: true })') ||
+const staticLookupStart = serviceWorker.indexOf('const staticPaths');
+const staticLookupSource = staticLookupStart >= 0 ? serviceWorker.slice(staticLookupStart) : '';
+if (!staticLookupSource.includes('await cache.match(request)') ||
+    staticLookupSource.indexOf('await cache.match(request)') > staticLookupSource.indexOf('const refreshed = await refresh') ||
+    staticLookupSource.indexOf('const refreshed = await refresh') > staticLookupSource.indexOf('cache.match(request, { ignoreSearch: true })') ||
     !serviceWorker.includes('const refresh = fetch(request)') ||
     !serviceWorker.includes('cache.put(request, response.clone())') ||
-    !serviceWorker.includes('event.waitUntil(refresh.then(() => undefined))')) {
-  throw new Error('Static assets must refresh their cache in the background while serving cached files immediately.');
+    !serviceWorker.includes('event.waitUntil(refresh.then(() => undefined))') ||
+    !serviceWorker.includes('AbortSignal.timeout(30000)') ||
+    !serviceWorker.includes('attempt < 2') ||
+    serviceWorker.includes('await self.skipWaiting();')) {
+  throw new Error('Static assets must prefer exact versioned cache entries, use stale entries only after network failure, and retry critical installation assets before waiting for user approval.');
 }
 if (!serviceWorker.includes('(auth|rest|storage|functions)') || !serviceWorker.includes('url.pathname')) {
   throw new Error('Supabase API and private data requests must stay outside the static asset cache.');
