@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const worker = fs.readFileSync('sw.js', 'utf8');
+const app = fs.readFileSync('app-core.js', 'utf8');
+
+test('versioned assets prefer the exact cached URL before stale fallback', () => {
+  const start = worker.indexOf('const staticPaths');
+  const source = start >= 0 ? worker.slice(start) : '';
+  const exact = source.indexOf('await cache.match(request)');
+  const network = source.indexOf('const refreshed = await refresh');
+  const stale = source.indexOf('cache.match(request, { ignoreSearch: true })');
+  assert.ok(exact >= 0, 'exact cache lookup exists');
+  assert.ok(network > exact, 'network refresh follows exact cache lookup');
+  assert.ok(stale > network, 'ignoreSearch is only used after network failure');
+});
+
+test('critical shell installation retries once with a bounded timeout', () => {
+  assert.match(worker, /async function fetchRequiredAsset\(path\)/);
+  assert.match(worker, /attempt < 2/);
+  assert.match(worker, /AbortSignal\.timeout\(30000\)/);
+  assert.match(worker, /if \(attempt === 0\) await new Promise/);
+  assert.match(worker, /await caches\.delete\(CACHE\)/);
+});
+
+test('new service worker waits for explicit user approval', () => {
+  assert.doesNotMatch(worker, /await self\.skipWaiting\(\);/);
+  assert.match(worker, /event\.data\.type === "SKIP_WAITING"/);
+  assert.match(app, /if\(!applying\|\|window\.__malControllerReloadStarted\)return/);
+  assert.match(app, /Termine ton appel avant d’installer la mise à jour/);
+});
+
+test('profile refresh does not clear the last successful member list', () => {
+  assert.match(app, /var preserveCachedProfiles=loadedUid===uid&&profileListStatus==='ready'/);
+  assert.match(app, /profileListStatus=preserveCachedProfiles\?'ready':'error'/);
+  assert.match(app, /if\(!preserveCachedProfiles\)\{/);
+});
