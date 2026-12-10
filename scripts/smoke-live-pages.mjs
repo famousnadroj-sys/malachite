@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261210-call-audio-startup-v5";
+const callCacheKey = "20261210-call-audio-startup-v7";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v148";
+const staticCacheMarker = "malachite-static-v150";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -16,11 +16,11 @@ if (isPullRequest) {
   const worker = readFileSync("sw.js", "utf8");
   const calls = readFileSync("calls.js", "utf8");
   const callRuntime = readFileSync("call-runtime.js", "utf8");
-  if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261210-call-runtime-v6")) {
+  if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261210-call-runtime-v7")) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
-    throw new Error("PR candidate service worker is not aligned to the website call assets and cache v148.");
+    throw new Error("PR candidate service worker is not aligned to the website call assets and cache v150.");
   }
   if (!calls.includes("sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}})") ||
       !calls.includes("result.data.enabled!==true||result.data.configured!==true")) {
@@ -34,7 +34,7 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
   if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("ensureMediaUnmuted") || !calls.includes("callDiag('microphone-auto-unmute-result'")) throw new Error("PR candidate is missing guarded microphone auto-unmute or direct Videobridge startup.");
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to call-audio-startup-v5/runtime-v6/cache-v148; authenticated provider gate retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to call-audio-startup-v7/runtime-v7/cache-v150; authenticated provider gate retained.");
   process.exit(0);
 }
 
@@ -77,8 +77,9 @@ if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
 }
 await get("sw.js", staticCacheMarker);
 const calls = await get("calls.js?v=" + publicCallCacheKey, "performance.now()");
-if (!calls.includes("function malNativeAudio(action,value)") || !calls.includes("malNativeAudio('beginCallAudio')") || !calls.includes("malNativeAudio('getCurrentAudioRoute')") || !calls.includes("malNativeAudio('selectAudioRoute',route)") || !calls.includes("malNativeAudio('endCallAudio')")) {
-  throw new Error("Live call client is missing the website-exposed audio routing capability checks.");
+if (!calls.includes("setAudioOutputDevice") || !calls.includes("window.malToggleSpeaker=async function()") ||
+    calls.includes("malNativeAudio(") || calls.includes("setAudioInputDevice(")) {
+  throw new Error("Live call client must use browser-supported output selection only and must not depend on native audio bridges or microphone-input routing.");
 }
 if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
