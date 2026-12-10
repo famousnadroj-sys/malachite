@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v154";
+const staticCacheMarker = "malachite-static-v155";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -109,5 +109,9 @@ await get("manifest.webmanifest", '"display"');
 await get("icons/malachite.svg", "<svg");
 await get("robots.txt", "Sitemap:");
 await get("sitemap.xml", "<urlset");
+const previewHtml = await get("match-preview/index.html", "MALACHITE · ENVIRONNEMENT DE TEST");
+if (!/<meta\\s+name="robots"\\s+content="noindex,nofollow">/i.test(previewHtml)) throw new Error("Match preview must remain noindex.");
+const previewCore = await get("match-preview/app-core.js", "sbawknyxcjslvhknomkd.supabase.co");
+if (previewCore.includes("tscsmemsvgacqioncash") || previewCore.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) throw new Error("Production backend configuration leaked into Match preview.");
 
 console.log("MALACHITE LIVE PAGES CHECK PASSED: published homepage, production backend reference, photo-cache client, service-worker cache marker, call media permissions, manifest, icon and SEO files verified over HTTPS.");
