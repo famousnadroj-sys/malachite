@@ -193,3 +193,16 @@ test("audio availability retries automatic microphone activation without overrid
   assert.ok(calls.includes("callMicManuallyChanged)return"));
   assert.ok(calls.includes("if(callMicAutoUnmuteRetryId===callId)"));
 });
+
+test("audio output device refresh ignores results from a replaced call session", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /var api=jitsiApi,callId=callState&&callState\.id/);
+  assert.match(calls, /function isCurrentCall\(\)\{return jitsiApi===api&&!!callState&&callState\.id===callId\}/);
+  assert.match(calls, /if\(!isCurrentCall\(\)\)return;/);
+});
+
+test("speaker selection and explicit output selection stop after the call session changes", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /await api\.setAudioOutputDevice\(target\.label\|\|'',target\.deviceId\);\s*if\(!isCurrentCall\(\)\)return;/);
+  assert.match(calls, /await api\.setAudioOutputDevice\(device\.label\|\|'',device\.deviceId\);\s*if\(jitsiApi!==api\|\|!callState\|\|callState\.id!==callId\)return;/);
+});
