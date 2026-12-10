@@ -33,6 +33,7 @@ if (isPullRequest) {
       !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}")) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
+  if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("callDiag('microphone-auto-unmute'")) throw new Error("PR candidate is missing the per-call microphone reset or direct Videobridge startup.");
   console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js and sw.js are aligned to native-audio-routing-v1/cache-v144; authenticated provider gate and native Android audio routing markers retained.");
   process.exit(0);
 }
