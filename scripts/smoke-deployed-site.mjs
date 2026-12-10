@@ -43,7 +43,7 @@ const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["calls.js?v=20261210-call-audio-startup-v11", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["sw.js", "malachite-static-v162"],
+  ["sw.js", "malachite-static-v163"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -57,7 +57,7 @@ for (const [path, marker] of productionAssets) await get(path, marker);
 
 const appCore = await get("app-core.js", "rpc('update_my_preferences'");
 if (!appCore.includes("malUpdateProgressComplete") || !appCore.includes("function malUpdateProgressUI(")) throw new Error("The deployed app core must provide persistent refresh progress.");
- if (!appCore.includes("startupDeadlineTimer=setTimeout") || !appCore.includes("Interface ouverte · synchronisation en arrière-plan")) throw new Error("The deployed app core must release startup progress even when profile loading is slow.");
+ if (!appCore.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !appCore.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}")) throw new Error("The deployed app core must paint progress completion before the synchronous interface render.");
 const calls = await get("calls.js", "JitsiMeetExternalAPI");
 const avatarUi = await get("malachite-avatar-ui.js", "async function malSubmitPayment");
 const offerUi = await get("malachite-user-experience.js");

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v162";
+const staticCacheMarker = "malachite-static-v163";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -64,7 +64,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261210-startup-progress-release-v1";
+const appCoreAsset = "app-core.js?v=20261210-progress-paint-before-render-v1";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes("Match · aperçu")) throw new Error("Unexpected public page title.");
 if (!/<title>Malachite/i.test(html)) throw new Error("Unexpected public page title.");
@@ -90,9 +90,9 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
   throw new Error("Production Supabase configuration is missing from the public application.");
 }
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
- if (!isPullRequest && (!app.includes("startupDeadlineTimer=setTimeout") || !app.includes("Interface ouverte · synchronisation en arrière-plan"))) throw new Error("Live app core must release startup progress on a fixed deadline.");
+ if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
 
-if (!isPullRequest && !html.includes("./app-core.js?v=20261210-startup-progress-release-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261210-progress-paint-before-render-v1")) {
   throw new Error("Public homepage is not referencing the current discovery-count loading-state fix.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
