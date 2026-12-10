@@ -4,7 +4,7 @@
   if (window.__malachiteMemberExperienceV1) return;
   window.__malachiteMemberExperienceV1 = true;
 
-  var inbox = { rows: [], unread: 0, tab: 'notifications', filter: 'all', drawer: null, loading: false, loadedUserId: null, loadedAt: 0 };
+  var inbox = { rows: [], unread: 0, tab: 'notifications', filter: 'all', drawer: null, loading: false, error: null, loadedUserId: null, loadedAt: 0 };
   var offerPage = 1;
   var toastSeen = Object.create(null);
   var soundEnabled = localStorage.getItem('mal-notif-sound') !== 'off';
@@ -113,8 +113,17 @@
   async function refreshInbox(force) {
     var user = currentUser();
     if (!user || !window.sb || inbox.loading) return;
+    if (inbox.loadedUserId && inbox.loadedUserId !== user.id) {
+      inbox.rows = [];
+      inbox.unread = 0;
+      inbox.loadedUserId = null;
+      inbox.loadedAt = 0;
+      updateBell();
+    }
     if (!force && inbox.loadedUserId === user.id && Date.now() - inbox.loadedAt < 45000) return;
     inbox.loading = true;
+    inbox.error = null;
+    if (inbox.drawer) renderInbox();
     try {
       var results = await Promise.all([
         window.sb.from('user_notifications')
@@ -137,10 +146,15 @@
       } else {
         inbox.unread = inbox.rows.filter(function (row) { return !row.read_at; }).length;
       }
+      inbox.error = null;
       updateBell();
       if (inbox.drawer) renderInbox();
     } catch (error) {
       console.warn('Chargement des notifications Malachite', error);
+      if (currentUser() && currentUser().id === user.id) {
+        inbox.error = error && error.message ? error.message : 'Connexion impossible.';
+        if (inbox.drawer) renderInbox();
+      }
     } finally {
       inbox.loading = false;
     }
@@ -341,10 +355,16 @@
   }
 
   function renderNotificationList() {
+    var user = currentUser();
     var rows = inbox.rows.filter(function (row) {
       if (row.category === 'payment') return false;
       return inbox.filter === 'all' || row.category === inbox.filter;
     });
+    if (!rows.length && user && inbox.loadedUserId !== user.id) {
+      if (inbox.loading) return '<div class="mal-notification-empty"><span>◌</span><b>Chargement des notifications…</b><small>Ton historique reste en cours de synchronisation.</small></div>';
+      if (inbox.error) return '<div class="mal-notification-empty"><span>!</span><b>Notifications indisponibles</b><small>Vérifie ta connexion puis réessaie.</small><button type="button" data-action="retry-notifications">Réessayer</button></div>';
+      return '<div class="mal-notification-empty"><span>◌</span><b>Chargement des notifications…</b><small>Ton historique va apparaître ici.</small></div>';
+    }
     if (!rows.length) return '<div class="mal-notification-empty"><span>♧</span><b>Aucune notification ici</b><small>Les nouveaux messages, actualités et alertes apparaîtront ici.</small></div>';
     return '<div class="mal-notification-list">' + rows.map(notificationCard).join('') + '</div>';
   }
@@ -392,7 +412,7 @@
         [['all','Toutes'],['message','Messages'],['news','Actualités'],['alert','Alertes'],['system','Infos']].map(function (item) {
           return '<button type="button" data-filter="' + item[0] + '" class="' + (inbox.filter === item[0] ? 'active' : '') + '">' + item[1] + '</button>';
         }).join('') + '</div>' +
-        '<div class="mal-notif-toolbar"><span>' + inbox.unread + ' non lue(s)</span><button type="button" data-action="mark-all" ' + (inbox.unread ? '' : 'disabled') + '>Tout marquer comme lu</button></div>' +
+        '<div class="mal-notif-toolbar"><span>' + inbox.unread + ' non lue(s)' + (inbox.error && inbox.loadedUserId === currentUser().id ? ' · actualisation impossible, historique précédent conservé' : '') + '</span><button type="button" data-action="mark-all" ' + (inbox.unread ? '' : 'disabled') + '>Tout marquer comme lu</button></div>' +
         renderNotificationList();
     } else if (inbox.tab === 'payments') {
       body = renderPaymentList();
@@ -439,6 +459,7 @@
           if (action.dataset.action === 'close') closeInbox();
           if (action.dataset.action === 'back-to-site') { closeInbox(); if (typeof window.go === 'function') window.go('home'); }
           if (action.dataset.action === 'mark-all') markAllRead();
+          if (action.dataset.action === 'retry-notifications') refreshInbox(true);
           if (action.dataset.action === 'publish') publishAnnouncement();
           if (action.dataset.action === 'reset-display') {
             displaySettings = { text: 100, photos: 80, density: 90 };
