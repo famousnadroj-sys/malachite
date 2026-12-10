@@ -484,7 +484,7 @@
    if(selectedDeviceId&&audioOutputDevices.some(function(d){return d.deviceId===selectedDeviceId}))select.value=selectedDeviceId;
    else if(current&&audioOutputDevices.some(function(d){return d.deviceId===current}))select.value=current;
    else if(audioOutputDevices.length===1&&audioOutputDevices[0].deviceId!=='default')select.value=audioOutputDevices[0].deviceId;
-   var outputChangeAvailable=typeof jitsiApi.isDeviceChangeAvailable==='function'?await jitsiApi.isDeviceChangeAvailable('output').catch(function(){return false}):typeof jitsiApi.setAudioOutputDevice==='function';
+   var outputChangeAvailable=typeof jitsiApi.isDeviceChangeAvailable==='function'?await Promise.resolve(jitsiApi.isDeviceChangeAvailable('output')).catch(function(){return false}):typeof jitsiApi.setAudioOutputDevice==='function';
    var canChangeOutput=outputChangeAvailable&&typeof jitsiApi.setAudioOutputDevice==='function';
    var hasAlternativeOutput=audioOutputDevices.some(function(d){return d.deviceId&&d.deviceId!=='default'});
    var showOutputPicker=canChangeOutput&&audioOutputDevices.length>1;
@@ -529,9 +529,11 @@
    callDiag('audio-output-route-failed',{errorType:error&&error.name||'unknown'});
    if(status)status.textContent='Changement de sortie audio non confirmé · appel conservé';
   }finally{
-   button.classList.remove('is-pending');
-   var canChange=typeof jitsiApi.isDeviceChangeAvailable==='function'?await jitsiApi.isDeviceChangeAvailable('output').catch(function(){return false}):typeof jitsiApi.setAudioOutputDevice==='function';
-   button.disabled=!canChange||audioOutputDevices.filter(function(d){return d&&d.deviceId&&d.deviceId!=='default'}).length<2;
+   if(button)button.classList.remove('is-pending');
+   if(jitsiApi&&button){
+    var canChange=typeof jitsiApi.isDeviceChangeAvailable==='function'?await Promise.resolve(jitsiApi.isDeviceChangeAvailable('output')).catch(function(){return false}):typeof jitsiApi.setAudioOutputDevice==='function';
+    button.disabled=!canChange||audioOutputDevices.filter(function(d){return d&&d.deviceId&&d.deviceId!=='default'}).length<2;
+   }
   }
  };
  async function finishCall(updateServer){
