@@ -4,6 +4,8 @@ import fs from 'node:fs';
 
 const worker = fs.readFileSync('sw.js', 'utf8');
 const app = fs.readFileSync('app-core.js', 'utf8');
+const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
+const html = fs.readFileSync('index.html', 'utf8');
 
 test('versioned assets prefer the exact cached URL before stale fallback', () => {
   const start = worker.indexOf('const staticPaths');
@@ -37,4 +39,16 @@ test('profile refresh does not clear the last successful member list', () => {
   assert.match(app, /if\(!preserveCachedProfiles\)\{/);
   assert.match(app, /if\(!preserveCachedProfiles\)priv=\{\}/);
   assert.match(app, /if\(refreshedMine\)mine=refreshedMine;else if\(!preserveCachedProfiles\)mine=null/);
+});
+
+test('notification refresh distinguishes loading, empty and network failure', () => {
+  assert.match(ux, /inbox\.loadedUserId && inbox\.loadedUserId !== user\.id/);
+  assert.match(ux, /inbox\.error = error/);
+  assert.match(ux, /Chargement des notifications/);
+  assert.match(ux, /data-action="retry-notifications"/);
+  assert.match(ux, /inbox\.rows = results\[0\]\.data \|\| \[\]/);
+});
+
+test('companion bubble stays bounded on small screens', () => {
+  assert.match(html, /max-height:min\(35vh,220px\);overflow-y:auto;overscroll-behavior:contain/);
 });
