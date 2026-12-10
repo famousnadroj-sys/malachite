@@ -5,38 +5,6 @@
  var CALL_PROVIDER_ENABLED=false,callMicProblem='',callCameraProblem='',callMicPermissionState='unknown',callCameraPermissionState='unknown',callMicPermissionReason='',callCameraPermissionReason='',callMediaStatsTimer=null,callMediaStatsBusy=false,callMediaStats={audioUpload:0,audioDownload:0,videoUpload:0,videoDownload:0,videoFramesDecoded:0,updatedAt:0,iceState:'unknown',iceState:'unknown'},photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,remoteParticipantConnected=false,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false,ringTimer=null,ringContext=null,callStatusPollTimer=null,callStatusPollBusy=false,remoteLeaveTimer=null,callAcceptStartedAt=0,callMicManuallyChanged=false,callMicToggleBusy=false,callCameraToggleBusy=false,audioInputDevices=[];
  var JAAS_PUBLIC_APP_ID='vpaas-magic-cookie-bebfd233024f4037b3baf6310511dc10',jaasSdkPromise=null,jaasSdkAppId=null;
  function callDiag(stage,details){var base={stage:stage,callElapsedMs:callAcceptStartedAt?Math.round(performance.now()-callAcceptStartedAt):null,secureContext:!!window.isSecureContext,mediaDevicesAvailable:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),jitsiApiReady:!!window.JitsiMeetExternalAPI};if(details&&typeof details==='object')Object.keys(details).forEach(function(k){base[k]=details[k]});console.info('[Malachite call diagnostic]',base)}
- function malNativeAudio(action,value){
-  var bridge=window.MalachiteAudio;
-  if(!bridge||typeof bridge.postMessage!=='function')return Promise.resolve(null);
-  return new Promise(function(resolve){
-   var id='mal-audio-'+Date.now()+'-'+Math.random().toString(36).slice(2),settled=false,timer=null;
-   function cleanup(){if(timer)clearTimeout(timer);if(bridge.removeEventListener)bridge.removeEventListener('message',onMessage)}
-   function finish(result){if(settled)return;settled=true;cleanup();resolve(result)}
-   function onMessage(event){var data;try{data=JSON.parse(event.data||'{}')}catch(e){return}if(data&&data.id===id)finish(data.result)}
-   if(!bridge.addEventListener){finish(null);return}
-   bridge.addEventListener('message',onMessage);
-   timer=setTimeout(function(){finish(null)},1800);
-   try{bridge.postMessage(JSON.stringify({id:id,action:action,value:value||''}))}catch(e){finish(null)}
-  });
- }
- function malNativeAudioAvailable(){return !!(window.MalachiteAudio&&typeof window.MalachiteAudio.postMessage==='function')}
- async function malPrepareNativeCallAudio(){
-  if(!malNativeAudioAvailable())return false;
-  var ready=await malNativeAudio('beginCallAudio');
-  callDiag('android-audio-mode',{available:ready===true});
-  return ready===true;
- }
- async function malSetNativeAudioRoute(route){
-  var result=await malNativeAudio('selectAudioRoute',route);
-  if(result===true){
-   var button=document.getElementById('malAudioSpeaker');
-   if(button){button.classList.toggle('is-on',route==='speaker');button.setAttribute('aria-pressed',String(route==='speaker'));button.disabled=false}
-   var status=document.getElementById('malCallStatus');if(status)status.textContent=route==='speaker'?'Haut-parleur activé':'Sortie audio automatique';
-   callDiag('android-audio-route',{route:route,success:true});
-   return true;
-  }
-  return false;
- }
  if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
  window.CALL_PROVIDER_ENABLED=false;
  window.MAL_PAYMENTS_ENABLED=false;
