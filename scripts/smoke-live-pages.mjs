@@ -65,11 +65,24 @@ async function get(path, expected) {
 const html = await get("", "Match · aperçu");
 if (!/<title>Malachite/i.test(html)) throw new Error("Unexpected public page title.");
 if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawknyxcjslvhknomkd")) {
-  throw new Error("Staging marker or staging project reference leaked into the public page.");
+  throw new Error("Staging marker or staging project reference leaked into the public HTML.");
 }
 
 const app = await get("app-core.js", "https://tscsmemsvgacqioncash.supabase.co");
-if (app.includes("sbawknyxcjslvhknomkd")) throw new Error("Staging Supabase reference leaked into production JavaScript.");
+const stagingProjectRef = "sbawknyxcjslvhknomkd";
+const stagingPublishableKey = "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5";
+const previewHostGuard = "var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';";
+const isolatedPreviewClient = "var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0'";
+if (app.includes(stagingProjectRef) || app.includes(stagingPublishableKey)) {
+  if (!app.includes(previewHostGuard) || !app.includes(isolatedPreviewClient) ||
+      app.split(stagingProjectRef).length !== 2 || app.split(stagingPublishableKey).length !== 2) {
+    throw new Error("Staging Supabase configuration is not exclusively isolated behind the dedicated preview hostname.");
+  }
+}
+if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
+    !app.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
+  throw new Error("Production Supabase configuration is missing from the public application.");
+}
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
 
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {

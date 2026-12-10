@@ -112,10 +112,22 @@ jobs:
           test ! -e _site/partenaires.html
           grep -Fq "https://${PROD_SUPABASE_REF}.supabase.co" _site/app-core.js
           grep -Fq "${PROD_PUBLISHABLE_KEY}" _site/app-core.js
-          if grep -R -E 'sbawknyxcjslvhknomkd|sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5|MALACHITE · ENVIRONNEMENT DE TEST' _site --exclude-dir=preview; then
-            echo "Staging configuration found in production artifact."
+          if grep -R -E 'sbawknyxcjslvhknomkd|sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5|MALACHITE · ENVIRONNEMENT DE TEST' _site --exclude-dir=preview --exclude=app-core.js; then
+            echo "Staging configuration found outside the explicitly isolated call-preview client."
             exit 1
           fi
+          python3 - <<'PY'
+          from pathlib import Path
+          app = Path("_site/app-core.js").read_text(encoding="utf-8")
+          guard = "var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';"
+          client = "var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0'"
+          if guard not in app or client not in app:
+              raise SystemExit("Production app must keep staging credentials exclusively behind the dedicated call-preview hostname.")
+          for marker in ("sbawknyxcjslvhknomkd", "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5"):
+              if app.count(marker) != 1:
+                  raise SystemExit(f"Unexpected staging configuration occurrence in production app: {marker}")
+          print("Production backend is the default; staging backend is restricted to the dedicated call-preview hostname.")
+          PY
           cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/preview/
           cp preview-source/icons/malachite.svg _site/preview/icons/
           python3 - <<'PY'
