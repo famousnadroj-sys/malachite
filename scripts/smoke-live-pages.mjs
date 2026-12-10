@@ -90,6 +90,7 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
   throw new Error("Production Supabase configuration is missing from the public application.");
 }
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
+ if (!isPullRequest && (!app.includes("startupDeadlineTimer=setTimeout") || !app.includes("Interface ouverte · synchronisation en arrière-plan"))) throw new Error("Live app core must release startup progress on a fixed deadline.");
 
 if (!isPullRequest && !html.includes("./app-core.js?v=20261210-startup-progress-release-v1")) {
   throw new Error("Public homepage is not referencing the current discovery-count loading-state fix.");
