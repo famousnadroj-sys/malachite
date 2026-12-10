@@ -240,3 +240,11 @@ test("manual microphone and camera controls cannot update a replacement call", (
   assert.match(calls, /finally\{if\(isCurrentCall\(\)\)\{callCameraToggleBusy=false/);
   assert.match(calls, /setTimeout\(function\(\)\{if\(isCurrentCall\(\)\)Promise\.resolve\(\)\.then\(updateCallAudioStatus\)/);
 });
+
+test("server call-status polling cannot clear or mutate a replacement session", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /function startCallStatusPolling\(id\)\{\s*if\(callStatusPollTimer\)clearInterval\(callStatusPollTimer\);\s*var busy=false,timer=null/);
+  assert.match(calls, /if\(!callState\|\|callState\.id!==id\)\{if\(timer!==null\)clearInterval\(timer\);if\(callStatusPollTimer===timer\)callStatusPollTimer=null;return\}/);
+  assert.match(calls, /var current=await sb\.from\('call_sessions'\)[\s\S]*?if\(!callState\|\|callState\.id!==id\)return;/);
+  assert.match(calls, /finally\{if\(callState&&callState\.id===id\)busy=false\}/);
+});
