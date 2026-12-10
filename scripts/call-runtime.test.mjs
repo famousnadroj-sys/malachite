@@ -230,3 +230,12 @@ test("asynchronous RTP and media-status reads cannot overwrite a replacement cal
   assert.match(calls, /var values=await Promise\.all\(\[api\.isAudioMuted\(\),api\.isAudioAvailable\(\),api\.getRoomsInfo\(\),api\.isVideoMuted\(\),api\.isVideoAvailable\(\)\]\);\s*if\(!isCurrentCall\(\)\)return;/);
   assert.match(calls, /finally\{if\(isCurrentCall\(\)\)\{callMediaStatsBusy=false;updateCallAudioStatus\(\)\}\}/);
 });
+
+test("manual microphone and camera controls cannot update a replacement call", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /window\.malToggleMic=async function\(\)\{\s*var api=jitsiApi,callId=callState&&callState\.id;\s*function isCurrentCall\(\)\{return jitsiApi===api&&!!callState&&callState\.id===callId\}/);
+  assert.match(calls, /window\.malToggleCamera=async function\(\)\{\s*var api=jitsiApi,callId=callState&&callState\.id;\s*function isCurrentCall\(\)\{return jitsiApi===api&&!!callState&&callState\.id===callId\}/);
+  assert.match(calls, /finally\{if\(isCurrentCall\(\)\)\{callMicToggleBusy=false/);
+  assert.match(calls, /finally\{if\(isCurrentCall\(\)\)\{callCameraToggleBusy=false/);
+  assert.match(calls, /setTimeout\(function\(\)\{if\(isCurrentCall\(\)\)Promise\.resolve\(\)\.then\(updateCallAudioStatus\)/);
+});
