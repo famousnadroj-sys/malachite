@@ -88,7 +88,7 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 }
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
 
-if (!isPullRequest && !html.includes("./app-core.js?v=20261210-profile-network-recovery-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261210-secondary-load-resilience-v1")) {
   throw new Error("Public homepage is not referencing the current discovery-count loading-state fix.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
