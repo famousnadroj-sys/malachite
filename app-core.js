@@ -311,7 +311,17 @@ async function loadInternal(){
  if(!mine){
   var signupMeta=me.user_metadata||{};
   if(pendingSignupPhoto&&pendingSignupEmail&&me.email===pendingSignupEmail)pendingProfileFile=pendingSignupPhoto;
-  var created=await ensureSignupProfile(me,signupMeta);
+  var created;
+  try{
+   created=await ensureSignupProfile(me,signupMeta);
+  }catch(profileSetupError){
+   if(seq!==loadSeq||!me||me.id!==uid)return;
+   profileListStatus='error';
+   msg='Impossible de finaliser ton profil pour le moment. Vérifie ta connexion puis réessaie.';
+   console.warn('Création du profil après inscription interrompue',profileSetupError);
+   if(tab==='home'||tab==='search'||tab==='me')draw(true);
+   return;
+  }
   if(seq!==loadSeq||!me||me.id!==uid)return;
   if(created){mine=created.profile;priv=created.privateData;profs.push(mine)}
  }
