@@ -291,11 +291,13 @@ async function loadInternal(){
  }
  var profileColumns='id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private';
  var results;
+ var loadSignal=typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(20000):null;
+ function boundProfileQuery(query){return loadSignal&&query&&typeof query.abortSignal==='function'?query.abortSignal(loadSignal):query}
  try{
   results=await Promise.all([
-   sb.from('profiles').select(profileColumns).order('created_at',{ascending:false}).limit(60),
-   sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle(),
-   sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle()
+   boundProfileQuery(sb.from('profiles').select(profileColumns).order('created_at',{ascending:false}).limit(60)),
+   boundProfileQuery(sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle()),
+   boundProfileQuery(sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle())
   ]);
  }catch(fetchError){
   if(seq!==loadSeq||!me||me.id!==uid)return;
