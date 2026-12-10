@@ -164,6 +164,9 @@
       }
     } finally {
       inbox.loading = false;
+      if (inbox.drawer) renderInbox();
+      var activeUser = currentUser();
+      if (activeUser && activeUser.id !== user.id) window.setTimeout(function () { refreshInbox(true); }, 0);
     }
   }
 
