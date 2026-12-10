@@ -42,5 +42,32 @@
     var age=now-updatedAt;
     return age>=0&&age<=maxAgeMs;
   }
-  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport,isMediaStatsFresh:isMediaStatsFresh};
+  function waitForMediaMuteState(readState,subscribe,desired,timeoutMs,pollMs){
+    if(typeof readState!=='function')return Promise.resolve(false);
+    timeoutMs=typeof timeoutMs==='number'&&Number.isFinite(timeoutMs)&&timeoutMs>0?timeoutMs:3000;
+    pollMs=typeof pollMs==='number'&&Number.isFinite(pollMs)&&pollMs>0?pollMs:120;
+    return new Promise(function(resolve){
+      var settled=false,checking=false,interval=null,timeout=null,unsubscribe=null;
+      function finish(confirmed){
+        if(settled)return;
+        settled=true;
+        if(interval!==null)clearInterval(interval);
+        if(timeout!==null)clearTimeout(timeout);
+        if(typeof unsubscribe==='function'){try{unsubscribe()}catch(error){}}
+        resolve(confirmed);
+      }
+      function check(){
+        if(settled||checking)return;
+        checking=true;
+        Promise.resolve().then(readState).then(function(state){
+          if(state===desired)finish(true);
+        }).catch(function(){}).finally(function(){checking=false});
+      }
+      if(typeof subscribe==='function'){try{unsubscribe=subscribe(check)}catch(error){}}
+      interval=setInterval(check,pollMs);
+      timeout=setTimeout(function(){finish(false)},timeoutMs);
+      check();
+    });
+  }
+  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport,isMediaStatsFresh:isMediaStatsFresh,waitForMediaMuteState:waitForMediaMuteState};
 });
