@@ -230,7 +230,7 @@ const staticLookupSource = staticLookupStart >= 0 ? serviceWorker.slice(staticLo
 if (!staticLookupSource.includes('await cache.match(request)') ||
     staticLookupSource.indexOf('await cache.match(request)') > staticLookupSource.indexOf('const refreshed = await refresh') ||
     staticLookupSource.indexOf('const refreshed = await refresh') > staticLookupSource.indexOf('cache.match(request, { ignoreSearch: true })') ||
-    !serviceWorker.includes('const refresh = fetch(request)') ||
+    !serviceWorker.includes('const refresh = fetch(request, { signal: AbortSignal.timeout(15000) })') ||
     !serviceWorker.includes('cache.put(request, response.clone())') ||
     !serviceWorker.includes('event.waitUntil(refresh.then(() => undefined))') ||
     !serviceWorker.includes('AbortSignal.timeout(30000)') ||
