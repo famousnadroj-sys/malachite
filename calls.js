@@ -514,10 +514,8 @@
   try{
    var current=typeof jitsiApi.getCurrentDevices==='function'?await jitsiApi.getCurrentDevices():null;
    var currentId=current&&current.audioOutput&&current.audioOutput.deviceId||'';
-   var alternatives=audioOutputDevices.filter(function(d){return d&&d.deviceId&&d.deviceId!=='default'});
-   if(alternatives.length<2)throw new Error('multiple-output-devices-unavailable');
-   var index=alternatives.findIndex(function(d){return d.deviceId===currentId});
-   var target=alternatives[(index+1+alternatives.length)%alternatives.length];
+   var target=window.MalCallRuntime.chooseAlternateAudioOutput(audioOutputDevices,currentId);
+   if(!target)throw new Error('multiple-output-devices-unavailable');
    await jitsiApi.setAudioOutputDevice(target.label||'',target.deviceId);
    var selected=typeof jitsiApi.getCurrentDevices==='function'?await jitsiApi.getCurrentDevices():null;
    if(!selected||!selected.audioOutput||selected.audioOutput.deviceId!==target.deviceId)throw new Error('output-route-not-confirmed');
