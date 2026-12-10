@@ -524,7 +524,12 @@ if (!frontend.includes("on('broadcast',{event:'typing'}")) throw new Error('Real
 if (!frontend.includes('oninput="setTyping()"') || !frontend.includes('class="chat-typing"')) throw new Error('Typing indicator UI and composer hook are missing.');
 if (!frontend.includes('class="conv-avatar" onclick="event.stopPropagation();viewProf')) throw new Error('Conversation avatar must open the immersive member profile.');
 if (!frontend.includes('async function viewProf(id,startIndex)') || !frontend.includes("window.malOpenProfile=async function(id,startIndex)") || !frontend.includes("layer.className='mal-profile-viewer'")) throw new Error('Immersive profile viewer must remain available.');
-if (!frontend.includes('href="https://famousnadroj-sys.github.io/malachite/preview/"') || !frontend.includes('Ouvrir la prévisualisation Match')) throw new Error('Founder dashboard must open the isolated Match preview, not production.');
+if (!frontend.includes('href="https://malachite-call-preview.vercel.app/"') || !frontend.includes('Ouvrir la prévisualisation Match')) throw new Error('Founder dashboard must open the dedicated Vercel Match preview, not production.');
+const previewHtmlSource = fs.readFileSync('index.html', 'utf8');
+const vercelConfig = fs.readFileSync('vercel.json', 'utf8');
+if (!previewHtmlSource.includes("location.hostname!=='malachite-call-preview.vercel.app'") || !previewHtmlSource.includes('MALACHITE · ENVIRONNEMENT DE ') || !vercelConfig.includes('"X-Robots-Tag"') || !vercelConfig.includes('noindex, nofollow')) throw new Error('The dedicated Vercel Match preview must be visibly marked as staging and excluded from search indexing.');
+const deployedSmokeSource = fs.readFileSync('scripts/smoke-deployed-site.mjs', 'utf8');
+if (!deployedSmokeSource.includes('https://malachite-call-preview.vercel.app/') || !deployedSmokeSource.includes('X-Robots-Tag') || !deployedSmokeSource.includes('if (localSmoke)')) throw new Error('Live deployment smoke checks must verify the isolated Vercel preview separately from the GitHub Pages artifact.');
 
 const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 if (appCoreSource.includes("['founder','📊','Projet']")) throw new Error('Stale Projet navigation entry must not be exposed.');

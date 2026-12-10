@@ -8,19 +8,19 @@ const localSmoke = base.hostname === "127.0.0.1" || base.hostname === "localhost
 if (base.protocol !== "https:" && !localSmoke) throw new Error("The deployed site must use HTTPS.");
 if (!base.pathname.endsWith("/")) base.pathname += "/";
 
-async function get(path, expectedText = null) {
+async function get(path, expectedText = null, maxAttempts = 5) {
   const url = new URL(path, base);
   let response;
   let body = "";
-  for (let attempt = 1; attempt <= 5; attempt++) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000) });
       body = await response.text();
       if (response.ok && (!expectedText || body.includes(expectedText))) break;
     } catch (error) {
-      if (attempt === 5) throw error;
+      if (attempt === maxAttempts) throw error;
     }
-    if (attempt < 5) await new Promise(resolve => setTimeout(resolve, 2000));
+    if (attempt < maxAttempts) await new Promise(resolve => setTimeout(resolve, 2000));
   }
   if (!response?.ok) throw new Error(`HTTP ${response?.status ?? "network error"} for ${url}`);
   if (expectedText && !body.includes(expectedText)) {
@@ -106,28 +106,55 @@ if (sitemap.includes("partenaires.html")) {
   throw new Error("La page Partenaires retirée est encore présente dans le sitemap public.");
 }
 
-const previewHtml = await get("match-preview/index.html", "MALACHITE · ENVIRONNEMENT DE TEST");
-if (!/<meta\s+name="robots"\s+content="noindex,nofollow">/i.test(previewHtml)) {
-  throw new Error("La prévisualisation de test doit porter une balise noindex.");
+if (localSmoke) {
+  const previewHtml = await get("match-preview/index.html", "MALACHITE · ENVIRONNEMENT DE TEST");
+  if (!/<meta\s+name="robots"\s+content="noindex,nofollow">/i.test(previewHtml)) {
+    throw new Error("La prévisualisation de test doit porter une balise noindex.");
+  }
+  if (previewHtml.includes("tscsmemsvgacqioncash") ||
+      previewHtml.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
+    throw new Error("Production Supabase configuration leaked into the Match preview HTML.");
+  }
+  const previewCore = await get("match-preview/app-core.js", "sbawknyxcjslvhknomkd.supabase.co");
+  if (!previewCore.includes("function matchExperience") ||
+      previewCore.includes("tscsmemsvgacqioncash") ||
+      previewCore.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
+    throw new Error("The locally built Match preview must use only the isolated staging backend.");
+  }
+  await get("match-preview/sw.js", "malachite-match-preview-static-v1");
+  await get("match-preview/manifest.webmanifest", '"display"');
+  await get("match-preview/icons/malachite.svg", "<svg");
+} else {
+  const previewBase = "https://malachite-call-preview.vercel.app/";
+  const previewHtml = await get(previewBase, "MALACHITE · ENVIRONNEMENT DE ", 30);
+  const previewCore = await get(new URL("app-core.js", previewBase).href, "sbawknyxcjslvhknomkd.supabase.co", 30);
+  const stagingGuard = "var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';";
+  if (!previewCore.includes("function matchExperience") || !previewCore.includes(stagingGuard) ||
+      !previewCore.includes("sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5")) {
+    throw new Error("The Vercel preview must route exclusively through its host-gated staging Supabase configuration.");
+  }
+  let previewResponse;
+  let robotsHeader = "";
+  for (let attempt = 1; attempt <= 30; attempt++) {
+    try {
+      previewResponse = await fetch(previewBase, { cache: "no-store", signal: AbortSignal.timeout(15000) });
+      robotsHeader = previewResponse.headers.get("x-robots-tag") || "";
+      if (previewResponse.ok && /noindex\s*,\s*nofollow/i.test(robotsHeader)) break;
+    } catch (error) {
+      if (attempt === 30) throw error;
+    }
+    if (attempt < 30) await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+  if (!previewResponse?.ok || !/noindex\s*,\s*nofollow/i.test(robotsHeader)) {
+    throw new Error("The Vercel Match preview must be reachable and carry an X-Robots-Tag noindex header.");
+  }
+  await get(new URL("sw.js", previewBase).href, "malachite-static-v157");
+  await get(new URL("manifest.webmanifest", previewBase).href, '"display"');
+  await get(new URL("icons/malachite.svg", previewBase).href, "<svg");
 }
 const robotsTxt = await get("robots.txt", "Sitemap:");
 if (/Disallow:\s*\/preview\//i.test(robotsTxt)) {
   throw new Error("The preview must remain crawlable so search engines can read its noindex directive.");
 }
-if (previewHtml.includes("tscsmemsvgacqioncash") ||
-    previewHtml.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
-  throw new Error("Production Supabase configuration leaked into the Match preview HTML.");
-}
-const previewCore = await get("match-preview/app-core.js", "sbawknyxcjslvhknomkd.supabase.co");
-if (!previewCore.includes("function matchExperience")) {
-  throw new Error("Le preview doit charger le parcours Match isolé.");
-}
-if (previewCore.includes("tscsmemsvgacqioncash") ||
-    previewCore.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
-  throw new Error("Production Supabase configuration leaked into the Match preview JavaScript.");
-}
-await get("match-preview/sw.js", "malachite-match-preview-static-v1");
-await get("match-preview/manifest.webmanifest", '"display"');
-await get("match-preview/icons/malachite.svg", "<svg");
 
 console.log("MALACHITE deployed-site smoke checks passed for production and isolated Match preview.");
