@@ -284,7 +284,11 @@ async function loadInternal(){
  var uid=me&&me.id;if(!uid)return;var seq=++loadSeq;
  var keepWarmCache=loadedUid===uid&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000;
  if(keepWarmCache){sub();return;}
- mine=null;profileDraft={};ph=[];phUrls=[];priv={};privLoadFailed=false;profs=[];st={};blocked=[];blockedProfiles=[];profileListStatus='loading';loadedUid=null;profilesLoadedAt=0;
+ var preserveCachedProfiles=loadedUid===uid&&profileListStatus==='ready';
+ if(!preserveCachedProfiles){
+  mine=null;profileDraft={};ph=[];phUrls=[];priv={};privLoadFailed=false;profs=[];st={};blocked=[];blockedProfiles=[];
+  profileListStatus='loading';loadedUid=null;profilesLoadedAt=0;
+ }
  var profileColumns='id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private';
  var results;
  try{
@@ -295,7 +299,7 @@ async function loadInternal(){
   ]);
  }catch(fetchError){
   if(seq!==loadSeq||!me||me.id!==uid)return;
-  profileListStatus='error';
+  profileListStatus=preserveCachedProfiles?'ready':'error';
   msg='Connexion interrompue pendant le chargement des profils. Vérifie ta connexion puis réessaie.';
   if(tab==='home'||tab==='search')draw(true);
   console.warn('Chargement des profils interrompu',fetchError);
@@ -303,7 +307,7 @@ async function loadInternal(){
  }
  if(seq!==loadSeq||!me||me.id!==uid)return;
  var r=results[0],q=results[1],self=results[2];
- if(r.error){profileListStatus='error';msg='Impossible de charger les profils : '+r.error.message;if(tab==='home'||tab==='search')draw(true);return}
+ if(r.error){profileListStatus=preserveCachedProfiles?'ready':'error';msg='Impossible de charger les profils : '+r.error.message;if(tab==='home'||tab==='search')draw(true);return}
  profs=r.data||[];profileListStatus='ready';if(tab==='home'||tab==='search')draw(true);
  mine=profs.filter(function(p){return p.id===uid})[0]||(!self.error?self.data:null);
  if(mine&&!profs.some(function(p){return p.id===uid}))profs.unshift(mine);
@@ -1023,10 +1027,10 @@ function initSW(){
   noticeShown=true;var notice=document.createElement('aside');notice.id='malSwUpdateNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
   notice.innerHTML='<div class="mal-update-copy"><b>Une nouvelle version est prête</b><span>Malachite a été amélioré. Appuie sur Actualiser pour l’installer.</span></div><button type="button" class="b1">Actualiser</button>';
   var button=notice.querySelector('button');
-  button.addEventListener('click',function(){if(applying)return;applying=true;malUpdateProgressBegin();malUpdateProgressStep(12,'Préparation de la nouvelle version…');button.disabled=true;button.textContent='Installation…';reg.waiting.postMessage({type:'SKIP_WAITING'})});
+  button.addEventListener('click',function(){if(applying)return;var callOverlay=document.getElementById('malCallOverlay');if(callOverlay&&callOverlay.offsetParent!==null){alert('Termine ton appel avant d’installer la mise à jour de Malachite.');return}applying=true;malUpdateProgressBegin();malUpdateProgressStep(12,'Préparation de la nouvelle version…');button.disabled=true;button.textContent='Installation…';reg.waiting.postMessage({type:'SKIP_WAITING'})});
   document.body.appendChild(notice);
  }
- navigator.serviceWorker.addEventListener('controllerchange',function(){if(window.__malControllerReloadStarted)return;window.__malControllerReloadStarted=true;if(applying)malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload()});
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!applying||window.__malControllerReloadStarted)return;window.__malControllerReloadStarted=true;malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload()});
  navigator.serviceWorker.register('./sw.js').then(function(reg){
   swr=reg;offerUpdate(reg);
   reg.addEventListener('updatefound',function(){var worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',function(){if(worker.state==='installed')offerUpdate(reg)})});
