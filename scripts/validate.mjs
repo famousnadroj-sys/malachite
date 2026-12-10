@@ -25,6 +25,13 @@ if (!callsSource.includes("resolution:480,p2p:{enabled:false}") || !callsSource.
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
 }
+if (!callsSource.includes('function waitForJitsiMuteState') ||
+    !callsSource.includes('waitForMediaMuteState') ||
+    callsSource.includes('setTimeout(resolve,450)') ||
+    !callsSource.includes('Le nouvel état du micro n’a pas été confirmé après 3 secondes') ||
+    !callsSource.includes('Le nouvel état de la caméra n’a pas été confirmé après 3 secondes')) {
+  throw new Error('Microphone and camera controls must wait for confirmed Jitsi mute state with a bounded timeout.');
+}
 const mediaStateContract = [
   'Promise.all([jitsiApi.isAudioMuted(),jitsiApi.isAudioAvailable(),jitsiApi.getRoomsInfo(),jitsiApi.isVideoMuted(),jitsiApi.isVideoAvailable()])',
   "jitsiApi.addListener('audioMuteStatusChanged'",
