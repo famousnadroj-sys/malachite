@@ -60,6 +60,7 @@ jobs:
           import java.nio.file.Files;
           import java.nio.file.Path;
           import java.security.Key;
+import java.security.PrivateKey;
           import java.security.KeyStore;
 
           public class VerifyKeystore {
@@ -80,7 +81,7 @@ jobs:
                 throw new IllegalStateException("Configured alias is not a private-key entry.");
               }
               Key key = ks.getKey(alias, keyPassword);
-              if (key == null || !"PRIVATE".equalsIgnoreCase(key.getFormat())) {
+              if (!(key instanceof PrivateKey)) {
                 throw new IllegalStateException("Private key could not be unlocked with the configured key password.");
               }
               System.out.println("PKCS12 keystore opened successfully.");
