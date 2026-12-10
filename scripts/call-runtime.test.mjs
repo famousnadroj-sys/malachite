@@ -248,3 +248,8 @@ test("server call-status polling cannot clear or mutate a replacement session", 
   assert.match(calls, /var current=await sb\.from\('call_sessions'\)[\s\S]*?if\(!callState\|\|callState\.id!==id\)return;/);
   assert.match(calls, /finally\{if\(callState&&callState\.id===id\)busy=false\}/);
 });
+
+test("a delayed pending-call expiry response cannot terminate a newer call", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /var result=await sb\.rpc\('update_my_call_session_status',\{p_id:id,p_status:'expired'\}\);\s*if\(result\.error\)throw result\.error;\s*if\(!callState\|\|callState\.id!==id\)return;\s*var latest=/);
+});
