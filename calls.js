@@ -530,7 +530,8 @@
   }finally{
    if(button)button.classList.remove('is-pending');
    if(jitsiApi&&button){
-    var canChange=typeof jitsiApi.isDeviceChangeAvailable==='function'?await Promise.resolve(jitsiApi.isDeviceChangeAvailable('output')).catch(function(){return false}):typeof jitsiApi.setAudioOutputDevice==='function';
+    var canChange=typeof jitsiApi.setAudioOutputDevice==='function';
+    try{if(typeof jitsiApi.isDeviceChangeAvailable==='function')canChange=!!(await Promise.resolve(jitsiApi.isDeviceChangeAvailable('output')).catch(function(){return false}))&&canChange}catch(routeCheckError){canChange=false}
     button.disabled=!canChange||audioOutputDevices.filter(function(d){return d&&d.deviceId&&d.deviceId!=='default'}).length<2;
    }
   }
