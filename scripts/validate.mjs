@@ -418,7 +418,7 @@ if (!performanceGuard.includes('mal-low-power') || !performanceGuard.includes('n
 
 if (!frontend.includes('async function resolveProfilePhotosBatch(profiles)') ||
     !frontend.includes('Signature groupée des photos de profil') ||
-    !frontend.includes('await Promise.all([othersPhotos,loadRdv(),loadAns(),loadMyAvis()])') ||
+    !frontend.includes('secondaryResults=await Promise.allSettled([othersPhotos,loadRdv(),loadAns(),loadMyAvis()])') ||
     !frontend.includes("if(tab==='home'||tab==='search')draw(true);")) {
   throw new Error('Discovery must render before the grouped profile-photo signing finishes.');
 }
