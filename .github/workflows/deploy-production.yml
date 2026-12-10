@@ -109,7 +109,7 @@ jobs:
           STAGING_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
         run: |
           set -euo pipefail
-          mkdir -p _site/icons _site/android _site/preview/icons
+          mkdir -p _site/icons _site/android _site/match-preview/icons
           cp production-source/index.html production-source/*.js production-source/*.html production-source/manifest.webmanifest production-source/sw.js production-source/.nojekyll _site/
           cp production-source/icons/malachite.svg _site/icons/
           cp production-source/android/latest.json _site/android/latest.json
@@ -128,7 +128,7 @@ jobs:
           test ! -e _site/partenaires.html
           grep -Fq "https://${PROD_SUPABASE_REF}.supabase.co" _site/app-core.js
           grep -Fq "${PROD_PUBLISHABLE_KEY}" _site/app-core.js
-          if grep -R -E 'sbawknyxcjslvhknomkd|sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5|MALACHITE · ENVIRONNEMENT DE TEST' _site --exclude-dir=preview --exclude=app-core.js; then
+          if grep -R -E 'sbawknyxcjslvhknomkd|sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5|MALACHITE · ENVIRONNEMENT DE TEST' _site --exclude-dir=match-preview --exclude=app-core.js; then
             echo "Staging configuration found outside the explicitly isolated call-preview client."
             exit 1
           fi
@@ -144,12 +144,12 @@ jobs:
                   raise SystemExit(f"Unexpected staging configuration occurrence in production app: {marker}")
           print("Production backend is the default; staging backend is restricted to the dedicated call-preview hostname.")
           PY
-          cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/preview/
-          cp preview-source/icons/malachite.svg _site/preview/icons/
+          cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/match-preview/
+          cp preview-source/icons/malachite.svg _site/match-preview/icons/
           python3 - <<'PY'
           import os, re
           from pathlib import Path
-          root = Path("_site/preview")
+          root = Path("_site/match-preview")
           replacements = {
               os.environ["PROD_SUPABASE_REF"]: os.environ["STAGING_SUPABASE_REF"],
               os.environ["PROD_PUBLISHABLE_KEY"]: os.environ["STAGING_PUBLISHABLE_KEY"],
@@ -197,13 +197,13 @@ jobs:
               raise SystemExit("Preview build failed: staging preview must remain noindex.")
           html_path.write_text(html, encoding="utf-8")
           PY
-          test -f _site/preview/index.html
-          test -f _site/preview/app-core.js
-          test -f _site/preview/icons/malachite.svg
-          grep -Fq 'function matchExperience' _site/preview/app-core.js
-          grep -Fq 'MALACHITE · ENVIRONNEMENT DE TEST' _site/preview/index.html
-          grep -Fq 'sbawknyxcjslvhknomkd.supabase.co' _site/preview/app-core.js
-          if grep -R -E 'tscsmemsvgacqioncash|sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0' _site/preview; then
+          test -f _site/match-preview/index.html
+          test -f _site/match-preview/app-core.js
+          test -f _site/match-preview/icons/malachite.svg
+          grep -Fq 'function matchExperience' _site/match-preview/app-core.js
+          grep -Fq 'MALACHITE · ENVIRONNEMENT DE TEST' _site/match-preview/index.html
+          grep -Fq 'sbawknyxcjslvhknomkd.supabase.co' _site/match-preview/app-core.js
+          if grep -R -E 'tscsmemsvgacqioncash|sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0' _site/match-preview; then
             echo "Production Supabase configuration found in preview artifact."
             exit 1
           fi
