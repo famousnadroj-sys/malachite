@@ -107,18 +107,41 @@
  var phrases=['Salut ! Moi, c’est Mali 💗 Je peux te guider dans Malachite.','Astuce : une belle photo et une bio sincère aident les autres à te découvrir.','Explore les profils à ton rythme et privilégie les échanges respectueux.','Ton personnage peut changer de style et de couleur dans le Centre Malachite.'];
  var buddy=document.createElement('button');buddy.type='button';buddy.id='malachite-companion';buddy.setAttribute('aria-label','Compagnon animé Mali');buddy.innerHTML='<span class="mal-buddy-bubble">Salut ! Moi, c’est Mali 🌿 Je peux te guider dans Malachite.</span><svg class="mal-buddy" viewBox="0 0 76 82" role="img" aria-label="Mascotte rose Malachite"><g class="mal-buddy-body"><path d="M38 8C20 8 9 22 10 43c1 18 12 30 28 30s27-12 28-30C67 22 56 8 38 8Z" fill="#FF4F8B" stroke="#E6195E" stroke-width="3"/><path d="M31 10C25 1 31-2 38 7c6-12 15-6 8 5" fill="#FFC2D8" stroke="#E6195E" stroke-width="2"/><ellipse cx="28" cy="37" rx="4" ry="6" fill="#fff" class="mal-buddy-eye"/><ellipse cx="48" cy="37" rx="4" ry="6" fill="#fff" class="mal-buddy-eye"/><circle cx="29" cy="38" r="2" fill="#3A1224"/><circle cx="47" cy="38" r="2" fill="#3A1224"/><path d="M31 51q7 7 14 0" fill="none" stroke="#3A1224" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="47" r="4" fill="#F7B6A8" opacity=".8"/><circle cx="56" cy="47" r="4" fill="#F7B6A8" opacity=".8"/></g><path class="mal-buddy-arm" d="M13 43Q1 35 4 24" fill="none" stroke="#FF4F8B" stroke-width="8" stroke-linecap="round"/><path d="M63 43q12-8 9-19" fill="none" stroke="#FF4F8B" stroke-width="8" stroke-linecap="round"/></svg>';
  document.body.appendChild(buddy);
- buddy.title='Appuie pour parler avec Mali';
- buddy.style.touchAction='manipulation';
- buddy.style.setProperty('right','12px','important');
- buddy.style.setProperty('bottom','calc(91px + env(safe-area-inset-bottom,0px))','important');
- var phrase=0,timer=null;
- buddy.addEventListener('click',function(){
-  phrase=(phrase+1)%phrases.length;
-  buddy.querySelector('.mal-buddy-bubble').textContent=phrases[phrase];
-  buddy.classList.add('speaking');
-  clearTimeout(timer);
-  timer=setTimeout(function(){buddy.classList.remove('speaking')},5000);
+ buddy.title='Glisse Mali pour le déplacer';
+ buddy.style.touchAction='none';
+ var dragState=null,dragged=false;
+ try{
+  var saved=JSON.parse(localStorage.getItem('malachite_mali_position')||'null');
+  if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
+   buddy.style.setProperty('right','auto','important');buddy.style.setProperty('bottom','auto','important');
+   buddy.style.left=Math.max(0,Math.min(innerWidth-70,saved.x))+'px';
+   buddy.style.top=Math.max(0,Math.min(innerHeight-76,saved.y))+'px';
+  }
+ }catch(e){}
+ buddy.addEventListener('pointerdown',function(e){
+  if(e.target.closest('.mal-buddy-bubble'))return;
+  var r=buddy.getBoundingClientRect();dragState={dx:e.clientX-r.left,dy:e.clientY-r.top,x:e.clientX,y:e.clientY};dragged=false;
+  try{buddy.setPointerCapture(e.pointerId)}catch(err){}
  });
- buddy.classList.remove('speaking');
+ buddy.addEventListener('pointermove',function(e){
+  if(!dragState)return;
+  if(Math.abs(e.clientX-dragState.x)+Math.abs(e.clientY-dragState.y)>7)dragged=true;
+  if(!dragged)return;
+  var x=Math.max(4,Math.min(innerWidth-buddy.offsetWidth-4,e.clientX-dragState.dx));
+  var y=Math.max(4,Math.min(innerHeight-buddy.offsetHeight-4,e.clientY-dragState.dy));
+  buddy.style.setProperty('right','auto','important');buddy.style.setProperty('bottom','auto','important');
+  buddy.style.left=x+'px';buddy.style.top=y+'px';
+ });
+ function finishMaliDrag(){
+  if(dragState&&dragged){var r=buddy.getBoundingClientRect();try{localStorage.setItem('malachite_mali_position',JSON.stringify({x:r.left,y:r.top}))}catch(e){}}
+  dragState=null;
+  if(dragged){setTimeout(function(){dragged=false},80)}
+ }
+ buddy.addEventListener('pointerup',finishMaliDrag);
+ buddy.addEventListener('pointercancel',finishMaliDrag);
+ buddy.addEventListener('click',function(e){if(dragged){e.preventDefault();e.stopImmediatePropagation();dragged=false}},true);
+ var phrase=0,timer=null;
+ buddy.addEventListener('click',function(){phrase=(phrase+1)%phrases.length;buddy.querySelector('.mal-buddy-bubble').textContent=phrases[phrase];buddy.classList.add('speaking');clearTimeout(timer);timer=setTimeout(function(){buddy.classList.remove('speaking')},5000)});
+ setTimeout(function(){buddy.classList.add('speaking');timer=setTimeout(function(){buddy.classList.remove('speaking')},5000)},2200);
  var observer=new MutationObserver(enrichAvatarStudio);observer.observe(document.body,{childList:true,subtree:true});enrichAvatarStudio();
 })();
