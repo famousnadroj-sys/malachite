@@ -494,7 +494,7 @@
    var route=document.getElementById('malAudioRoute');if(route)route.style.display='flex';
    var speaker=document.getElementById('malAudioSpeaker');
    if(speaker){
-    speaker.disabled=!canChangeOutput||audioOutputDevices.length<2;
+    speaker.disabled=!canChangeOutput||audioOutputDevices.filter(function(d){return d&&d.deviceId&&d.deviceId!=='default'}).length<2;
     speaker.title=speaker.disabled?'Ce navigateur ne permet pas de choisir plusieurs sorties audio':'Basculer entre les sorties audio disponibles';
     speaker.setAttribute('aria-disabled',String(speaker.disabled));
    }
