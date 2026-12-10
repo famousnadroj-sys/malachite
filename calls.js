@@ -397,6 +397,43 @@
   try{
    var values=await Promise.all([api.isAudioMuted(),api.isAudioAvailable(),api.getRoomsInfo(),api.isVideoMuted(),api.isVideoAvailable()]);
    if(!isCurrentCall())return;
+   var audioMuted=values[0]===true,audioAvailable=values[1]===true,videoMuted=values[3]===true,videoAvailable=values[4]===true;
+   var micState=window.MalCallRuntime.classifyMediaState(callMicPermissionState,values[1],values[0]),cameraState=window.MalCallRuntime.classifyMediaState(callCameraPermissionState,values[4],values[3]);
+   var node=document.getElementById('malCallStatus'),micBtn=document.getElementById('malMicBtn'),camBtn=document.getElementById('malCameraBtn'),flipBtn=document.getElementById('malFlipCameraBtn');
+   var statsFresh=window.MalCallRuntime.isMediaStatsFresh(callMediaStats.updatedAt,Date.now(),7000);
+   var audioSending=statsFresh&&window.MalCallRuntime.classifyLocalTransport(audioMuted,audioAvailable,callMediaStats.audioUpload)==='sending';
+   var videoSending=statsFresh&&window.MalCallRuntime.classifyLocalTransport(videoMuted,videoAvailable,callMediaStats.videoUpload)==='sending';
+   if(micBtn){
+    micBtn.classList.toggle('is-on',audioSending);micBtn.classList.toggle('is-muted',audioMuted||!audioAvailable);micBtn.classList.toggle('is-pending',!audioMuted&&audioAvailable&&!audioSending);
+    micBtn.setAttribute('aria-pressed',String(!audioMuted&&audioAvailable));micBtn.setAttribute('aria-label',audioSending?'Couper le micro':(!audioMuted&&audioAvailable?'Micro ouvert · émission non confirmée':'Activer le micro'));
+    micBtn.title=audioSending?'Micro actif · RTP audio sortant détecté':(!audioMuted&&audioAvailable?'Micro ouvert · en attente du premier RTP audio':'Activer le micro');
+   }
+   if(camBtn){
+    camBtn.classList.toggle('is-on',videoSending);camBtn.classList.toggle('is-muted',videoMuted||!videoAvailable);camBtn.classList.toggle('is-pending',!videoMuted&&videoAvailable&&!videoSending);
+    camBtn.setAttribute('aria-pressed',String(!videoMuted&&videoAvailable));camBtn.setAttribute('aria-label',videoSending?'Désactiver la caméra':(!videoMuted&&videoAvailable?'Caméra ouverte · émission non confirmée':'Activer la caméra'));
+    camBtn.title=videoSending?'Caméra active · RTP vidéo sortant détecté':(!videoMuted&&videoAvailable?'Caméra ouverte · en attente du RTP vidéo':'Activer la caméra');
+   }
+   if(flipBtn)flipBtn.disabled=!videoAvailable||videoMuted;
+   var rooms=values[2]&&values[2].rooms||[],participants=[];
+   rooms.forEach(function(room){(room.participants||[]).forEach(function(person){participants.push(person)})});
+   renderMediaDiagnostics(values);
+   if(!node)return;
+   if(callMicProblem)node.textContent=callMicProblem;
+   else if(micState==='permission-denied')node.textContent='Micro refusé · vérifie les permissions Android/Chrome et de l’appel';
+   else if(micState==='permission-pending-or-initializing')node.textContent='Micro en attente · autorise le micro puis patiente';
+   else if(micState==='device-unavailable')node.textContent='Micro autorisé mais entrée audio indisponible';
+   else if(audioMuted)node.textContent='Micro coupé';
+   else if(audioSending)node.textContent='Micro actif · RTP audio sortant confirmé';
+   else node.textContent='Micro ouvert · aucun RTP audio sortant confirmé';
+   if(callState&&callState.mode==='video'&&callCameraProblem)node.textContent=callCameraProblem;
+   else if(callState&&callState.mode==='video'&&cameraState==='permission-denied')node.textContent='Caméra refusée · vérifie les permissions Android/Chrome et de l’appel';
+   else if(callState&&callState.mode==='video'&&cameraState==='permission-pending-or-initializing')node.textContent='Caméra en attente · autorise la caméra puis patiente';
+   else if(callState&&callState.mode==='video'&&cameraState==='device-unavailable')node.textContent='Caméra autorisée mais indisponible';
+   else if(callState&&callState.mode==='video'&&videoSending)node.textContent='Micro et vidéo : émission RTP confirmée';
+   var remote=participants.filter(function(person){return person.role!=='moderator'}),others=remote.filter(function(person){return person.userContext&&person.userContext.id!==me.id});
+   if(others.length&&others.every(function(person){return person.audioMuted===true})&&audioSending)node.textContent='Ton correspondant a coupé son micro';
+  }catch(error){if(!isCurrentCall())return;callDiag('media-status-check-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'})}
+ }
  function waitForJitsiMuteState(api,media,desired){
   var audio=media==='audio',method=audio?'isAudioMuted':'isVideoMuted',eventName=audio?'audioMuteStatusChanged':'videoMuteStatusChanged';
   return window.MalCallRuntime.waitForMediaMuteState(function(){
