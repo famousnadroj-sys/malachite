@@ -1147,8 +1147,8 @@ window.openLinkedMessage=openLinkedMessage;
 
 function closeConv(){closeTypingChannel();open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig='';go('chat')}
 function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k)}
-// Keep navigation events on the stable nav root; draw() replaces its child buttons.
-(function(){var nav=document.getElementById('nav');if(!nav||nav.dataset.malNavBound==='1')return;nav.dataset.malNavBound='1';nav.addEventListener('click',function(event){var button=event.target&&event.target.closest?event.target.closest('button[data-k]'):null;if(!button||!nav.contains(button))return;var key=button.getAttribute('data-k');if(!key)return;event.preventDefault();nav.querySelectorAll('button[data-k]').forEach(function(item){item.classList.toggle('on',item===button)});goTab(key)})})();
+// Capture navigation taps at document level so child handlers or redraws cannot swallow them.
+(function(){if(document.documentElement.dataset.malNavCaptureBound==='1')return;document.documentElement.dataset.malNavCaptureBound='1';document.addEventListener('click',function(event){var target=event.target,button=target&&target.closest?target.closest('#nav button[data-k]'):null;if(!button)return;var nav=document.getElementById('nav'),key=button.getAttribute('data-k');if(!nav||!key||!nav.contains(button))return;event.preventDefault();nav.querySelectorAll('button[data-k]').forEach(function(item){item.classList.toggle('on',item===button)});goTab(key)},true)})();
 function online(p){if(!p||!p.id)return false;if(presenceReady)return !!onlineIds[p.id];return !!(p.derniere_vue&&Date.now()-new Date(p.derniere_vue)<120000)}
 function presence(p){
  if(online(p))return '<span class="on2">🟢 En ligne</span>';
