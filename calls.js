@@ -242,6 +242,7 @@
     try{
      var result=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'expired'});
      if(result.error)throw result.error;
+     if(!callState||callState.id!==id)return;
      var latest=Array.isArray(result.data)?result.data[0]:result.data;
      if(!latest||!latest.status)throw new Error('État serveur de l’appel non confirmé.');
      callState.status=latest.status;
