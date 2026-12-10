@@ -106,7 +106,7 @@ if (sitemap.includes("partenaires.html")) {
   throw new Error("La page Partenaires retirée est encore présente dans le sitemap public.");
 }
 
-const previewHtml = await get("preview/", "MALACHITE · ENVIRONNEMENT DE TEST");
+const previewHtml = await get("match-preview/", "MALACHITE · ENVIRONNEMENT DE TEST");
 if (!/<meta\s+name="robots"\s+content="noindex,nofollow">/i.test(previewHtml)) {
   throw new Error("La prévisualisation de test doit porter une balise noindex.");
 }
@@ -118,7 +118,7 @@ if (previewHtml.includes("tscsmemsvgacqioncash") ||
     previewHtml.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
   throw new Error("Production Supabase configuration leaked into the Match preview HTML.");
 }
-const previewCore = await get("preview/app-core.js", "sbawknyxcjslvhknomkd.supabase.co");
+const previewCore = await get("match-preview/app-core.js", "sbawknyxcjslvhknomkd.supabase.co");
 if (!previewCore.includes("function matchExperience")) {
   throw new Error("Le preview doit charger le parcours Match isolé.");
 }
@@ -126,8 +126,8 @@ if (previewCore.includes("tscsmemsvgacqioncash") ||
     previewCore.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
   throw new Error("Production Supabase configuration leaked into the Match preview JavaScript.");
 }
-await get("preview/sw.js", "malachite-match-preview-static-v1");
-await get("preview/manifest.webmanifest", '"display"');
-await get("preview/icons/malachite.svg", "<svg");
+await get("match-preview/sw.js", "malachite-match-preview-static-v1");
+await get("match-preview/manifest.webmanifest", '"display"');
+await get("match-preview/icons/malachite.svg", "<svg");
 
 console.log("MALACHITE deployed-site smoke checks passed for production and isolated Match preview.");
