@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 
 const referralPreviewMigration = fs.readFileSync('supabase/migrations/20261124170000_harden_call_and_referrer_access.sql', 'utf8');
 const referralPreviewDefinition = referralPreviewMigration.split('create or replace function public.get_malachite_referrer_preview(p_referrer_id uuid)')[1]?.split('$function$;')[0] || '';
-for (const required of ['coalesce(p.profile_private, false) = false', 'not private.is_suspended(p.id)', 'not private.is_blocked_with(p.id)', 'p.prenom, p.username', 'limit 1']) {
+for (const required of ['coalesce(p.profile_private, false) = false', 'not private.is_suspended(p.id)', 'not private.is_suspended(auth.uid())', 'not private.is_blocked_with(p.id)', 'p.prenom, p.username', 'limit 1']) {
   if (!referralPreviewDefinition.includes(required)) throw new Error('Referral preview must remain limited to public, non-suspended, non-blocked identity fields: ' + required);
 }
 if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPreviewDefinition)) throw new Error('Referral preview must not expose contact details or private profile fields.');
