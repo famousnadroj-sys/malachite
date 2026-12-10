@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261210-call-audio-startup-v2";
+const callCacheKey = "20261210-call-audio-startup-v3";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v145";
+const staticCacheMarker = "malachite-static-v146";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -16,17 +16,17 @@ if (isPullRequest) {
   const worker = readFileSync("sw.js", "utf8");
   const calls = readFileSync("calls.js", "utf8");
   const callRuntime = readFileSync("call-runtime.js", "utf8");
-  if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261207-call-runtime-v3")) {
+  if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261210-call-runtime-v4")) {
     throw new Error("PR candidate index.html is not referencing the current Android media cache keys.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
-    throw new Error("PR candidate service worker is not aligned to cache v145 and native Android audio routing.");
+    throw new Error("PR candidate service worker is not aligned to cache v146 and native Android audio routing.");
   }
   if (!calls.includes("sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}})") ||
       !calls.includes("result.data.enabled!==true||result.data.configured!==true")) {
     throw new Error("PR candidate does not preserve the authenticated JaaS status/configuration gate.");
   }
-  if (!callRuntime.includes("jaasApiScriptUrl") || !calls.includes("loadJitsi(jaasAppId)") || !calls.includes("callFrame.setAttribute('allow'") ||
+  if (!callRuntime.includes("waitForMediaMuteState") || !callRuntime.includes("jaasApiScriptUrl") || !calls.includes("loadJitsi(jaasAppId)") || !calls.includes("callFrame.setAttribute('allow'") ||
       !calls.includes("updateCallAudioStatus") ||
       !calls.includes('function preloadJitsiSdk()') || !calls.includes('startRingtone();preloadJitsiSdk();') || !calls.includes('callBusy=true;preloadJitsiSdk();') ||
       !calls.includes("disableInitialGUM:false,startAudioOnly:state.mode==='audio',startWithAudioMuted:false,startWithVideoMuted:true") ||
