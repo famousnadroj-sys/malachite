@@ -253,3 +253,16 @@ test("a delayed pending-call expiry response cannot terminate a newer call", () 
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
   assert.match(calls, /var result=await sb\.rpc\('update_my_call_session_status',\{p_id:id,p_status:'expired'\}\);\s*if\(result\.error\)throw result\.error;\s*if\(!callState\|\|callState\.id!==id\)return;\s*var latest=/);
 });
+
+test("manual call-test preview deploys current candidate without restoring an old public baseline", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/deploy-call-test-preview.yml", import.meta.url), "utf8");
+  assert.match(workflow, /ref: main[\s\S]*path: public-source/);
+  assert.match(workflow, /ref: \$\{\{ github\.sha \}\}[\s\S]*path: candidate-source/);
+  assert.match(workflow, /git fetch --no-tags origin main/);
+  assert.match(workflow, /checked_out=.*git rev-parse HEAD/);
+  assert.match(workflow, /current_main=.*git rev-parse FETCH_HEAD/);
+  assert.match(workflow, /calls\.js\?v=20261210-call-audio-startup-v11/);
+  assert.match(workflow, /noindex,nofollow/);
+  assert.match(workflow, /STAGING_SUPABASE_REF: sbawknyxcjslvhknomkd/);
+  assert.doesNotMatch(workflow, /1342dd7954416e41cdea031bee2b5fd500c2cc28|f0c7921b5cc64e8804d57b1371ac8048b6524fbb|20261207-android-media-v8/);
+});
