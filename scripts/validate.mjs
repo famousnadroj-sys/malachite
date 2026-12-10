@@ -38,7 +38,7 @@ const mediaStateContract = [
   'Promise.all([api.isAudioMuted(),api.isAudioAvailable(),api.getRoomsInfo(),api.isVideoMuted(),api.isVideoAvailable()])',
   "jitsiApi.addListener('audioMuteStatusChanged'",
   "jitsiApi.addListener('videoMuteStatusChanged'",
-  'jitsiApi.getConnectionStats()',
+  'api.getConnectionStats()',
   'bitrate.audio',
 ];
 for (const item of mediaStateContract) {
