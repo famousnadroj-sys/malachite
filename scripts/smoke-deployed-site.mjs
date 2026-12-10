@@ -41,9 +41,9 @@ if (productionHtml.includes("MALACHITE · ENVIRONNEMENT DE TEST") ||
 
 const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
-  ["calls.js?v=20261210-call-audio-startup-v5", "JitsiMeetExternalAPI"],
-  ["call-runtime.js?v=20261210-call-runtime-v6", "waitForMediaMuteState"],
-  ["sw.js", "malachite-static-v148"],
+  ["calls.js?v=20261210-call-audio-startup-v9", "JitsiMeetExternalAPI"],
+  ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
+  ["sw.js", "malachite-static-v152"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
