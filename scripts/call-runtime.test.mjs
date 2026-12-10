@@ -156,6 +156,18 @@ test("automatic microphone unmute waits for confirmed unmuted state",async()=>{l
 test("automatic microphone unmute respects a manual change before issuing a command",async()=>{let commands=0;const result=await runtime.ensureMediaUnmuted(async()=>true,async()=>{commands++;},async()=>true,()=>false,100);assert.equal(result,"manual-change");assert.equal(commands,0);});
 test("automatic microphone unmute does not claim success without state confirmation",async()=>{await assert.rejects(runtime.ensureMediaUnmuted(async()=>true,async()=>{},async()=>false,()=>true,30),/Microphone unmute state was not confirmed/);});
 
+test("speaker control prefers the matching earpiece and loudspeaker pair", () => {
+  const devices = [
+    { deviceId: "default", label: "Default" },
+    { deviceId: "receiver-1", label: "Headset earpiece" },
+    { deviceId: "speaker-1", label: "Speakerphone" }
+  ];
+  assert.equal(runtime.chooseAlternateAudioOutput(devices, "default").deviceId, "speaker-1");
+  assert.equal(runtime.chooseAlternateAudioOutput(devices, "receiver-1").deviceId, "speaker-1");
+  assert.equal(runtime.chooseAlternateAudioOutput(devices, "speaker-1").deviceId, "receiver-1");
+  assert.equal(runtime.chooseAlternateAudioOutput([{ deviceId: "default" }, { deviceId: "only" }], "default"), null);
+});
+
 test("web speaker switching never changes the microphone input or invokes a native bridge", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
   assert.equal(calls.includes("setAudioInputDevice("), false);
