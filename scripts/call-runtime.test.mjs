@@ -47,6 +47,44 @@ test("media statistics must be recent before a transport state can be trusted", 
   assert.equal(runtime.isMediaStatsFresh(20000, 15000, 7000), false);
 });
 
+test("media mute confirmation resolves after a delayed Jitsi state change", async () => {
+  let muted = false;
+  let listener;
+  const pending = runtime.waitForMediaMuteState(
+    async () => muted,
+    (notify) => { listener = notify; return () => { listener = undefined; }; },
+    true, 250, 10
+  );
+  await new Promise(resolve => setTimeout(resolve, 35));
+  muted = true;
+  listener();
+  assert.equal(await pending, true);
+  assert.equal(listener, undefined);
+});
+
+test("media mute confirmation falls back to polling when no event arrives", async () => {
+  let muted = false;
+  const pending = runtime.waitForMediaMuteState(async () => muted, null, true, 250, 8);
+  setTimeout(() => { muted = true; }, 30);
+  assert.equal(await pending, true);
+});
+
+test("media mute confirmation times out and releases its event listener", async () => {
+  let listener;
+  const pending = runtime.waitForMediaMuteState(
+    async () => false,
+    (notify) => { listener = notify; return () => { listener = undefined; }; },
+    true, 35, 5
+  );
+  assert.equal(await pending, false);
+  assert.equal(listener, undefined);
+});
+
+test("media mute confirmation times out when the state reader fails", async () => {
+  const pending = runtime.waitForMediaMuteState(async () => { throw new Error("Jitsi unavailable"); }, null, true, 25, 5);
+  assert.equal(await pending, false);
+});
+
 test("Android call notification Refuser routes to the authenticated rejection handler", async () => {
   const handlers = {};
   let opened = "";
