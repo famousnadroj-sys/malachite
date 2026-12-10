@@ -4,7 +4,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync('index.html', 'utf8');
-for (const asset of ['./app-core.js?v=20261209-anonymous-entry-v1', './calls.js?v=20261210-call-audio-startup-v2']) {
+for (const asset of ['./app-core.js?v=20261209-anonymous-entry-v1', './calls.js?v=20261210-call-audio-startup-v3']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
@@ -17,6 +17,7 @@ const frontendFiles = ['app-core.js', 'call-runtime.js', 'calls.js', 'malachite-
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
 const runtimeSource = fs.readFileSync('call-runtime.js', 'utf8');
+if (!html.includes('call-runtime.js?v=20261210-call-runtime-v4') || !runtimeSource.includes('waitForMediaMuteState')) throw new Error('Call runtime cache key and media-state confirmation helper must be aligned.');
 const callsSource = fs.readFileSync('calls.js', 'utf8');
 if (!html.includes('href="https://8x8.vc"') || !callsSource.includes("JAAS_PUBLIC_APP_ID='vpaas-magic-cookie-bebfd233024f4037b3baf6310511dc10'") || !callsSource.includes('function preloadJitsiSdk()') || !callsSource.includes('startRingtone();preloadJitsiSdk();') || !callsSource.includes('callBusy=true;preloadJitsiSdk();')) {
   throw new Error('JaaS SDK must be preconnected and preloaded before an incoming or outgoing call is accepted.');
@@ -889,7 +890,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v145') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v146') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
