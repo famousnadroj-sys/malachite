@@ -2,7 +2,7 @@
 /* Malachite: paid real-time audio/video calls and faster private profile photo loading. */
 (function(){
  'use strict';
- var CALL_PROVIDER_ENABLED=false,callMicProblem='',callCameraProblem='',callMicPermissionState='unknown',callCameraPermissionState='unknown',callMicPermissionReason='',callCameraPermissionReason='',callMediaStatsTimer=null,callMediaStatsBusy=false,callMediaStats={audioUpload:0,audioDownload:0,videoUpload:0,videoDownload:0,videoFramesDecoded:0,updatedAt:0,iceState:'unknown',iceState:'unknown'},photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,remoteParticipantConnected=false,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false,ringTimer=null,ringContext=null,callStatusPollTimer=null,callStatusPollBusy=false,remoteLeaveTimer=null,callAcceptStartedAt=0,callMicManuallyChanged=false,callMicToggleBusy=false,callCameraToggleBusy=false,audioInputDevices=[],webAudioRoutes=null,webAudioRoute='earpiece',webAudioRouteBusy=false;
+ var CALL_PROVIDER_ENABLED=false,callMicProblem='',callCameraProblem='',callMicPermissionState='unknown',callCameraPermissionState='unknown',callMicPermissionReason='',callCameraPermissionReason='',callMediaStatsTimer=null,callMediaStatsBusy=false,callMediaStats={audioUpload:0,audioDownload:0,videoUpload:0,videoDownload:0,videoFramesDecoded:0,updatedAt:0,iceState:'unknown',iceState:'unknown'},photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,remoteParticipantConnected=false,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false,ringTimer=null,ringContext=null,callStatusPollTimer=null,callStatusPollBusy=false,remoteLeaveTimer=null,callAcceptStartedAt=0,callMicManuallyChanged=false,callMicToggleBusy=false,callCameraToggleBusy=false,audioInputDevices=[];
  var JAAS_PUBLIC_APP_ID='vpaas-magic-cookie-bebfd233024f4037b3baf6310511dc10',jaasSdkPromise=null,jaasSdkAppId=null;
  function callDiag(stage,details){var base={stage:stage,callElapsedMs:callAcceptStartedAt?Math.round(performance.now()-callAcceptStartedAt):null,secureContext:!!window.isSecureContext,mediaDevicesAvailable:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),jitsiApiReady:!!window.JitsiMeetExternalAPI};if(details&&typeof details==='object')Object.keys(details).forEach(function(k){base[k]=details[k]});console.info('[Malachite call diagnostic]',base)}
  function malNativeAudio(action,value){
@@ -341,7 +341,6 @@
     var node=document.getElementById('malCallStatus');
     if(node)node.textContent='Appel connecté · activation du média à vérifier';
     loadAudioOutputDevices();
-    loadWebAudioRouteDevices();
     updateCallAudioStatus();
     startCallMediaStatsPolling();
    });
@@ -505,83 +504,6 @@
  };
  window.malFlipCamera=async function(){if(!jitsiApi||!callState||callState.mode!=='video')return;try{if(await jitsiApi.isVideoMuted()){var status=document.getElementById('malCallStatus');if(status)status.textContent='Active d’abord ta caméra pour changer d’objectif.';return}jitsiApi.executeCommand('toggleCamera');var button=document.getElementById('malFlipCameraBtn');if(button){button.classList.add('is-on');setTimeout(function(){button.classList.remove('is-on')},350)}}catch(e){console.warn('Changement de caméra indisponible',e);var node=document.getElementById('malCallStatus');if(node)node.textContent='Changement de caméra indisponible sur ce navigateur.'}};
 
- async function applyWebAudioRoute(route,silent){
-  var api=jitsiApi,routes=webAudioRoutes,target=routes&&routes[route];
-  if(!api||!routes||!target||webAudioRouteBusy)return false;
-  webAudioRouteBusy=true;
-  var button=document.getElementById('malAudioSpeaker'),status=document.getElementById('malCallStatus');
-  if(button){button.disabled=true;button.classList.add('is-pending');button.setAttribute('aria-busy','true')}
-  var previous=null,mutedBefore=null,changed=false;
-  try{
-   if(typeof api.getCurrentDevices!=='function'||typeof api.setAudioInputDevice!=='function')throw new Error('audio-input-routing-unsupported');
-   var current=await api.getCurrentDevices();
-   previous=current&&current.audioInput||null;
-   if(!previous||!previous.deviceId)throw new Error('current-audio-input-unavailable');
-   mutedBefore=await api.isAudioMuted();
-   if(typeof mutedBefore!=='boolean')throw new Error('microphone-state-unavailable');
-   if(previous.deviceId!==target.deviceId){
-    changed=true;
-    await api.setAudioInputDevice(target.label||'',target.deviceId);
-   }
-   var selected=await api.getCurrentDevices();
-   if(!selected||!selected.audioInput||selected.audioInput.deviceId!==target.deviceId)throw new Error('audio-route-not-confirmed');
-   var mutedAfter=await api.isAudioMuted();
-   if(mutedAfter!==mutedBefore){
-    await api.executeCommand('toggleAudio');
-    if(!await waitForJitsiMuteState(api,'audio',mutedBefore))throw new Error('microphone-state-not-preserved');
-   }
-   webAudioRoute=route;
-   if(button){button.classList.toggle('is-on',route==='speakerphone');button.setAttribute('aria-pressed',String(route==='speakerphone'))}
-   callDiag('web-audio-route-changed',{route:route,inputLabel:String(target.label||'').slice(0,80),microphoneMuted:mutedBefore,confirmed:true});
-   if(status&&!silent)status.textContent=route==='speakerphone'?'Haut-parleur activé':'Écouteur interne activé';
-   return true;
-  }catch(error){
-   callDiag('web-audio-route-failed',{route:route,errorType:error&&typeof error.name==='string'?error.name:'route-change-failed',message:String(error&&error.message||'').slice(0,100)});
-   if(changed&&previous&&jitsiApi===api){
-    try{await api.setAudioInputDevice(previous.label||'',previous.deviceId)}catch(restoreError){callDiag('web-audio-route-restore-failed',{errorType:restoreError&&restoreError.name||'unknown'})}
-   }
-   if(typeof mutedBefore==='boolean'&&jitsiApi===api){
-    try{var mutedNow=await api.isAudioMuted();if(mutedNow!==mutedBefore){await api.executeCommand('toggleAudio');await waitForJitsiMuteState(api,'audio',mutedBefore)}}catch(muteRestoreError){callDiag('web-audio-mic-state-restore-failed',{errorType:muteRestoreError&&muteRestoreError.name||'unknown'})}
-   }
-   if(status&&!silent)status.textContent='Bascule audio non confirmée · l’appel est conservé';
-   return false;
-  }finally{
-   webAudioRouteBusy=false;
-   button=document.getElementById('malAudioSpeaker');
-   if(button){button.disabled=!webAudioRoutes;button.classList.remove('is-pending');button.removeAttribute('aria-busy')}
-  }
- }
- async function loadWebAudioRouteDevices(){
-  var api=jitsiApi;if(!api||typeof api.getAvailableDevices!=='function')return false;
-  try{
-   var devices=await api.getAvailableDevices();
-   audioInputDevices=devices&&Array.isArray(devices.audioInput)?devices.audioInput:[];
-   webAudioRoutes=window.MalCallRuntime.findAndroidAudioRouteDevices(audioInputDevices);
-   var button=document.getElementById('malAudioSpeaker');
-   if(!webAudioRoutes){
-    if(button)button.disabled=true;
-    var unavailableStatus=document.getElementById('malCallStatus');if(unavailableStatus)unavailableStatus.textContent='Bascule écouteur/haut-parleur non disponible sur ce navigateur';
-    callDiag('web-audio-route-unavailable',{audioInputLabels:audioInputDevices.map(function(d){return String(d&&d.label||'').slice(0,60)})});
-    return false;
-   }
-   var current=typeof api.getCurrentDevices==='function'?await api.getCurrentDevices():null;
-   var currentInput=current&&current.audioInput;
-   if(currentInput&&window.MalCallRuntime.isExternalAudioAccessory(currentInput)){
-    webAudioRoute=null;
-    if(button)button.disabled=true;
-    var status=document.getElementById('malCallStatus');if(status)status.textContent='Casque ou Bluetooth conservé · routage manuel non modifié';
-    callDiag('web-audio-accessory-preserved',{inputLabel:String(currentInput.label||'').slice(0,80)});
-    return false;
-   }
-   if(button)button.disabled=false;
-   return await applyWebAudioRoute('earpiece',true);
-  }catch(error){
-   webAudioRoutes=null;
-   var button=document.getElementById('malAudioSpeaker');if(button)button.disabled=true;
-   callDiag('web-audio-route-init-failed',{errorType:error&&error.name||'unknown'});
-   return false;
-  }
- }
  async function loadAudioOutputDevices(){
   if(!jitsiApi||typeof jitsiApi.getAvailableDevices!=='function')return;
   try{
@@ -602,7 +524,12 @@
    select.style.setProperty('display',showOutputPicker?'block':'none','important');
    select.setAttribute('aria-hidden',String(!showOutputPicker));
    var route=document.getElementById('malAudioRoute');if(route)route.style.display='flex';
-   var speaker=document.getElementById('malAudioSpeaker');if(speaker)speaker.title='Basculer entre écouteur interne et haut-parleur';
+   var speaker=document.getElementById('malAudioSpeaker');
+   if(speaker){
+    speaker.disabled=!canChangeOutput||audioOutputDevices.length<2;
+    speaker.title=speaker.disabled?'Ce navigateur ne permet pas de choisir plusieurs sorties audio':'Basculer entre les sorties audio disponibles';
+    speaker.setAttribute('aria-disabled',String(speaker.disabled));
+   }
   }catch(e){console.warn('Liste des sorties audio indisponible',e)}
  }
  window.malSetAudioOutput=async function(deviceId){
@@ -613,21 +540,38 @@
   catch(e){var status=document.getElementById('malCallStatus');if(status)status.textContent='Cette sortie audio ne peut pas être sélectionnée dans ce navigateur. Le téléphone conserve sa sortie audio système.'}
  };
  window.malToggleSpeaker=async function(){
-  if(!jitsiApi||webAudioRouteBusy)return;
-  if(webAudioRoutes){
-   var target=webAudioRoute==='speakerphone'?'earpiece':'speakerphone';
-   await applyWebAudioRoute(target,false);
-   return;
+  if(!jitsiApi||typeof jitsiApi.setAudioOutputDevice!=='function')return;
+  var button=document.getElementById('malAudioSpeaker'),status=document.getElementById('malCallStatus');
+  if(!button||button.disabled||audioOutputDevices.length<2)return;
+  button.disabled=true;button.classList.add('is-pending');
+  try{
+   var current=typeof jitsiApi.getCurrentDevices==='function'?await jitsiApi.getCurrentDevices():null;
+   var currentId=current&&current.audioOutput&&current.audioOutput.deviceId||'';
+   var alternatives=audioOutputDevices.filter(function(d){return d&&d.deviceId&&d.deviceId!=='default'});
+   if(alternatives.length<2)throw new Error('multiple-output-devices-unavailable');
+   var index=alternatives.findIndex(function(d){return d.deviceId===currentId});
+   var target=alternatives[(index+1+alternatives.length)%alternatives.length];
+   await jitsiApi.setAudioOutputDevice(target.label||'',target.deviceId);
+   var selected=typeof jitsiApi.getCurrentDevices==='function'?await jitsiApi.getCurrentDevices():null;
+   if(!selected||!selected.audioOutput||selected.audioOutput.deviceId!==target.deviceId)throw new Error('output-route-not-confirmed');
+   button.classList.toggle('is-on',/speaker|haut.?parleur|loudspeaker/i.test(target.label||''));
+   button.setAttribute('aria-pressed',String(button.classList.contains('is-on')));
+   if(status)status.textContent='Sortie audio : '+(target.label||'périphérique sélectionné');
+  }catch(error){
+   callDiag('audio-output-route-failed',{errorType:error&&error.name||'unknown'});
+   if(status)status.textContent='Changement de sortie audio non confirmé · appel conservé';
+  }finally{
+   button.classList.remove('is-pending');
+   var canChange=typeof jitsiApi.isDeviceChangeAvailable==='function'?await jitsiApi.isDeviceChangeAvailable('output').catch(function(){return false}):typeof jitsiApi.setAudioOutputDevice==='function';
+   button.disabled=!canChange||audioOutputDevices.filter(function(d){return d&&d.deviceId&&d.deviceId!=='default'}).length<2;
   }
-  var status=document.getElementById('malCallStatus');
-  if(status)status.textContent='Ce navigateur ne fournit pas les deux entrées audio nécessaires · appel conservé';
  };
  async function finishCall(updateServer){
   var s=callState;if(!s){stopRingtone();clearInterval(callClockTimer);callClockTimer=null;return}
   if(s.finishing)return;
   s.finishing=true;
   stopRingtone();if(s.timeout)clearTimeout(s.timeout);
-  clearInterval(callClockTimer);callClockTimer=null;remoteParticipantConnected=false;if(callStatusPollTimer){clearInterval(callStatusPollTimer);callStatusPollTimer=null}callStatusPollBusy=false;if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}callStartedAt=0;callAcceptStartedAt=0;callMicManuallyChanged=false;callMicToggleBusy=false;callCameraToggleBusy=false;joiningCallId=null;audioOutputDevices=[];audioInputDevices=[];webAudioRoutes=null;webAudioRoute='earpiece';webAudioRouteBusy=false;callMicProblem='';callCameraProblem='';callMicPermissionReason='';callCameraPermissionReason='';if(callMediaStatsTimer){clearInterval(callMediaStatsTimer);callMediaStatsTimer=null}callMediaStatsBusy=false;
+  clearInterval(callClockTimer);callClockTimer=null;remoteParticipantConnected=false;if(callStatusPollTimer){clearInterval(callStatusPollTimer);callStatusPollTimer=null}callStatusPollBusy=false;if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}callStartedAt=0;callAcceptStartedAt=0;callMicManuallyChanged=false;callMicToggleBusy=false;callCameraToggleBusy=false;joiningCallId=null;audioOutputDevices=[];audioInputDevices=[];callMicProblem='';callCameraProblem='';callMicPermissionReason='';callCameraPermissionReason='';if(callMediaStatsTimer){clearInterval(callMediaStatsTimer);callMediaStatsTimer=null}callMediaStatsBusy=false;
   if(sessionChannel){var ch=sessionChannel;sessionChannel=null;try{sb.removeChannel(ch)}catch(e){}}
   var api=jitsiApi;jitsiApi=null;if(api){try{api.dispose()}catch(e){}}
   closeUI();callState=null;callBusy=false;
