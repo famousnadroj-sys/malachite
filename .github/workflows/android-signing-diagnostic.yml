@@ -1,0 +1,96 @@
+name: Malachite Android signing diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-signing-key:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify permanent signing key without publishing
+        env:
+          KEYSTORE_B64: ${{ secrets.MALACHITE_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.MALACHITE_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MALACHITE_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MALACHITE_ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+
+          test -n "$KEYSTORE_B64" || { echo "::error::Missing keystore Base64 secret"; exit 1; }
+          test -n "$STORE_PASSWORD" || { echo "::error::Missing store password secret"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing key alias secret"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Missing key password secret"; exit 1; }
+
+          if [[ "$STORE_PASSWORD" =~ ^[[:space:]]|[[:space:]]$ ]]; then
+            echo "::error::Store password contains leading or trailing whitespace"
+            exit 1
+          fi
+          if [[ "$KEY_PASSWORD" =~ ^[[:space:]]|[[:space:]]$ ]]; then
+            echo "::error::Key password contains leading or trailing whitespace"
+            exit 1
+          fi
+
+          KEYSTORE_PATH="$RUNNER_TEMP/malachite-release.p12"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH" || { echo "::error::Decoded keystore is empty"; exit 1; }
+
+          ACTUAL_SHA256="$(sha256sum "$KEYSTORE_PATH" | awk '{print tolower($1)}')"
+          EXPECTED_SHA256="b9e9673e9a23fff3cd4c0c3169cc63c72d636b181043a1c5e5ce6ad99142cacb"
+          echo "Decoded keystore SHA-256: $ACTUAL_SHA256"
+          if [[ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]]; then
+            echo "::error::GitHub keystore fingerprint does not match the known local keystore"
+            exit 1
+          fi
+          echo "Keystore fingerprint matches the known local file."
+
+          cat > "$RUNNER_TEMP/VerifyKeystore.java" <<'JAVA'
+          import java.io.InputStream;
+          import java.nio.file.Files;
+          import java.nio.file.Path;
+          import java.security.Key;
+          import java.security.KeyStore;
+
+          public class VerifyKeystore {
+            public static void main(String[] args) throws Exception {
+              String file = System.getenv("KEYSTORE_PATH");
+              char[] storePassword = System.getenv("STORE_PASSWORD").toCharArray();
+              char[] keyPassword = System.getenv("KEY_PASSWORD").toCharArray();
+              String alias = System.getenv("KEY_ALIAS");
+
+              KeyStore ks = KeyStore.getInstance("PKCS12");
+              try (InputStream in = Files.newInputStream(Path.of(file))) {
+                ks.load(in, storePassword);
+              }
+              if (!ks.containsAlias(alias)) {
+                throw new IllegalStateException("Configured alias was not found.");
+              }
+              if (!ks.isKeyEntry(alias)) {
+                throw new IllegalStateException("Configured alias is not a private-key entry.");
+              }
+              Key key = ks.getKey(alias, keyPassword);
+              if (key == null || !"PRIVATE".equalsIgnoreCase(key.getFormat())) {
+                throw new IllegalStateException("Private key could not be unlocked with the configured key password.");
+              }
+              System.out.println("PKCS12 keystore opened successfully.");
+              System.out.println("Configured alias exists and is a private-key entry.");
+              System.out.println("Private key unlocked successfully. Signing credentials are valid.");
+            }
+          }
+          JAVA
+
+          export KEYSTORE_PATH
+          javac "$RUNNER_TEMP/VerifyKeystore.java"
+          java -cp "$RUNNER_TEMP" VerifyKeystore
+          echo "Diagnostic only: no APK was built, signed, uploaded, or published."
