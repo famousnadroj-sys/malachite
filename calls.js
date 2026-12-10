@@ -509,7 +509,7 @@
    if(button){button.classList.add('is-on');setTimeout(function(){if(isCurrentCall()){var currentButton=document.getElementById('malFlipCameraBtn');if(currentButton)currentButton.classList.remove('is-on')}},350)}
   }catch(e){if(!isCurrentCall())return;console.warn('Changement de caméra indisponible',e);var node=document.getElementById('malCallStatus');if(node)node.textContent='Changement de caméra indisponible sur ce navigateur.'}
  };
- async function loadAudioOutputDevices(){ async function loadAudioOutputDevices(){
+ async function loadAudioOutputDevices(){
   var api=jitsiApi,callId=callState&&callState.id;
   if(!api||!callId||typeof api.getAvailableDevices!=='function')return;
   function isCurrentCall(){return jitsiApi===api&&!!callState&&callState.id===callId}
