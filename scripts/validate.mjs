@@ -296,8 +296,11 @@ if (!calls.includes('performance.now()') ||
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
 if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261210-call-audio-startup-v5"')) throw new Error('Call client must load only after app-core has defined its functions.');
-for (const marker of ["function malNativeAudio(action,value)", "await malPrepareNativeCallAudio();", "malNativeAudio('getCurrentAudioRoute')", "malNativeAudio('selectAudioRoute',route)", "malNativeAudio('endCallAudio')"]) {
-  if (!calls.includes(marker)) throw new Error('Native Android call-audio bridge marker missing: ' + marker);
+if (calls.includes('malNativeAudio(') ||
+    calls.includes('malPrepareNativeCallAudio(') ||
+    calls.includes('setAudioInputDevice(') ||
+    !calls.includes("jitsiApi.setAudioOutputDevice(target.label||'',target.deviceId)")) {
+  throw new Error('Web call audio routing must use output-device selection only and must not invoke the Android bridge or switch microphone inputs.');
 }
 if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
     calls.includes('me.email==="famousnadroj@gmail.com"') ||
