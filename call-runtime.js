@@ -4,6 +4,20 @@
   else root.MalCallRuntime=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
+  function chooseAlternateAudioOutput(devices,currentDeviceId){
+    var outputs=(Array.isArray(devices)?devices:[]).filter(function(device){
+      return device&&typeof device.deviceId==='string'&&device.deviceId&&device.deviceId!=='default';
+    });
+    if(outputs.length<2)return null;
+    var current=outputs.find(function(device){return device.deviceId===currentDeviceId})||null;
+    var speaker=outputs.find(function(device){return /speaker|loudspeaker|haut.?parleur/i.test(String(device.label||''))})||null;
+    var earpiece=outputs.find(function(device){return /earpiece|receiver|écouteur interne/i.test(String(device.label||''))})||null;
+    if(current&&speaker&&current.deviceId===speaker.deviceId&&earpiece)return earpiece;
+    if(current&&earpiece&&current.deviceId===earpiece.deviceId&&speaker)return speaker;
+    if(!current&&speaker)return speaker;
+    var index=outputs.findIndex(function(device){return device.deviceId===currentDeviceId});
+    return outputs[(index+1+outputs.length)%outputs.length];
+  }
   function jaasAppIdFromRoomName(roomName){
     if(typeof roomName!=='string')throw new TypeError('JaaS roomName must be a string');
     var parts=roomName.split('/');
@@ -102,5 +116,5 @@
     });
   }
 
-  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport,isMediaStatsFresh:isMediaStatsFresh,withTimeout:withTimeout,waitForMediaMuteState:waitForMediaMuteState,ensureMediaUnmuted:ensureMediaUnmuted};
+  return {chooseAlternateAudioOutput:chooseAlternateAudioOutput,jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport,isMediaStatsFresh:isMediaStatsFresh,withTimeout:withTimeout,waitForMediaMuteState:waitForMediaMuteState,ensureMediaUnmuted:ensureMediaUnmuted};
 });
