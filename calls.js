@@ -478,15 +478,23 @@
    if(selectedDeviceId&&audioOutputDevices.some(function(d){return d.deviceId===selectedDeviceId}))select.value=selectedDeviceId;
    else if(current&&audioOutputDevices.some(function(d){return d.deviceId===current}))select.value=current;
    else if(audioOutputDevices.length===1&&audioOutputDevices[0].deviceId!=='default')select.value=audioOutputDevices[0].deviceId;
-   select.disabled=audioOutputDevices.length===0;var route=document.getElementById('malAudioRoute');if(route)route.style.display='flex';if(select)select.style.display='none';var speaker=document.getElementById('malAudioSpeaker');if(speaker){speaker.disabled=!malNativeAudioAvailable()&&(!audioOutputDevices.some(function(d){return d.deviceId&&d.deviceId!=='default'})||typeof jitsiApi.setAudioOutputDevice!=='function');speaker.title=speaker.disabled?'Aucun contrôle de sortie audio disponible':'Basculer le haut-parleur'}
+   var outputChangeAvailable=typeof jitsiApi.isDeviceChangeAvailable==='function'?await jitsiApi.isDeviceChangeAvailable('output').catch(function(){return false}):typeof jitsiApi.setAudioOutputDevice==='function';
+   var canChangeOutput=outputChangeAvailable&&typeof jitsiApi.setAudioOutputDevice==='function';
+   var hasAlternativeOutput=audioOutputDevices.some(function(d){return d.deviceId&&d.deviceId!=='default'});
+   var showOutputPicker=canChangeOutput&&audioOutputDevices.length>1;
+   select.disabled=!canChangeOutput||audioOutputDevices.length===0;
+   select.style.setProperty('display',showOutputPicker?'block':'none','important');
+   select.setAttribute('aria-hidden',String(!showOutputPicker));
+   var route=document.getElementById('malAudioRoute');if(route)route.style.display='flex';
+   var speaker=document.getElementById('malAudioSpeaker');if(speaker){speaker.disabled=!malNativeAudioAvailable()&&(!canChangeOutput||!hasAlternativeOutput);speaker.title=speaker.disabled?'Aucun contrôle de sortie audio disponible':'Basculer le haut-parleur'}
   }catch(e){console.warn('Liste des sorties audio indisponible',e)}
  }
  window.malSetAudioOutput=async function(deviceId){
   if(!jitsiApi||!deviceId)return;
   var device=audioOutputDevices.find(function(d){return d.deviceId===deviceId});
   if(!device)return;
-  try{await jitsiApi.setAudioOutputDevice(device.label||'',device.deviceId);var button=document.getElementById('malAudioSpeaker');if(button){button.classList.toggle('is-on',/speaker|haut.?parleur|loudspeaker/i.test(device.label||''));button.setAttribute('aria-pressed',String(button.classList.contains('is-on')))}}
-  catch(e){alert('Ce navigateur ne permet pas de changer la sortie audio. Utilise le réglage haut-parleur de ton téléphone.')}
+  try{if(typeof jitsiApi.setAudioOutputDevice!=='function')throw new Error('output-device-selection-unsupported');await jitsiApi.setAudioOutputDevice(device.label||'',device.deviceId);var button=document.getElementById('malAudioSpeaker');if(button){button.classList.toggle('is-on',/speaker|haut.?parleur|loudspeaker/i.test(device.label||''));button.setAttribute('aria-pressed',String(button.classList.contains('is-on')))}}
+  catch(e){var status=document.getElementById('malCallStatus');if(status)status.textContent='Cette sortie audio ne peut pas être sélectionnée dans ce navigateur. Le téléphone conserve sa sortie audio système.'}
  };
  window.malToggleSpeaker=async function(){
   if(!jitsiApi)return;
