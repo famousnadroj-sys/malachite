@@ -23,7 +23,7 @@
 
 <style>
 .mal-startup{min-height:62vh;display:grid;place-content:center;justify-items:center;gap:12px;color:#9a315c;text-align:center;font:600 15px system-ui}.mal-startup-mark{width:54px;height:54px;border-radius:18px;background:linear-gradient(135deg,#D81B60,#FF8FB8);display:grid;place-items:center;color:white;font-size:28px;box-shadow:0 8px 24px #D81B6030;animation:malStartupPulse 1.8s ease-in-out infinite}@keyframes malStartupPulse{50%{transform:scale(1.06);opacity:.8}}
-:root{color-scheme:light;--bg:#fff;--ink:#3A1224;--muted:#7A5566;--line:#F3CCDA;--pink:#E6195E;--pink2:#FF4F8B;--soft:#FFE3EE}
+@media (display-mode:standalone),(display-mode:fullscreen){#malInstallBanner{display:none!important}}:root{color-scheme:light;--bg:#fff;--ink:#3A1224;--muted:#7A5566;--line:#F3CCDA;--pink:#E6195E;--pink2:#FF4F8B;--soft:#FFE3EE}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding-top:env(safe-area-inset-top,0px)}
 header{background:linear-gradient(135deg,#E6195E,#FF4F8B);color:#fff;padding:16px 20px 20px;border-radius:0 0 26px 26px}
