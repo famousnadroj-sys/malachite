@@ -342,18 +342,22 @@ async function loadInternal(){
  var background=(async function(){
   var otherProfiles=profs.filter(function(p){return p.id!==uid});
   var othersPhotos=window.resolveProfilePhotosBatch?window.resolveProfilePhotosBatch(otherProfiles):Promise.all(otherProfiles.map(resolveProfilePhotos));
-  var tasks=await Promise.all([
+  var taskResults=await Promise.allSettled([
    sb.rpc('blocked_user_ids'),
    sb.rpc('my_blocked_profiles'),
    sb.rpc('public_status_badges'),
    sb.from('config').select('cle,valeur').in('cle',['airtel','orange'])
   ]);
   if(seq!==loadSeq||!me||me.id!==uid)return;
+  var tasks=taskResults.map(function(result){return result.status==='fulfilled'?result.value:{data:null,error:result.reason||new Error('Requête secondaire indisponible')}});
   blocked=tasks[0].error?[]:(tasks[0].data||[]);blockedProfiles=tasks[1].error?[]:(tasks[1].data||[]);
   st={};(tasks[2].data||[]).forEach(function(x){st[x.user_id]=x});NUM='';ORANGE='';(tasks[3].data||[]).forEach(function(x){if(x.cle==='airtel')NUM=x.valeur||'';if(x.cle==='orange')ORANGE=x.valeur||''});
+  if(taskResults.some(function(result){return result.status==='rejected'}))console.warn('Certaines données secondaires Malachite seront rechargées à la prochaine actualisation.');
   if(tab==='home')malFastHomePending=false;if(tab==='home'||tab==='search')draw(true);
-  await Promise.all([othersPhotos,loadRdv(),loadAns(),loadMyAvis()]);
-  await loadMatchData();
+  var secondaryResults=await Promise.allSettled([othersPhotos,loadRdv(),loadAns(),loadMyAvis()]);
+  secondaryResults.forEach(function(result){if(result.status==='rejected')console.warn('Une section secondaire Malachite reste indisponible',result.reason)});
+  var matchResult=await Promise.allSettled([loadMatchData()]);
+  if(matchResult[0].status==='rejected')console.warn('Chargement des Matchs différé',matchResult[0].reason);
   if(seq!==loadSeq||!me||me.id!==uid)return;
   if(tab==='home'||tab==='search')draw(true);
  })();
