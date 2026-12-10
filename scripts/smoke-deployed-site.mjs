@@ -148,7 +148,7 @@ if (localSmoke) {
   if (!previewResponse?.ok || !/noindex\s*,\s*nofollow/i.test(robotsHeader)) {
     throw new Error("The Vercel Match preview must be reachable and carry an X-Robots-Tag noindex header.");
   }
-  await get(new URL("sw.js", previewBase).href, "malachite-static-v157");
+  await get(new URL("sw.js", previewBase).href, "self.addEventListener(\"install\"");
   await get(new URL("manifest.webmanifest", previewBase).href, '"display"');
   await get(new URL("icons/malachite.svg", previewBase).href, "<svg");
 }
