@@ -814,7 +814,7 @@ const installHandler = installHandlerStart >= 0 && installHandlerEnd > installHa
   ? updateServiceWorker.slice(installHandlerStart, installHandlerEnd)
   : '';
 if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
-    !installHandler.includes('Required app-shell asset failed') ||
+    !updateServiceWorker.includes('Required app-shell asset failed') ||
     !installHandler.includes('await Promise.all(downloaded.map') ||
     installHandler.includes('skipWaiting') ||
     !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"') ||
