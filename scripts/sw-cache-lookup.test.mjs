@@ -16,6 +16,7 @@ test('versioned assets prefer the exact cached URL before stale fallback', () =>
   assert.ok(exact >= 0, 'exact cache lookup exists');
   assert.ok(network > exact, 'network refresh follows exact cache lookup');
   assert.ok(stale > network, 'ignoreSearch is only used after network failure');
+  assert.match(worker, /fetch\(request, \{ signal: AbortSignal\.timeout\(15000\) \}\)/);
 });
 
 test('critical shell installation retries once with a bounded timeout', () => {
