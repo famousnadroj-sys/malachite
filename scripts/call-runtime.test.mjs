@@ -47,6 +47,17 @@ test("media statistics must be recent before a transport state can be trusted", 
   assert.equal(runtime.isMediaStatsFresh(20000, 15000, 7000), false);
 });
 
+test("Jitsi operation timeout rejects a promise that never settles", async () => {
+  await assert.rejects(
+    runtime.withTimeout(() => new Promise(() => {}), 25, "Jitsi read timed out"),
+    /Jitsi read timed out/
+  );
+});
+
+test("Jitsi operation timeout preserves a successful result and clears its timer", async () => {
+  assert.equal(await runtime.withTimeout(async () => true, 100, "unexpected timeout"), true);
+});
+
 test("media mute confirmation resolves after a delayed Jitsi state change", async () => {
   let muted = false;
   let listener;
