@@ -899,3 +899,11 @@ if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callStat
 if (!fastRefreshWorker.includes('"./app-core.js?v=20261209-anonymous-entry-v1"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
+
+const callRuntimeTests = spawnSync(process.execPath, ['--test', 'scripts/call-runtime.test.mjs'], { encoding: 'utf8' });
+if (callRuntimeTests.status !== 0) {
+  process.stderr.write(callRuntimeTests.stdout || '');
+  process.stderr.write(callRuntimeTests.stderr || '');
+  throw new Error('Call runtime unit tests failed.');
+}
+process.stdout.write(callRuntimeTests.stdout || '');
