@@ -185,3 +185,10 @@ test("web speaker switching never changes the microphone input or invokes a nati
   assert.match(calls, /jitsiApi\.setAudioOutputDevice\(target\.label\|\|'',target\.deviceId\)/);
   assert.match(calls, /audioOutputDevices\.length<2/);
 });
+
+test("audio availability retries automatic microphone activation without overriding manual mute intent", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /audioAvailabilityChanged',function\\(event\\)\\{[^}]*if\\(event&&event\\.available===true\\)requestCallMicAutoUnmute/);
+  assert.match(calls, /function requestCallMicAutoUnmute\\(api,callId\\)[\\s\\S]*?callMicManuallyChanged\\)return/);
+  assert.match(calls, /callMicAutoUnmuteRetryId===callId/);
+});
