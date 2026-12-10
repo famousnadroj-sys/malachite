@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v155";
+const staticCacheMarker = "malachite-static-v156";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -69,6 +69,7 @@ if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawkn
 }
 
 const app = await get("app-core.js", "https://tscsmemsvgacqioncash.supabase.co");
+if (!app.includes("profileListStatus") || !app.includes("profils affichés") || !app.includes("profileCards")) throw new Error("Live app core is missing the discovery count loading/error state fix.");
 const stagingProjectRef = "sbawknyxcjslvhknomkd";
 const stagingPublishableKey = "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5";
 const previewHostGuard = "var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';";
@@ -85,6 +86,9 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 }
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
 
+if (!isPullRequest && !html.includes("./app-core.js?v=20261210-discovery-count-v1")) {
+  throw new Error("Public homepage is not referencing the current discovery-count loading-state fix.");
+}
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
   throw new Error("Public homepage is not referencing the current stable call/media cache key.");
 }
