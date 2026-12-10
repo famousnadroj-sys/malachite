@@ -112,7 +112,7 @@
 
   async function refreshInbox(force) {
     var user = currentUser();
-    if (!user || !window.sb || inbox.loading) return;
+    if (!user || !window.sb) return;
     if (inbox.loadedUserId && inbox.loadedUserId !== user.id) {
       inbox.rows = [];
       inbox.unread = 0;
@@ -120,6 +120,7 @@
       inbox.loadedAt = 0;
       updateBell();
     }
+    if (inbox.loading) return;
     if (!force && inbox.loadedUserId === user.id && Date.now() - inbox.loadedAt < 45000) return;
     inbox.loading = true;
     inbox.error = null;
@@ -412,7 +413,7 @@
         [['all','Toutes'],['message','Messages'],['news','Actualités'],['alert','Alertes'],['system','Infos']].map(function (item) {
           return '<button type="button" data-filter="' + item[0] + '" class="' + (inbox.filter === item[0] ? 'active' : '') + '">' + item[1] + '</button>';
         }).join('') + '</div>' +
-        '<div class="mal-notif-toolbar"><span>' + inbox.unread + ' non lue(s)' + (inbox.error && inbox.loadedUserId === currentUser().id ? ' · actualisation impossible, historique précédent conservé' : '') + '</span><button type="button" data-action="mark-all" ' + (inbox.unread ? '' : 'disabled') + '>Tout marquer comme lu</button></div>' +
+        '<div class="mal-notif-toolbar"><span>' + inbox.unread + ' non lue(s)' + (inbox.error && currentUser() && inbox.loadedUserId === currentUser().id ? ' · actualisation impossible, historique précédent conservé' : '') + '</span><button type="button" data-action="mark-all" ' + (inbox.unread ? '' : 'disabled') + '>Tout marquer comme lu</button></div>' +
         renderNotificationList();
     } else if (inbox.tab === 'payments') {
       body = renderPaymentList();
