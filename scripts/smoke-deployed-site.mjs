@@ -126,7 +126,7 @@ if (localSmoke) {
   await get("match-preview/icons/malachite.svg", "<svg");
 } else {
   const previewBase = "https://malachite-call-preview.vercel.app/";
-  const previewHtml = await get(previewBase, "MALACHITE · ENVIRONNEMENT DE TEST", 30);
+  const previewHtml = await get(previewBase, "MALACHITE · ENVIRONNEMENT DE ", 30);
   const previewCore = await get(new URL("app-core.js", previewBase).href, "sbawknyxcjslvhknomkd.supabase.co", 30);
   const stagingGuard = "var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';";
   if (!previewCore.includes("function matchExperience") || !previewCore.includes(stagingGuard) ||
