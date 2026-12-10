@@ -229,6 +229,7 @@ test("asynchronous RTP and media-status reads cannot overwrite a replacement cal
   assert.match(calls, /var stats=await api\.getConnectionStats\(\);\s*if\(!isCurrentCall\(\)\)return;/);
   assert.match(calls, /var values=await Promise\.all\(\[api\.isAudioMuted\(\),api\.isAudioAvailable\(\),api\.getRoomsInfo\(\),api\.isVideoMuted\(\),api\.isVideoAvailable\(\)\]\);\s*if\(!isCurrentCall\(\)\)return;/);
   assert.match(calls, /finally\{if\(isCurrentCall\(\)\)\{callMediaStatsBusy=false;updateCallAudioStatus\(\)\}\}/);
+  assert.match(calls, /var timer=null;[\s\S]*?clearInterval\(timer\);if\(callMediaStatsTimer===timer\)callMediaStatsTimer=null/);
 });
 
 test("manual microphone and camera controls cannot update a replacement call", () => {
