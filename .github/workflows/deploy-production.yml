@@ -227,7 +227,7 @@ jobs:
       - name: Upload combined website artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          name: malachite-pages
+          name: malachite-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: _site
       - name: Wait for GitHub Pages artifact indexing
         run: sleep 10
@@ -235,7 +235,7 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
         with:
-          artifact_name: malachite-pages
+          artifact_name: malachite-pages-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Smoke-test deployed production and isolated Match preview
         working-directory: production-source
         env:
