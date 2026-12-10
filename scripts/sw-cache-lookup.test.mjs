@@ -42,6 +42,19 @@ test('profile refresh does not clear the last successful member list', () => {
   assert.match(app, /if\(refreshedMine\)mine=refreshedMine;else if\(!preserveCachedProfiles\)mine=null/);
 });
 
+test('manual refresh waits for the active view and bypasses warm cache', () => {
+  assert.match(app, /function load\(force\)/);
+  assert.match(app, /if\(!force&&loadedUid===uid&&profileListStatus==='ready'/);
+  assert.match(app, /loadInternal\(!!force\)/);
+  assert.match(app, /function go\(t,forceRefresh\)/);
+  assert.match(app, /refreshTask=load\(!!forceRefresh\)\.then\(draw\)/);
+  assert.match(ux, /window\.go\(window\.tab \|\| 'home', true\)/);
+  assert.match(app, /refreshTask=Promise\.resolve\(loadChat\(\)\)/);
+  assert.match(app, /return refreshTask\|\|Promise\.resolve\(\)/);
+  assert.match(ux, /Promise\.all\(\[navigationTask, refreshInbox\(true\)\]\)/);
+  assert.doesNotMatch(ux, /setTimeout\(function \(\) \{ button\.disabled = false/);
+});
+
 test('manual refresh waits for the active view and notification refresh', () => {
   assert.match(app, /refreshTask=load\(\)\.then\(draw\)/);
   assert.match(app, /refreshTask=Promise\.resolve\(loadChat\(\)\)/);
