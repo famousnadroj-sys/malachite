@@ -168,6 +168,15 @@ test("speaker control prefers the matching earpiece and loudspeaker pair", () =>
   assert.equal(runtime.chooseAlternateAudioOutput([{ deviceId: "default" }, { deviceId: "only" }], "default"), null);
 });
 
+test("Jitsi call config explicitly keeps browser echo cancellation and audio processing enabled", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /disableAEC:false/);
+  assert.match(calls, /disableAGC:false/);
+  assert.match(calls, /disableNS:false/);
+  assert.match(calls, /disableAP:false/);
+  assert.doesNotMatch(calls, /audioQuality:\s*\{\s*stereo:\s*true/);
+});
+
 test("web speaker switching never changes the microphone input or invokes a native bridge", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
   assert.equal(calls.includes("setAudioInputDevice("), false);
