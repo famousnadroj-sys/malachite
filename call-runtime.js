@@ -61,6 +61,19 @@
       });
     });
   }
+  async function ensureMediaUnmuted(readMuted,unmute,waitForUnmuted,shouldProceed,timeoutMs){
+    timeoutMs=typeof timeoutMs==='number'&&Number.isFinite(timeoutMs)&&timeoutMs>0?timeoutMs:3000;
+    if(typeof shouldProceed==='function'&&!shouldProceed())return 'manual-change';
+    var muted=await withTimeout(readMuted,timeoutMs,'Microphone state read timed out');
+    if(muted===false)return 'already-unmuted';
+    if(muted!==true)throw new Error('Microphone mute state is unavailable');
+    if(typeof shouldProceed==='function'&&!shouldProceed())return 'manual-change';
+    await withTimeout(unmute,timeoutMs,'Microphone unmute command timed out');
+    if(typeof shouldProceed==='function'&&!shouldProceed())return 'manual-change';
+    var confirmed=await withTimeout(waitForUnmuted,timeoutMs,'Microphone unmute confirmation timed out');
+    if(confirmed!==true)throw new Error('Microphone unmute state was not confirmed');
+    return 'unmuted';
+  }
   function waitForMediaMuteState(readState,subscribe,desired,timeoutMs,pollMs){
     if(typeof readState!=='function')return Promise.resolve(false);
     timeoutMs=typeof timeoutMs==='number'&&Number.isFinite(timeoutMs)&&timeoutMs>0?timeoutMs:3000;
@@ -88,5 +101,5 @@
       check();
     });
   }
-  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport,isMediaStatsFresh:isMediaStatsFresh,withTimeout:withTimeout,waitForMediaMuteState:waitForMediaMuteState};
+  return {jaasAppIdFromRoomName:jaasAppIdFromRoomName,jaasApiScriptUrl:jaasApiScriptUrl,classifyMediaState:classifyMediaState,classifyLocalTransport:classifyLocalTransport,classifyRemoteTransport:classifyRemoteTransport,isMediaStatsFresh:isMediaStatsFresh,withTimeout:withTimeout,waitForMediaMuteState:waitForMediaMuteState,ensureMediaUnmuted:ensureMediaUnmuted};
 });
