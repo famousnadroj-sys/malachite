@@ -299,6 +299,7 @@ if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.inc
 if (calls.includes('malNativeAudio(') ||
     calls.includes('malPrepareNativeCallAudio(') ||
     calls.includes('setAudioInputDevice(') ||
+    !calls.includes("api.setAudioOutputDevice(target.label||'',target.deviceId)") &&
     !calls.includes("jitsiApi.setAudioOutputDevice(target.label||'',target.deviceId)")) {
   throw new Error('Web call audio routing must use output-device selection only and must not invoke the Android bridge or switch microphone inputs.');
 }
