@@ -55,6 +55,7 @@ test('notification refresh distinguishes loading, empty and network failure', ()
   assert.match(ux, /Chargement des notifications/);
   assert.match(ux, /data-action="retry-notifications"/);
   assert.match(ux, /inbox\.rows = results\[0\]\.data \|\| \[\]/);
+  assert.match(ux, /inbox\.loading = false;\s+if \(inbox\.drawer\) renderInbox\(\)/);
 });
 
 test('companion bubble stays bounded on small screens', () => {
