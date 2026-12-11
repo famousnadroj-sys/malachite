@@ -770,6 +770,10 @@ for (const item of ['private.is_blocked_with(p_callee_id)', "raise exception 'ca
 }
 
 const memberExperience = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (!html.includes('./malachite-user-experience.js?v=20261211-header-layout-v1') ||
+    !sw.includes('./malachite-user-experience.js?v=20261211-header-layout-v1')) {
+  throw new Error('The mobile header layout fix must be loaded and cached under its current asset version.');
+}
 if (!memberExperience.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
     !memberExperience.includes("position:static!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important") ||
     !memberExperience.includes("body:not(.mal-chat-mode)>header .tag2{display:none!important}") ||
