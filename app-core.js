@@ -820,7 +820,7 @@ async function malCheckAdminAccess(){
   }
   return !!(me&&me.id===uid&&allowed);
  })().catch(function(error){
-  if(me&&me.id===uid){malAdminAuthorized=malAdminLastConfirmedFor===uid;malAdminCheckedFor=null;malAdminRetryAfter=Date.now()+5000;if(!malAdminAuthorized&&(tab==='adm'||tab==='founder'))tab='home';console.warn('Vérification du rôle administrateur impossible',error);if(!malStartupPending)draw(true);setTimeout(function(){if(me&&me.id===uid){malAdminRetryAfter=0;draw(true)}},5100)}
+  if(me&&me.id===uid){malAdminAuthorized=malAdminLastConfirmedFor===uid;malAdminCheckedFor=null;malAdminRetryAfter=Date.now()+5000;console.warn('Vérification du rôle administrateur impossible',error);if(!malStartupPending)draw(true);setTimeout(function(){if(me&&me.id===uid){malAdminRetryAfter=0;draw(true)}},5100)}
   return !!(me&&me.id===uid&&malAdminAuthorized&&malAdminLastConfirmedFor===uid);
  }).finally(function(){if(malAdminCheckPromise===pending){malAdminCheckPromise=null;malAdminCheckFor=null}});
  malAdminCheckPromise=pending;return pending;
@@ -1473,8 +1473,9 @@ function malRenderNavigation(){
  var nav=$('nav');if(!nav)return;
  if(malStartupPending||!me){nav.innerHTML='';return}
  var items=[['home','💘','Découvrir'],['match','💗','Match'],['search','🔍','Recherche'],['chat','💬','Messages'],['calls','📞','Appels'],['rdv','📅','RDV'],['offres','⭐','Offres'],['me','👤','Moi']];
- if(malAdminAuthorized)items.push(['adm','🛠','Admin']);
- nav.innerHTML=items.map(function(x){return '<button type="button" data-k="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0])+bdg(x[0])+'</span><small>'+x[2]+'</small></button>'}).join('');
+  var malAdminPending=!malAdminAuthorized&&tab==='adm';
+  if(malAdminAuthorized||malAdminPending)items.push(['adm','🛠','Admin']);
+  nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized;return '<button type="button" data-k="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0])+bdg(x[0])+'</span><small>'+x[2]+'</small></button>'}).join('');
   malBindStableNavigation();
 }
 var MAL_VIEW_STATE_KEY='malachite:view:v1';
