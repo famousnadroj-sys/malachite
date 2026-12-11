@@ -803,6 +803,10 @@ async function sendImg(el){
 function banner(){if(!me)return '';var nb=(tab=='home'&&'Notification' in window&&Notification.permission=='default')?'<div class="wall pop">🔔 <b>Active les notifications</b> pour ne rater aucun message ni rendez-vous.<button class="b1" style="width:100%;margin-top:8px" onclick="askNotif()">Activer</button></div>':'';var t=new Date().toDateString();return nb+rdvs.filter(function(x){return x.statut=='confirme'&&new Date(x.quand).toDateString()==t}).map(function(x){var p=prof(x.de==me.id?x.a:x.de)||{};return '<div class="wall pop">🔔 <b>Aujourd’hui</b> : rendez-vous avec '+esc(p.prenom||'ton match')+' à '+new Date(x.quand).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+esc(x.lieu)+'</div>'}).join('')}
 function ics(id){var x=rdvs.filter(function(y){return y.id==id})[0];if(!x)return;var d=new Date(x.quand),e=new Date(+d+36e5),f=function(z){return z.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'};var t='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:malachite-'+id+'@malachite\r\nDTSTAMP:'+f(new Date())+'\r\nDTSTART:'+f(d)+'\r\nDTEND:'+f(e)+'\r\nSUMMARY:Rendez-vous Malachite\r\nLOCATION:'+String(x.lieu).replace(/[,;\r\n]/g,' ')+'\r\nBEGIN:VALARM\r\nTRIGGER:-PT2H\r\nACTION:DISPLAY\r\nDESCRIPTION:Rendez-vous Malachite\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR';var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='rendez-vous.ics';a.click()}
 var admLoadPromise=null,admLoadQueued=false,admLoadedFor=null;
+// UI hint only: the server must re-authorize every admin operation after restart.
+function malAdminHintKey(uid){return 'malachite:admin-ui-hint:'+String(uid||'')}
+function malHasAdminHint(uid){try{return !!uid&&localStorage.getItem(malAdminHintKey(uid))==='1'}catch(e){return false}}
+function malSetAdminHint(uid,allowed){try{if(allowed)localStorage.setItem(malAdminHintKey(uid),'1');else localStorage.removeItem(malAdminHintKey(uid))}catch(e){}}
 async function malCheckAdminAccess(){
  if(!me)return false;
  var uid=me.id;
@@ -814,7 +818,7 @@ async function malCheckAdminAccess(){
   if(result.error)throw result.error;
   var allowed=result.data===true;
   if(me&&me.id===uid){
-   malAdminAuthorized=allowed;malAdminCheckedFor=uid;malAdminLastConfirmedFor=allowed?uid:null;
+   malAdminAuthorized=allowed;malAdminCheckedFor=uid;malAdminLastConfirmedFor=allowed?uid:null;malSetAdminHint(uid,allowed);
    if(!allowed&&(tab==='adm'||tab==='founder'))tab='home';
    if(!malStartupPending)draw(true);
   }
@@ -1181,6 +1185,18 @@ function malActivateNavigation(event){
  malNavLastActivationAt=now;malNavLastActivationKey=key;
  event.preventDefault();event.stopPropagation();goTab(key);
 }
+function malBindNavigationButton(button){
+ if(!button||button.__malDirectNavigationBound)return;
+ button.__malDirectNavigationBound=true;
+ button.addEventListener('click',function(event){
+  if(button.disabled||malStartupPending||!me)return;
+  var key=button.getAttribute('data-k');if(!key)return;
+  var now=Date.now();
+  if(malNavLastActivationKey===key&&now-malNavLastActivationAt<650)return;
+  malNavLastActivationAt=now;malNavLastActivationKey=key;
+  event.preventDefault();goTab(key);
+ });
+}
 function malBindStableNavigation(){
  if(document.__malStableNavigationBound)return;
  document.__malStableNavigationBound=true;
@@ -1483,9 +1499,10 @@ function malRenderNavigation(){
  var nav=$('nav');if(!nav)return;
  if(malStartupPending||!me){nav.innerHTML='';return}
  var items=[['home','💘','Découvrir'],['match','💗','Match'],['search','🔍','Recherche'],['chat','💬','Messages'],['calls','📞','Appels'],['rdv','📅','RDV'],['offres','⭐','Offres'],['me','👤','Moi']];
-  var malAdminPending=!malAdminAuthorized&&tab==='adm';
+  var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id));
   if(malAdminAuthorized||malAdminPending)items.push(['adm','🛠','Admin']);
   nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized;return '<button type="button" data-k="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0])+bdg(x[0])+'</span><small>'+x[2]+'</small></button>'}).join('');
+  Array.from(nav.querySelectorAll('button[data-k]')).forEach(malBindNavigationButton);
   malBindStableNavigation();
 }
 var MAL_VIEW_STATE_KEY='malachite:view:v1';

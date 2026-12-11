@@ -10,7 +10,7 @@ assert.ok(start >= 0 && end > start, 'document-level navigation delegate must ex
 const navigationSource = source.slice(start, end);
 
 function button(key, disabled = false) {
-  return { disabled, getAttribute: (name) => name === 'data-k' ? key : null };
+  const listeners = {}; return { disabled, listeners, addEventListener: (type, fn) => { listeners[type] = fn; }, getAttribute: (name) => name === 'data-k' ? key : null };
 }
 function setup() {
   const handlers = {};
@@ -62,4 +62,13 @@ test('startup, disabled admin and outside clicks are ignored', () => {
   context.malStartupPending = false;
   handlers.click.handler(event('click', { closest: () => null }, { detail: 0 }));
   assert.deepEqual(calls, []);
+});
+
+
+test('button-level native click fallback works if document delegation misses the target', () => {
+  const { calls, context } = setup();
+  const tab = button('match');
+  context.malBindNavigationButton(tab);
+  tab.listeners.click(event('click', {}, { detail: 1 }));
+  assert.deepEqual(calls, ['match']);
 });

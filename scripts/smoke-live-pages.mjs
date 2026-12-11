@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v181";
+const staticCacheMarker = "malachite-static-v182";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -21,7 +21,7 @@ if (isPullRequest) {
   }
   const app = readFileSync("app-core.js", "utf8");
   const ux = readFileSync("malachite-user-experience.js", "utf8");
-  if (!html.includes("./app-core.js?v=20261211-document-nav-v3") ||
+  if (!html.includes("./app-core.js?v=20261211-pwa-nav-admin-v182") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("function malRetrySession()")) {
     throw new Error("PR candidate HTML and app-core must include the current auth-session recovery implementation.");
@@ -32,6 +32,9 @@ if (isPullRequest) {
       app.includes("button.addEventListener('touchend',malActivateNavigation") ||
       app.includes("button.addEventListener('pointerup',malActivateNavigation") ||
       !app.includes("malBindStableNavigation();") ||
+      !app.includes("function malBindNavigationButton(button)") ||
+      !app.includes("function malHasAdminHint(uid)") ||
+      !app.includes("malSetAdminHint(uid,allowed);") ||
       app.includes('onclick="goTab(') || app.includes('malFounderLandingDone') ||
       !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
     throw new Error("PR candidate navigation must use one persistent delegated listener and preserve restored-tab behavior.");
@@ -90,7 +93,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261211-document-nav-v3";
+const appCoreAsset = "app-core.js?v=20261211-pwa-nav-admin-v182";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
@@ -134,11 +137,13 @@ if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malA
     app.includes("button.addEventListener('touchend',malActivateNavigation") ||
     app.includes("button.addEventListener('pointerup',malActivateNavigation") ||
     !app.includes("malBindStableNavigation();") ||
+    !app.includes("function malBindNavigationButton(button)") ||
+    !app.includes("function malHasAdminHint(uid)") ||
     app.includes('onclick="goTab(') || app.includes('malFounderLandingDone') ||
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261211-document-nav-v3")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261211-pwa-nav-admin-v182")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
