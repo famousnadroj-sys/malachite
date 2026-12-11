@@ -4,83 +4,62 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync('app-core.js', 'utf8');
-const start = source.indexOf('// Keep one click listener on the persistent navigation element');
+const start = source.indexOf('// Delegate navigation input at document level.');
 const end = source.indexOf('function online(', start);
-assert.ok(start >= 0 && end > start, 'persistent delegated navigation binder must exist');
+assert.ok(start >= 0 && end > start, 'document-level navigation delegate must exist');
 const navigationSource = source.slice(start, end);
 
-function createButton(key, disabled = false) {
-  return {
-    key,
-    disabled,
-    getAttribute(name) { return name === 'data-k' ? key : null; },
-    closest(selector) { return selector === 'button[data-k]' ? this : null; }
-  };
+function button(key, disabled = false) {
+  return { disabled, getAttribute: (name) => name === 'data-k' ? key : null };
 }
-function createNav(buttons) {
+function setup() {
   const handlers = {};
-  return {
-    __malStableNavigationBound: false,
-    addEventListener(name, handler, capture) { handlers[name] = { handler, capture }; },
-    contains(button) { return buttons.includes(button); },
-    replaceButtons(next) { buttons = next; },
-    click(button) {
-      const event = {
-        type: 'click', currentTarget: this, target: button,
-        prevented: false, stopped: false,
-        preventDefault() { this.prevented = true; },
-        stopPropagation() { this.stopped = true; }
-      };
-      handlers.click.handler(event);
-      return event;
-    },
-    handlers
-  };
-}
-function setup(buttons, startupPending = false) {
   const calls = [];
-  const nav = createNav(buttons);
+  const nav = { contains: (el) => !!el && el.insideNav };
+  const document = {
+    __malStableNavigationBound: false,
+    addEventListener(type, handler, capture) { handlers[type] = { handler, capture }; }
+  };
   const context = {
-    $: (id) => id === 'nav' ? nav : null,
-    me: { id: 'member' },
-    malStartupPending: startupPending,
-    goTab: (key) => calls.push(key)
+    document, me: { id: 'member' }, malStartupPending: false,
+    goTab: (key) => calls.push(key), Date: { now: () => 1000 }
   };
   vm.runInNewContext(navigationSource, context);
   context.malBindStableNavigation();
-  return { calls, nav, buttons, bind: context.malBindStableNavigation };
+  return { handlers, calls, context, bind: context.malBindStableNavigation };
+}
+function event(type, target, extra = {}) {
+  return { type, target, pointerType: 'touch', detail: 1, prevented: false, stopped: false,
+    preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; }, ...extra };
 }
 
-test('one persistent capture listener activates tabs and accepts child-element clicks', () => {
-  const button = createButton('match');
-  const { calls, nav } = setup([button]);
-  assert.equal(Object.keys(nav.handlers).length, 1);
-  assert.equal(nav.handlers.click.capture, true);
-  const child = { closest(selector) { return selector === 'button[data-k]' ? button : null; } };
-  const event = nav.click(child);
-  assert.equal(event.prevented, true);
+test('document capture handles touch, pointer and click even before nav is created', () => {
+  const { handlers, calls } = setup();
+  assert.deepEqual(Object.keys(handlers).sort(), ['click', 'pointerup', 'touchend']);
+  for (const h of Object.values(handlers)) assert.equal(h.capture, true);
+  const tab = button('match'); tab.insideNav = true;
+  const target = { closest: (selector) => selector === 'nav#nav button[data-k]' ? tab : null };
+  handlers.pointerup.handler(event('pointerup', target));
   assert.deepEqual(calls, ['match']);
 });
 
-test('the same listener works after draw replaces every navigation button', () => {
-  const oldButton = createButton('home');
-  const { calls, nav, bind } = setup([oldButton]);
-  const freshButton = createButton('calls');
-  nav.replaceButtons([freshButton]);
+test('document listener survives replacement of nav and tab buttons', () => {
+  const { handlers, calls, bind } = setup();
+  const tab = button('calls'); tab.insideNav = true;
   bind();
-  nav.click(freshButton);
+  handlers.click.handler(event('click', { closest: () => tab }, { detail: 0 }));
   assert.deepEqual(calls, ['calls']);
-  assert.equal(Object.keys(nav.handlers).length, 1);
+  assert.equal(Object.keys(handlers).length, 3);
 });
 
-test('startup, disabled admin, and non-navigation targets cannot activate tabs', () => {
-  const disabled = createButton('adm', true);
-  const ordinary = { closest() { return null; } };
-  const first = setup([disabled]);
-  first.nav.click(disabled);
-  first.nav.click(ordinary);
-  assert.deepEqual(first.calls, []);
-  const pending = setup([createButton('match')], true);
-  pending.nav.click(pending.buttons[0]);
-  assert.deepEqual(pending.calls, []);
+test('startup, disabled admin and outside clicks are ignored', () => {
+  const { handlers, calls, context } = setup();
+  const disabled = button('adm', true); disabled.insideNav = true;
+  handlers.click.handler(event('click', { closest: () => disabled }, { detail: 0 }));
+  context.malStartupPending = true;
+  const active = button('home'); active.insideNav = true;
+  handlers.click.handler(event('click', { closest: () => active }, { detail: 0 }));
+  context.malStartupPending = false;
+  handlers.click.handler(event('click', { closest: () => null }, { detail: 0 }));
+  assert.deepEqual(calls, []);
 });

@@ -20,17 +20,17 @@ for (const url of supabaseCdnUrls) {
 if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
   throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
 }
-for (const asset of ['./app-core.js?v=20261211-stable-nav-v2', './calls.js?v=20261210-call-audio-startup-v11']) {
+for (const asset of ['./app-core.js?v=20261211-document-nav-v3', './calls.js?v=20261210-call-audio-startup-v11']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261211-stable-nav-v2" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261211-document-nav-v3" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261210-call-audio-startup-v11" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v180') ||
+if (!startupWorker.includes('malachite-static-v181') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -47,9 +47,9 @@ if (!startupAuthRecovery.includes('async function malReadSessionWithRetry()') ||
     !startupAuthRecovery.includes("malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.'")) {
   throw new Error('A transient Supabase session-refresh failure must keep a recovery screen and provide a retry instead of showing a false signed-out state.');
 }
-if (!startupAuthRecovery.includes("nav.addEventListener('click',malActivateNavigation,true)") ||
-    !startupAuthRecovery.includes("event.target.closest('button[data-k]')") ||
-    !startupAuthRecovery.includes('nav.__malStableNavigationBound') ||
+if (!startupAuthRecovery.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
+    !startupAuthRecovery.includes("target.closest('nav#nav button[data-k]')") ||
+    !startupAuthRecovery.includes('document.__malStableNavigationBound') ||
     startupAuthRecovery.includes("button.addEventListener('touchend',malActivateNavigation") ||
     startupAuthRecovery.includes("button.addEventListener('pointerup',malActivateNavigation") ||
     !startupAuthRecovery.includes('malBindStableNavigation();') ||
@@ -602,9 +602,9 @@ const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 const navRender = appCoreSource.slice(appCoreSource.indexOf('function malRenderNavigation()'), appCoreSource.indexOf('var MAL_VIEW_STATE_KEY'));
 const navDraw = appCoreSource.slice(appCoreSource.indexOf('function draw(keep)'), appCoreSource.indexOf('function go('));
 if (!navRender.includes("data-k") ||
-    !appCoreSource.includes("nav.addEventListener('click',malActivateNavigation,true)") ||
-    !appCoreSource.includes("event.target.closest('button[data-k]')") ||
-    !appCoreSource.includes("nav.__malStableNavigationBound") ||
+    !appCoreSource.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
+    !appCoreSource.includes("target.closest('nav#nav button[data-k]')") ||
+    !appCoreSource.includes("document.__malStableNavigationBound") ||
     appCoreSource.includes("button.addEventListener('touchend',malActivateNavigation") ||
     appCoreSource.includes("button.addEventListener('pointerup',malActivateNavigation") ||
     !navRender.includes("malBindStableNavigation();") ||
@@ -1005,7 +1005,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v180') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v181') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
@@ -1016,9 +1016,9 @@ if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&tab==='adm
     appCoreSource.includes("if(!malAdminAuthorized&&(tab==='adm'||tab==='founder'))tab='home';")) {
   throw new Error('Admin must remain visibly locked during transient server checks and still disappear on an explicit server denial.');
 }
-if (!fastRefreshSource.includes("nav.addEventListener('click',malActivateNavigation,true)") ||
-    !fastRefreshSource.includes("event.target.closest('button[data-k]')") ||
-    !fastRefreshSource.includes("nav.__malStableNavigationBound") ||
+if (!fastRefreshSource.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
+    !fastRefreshSource.includes("target.closest('nav#nav button[data-k]')") ||
+    !fastRefreshSource.includes("document.__malStableNavigationBound") ||
     !fastRefreshSource.includes('malBindStableNavigation();') ||
     fastRefreshSource.includes("button.addEventListener('touchend',malActivateNavigation") ||
     fastRefreshSource.includes("button.addEventListener('pointerup',malActivateNavigation")) {
@@ -1034,7 +1034,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('secondaryResults=await Promise.allSettled') || !fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('A secondary request failure must not abort the remaining profile, discovery, appointment and Match loading tasks.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261211-stable-nav-v2"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261211-document-nav-v3"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
 
