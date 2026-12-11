@@ -64,7 +64,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261211-first-load-navigation-v1";
+const appCoreAsset = "app-core.js?v=20261211-first-load-navigation-v2";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes("Match · aperçu")) throw new Error("Unexpected public page title.");
 if (!/<title>Malachite/i.test(html)) throw new Error("Unexpected public page title.");
@@ -92,7 +92,7 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
  if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
 
-if (!isPullRequest && !html.includes("./app-core.js?v=20261211-first-load-navigation-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261211-first-load-navigation-v2")) {
   throw new Error("Public homepage is not referencing the current discovery-count loading-state fix.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
