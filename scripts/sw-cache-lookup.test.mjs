@@ -7,16 +7,23 @@ const app = fs.readFileSync('app-core.js', 'utf8');
 const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
-test('versioned assets prefer the exact cached URL before stale fallback', () => {
+test('versioned assets use network-first refresh with exact and stale offline fallbacks', () => {
   const start = worker.indexOf('const staticPaths');
   const source = start >= 0 ? worker.slice(start) : '';
-  const exact = source.indexOf('await cache.match(request)');
-  const network = source.indexOf('const refreshed = await refresh');
-  const stale = source.indexOf('cache.match(request, { ignoreSearch: true })');
-  assert.ok(exact >= 0, 'exact cache lookup exists');
-  assert.ok(network > exact, 'network refresh follows exact cache lookup');
-  assert.ok(stale > network, 'ignoreSearch is only used after network failure');
-  assert.match(worker, /fetch\(request, \{ signal: AbortSignal\.timeout\(15000\) \}\)/);
+  const exact = source.indexOf('const cachedExact = cachePromise.then');
+  const network = source.indexOf('const refresh = fetch(request, {');
+  const response = source.indexOf('refresh.then(async (fresh) =>');
+  const fresh = source.indexOf('if (fresh) return fresh;', response);
+  const exactFallback = source.indexOf('const cached = await cachedExact;', response);
+  const stale = source.indexOf('cache.match(request, { ignoreSearch: true })', response);
+  assert.ok(exact >= 0, 'exact versioned cache entry is available for offline fallback');
+  assert.ok(network > exact, 'network refresh is started before any cached response is returned');
+  assert.ok(response > network && fresh > response, 'fresh network response takes priority');
+  assert.ok(exactFallback > fresh, 'exact cache is used only after network failure');
+  assert.ok(stale > exactFallback, 'ignoreSearch is only used after exact cache miss');
+  assert.match(worker, /cache: "no-cache"/);
+  assert.match(worker, /AbortSignal\.timeout\(12000\)/);
+  assert.match(worker, /event\.waitUntil\(refresh\.then\(\(\) => undefined\)\)/);
 });
 
 test('critical shell installation retries once with a bounded timeout', () => {
