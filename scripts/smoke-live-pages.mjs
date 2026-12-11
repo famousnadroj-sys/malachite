@@ -104,8 +104,8 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
  if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
 
-if (!isPullRequest && !html.includes("./app-core.js?v=20261211-startup-network-first-v2")) {
-  throw new Error("Public homepage is not referencing the current discovery-count loading-state fix.");
+if (!isPullRequest && !html.includes("./app-core.js?v=20261211-auth-recovery-v1")) {
+  throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
   throw new Error("Public homepage is not referencing the current stable call/media cache key.");
