@@ -1541,6 +1541,23 @@ async function malReadSessionWithRetry(){
  malSessionReadPromise=task;
  try{return await task}finally{if(malSessionReadPromise===task)malSessionReadPromise=null}
 }
+function malRecoverInitialSession(session){
+ if(!malStartupPending)return false;
+ me=session&&session.user?session.user:null;
+ malStartupPending=false;malStartupMessage='';malAuthBooted=true;
+ malUpdateProgressStep(68,'Session vérifiée…');
+ malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…');
+ if(!me){mode='landing';draw();return true}
+ restoreMalView();malRenderNavigation();draw(true);
+ var profileLoad;try{profileLoad=load()}catch(error){profileLoad=Promise.reject(error)}
+ Promise.resolve(profileLoad).then(async function(){
+  try{await malAttachPendingSignupAvatar()}catch(error){console.warn('Pending signup avatar could not be attached',error)}
+  if(tab==='chat')try{await loadChat()}catch(error){console.warn('Chargement initial des messages différé',error)}
+  try{draw(true)}catch(error){console.warn('Restauration visuelle Malachite différée',error)}
+  if(fresh)fresh=false;
+ }).catch(function(error){console.warn('Malachite profile load failed',error);try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}});
+ return true;
+}
 function malStartupView(){var failed=malStartupMessage==='Connexion non vérifiée. Vérifie Internet puis réessaie.';var snap=failed?null:malReadFastHome();if(snap&&snap.html)return '<div class="mal-fast-refresh-note" role="status" style="padding:8px 12px;text-align:center;font:12px system-ui;color:#8b6075;background:#fff4f8;border-bottom:1px solid #f1d2df">Actualisation rapide · restauration de ton interface…</div>'+snap.html;var status=malStartupMessage||'Restauration de ton interface…';return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt="Malachite"><p style="text-align:center;color:#8b6075;font-size:13px">'+status+'</p>'+(failed?'<button type="button" class="b1" onclick="malRetrySession()" style="margin:10px auto;min-width:150px">Réessayer</button>':'')+'</section>'}
 async function malRetrySession(){malStartupMessage='Vérification de ta session…';draw();try{var r=await malReadSessionWithRetry();if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;if(!me){malStartupPending=false;malStartupMessage='';malAuthBooted=true;malRenderNavigation();draw();return}restoreMalView();malStartupPending=false;malStartupMessage='';malAuthBooted=true;malRenderNavigation();await load();if(tab==='chat')await loadChat();draw(true)}catch(e){malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.';draw()}}
 function founderDashboard(){
@@ -1569,13 +1586,14 @@ else{
 }
 $('v').innerHTML=malPageHTML;if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
 function go(t,forceRefresh){if(t!=='chat')closeTypingChannel();document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});tab=t;persistMalView();msg='';lastSig='';clearInterval(timer);var refreshTask=null;if(t=='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}else if(t=='home'||t=='search'||t=='me'){refreshTask=load(!!forceRefresh).then(draw)}else if(t==='match'){refreshTask=load(!!forceRefresh).then(function(){return loadMatchData()}).then(function(){if(tab==='match')draw(true)})}else if(t==='calls'){refreshTask=Promise.resolve().then(function(){if(tab==='calls'&&window.malRefreshCallCenter)return window.malRefreshCallCenter()})}else if(t=='rdv'){refreshTask=loadRdv().then(draw)}else if(t=='adm'){refreshTask=loadAdm()}draw();/* Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer ici une seconde signature Storage concurrente à l’ouverture de Moi. */return refreshTask||Promise.resolve()}
-sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION')return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}});
+sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-malResumeAt<1500)return;malResumeBusy=true;malResumeAt=Date.now();try{var r=await malReadSessionWithRetry();if(r.error)throw r.error;var next=r.data&&r.data.session?r.data.session.user:null;var sameWarmUser=!!(next&&me&&next.id===me.id&&loadedUid===next.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<60000);me=next;if(me){restoreMalView();if(sameWarmUser){draw(true);if(tab==='chat'&&open)loadChat();return}await load();if(tab==='chat'&&open)await loadChat()}else{open=null;msgs=[]}draw(true)}catch(e){console.warn('Malachite session refresh failed',e);draw(true)}finally{malResumeBusy=false}}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)malResumeSession()});
 window.addEventListener('pageshow',function(e){if(e.persisted)malResumeSession()});
 draw();malUpdateProgressStep(58,'Vérification de ta session…');
 malReadSessionWithRetry().then(function(r){
+ if(!malStartupPending)return;
  if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;malRenderNavigation();malUpdateProgressStep(68,'Session vérifiée…');
  if(me){malUpdateProgressStep(76,'Restauration de ton interface…');restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}
   // Paint completion before synchronous draw(): a blocked main thread prevents
@@ -1595,4 +1613,4 @@ malReadSessionWithRetry().then(function(r){
    try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}
   });
  }else{draw();malUpdateProgressComplete('Version installée')}
-}).catch(function(error){console.warn('Malachite session restore failed',error);malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.';malAuthBooted=false;draw();malUpdateProgressComplete('Connexion à vérifier · réessaie')});
+}).catch(function(error){if(!malStartupPending)return;console.warn('Malachite session restore failed',error);malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.';malAuthBooted=false;draw();malUpdateProgressComplete('Connexion à vérifier · réessaie')});
