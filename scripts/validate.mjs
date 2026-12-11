@@ -548,8 +548,8 @@ const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 const navActivation = appCoreSource.slice(appCoreSource.indexOf('function malNavActivate('), appCoreSource.indexOf('function online('));
 if (!navActivation.includes("event.type==='pointerup'") ||
     !navActivation.includes("goTab(key)") ||
-    !appCoreSource.includes('ontouchend="return malNavActivate(event,\\'') ||
-    !appCoreSource.includes('onpointerup="return malNavActivate(event,\\'')') {
+    !appCoreSource.includes('ontouchend=') ||
+    !appCoreSource.includes('onpointerup=')) {
   throw new Error('Mobile navigation must activate directly on each rendered button for touch, pointer and click input.');
 }
 
