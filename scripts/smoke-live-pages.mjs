@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v184";
+const staticCacheMarker = "malachite-static-v185";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -21,10 +21,12 @@ if (isPullRequest) {
   }
   const app = readFileSync("app-core.js", "utf8");
   const ux = readFileSync("malachite-user-experience.js", "utf8");
-  if (!html.includes("./app-core.js?v=20261211-pwa-nav-admin-v184") ||
+  if (!html.includes("./app-core.js?v=20261211-session-timeout-v185") ||
       !app.includes("async function malReadSessionWithRetry()") ||
+      !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
+      !app.includes("window.location.reload()") ||
       !app.includes("function malRetrySession()")) {
-    throw new Error("PR candidate HTML and app-core must include the current auth-session recovery implementation.");
+    throw new Error("PR candidate HTML and app-core must include bounded auth-session recovery.");
   }
   if (!app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
       !app.includes("target.closest('nav#nav button[data-k]')") ||
@@ -93,7 +95,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261211-pwa-nav-admin-v184";
+const appCoreAsset = "app-core.js?v=20261211-session-timeout-v185";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
@@ -143,7 +145,7 @@ if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malA
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261211-pwa-nav-admin-v184")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261211-session-timeout-v185")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {

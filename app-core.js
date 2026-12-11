@@ -1532,8 +1532,18 @@ async function malReadSessionWithRetry(){
  var task=(async function(){
   var lastError=null;
   for(var attempt=0;attempt<2;attempt++){
-   try{var result=await sb.auth.getSession();if(!result.error)return result;lastError=result.error}
-   catch(error){lastError=error}
+   var timeoutId=null;
+   try{
+    var sessionPromise=sb.auth.getSession();
+    var timeoutPromise=new Promise(function(resolve,reject){timeoutId=window.setTimeout(function(){reject(new Error('La vérification de la session Supabase dépasse le délai autorisé.'))},8000)});
+    var result=await Promise.race([sessionPromise,timeoutPromise]);
+    if(timeoutId!==null)window.clearTimeout(timeoutId);
+    if(!result.error)return result;
+    lastError=result.error;
+   }catch(error){
+    if(timeoutId!==null)window.clearTimeout(timeoutId);
+    lastError=error;
+   }
    if(attempt===0)await new Promise(function(resolve){setTimeout(resolve,800)});
   }
   throw lastError||new Error('La session Supabase n’a pas pu être vérifiée.');
@@ -1558,7 +1568,7 @@ function malRecoverInitialSession(session){
  }).catch(function(error){console.warn('Malachite profile load failed',error);try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}});
  return true;
 }
-function malStartupView(){var failed=malStartupMessage==='Connexion non vérifiée. Vérifie Internet puis réessaie.';var snap=failed?null:malReadFastHome();if(snap&&snap.html)return '<div class="mal-fast-refresh-note" role="status" style="padding:8px 12px;text-align:center;font:12px system-ui;color:#8b6075;background:#fff4f8;border-bottom:1px solid #f1d2df">Actualisation rapide · restauration de ton interface…</div>'+snap.html;var status=malStartupMessage||'Restauration de ton interface…';return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt="Malachite"><p style="text-align:center;color:#8b6075;font-size:13px">'+status+'</p>'+(failed?'<button type="button" class="b1" onclick="malRetrySession()" style="margin:10px auto;min-width:150px">Réessayer</button>':'')+'</section>'}
+function malStartupView(){var failed=malStartupMessage==='Connexion non vérifiée. Vérifie Internet puis réessaie.';var snap=failed?null:malReadFastHome();if(snap&&snap.html)return '<div class="mal-fast-refresh-note" role="status" style="padding:8px 12px;text-align:center;font:12px system-ui;color:#8b6075;background:#fff4f8;border-bottom:1px solid #f1d2df">Actualisation rapide · restauration de ton interface…</div>'+snap.html;var status=malStartupMessage||'Restauration de ton interface…';return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt="Malachite"><p style="text-align:center;color:#8b6075;font-size:13px">'+status+'</p>'+(failed?'<button type="button" class="b1" onclick="window.location.reload()" style="margin:10px auto;min-width:150px">Réessayer</button>':'')+'</section>'}
 async function malRetrySession(){malStartupMessage='Vérification de ta session…';draw();try{var r=await malReadSessionWithRetry();if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;if(!me){malStartupPending=false;malStartupMessage='';malAuthBooted=true;malRenderNavigation();draw();return}restoreMalView();malStartupPending=false;malStartupMessage='';malAuthBooted=true;malRenderNavigation();await load();if(tab==='chat')await loadChat();draw(true)}catch(e){malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.';draw()}}
 function founderDashboard(){
  if(!me||!malAdminAuthorized)return '<section class="card"><h2>Accès réservé</h2><p class="note">Cet espace est privé.</p></section>';
