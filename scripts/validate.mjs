@@ -591,9 +591,9 @@ if (!navRender.includes("data-k") ||
     navDraw.indexOf("malRenderNavigation();") < 0 ||
     navDraw.indexOf("malRenderNavigation();") > navDraw.indexOf("var malPageFn=") ||
     !appCoreSource.includes("malStartupNav(){return ''}")) {
-  throw new Error('Navigation must activate on Android touch pointerup and accessible click, render before page content, and keep startup placeholders hidden.');
+  throw new Error('Navigation must activate on touchend/pointerup/click, render before page content, respect the restored tab, and keep startup placeholders hidden.');
 }
-if (!previewHtmlSource.includes('malachite-navigation-polish-v174') ||
+if (!previewHtmlSource.includes('malachite-navigation-polish-v175') ||
     !previewHtmlSource.includes('background:linear-gradient(125deg,#a91249 0%,#d81b60 54%,#ff6b9d 100%)!important') ||
     !previewHtmlSource.includes('body:not(.mal-chat-mode)>header .tag2{display:none!important}') ||
     !previewHtmlSource.includes('nav#nav button.on::before')) {
