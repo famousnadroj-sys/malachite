@@ -25,9 +25,11 @@ if (isPullRequest) {
       !app.includes("function malRetrySession()")) {
     throw new Error("PR candidate HTML and app-core must include the current auth-session recovery implementation.");
   }
-  if (!app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
+  if (!app.includes("document.addEventListener('touchend',malActivateNavigation,true)") ||
+      !app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
       !app.includes("document.addEventListener('click',malActivateNavigation,true)") ||
-      app.includes('onclick="goTab(')) {
+      app.includes('onclick="goTab(') || app.includes('malFounderLandingDone') ||
+      !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
     throw new Error("PR candidate navigation must support touchend, pointerup and accessible click fallback without forced Admin routing.");
   }
   if (!html.includes("malachite-navigation-polish-v175") || !html.includes("nav#nav button.on::before")) {
@@ -112,9 +114,11 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
  if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
 
-if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
+if (!isPullRequest && (!app.includes("document.addEventListener('touchend',malActivateNavigation,true)") ||
+    !app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
     !app.includes("document.addEventListener('click',malActivateNavigation,true)") ||
-    app.includes('onclick="goTab('))) {
+    app.includes('onclick="goTab(') || app.includes('malFounderLandingDone') ||
+    !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing the Android touch fallback or still forces Admin on refresh.");
 }
 if (!isPullRequest && !html.includes("./app-core.js?v=20261211-nav-stability-v3")) {
