@@ -820,7 +820,7 @@ async function malCheckAdminAccess(){
   }
   return !!(me&&me.id===uid&&allowed);
  })().catch(function(error){
-  if(me&&me.id===uid){malAdminAuthorized=malAdminLastConfirmedFor===uid;malAdminCheckedFor=null;malAdminRetryAfter=Date.now()+5000;if(!malAdminAuthorized&&(tab==='adm'||tab==='founder'))tab='home';console.warn('Vérification du rôle administrateur impossible',error);if(!malStartupPending)draw(true);setTimeout(function(){if(me&&me.id===uid){malAdminRetryAfter=0;draw(true)}},5100)}
+  if(me&&me.id===uid){malAdminAuthorized=malAdminLastConfirmedFor===uid;malAdminCheckedFor=null;malAdminRetryAfter=Date.now()+5000;console.warn('Vérification du rôle administrateur impossible',error);if(!malStartupPending)draw(true);setTimeout(function(){if(me&&me.id===uid){malAdminRetryAfter=0;draw(true)}},5100)}
   return !!(me&&me.id===uid&&malAdminAuthorized&&malAdminLastConfirmedFor===uid);
  }).finally(function(){if(malAdminCheckPromise===pending){malAdminCheckPromise=null;malAdminCheckFor=null}});
  malAdminCheckPromise=pending;return pending;
@@ -1148,37 +1148,36 @@ window.openLinkedMessage=openLinkedMessage;
 
 function closeConv(){closeTypingChannel();open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig='';go('chat')}
 function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k)}
-// Android PWA/WebView can occasionally omit the synthetic click after a touch.
-// Activate on touch pointerup, and keep click for mouse and keyboard users.
+// Bind the handlers to each freshly rendered tab button. This avoids
+// relying on document-level delegated events in Android standalone/PWA mode.
 var malNavLastActivationAt=0,malNavLastActivationKey='';
 function malActivateNavigation(event){
- var target=event.target,button=target&&target.closest?target.closest('#nav button[data-k]'):null;
+ var button=event.currentTarget;
  if(!button||malStartupPending||!me)return;
  var key=button.getAttribute('data-k');if(!key)return;
  var now=Date.now();
  if(event.type==='pointerup'&&event.pointerType==='mouse')return;
  if(event.type==='touchend'||event.type==='pointerup'){
-  if(malNavLastActivationKey===key&&now-malNavLastActivationAt<500){event.preventDefault();event.stopPropagation();return}
+  if(malNavLastActivationKey===key&&now-malNavLastActivationAt<650){event.preventDefault();event.stopPropagation();return}
   malNavLastActivationAt=now;malNavLastActivationKey=key;
   event.preventDefault();event.stopPropagation();goTab(key);return;
  }
  if(event.type==='click'){
-  if(malNavLastActivationKey===key&&now-malNavLastActivationAt<900){event.preventDefault();event.stopPropagation();return}
+  if(event.detail>0&&malNavLastActivationKey===key&&now-malNavLastActivationAt<650){event.preventDefault();event.stopPropagation();return}
   malNavLastActivationAt=now;malNavLastActivationKey=key;
   event.preventDefault();event.stopPropagation();goTab(key);
  }
 }
-if(!window.__malNavigationActivationBound){
- window.__malNavigationActivationBound=true;
- document.addEventListener('touchend',malActivateNavigation,true);
- document.addEventListener('pointerup',malActivateNavigation,true);
- document.addEventListener('click',malActivateNavigation,true);
+function malBindStableNavigation(){
+ var nav=$('nav');if(!nav)return;
+ nav.querySelectorAll('button[data-k]').forEach(function(button){
+  if(button.__malDirectNavigationBound)return;
+  button.__malDirectNavigationBound=true;
+  button.addEventListener('touchend',malActivateNavigation,{passive:false});
+  button.addEventListener('pointerup',malActivateNavigation);
+  button.addEventListener('click',malActivateNavigation);
+ });
 }
-// Delegate from document, not the nav node: this remains active if startup
-// replaces the navigation element as well as when draw() replaces its buttons.
-// Navigation is activated directly on each rendered button. This avoids
-// relying on delegated click delivery in Android standalone/PWA mode.
-function malBindStableNavigation(){}
 function online(p){if(!p||!p.id)return false;if(presenceReady)return !!onlineIds[p.id];return !!(p.derniere_vue&&Date.now()-new Date(p.derniere_vue)<120000)}
 function presence(p){
  if(online(p))return '<span class="on2">🟢 En ligne</span>';
@@ -1474,8 +1473,10 @@ function malRenderNavigation(){
  var nav=$('nav');if(!nav)return;
  if(malStartupPending||!me){nav.innerHTML='';return}
  var items=[['home','💘','Découvrir'],['match','💗','Match'],['search','🔍','Recherche'],['chat','💬','Messages'],['calls','📞','Appels'],['rdv','📅','RDV'],['offres','⭐','Offres'],['me','👤','Moi']];
- if(malAdminAuthorized)items.push(['adm','🛠','Admin']);
- nav.innerHTML=items.map(function(x){return '<button type="button" data-k="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0])+bdg(x[0])+'</span><small>'+x[2]+'</small></button>'}).join('');
+  var malAdminPending=!malAdminAuthorized&&tab==='adm';
+  if(malAdminAuthorized||malAdminPending)items.push(['adm','🛠','Admin']);
+  nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized;return '<button type="button" data-k="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0])+bdg(x[0])+'</span><small>'+x[2]+'</small></button>'}).join('');
+  malBindStableNavigation();
 }
 var MAL_VIEW_STATE_KEY='malachite:view:v1';
 function persistMalView(){
