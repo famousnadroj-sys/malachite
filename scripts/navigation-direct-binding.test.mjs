@@ -98,7 +98,9 @@ test('INITIAL_SESSION restores authenticated navigation when getSession is delay
   const end = source.indexOf('function malStartupView(', start);
   assert.ok(start >= 0 && end > start, 'initial auth recovery helper must exist');
   const calls = [];
+  const deferred = [];
   const context = {
+    window: { setTimeout: (fn) => { deferred.push(fn); return deferred.length; } },
     malStartupPending: true, malStartupMessage: 'Connexion non vérifiée.',
     malAuthBooted: false, me: null, mode: 'landing', tab: 'home', fresh: false,
     malUpdateProgressStep: (...args) => calls.push(['progress', ...args]),
@@ -116,6 +118,9 @@ test('INITIAL_SESSION restores authenticated navigation when getSession is delay
   assert.equal(context.malStartupPending, false);
   assert.equal(context.malAuthBooted, true);
   assert.equal(context.me.id, 'member');
+  assert.deepEqual(calls.filter(([name]) => ['restore', 'navigation', 'draw', 'load'].includes(name)), []);
+  assert.equal(deferred.length, 1, 'UI and data work must be deferred until after the auth callback');
+  deferred[0]();
   assert.ok(calls.some(([name]) => name === 'navigation'));
   assert.equal(context.malRecoverInitialSession({ user: { id: 'member' } }), false);
 });
@@ -124,7 +129,9 @@ test('INITIAL_SESSION without a user releases startup into the signed-out screen
   const start = source.indexOf('function malRecoverInitialSession(');
   const end = source.indexOf('function malStartupView(', start);
   const calls = [];
+  const deferred = [];
   const context = {
+    window: { setTimeout: (fn) => { deferred.push(fn); return deferred.length; } },
     malStartupPending: true, malStartupMessage: 'Connexion non vérifiée.',
     malAuthBooted: false, me: null, mode: 'loading',
     malUpdateProgressStep: () => {}, malUpdateProgressComplete: () => {},
@@ -135,6 +142,10 @@ test('INITIAL_SESSION without a user releases startup into the signed-out screen
   assert.equal(context.malStartupPending, false);
   assert.equal(context.malAuthBooted, true);
   assert.equal(context.me, null);
+  assert.equal(context.mode, 'loading');
+  assert.deepEqual(calls, []);
+  assert.equal(deferred.length, 1);
+  deferred[0]();
   assert.equal(context.mode, 'landing');
   assert.deepEqual(calls, ['draw']);
 });

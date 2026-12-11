@@ -1553,19 +1553,23 @@ async function malReadSessionWithRetry(){
 }
 function malRecoverInitialSession(session){
  if(!malStartupPending)return false;
+ // Supabase invokes auth-state listeners while its internal auth lock is held.
+ // Defer rendering and all Supabase queries until this callback has returned.
  me=session&&session.user?session.user:null;
  malStartupPending=false;malStartupMessage='';malAuthBooted=true;
  malUpdateProgressStep(68,'Session vérifiée…');
  malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…');
- if(!me){mode='landing';draw();return true}
- restoreMalView();malRenderNavigation();draw(true);
- var profileLoad;try{profileLoad=load()}catch(error){profileLoad=Promise.reject(error)}
- Promise.resolve(profileLoad).then(async function(){
-  try{await malAttachPendingSignupAvatar()}catch(error){console.warn('Pending signup avatar could not be attached',error)}
-  if(tab==='chat')try{await loadChat()}catch(error){console.warn('Chargement initial des messages différé',error)}
-  try{draw(true)}catch(error){console.warn('Restauration visuelle Malachite différée',error)}
-  if(fresh)fresh=false;
- }).catch(function(error){console.warn('Malachite profile load failed',error);try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}});
+ window.setTimeout(function(){
+  if(!me){mode='landing';draw();return}
+  restoreMalView();malRenderNavigation();draw(true);
+  var profileLoad;try{profileLoad=load()}catch(error){profileLoad=Promise.reject(error)}
+  Promise.resolve(profileLoad).then(async function(){
+   try{await malAttachPendingSignupAvatar()}catch(error){console.warn('Pending signup avatar could not be attached',error)}
+   if(tab==='chat')try{await loadChat()}catch(error){console.warn('Chargement initial des messages différé',error)}
+   try{draw(true)}catch(error){console.warn('Restauration visuelle Malachite différée',error)}
+   if(fresh)fresh=false;
+  }).catch(function(error){console.warn('Malachite profile load failed',error);try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}});
+ },0);
  return true;
 }
 function malStartupView(){var failed=malStartupMessage==='Connexion non vérifiée. Vérifie Internet puis réessaie.';var snap=failed?null:malReadFastHome();if(snap&&snap.html)return '<div class="mal-fast-refresh-note" role="status" style="padding:8px 12px;text-align:center;font:12px system-ui;color:#8b6075;background:#fff4f8;border-bottom:1px solid #f1d2df">Actualisation rapide · restauration de ton interface…</div>'+snap.html;var status=malStartupMessage||'Restauration de ton interface…';return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt="Malachite"><p style="text-align:center;color:#8b6075;font-size:13px">'+status+'</p>'+(failed?'<button type="button" class="b1" onclick="window.location.reload()" style="margin:10px auto;min-width:150px">Réessayer</button>':'')+'</section>'}
