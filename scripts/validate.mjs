@@ -577,14 +577,14 @@ if (!deployedSmokeSource.includes('https://malachite-call-preview.vercel.app/') 
 const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 const navActivation = appCoreSource.slice(appCoreSource.indexOf('function malBindStableNavigation()'), appCoreSource.indexOf('function online('));
 const navRender = appCoreSource.slice(appCoreSource.indexOf("$('nav').innerHTML"), appCoreSource.indexOf('function go('));
-if (!navActivation.includes("nav.addEventListener('click'") ||
-    !navActivation.includes("closest('button[data-k]')") ||
-    !appCoreSource.includes("malStableNavBound") ||
+if (!navActivation.includes("document.addEventListener('click'") ||
+    !navActivation.includes("closest('nav#nav button[data-k]')") ||
+    !appCoreSource.includes("malDocumentNavBound") ||
     !navRender.includes("data-k") ||
     navRender.includes("onclick=") ||
     navRender.includes("onpointerup=") ||
     navRender.includes("ontouchend=")) {
-  throw new Error('Mobile navigation must use one delegated click listener on the stable nav container.');
+  throw new Error('Mobile navigation must use document-level delegated clicks so tabs remain active across first render and nav replacement.');
 }
 if (!appCoreSource.includes("malAdminAuthorized=malAdminLastConfirmedFor===uid") ||
     !appCoreSource.includes("malAdminLastConfirmedFor!==me.id")) {
