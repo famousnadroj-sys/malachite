@@ -82,3 +82,10 @@ test('notification refresh distinguishes loading, empty and network failure', ()
 test('companion bubble stays bounded on small screens', () => {
   assert.match(html, /max-height:min\(35vh,220px\);overflow-y:auto;overscroll-behavior:contain/);
 });
+
+
+test('Supabase CDN fallback uses the published UMD filename', () => {
+  assert.ok(worker.includes('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'));
+  assert.ok(worker.includes('https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'));
+  assert.doesNotMatch(worker, /supabase\.min\.js/);
+});

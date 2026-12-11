@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v177";
+const staticCacheMarker = "malachite-static-v178";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -91,6 +91,13 @@ async function get(path, expected, cacheBust = false) {
 
 const appCoreAsset = "app-core.js?v=20261211-direct-nav-v1";
 const html = await get("", "./" + appCoreAsset, true);
+for (const url of [
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+]) {
+  if (!html.includes(url)) throw new Error("Live page is not using the valid Supabase UMD asset path: " + url);
+}
+if (html.includes("supabase.min.js")) throw new Error("Live page still references the nonexistent Supabase minified UMD path.");
 if (!html.includes("Match · aperçu")) throw new Error("Unexpected public page title.");
 if (!/<title>Malachite/i.test(html)) throw new Error("Unexpected public page title.");
 if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawknyxcjslvhknomkd")) {
