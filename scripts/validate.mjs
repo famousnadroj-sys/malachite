@@ -576,15 +576,20 @@ if (!deployedSmokeSource.includes('https://malachite-call-preview.vercel.app/') 
 
 const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 const navActivation = appCoreSource.slice(appCoreSource.indexOf('function malBindStableNavigation()'), appCoreSource.indexOf('function online('));
-const navRender = appCoreSource.slice(appCoreSource.indexOf("$('nav').innerHTML"), appCoreSource.indexOf('function go('));
+const navRender = appCoreSource.slice(appCoreSource.indexOf('function malRenderNavigation()'), appCoreSource.indexOf('var MAL_VIEW_STATE_KEY'));
+const navDraw = appCoreSource.slice(appCoreSource.indexOf('function draw(keep)'), appCoreSource.indexOf('function go('));
 if (!navActivation.includes("document.addEventListener('click'") ||
     !navActivation.includes("closest('nav#nav button[data-k]')") ||
     !appCoreSource.includes("malDocumentNavBound") ||
     !navRender.includes("data-k") ||
+    navRender.includes("disabled") ||
     navRender.includes("onclick=") ||
     navRender.includes("onpointerup=") ||
-    navRender.includes("ontouchend=")) {
-  throw new Error('Mobile navigation must use document-level delegated clicks so tabs remain active across first render and nav replacement.');
+    navRender.includes("ontouchend=") ||
+    navDraw.indexOf("malRenderNavigation();") < 0 ||
+    navDraw.indexOf("malRenderNavigation();") > navDraw.indexOf("var malPageFn=") ||
+    !appCoreSource.includes("malStartupNav(){return ''}")) {
+  throw new Error('Navigation must be enabled independently before page rendering and hidden (not disabled) during session verification.');
 }
 if (!appCoreSource.includes("malAdminAuthorized=malAdminLastConfirmedFor===uid") ||
     !appCoreSource.includes("malAdminLastConfirmedFor!==me.id")) {
