@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v168";
+const staticCacheMarker = "malachite-static-v169";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -18,6 +18,9 @@ if (isPullRequest) {
   const callRuntime = readFileSync("call-runtime.js", "utf8");
   if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261210-call-runtime-v8")) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
+  }
+  if (!worker.includes('networkPage.then((fresh) => fresh || cachedPage)') || !worker.includes('refresh.then(async (fresh) =>')) {
+    throw new Error("PR candidate service worker must use network-first startup with an offline cache fallback.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
     throw new Error("PR candidate service worker is not aligned to the website call assets and cache v158.");
@@ -64,7 +67,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261211-stable-nav-admin-recheck-v1";
+const appCoreAsset = "app-core.js?v=20261211-startup-network-first-v2";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes("Match · aperçu")) throw new Error("Unexpected public page title.");
 if (!/<title>Malachite/i.test(html)) throw new Error("Unexpected public page title.");
@@ -92,7 +95,7 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
  if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
 
-if (!isPullRequest && !html.includes("./app-core.js?v=20261211-stable-nav-admin-recheck-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261211-startup-network-first-v2")) {
   throw new Error("Public homepage is not referencing the current discovery-count loading-state fix.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {

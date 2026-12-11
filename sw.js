@@ -1,11 +1,11 @@
 // Mobile navigation pointer fallback ships with the v165 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124.
-const CACHE = "malachite-static-v168";
+const CACHE = "malachite-static-v169";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js", "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"];
-const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261210-call-audio-startup-v11", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261209-display-controls-v1", "./app-core.js?v=20261211-stable-nav-admin-recheck-v1", "./malachite-avatar-ui.js", "./malachite-chat-ui.js?v=20261130-call-controls-v1", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
+const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261210-call-audio-startup-v11", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261209-display-controls-v1", "./app-core.js?v=20261211-startup-network-first-v2", "./malachite-avatar-ui.js", "./malachite-chat-ui.js?v=20261130-call-controls-v1", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261210-call-audio-startup-v11", "./i18n.js", "./app-core.js?v=20261211-stable-nav-admin-recheck-v1"];
+const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261210-call-audio-startup-v11", "./i18n.js", "./app-core.js?v=20261211-startup-network-first-v2"];
 
 async function fetchRequiredAsset(path) {
   let lastError;
@@ -71,41 +71,46 @@ self.addEventListener("fetch", (event) => {
   if (/\/(auth|rest|storage|functions)\/v1\//.test(url.pathname)) return;
   if (request.headers.has("Authorization")) return;
   if (request.mode === "navigate") {
-    // Serve the cached app shell immediately, then refresh it in the background.
+    // Network-first prevents a stale HTML shell from booting against newer assets.
+    // The cached page is used only when the network is unavailable or times out.
     const cachePromise = caches.open(CACHE).catch(() => null);
     const cachedPage = cachePromise.then((cache) => cache ? cache.match("./") : null);
-    const networkPage = fetch(request, { signal: AbortSignal.timeout(15000) }).then((response) => {
-      if (!response || !response.ok) return response;
+    const networkPage = fetch(request, {
+      cache: "no-cache",
+      signal: AbortSignal.timeout(12000)
+    }).then((response) => {
+      if (!response || !response.ok) throw new Error("Navigation refresh failed");
       return cachePromise.then((cache) => cache ? cache.put("./", response.clone()) : undefined)
-        .then(() => response, () => response);
+        .then(() => response);
     }).catch(() => null);
     event.waitUntil(networkPage.then(() => undefined));
     event.respondWith(
-      cachedPage.then((cached) => cached || networkPage).then((response) => response || Response.error())
+      networkPage.then((fresh) => fresh || cachedPage).then((response) => response || Response.error())
     );
     return;
   }
   const staticPaths = APP_SHELL.map((path) => new URL(path, self.registration.scope).pathname);
   if (staticPaths.includes(url.pathname)) {
-    // Start the network refresh and register its lifetime before the fetch event handler returns.
+    // Network-first ensures a just-published script replaces an old cached copy
+    // on the very first launch. Cached files remain an offline fallback.
     const cachePromise = caches.open(CACHE).catch(() => null);
-    const refresh = fetch(request, { signal: AbortSignal.timeout(15000) }).then((response) => {
-      if (!response || !response.ok) return response;
+    const cachedExact = cachePromise.then((cache) => cache ? cache.match(request) : null);
+    const refresh = fetch(request, {
+      cache: "no-cache",
+      signal: AbortSignal.timeout(12000)
+    }).then((response) => {
+      if (!response || !response.ok) throw new Error("Static asset refresh failed");
       return cachePromise.then((cache) => cache ? cache.put(request, response.clone()) : undefined)
-        .then(() => response, () => response);
+        .then(() => response);
     }).catch(() => null);
     event.waitUntil(refresh.then(() => undefined));
     event.respondWith(
-      cachePromise.then(async (cache) => {
-        // Query strings carry asset versions. Always prefer the exact URL;
-        // a stale version is only an offline fallback after the network fails.
-        const cached = cache ? await cache.match(request) : null;
+      refresh.then(async (fresh) => {
+        if (fresh) return fresh;
+        const cached = await cachedExact;
         if (cached) return cached;
-        const refreshed = await refresh;
-        if (refreshed) return refreshed;
-        const staleFallback = cache
-          ? await cache.match(request, { ignoreSearch: true })
-          : null;
+        const cache = await cachePromise;
+        const staleFallback = cache ? await cache.match(request, { ignoreSearch: true }) : null;
         return staleFallback || Response.error();
       })
     );
