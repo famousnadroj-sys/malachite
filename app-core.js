@@ -806,7 +806,7 @@ var admLoadPromise=null,admLoadQueued=false,admLoadedFor=null;
 // UI hint only: the server must re-authorize every admin operation after restart.
 function malAdminHintKey(uid){return 'malachite:admin-ui-hint:'+String(uid||'')}
 function malHasAdminHint(uid){try{return !!uid&&localStorage.getItem(malAdminHintKey(uid))==='1'}catch(e){return false}}
-function malSetAdminHint(uid,allowed){try{if(allowed)localStorage.setItem(malAdminHintKey(uid),'1');else localStorage.removeItem(malAdminHintKey(uid))}catch(e){}}
+function malSetAdminHint(uid,allowed){if(!allowed)return;try{if(uid)localStorage.setItem(malAdminHintKey(uid),'1')}catch(e){}}
 async function malCheckAdminAccess(){
  if(!me)return false;
  var uid=me.id;
