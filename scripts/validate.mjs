@@ -19,6 +19,13 @@ if (!html.includes('href="./app-core.js?v=20261211-startup-network-first-v2" fet
     !html.includes('href="./calls.js?v=20261210-call-audio-startup-v11" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
+const startupWorker = fs.readFileSync('sw.js', 'utf8');
+if (!startupWorker.includes('malachite-static-v169') ||
+    !startupWorker.includes('cache: "no-cache"') ||
+    !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
+    !startupWorker.includes('refresh.then(async (fresh) =>')) {
+  throw new Error('The service worker must load fresh HTML and versioned assets before using cached fallbacks.');
+}
 const frontendFiles = ['app-core.js', 'call-runtime.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js', 'malachite-user-experience.js'];
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
