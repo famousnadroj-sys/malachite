@@ -85,7 +85,7 @@ test('companion bubble stays bounded on small screens', () => {
 
 
 test('Supabase CDN fallback uses the published UMD filename', () => {
-  assert.match(worker, /cdn\\.jsdelivr\\.net\\/npm\\/@supabase\\/supabase-js@2\\.45\\.4\\/dist\\/umd\\/supabase\\.js/);
-  assert.match(worker, /unpkg\\.com\\/@supabase\\/supabase-js@2\\.45\\.4\\/dist\\/umd\\/supabase\\.js/);
-  assert.doesNotMatch(worker, /supabase\\.min\\.js/);
+  assert.ok(worker.includes('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'));
+  assert.ok(worker.includes('https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'));
+  assert.doesNotMatch(worker, /supabase\.min\.js/);
 });
