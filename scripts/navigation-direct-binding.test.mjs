@@ -91,3 +91,50 @@ test('a temporary negative admin check does not erase the presentation hint', ()
   context.malSetAdminHint('member', true);
   assert.equal(context.malHasAdminHint('member'), true);
 });
+
+
+test('INITIAL_SESSION restores authenticated navigation when getSession is delayed or fails', () => {
+  const start = source.indexOf('function malRecoverInitialSession(');
+  const end = source.indexOf('function malStartupView(', start);
+  assert.ok(start >= 0 && end > start, 'initial auth recovery helper must exist');
+  const calls = [];
+  const context = {
+    malStartupPending: true, malStartupMessage: 'Connexion non vérifiée.',
+    malAuthBooted: false, me: null, mode: 'landing', tab: 'home', fresh: false,
+    malUpdateProgressStep: (...args) => calls.push(['progress', ...args]),
+    malUpdateProgressComplete: (...args) => calls.push(['complete', ...args]),
+    restoreMalView: () => calls.push(['restore']),
+    malRenderNavigation: () => calls.push(['navigation']),
+    draw: (...args) => calls.push(['draw', ...args]),
+    load: () => Promise.resolve(),
+    malAttachPendingSignupAvatar: () => Promise.resolve(),
+    loadChat: () => Promise.resolve(),
+    console: { warn: () => {} }
+  };
+  vm.runInNewContext(source.slice(start, end), context);
+  assert.equal(context.malRecoverInitialSession({ user: { id: 'member' } }), true);
+  assert.equal(context.malStartupPending, false);
+  assert.equal(context.malAuthBooted, true);
+  assert.equal(context.me.id, 'member');
+  assert.ok(calls.some(([name]) => name === 'navigation'));
+  assert.equal(context.malRecoverInitialSession({ user: { id: 'member' } }), false);
+});
+
+test('INITIAL_SESSION without a user releases startup into the signed-out screen', () => {
+  const start = source.indexOf('function malRecoverInitialSession(');
+  const end = source.indexOf('function malStartupView(', start);
+  const calls = [];
+  const context = {
+    malStartupPending: true, malStartupMessage: 'Connexion non vérifiée.',
+    malAuthBooted: false, me: null, mode: 'loading',
+    malUpdateProgressStep: () => {}, malUpdateProgressComplete: () => {},
+    draw: () => calls.push('draw')
+  };
+  vm.runInNewContext(source.slice(start, end), context);
+  assert.equal(context.malRecoverInitialSession(null), true);
+  assert.equal(context.malStartupPending, false);
+  assert.equal(context.malAuthBooted, true);
+  assert.equal(context.me, null);
+  assert.equal(context.mode, 'landing');
+  assert.deepEqual(calls, ['draw']);
+});
