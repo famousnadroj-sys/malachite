@@ -973,7 +973,7 @@ if (!supabaseLoader.includes('script.crossOrigin="anonymous"') ||
     !supabaseLoader.includes('https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js')) {
   throw new Error('Supabase SDK loader must reuse the preload request and preserve its CDN fallback.');
 }
-if (!supabaseLoader.includes('window.setTimeout(fallback,2500') ||
+if (!supabaseLoader.includes('window.setTimeout(fallback,8000') ||
     !supabaseLoader.includes('if(script.parentNode)script.parentNode.removeChild(script)') ||
     !headMarkup.includes('href="https://unpkg.com"')) {
   throw new Error('Mobile startup fallback must be bounded, release failed script nodes, and preconnect to the fallback CDN.');
