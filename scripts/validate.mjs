@@ -30,7 +30,7 @@ if (!html.includes('href="./app-core.js?v=20261211-direct-nav-v1" fetchpriority=
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v178') ||
+if (!startupWorker.includes('malachite-static-v179') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -282,8 +282,8 @@ if (!staticRefreshSource.includes('cache: "no-cache"') ||
     !staticLookupSource.includes('return staleFallback || Response.error();') ||
     !serviceWorker.includes('AbortSignal.timeout(30000)') ||
     !serviceWorker.includes('attempt < 2') ||
-    serviceWorker.includes('await self.skipWaiting();')) {
-  throw new Error('Static assets must use network-first refresh with exact-cache and stale-cache offline fallbacks, and retry critical installation assets before waiting for user approval.');
+    !serviceWorker.includes('await self.skipWaiting();')) {
+  throw new Error('Static assets must use network-first refresh with exact-cache and stale-cache offline fallbacks, and retry critical installation assets before automatic activation.');
 }
 if (!serviceWorker.includes('(auth|rest|storage|functions)') || !serviceWorker.includes('url.pathname')) {
   throw new Error('Supabase API and private data requests must stay outside the static asset cache.');
@@ -906,11 +906,11 @@ const installHandler = installHandlerStart >= 0 && installHandlerEnd > installHa
 if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
     !updateServiceWorker.includes('Required app-shell asset failed') ||
     !installHandler.includes('await Promise.all(downloaded.map') ||
-    installHandler.includes('skipWaiting') ||
+    !installHandler.includes('await self.skipWaiting();') ||
     !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"') ||
     !updateServiceWorker.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting()') ||
     updateServiceWorker.includes('client.navigate(client.url)')) {
-  throw new Error('PWA update must retry and cache the complete critical shell, wait for explicit approval, and avoid forced navigation.');
+  throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
 if (!updateServiceWorker.includes('malachite-static-v121')) {
   throw new Error('Static cache version must change when a new release is prepared.');
@@ -1003,7 +1003,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v178') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v179') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
