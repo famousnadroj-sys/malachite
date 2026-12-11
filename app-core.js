@@ -1163,7 +1163,7 @@ function malActivateNavigation(event){
   event.preventDefault();event.stopPropagation();goTab(key);return;
  }
  if(event.type==='click'){
-  if(event.detail>0&&malNavLastActivationKey===key&&now-malNavLastActivationAt<900){event.preventDefault();event.stopPropagation();return}
+  if(event.detail>0&&malNavLastActivationKey===key&&now-malNavLastActivationAt<650){event.preventDefault();event.stopPropagation();return}
   malNavLastActivationAt=now;malNavLastActivationKey=key;
   event.preventDefault();event.stopPropagation();goTab(key);
  }
