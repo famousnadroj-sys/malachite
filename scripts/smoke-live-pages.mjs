@@ -136,6 +136,12 @@ if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
   throw new Error("Public homepage is not referencing the current stable call/media cache key.");
 }
 await get("sw.js", staticCacheMarker);
+if (!isPullRequest) {
+  const ux = await get("malachite-user-experience.js?v=20261211-header-layout-v1", "display:flex!important;align-items:center!important;justify-content:space-between!important");
+  if (ux.includes("padding-right:112px!important") || ux.includes("right:62px!important")) {
+    throw new Error("Public mobile header still uses overlapping absolute-position controls.");
+  }
+}
 const calls = await get("calls.js?v=" + publicCallCacheKey, "performance.now()");
 if (!calls.includes("setAudioOutputDevice") || !calls.includes("window.malToggleSpeaker=async function()") ||
     calls.includes("malNativeAudio(") || calls.includes("setAudioInputDevice(")) {
