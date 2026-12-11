@@ -34,13 +34,13 @@ test('critical shell installation retries once with a bounded timeout', () => {
   assert.match(worker, /await caches\.delete\(CACHE\)/);
 });
 
-test('new service worker waits for explicit user approval', () => {
-  assert.doesNotMatch(worker, /await self\.skipWaiting\(\);/);
+test('new service worker activates cached releases and refreshes existing PWA clients safely', () => {
+  assert.match(worker, /await self\.skipWaiting\(\);/);
   assert.match(worker, /event\.data\.type === "SKIP_WAITING"/);
-  assert.match(app, /if\(!applying\|\|window\.__malControllerReloadStarted\)return/);
-  assert.match(app, /Termine ton appel avant d’installer la mise à jour/);
+  assert.match(app, /var hadController=!!navigator\.serviceWorker\.controller/);
+  assert.match(app, /window\.location\.reload\(\)/);
+  assert.match(app, /Termine ton appel avant d’actualiser Malachite/);
 });
-
 test('profile refresh does not clear the last successful member list', () => {
   assert.match(app, /var preserveCachedProfiles=loadedUid===uid&&profileListStatus==='ready'/);
   assert.match(app, /profileListStatus=preserveCachedProfiles\?'ready':'error'/);
