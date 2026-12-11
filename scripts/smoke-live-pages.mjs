@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v176";
+const staticCacheMarker = "malachite-static-v177";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -20,6 +20,7 @@ if (isPullRequest) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
   }
   const app = readFileSync("app-core.js", "utf8");
+  const ux = readFileSync("malachite-user-experience.js", "utf8");
   if (!html.includes("./app-core.js?v=20261211-direct-nav-v1") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("function malRetrySession()")) {
@@ -34,7 +35,10 @@ if (isPullRequest) {
       !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
     throw new Error("PR candidate navigation must support touchend, pointerup and accessible click fallback without forced Admin routing.");
   }
-  if (!html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
+  if (!html.includes("malachite-user-experience.js?v=20261211-header-layout-v1") ||
+      !ux.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
+      ux.includes("padding-right:112px!important") ||
+      !html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
     throw new Error("PR candidate is missing responsive mobile header and visible active-tab styling.");
   }
   if (!worker.includes('networkPage.then((fresh) => fresh || cachedPage)') || !worker.includes('refresh.then(async (fresh) =>')) {
