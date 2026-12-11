@@ -1160,35 +1160,19 @@ window.openLinkedMessage=openLinkedMessage;
 
 function closeConv(){closeTypingChannel();open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig='';go('chat')}
 function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k)}
-// Bind the handlers to each freshly rendered tab button. This avoids
-// relying on document-level delegated events in Android standalone/PWA mode.
-var malNavLastActivationAt=0,malNavLastActivationKey='';
+// Keep one click listener on the persistent navigation element, not on
+// buttons that are destroyed and recreated whenever draw() rebuilds the UI.
 function malActivateNavigation(event){
- var button=event.currentTarget;
- if(!button||malStartupPending||!me)return;
+ var nav=event.currentTarget;
+ var button=event.target&&event.target.closest?event.target.closest('button[data-k]'):null;
+ if(!button||!nav.contains(button)||button.disabled||malStartupPending||!me)return;
  var key=button.getAttribute('data-k');if(!key)return;
- var now=Date.now();
- if(event.type==='pointerup'&&event.pointerType==='mouse')return;
- if(event.type==='touchend'||event.type==='pointerup'){
-  if(malNavLastActivationKey===key&&now-malNavLastActivationAt<650){event.preventDefault();event.stopPropagation();return}
-  malNavLastActivationAt=now;malNavLastActivationKey=key;
-  event.preventDefault();event.stopPropagation();goTab(key);return;
- }
- if(event.type==='click'){
-  if(event.detail>0&&malNavLastActivationKey===key&&now-malNavLastActivationAt<650){event.preventDefault();event.stopPropagation();return}
-  malNavLastActivationAt=now;malNavLastActivationKey=key;
-  event.preventDefault();event.stopPropagation();goTab(key);
- }
+ event.preventDefault();event.stopPropagation();goTab(key);
 }
 function malBindStableNavigation(){
- var nav=$('nav');if(!nav)return;
- nav.querySelectorAll('button[data-k]').forEach(function(button){
-  if(button.__malDirectNavigationBound)return;
-  button.__malDirectNavigationBound=true;
-  button.addEventListener('touchend',malActivateNavigation,{passive:false});
-  button.addEventListener('pointerup',malActivateNavigation);
-  button.addEventListener('click',malActivateNavigation);
- });
+ var nav=$('nav');if(!nav||nav.__malStableNavigationBound)return;
+ nav.__malStableNavigationBound=true;
+ nav.addEventListener('click',malActivateNavigation,true);
 }
 function online(p){if(!p||!p.id)return false;if(presenceReady)return !!onlineIds[p.id];return !!(p.derniere_vue&&Date.now()-new Date(p.derniere_vue)<120000)}
 function presence(p){
