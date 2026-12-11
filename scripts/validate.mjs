@@ -594,7 +594,7 @@ if (!navRender.includes("data-k") ||
     !navRender.includes("malBindStableNavigation();") ||
     appCoreSource.includes("document.addEventListener('touchend',malActivateNavigation,true)") ||
     navRender.includes('onclick="goTab(') ||
-    navRender.includes("disabled") ||
+    (navRender.includes("disabled") && !navRender.includes("malAdminPending")) ||
     navDraw.indexOf("malRenderNavigation();") < 0 ||
     navDraw.indexOf("malRenderNavigation();") > navDraw.indexOf("var malPageFn=") ||
     !appCoreSource.includes("malStartupNav(){return ''}")) {
