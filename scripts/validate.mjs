@@ -10,6 +10,16 @@ for (const required of ['coalesce(p.profile_private, false) = false', 'not priva
 }
 if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPreviewDefinition)) throw new Error('Referral preview must not expose contact details or private profile fields.');
 const html = fs.readFileSync('index.html', 'utf8');
+const supabaseCdnUrls = [
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
+  'https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
+];
+for (const url of supabaseCdnUrls) {
+  if (!html.includes(url)) throw new Error('Supabase startup must use the published UMD asset path: ' + url);
+}
+if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
+  throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
+}
 for (const asset of ['./app-core.js?v=20261211-direct-nav-v1', './calls.js?v=20261210-call-audio-startup-v11']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
@@ -20,11 +30,14 @@ if (!html.includes('href="./app-core.js?v=20261211-direct-nav-v1" fetchpriority=
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v177') ||
+if (!startupWorker.includes('malachite-static-v178') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
   throw new Error('The service worker must load fresh HTML and versioned assets before using cached fallbacks.');
+}
+if (startupWorker.includes('supabase.min.js') || !startupWorker.includes('dist/umd/supabase.js')) {
+  throw new Error('The service worker must cache the valid Supabase UMD asset path.');
 }
 const startupAuthRecovery = fs.readFileSync('app-core.js', 'utf8');
 if (!startupAuthRecovery.includes('async function malReadSessionWithRetry()') ||
@@ -990,7 +1003,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v177') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v178') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
