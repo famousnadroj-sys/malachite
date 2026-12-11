@@ -997,6 +997,14 @@ if (!fastRefreshWorker.includes('"./app-core.js?v=20261211-direct-nav-v1"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
 
+const navigationTests = spawnSync(process.execPath, ['--test', 'scripts/navigation-direct-binding.test.mjs'], { encoding: 'utf8' });
+if (navigationTests.status !== 0) {
+  process.stderr.write(navigationTests.stdout || '');
+  process.stderr.write(navigationTests.stderr || '');
+  throw new Error('Direct navigation unit tests failed.');
+}
+process.stdout.write(navigationTests.stdout || '');
+
 const callRuntimeTests = spawnSync(process.execPath, ['--test', 'scripts/call-runtime.test.mjs'], { encoding: 'utf8' });
 if (callRuntimeTests.status !== 0) {
   process.stderr.write(callRuntimeTests.stdout || '');
