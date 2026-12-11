@@ -546,11 +546,14 @@ if (!deployedSmokeSource.includes('https://malachite-call-preview.vercel.app/') 
 
 const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 const navActivation = appCoreSource.slice(appCoreSource.indexOf('function malBindStableNavigation()'), appCoreSource.indexOf('function online('));
+const navRender = appCoreSource.slice(appCoreSource.indexOf("$('nav').innerHTML"), appCoreSource.indexOf('function go('));
 if (!navActivation.includes("nav.addEventListener('click'") ||
     !navActivation.includes("closest('button[data-k]')") ||
     !appCoreSource.includes("malStableNavBound") ||
-    appCoreSource.includes("ontouchend=") ||
-    appCoreSource.includes("onpointerup=")) {
+    !navRender.includes("data-k") ||
+    navRender.includes("onclick=") ||
+    navRender.includes("onpointerup=") ||
+    navRender.includes("ontouchend=")) {
   throw new Error('Mobile navigation must use one delegated click listener on the stable nav container.');
 }
 if (!appCoreSource.includes("malAdminAuthorized=malAdminLastConfirmedFor===uid") ||
