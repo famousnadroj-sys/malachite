@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v180";
+const staticCacheMarker = "malachite-static-v181";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -21,14 +21,14 @@ if (isPullRequest) {
   }
   const app = readFileSync("app-core.js", "utf8");
   const ux = readFileSync("malachite-user-experience.js", "utf8");
-  if (!html.includes("./app-core.js?v=20261211-stable-nav-v2") ||
+  if (!html.includes("./app-core.js?v=20261211-document-nav-v3") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("function malRetrySession()")) {
     throw new Error("PR candidate HTML and app-core must include the current auth-session recovery implementation.");
   }
-  if (!app.includes("nav.addEventListener('click',malActivateNavigation,true)") ||
-      !app.includes("event.target.closest('button[data-k]')") ||
-      !app.includes("nav.__malStableNavigationBound") ||
+  if (!app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
+      !app.includes("target.closest('nav#nav button[data-k]')") ||
+      !app.includes("document.__malStableNavigationBound") ||
       app.includes("button.addEventListener('touchend',malActivateNavigation") ||
       app.includes("button.addEventListener('pointerup',malActivateNavigation") ||
       !app.includes("malBindStableNavigation();") ||
@@ -90,7 +90,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261211-stable-nav-v2";
+const appCoreAsset = "app-core.js?v=20261211-document-nav-v3";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
@@ -128,9 +128,9 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
  if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
 
-if (!isPullRequest && (!app.includes("nav.addEventListener('click',malActivateNavigation,true)") ||
-    !app.includes("event.target.closest('button[data-k]')") ||
-    !app.includes("nav.__malStableNavigationBound") ||
+if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
+    !app.includes("target.closest('nav#nav button[data-k]')") ||
+    !app.includes("document.__malStableNavigationBound") ||
     app.includes("button.addEventListener('touchend',malActivateNavigation") ||
     app.includes("button.addEventListener('pointerup',malActivateNavigation") ||
     !app.includes("malBindStableNavigation();") ||
@@ -138,7 +138,7 @@ if (!isPullRequest && (!app.includes("nav.addEventListener('click',malActivateNa
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261211-stable-nav-v2")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261211-document-nav-v3")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
