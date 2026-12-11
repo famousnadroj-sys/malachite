@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v172";
+const staticCacheMarker = "malachite-static-v173";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -20,7 +20,7 @@ if (isPullRequest) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
   }
   const app = readFileSync("app-core.js", "utf8");
-  if (!html.includes("./app-core.js?v=20261211-auth-recovery-v1") ||
+  if (!html.includes("./app-core.js?v=20261211-nav-direct-v1") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("function malRetrySession()")) {
     throw new Error("PR candidate HTML and app-core must include the current auth-session recovery implementation.");
@@ -73,7 +73,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261211-auth-recovery-v1";
+const appCoreAsset = "app-core.js?v=20261211-nav-direct-v1";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes("Match · aperçu")) throw new Error("Unexpected public page title.");
 if (!/<title>Malachite/i.test(html)) throw new Error("Unexpected public page title.");
@@ -104,7 +104,7 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
  if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
 
-if (!isPullRequest && !html.includes("./app-core.js?v=20261211-auth-recovery-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261211-nav-direct-v1")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
