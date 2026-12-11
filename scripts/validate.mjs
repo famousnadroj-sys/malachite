@@ -34,11 +34,15 @@ if (!startupAuthRecovery.includes('async function malReadSessionWithRetry()') ||
     !startupAuthRecovery.includes("malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.'")) {
   throw new Error('A transient Supabase session-refresh failure must keep a recovery screen and provide a retry instead of showing a false signed-out state.');
 }
-if (!startupAuthRecovery.includes("document.addEventListener('touchend',malActivateNavigation,true)") ||
+if (!startupAuthRecovery.includes("button.addEventListener('touchend',malActivateNavigation,{passive:false})") ||
+    !startupAuthRecovery.includes("button.addEventListener('pointerup',malActivateNavigation)") ||
+    !startupAuthRecovery.includes("button.addEventListener('click',malActivateNavigation)") ||
+    !startupAuthRecovery.includes('malBindStableNavigation();') ||
+    startupAuthRecovery.includes("document.addEventListener('touchend',malActivateNavigation,true)") ||
     !startupAuthRecovery.includes("sessionStorage.getItem('malachite:fast-home:v2')") ||
     !startupAuthRecovery.includes("snap.version!==MAL_FAST_HOME_VERSION") ||
     startupAuthRecovery.includes('malFounderLandingDone')) {
-  throw new Error('Navigation must support touchend, cached home markup must be build-versioned, and refresh must respect the restored tab.');
+  throw new Error('Direct per-button navigation, versioned home markup, and restored-tab behavior are required.');
 }
 
 const frontendFiles = ['app-core.js', 'call-runtime.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js', 'malachite-user-experience.js'];
