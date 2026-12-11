@@ -10,12 +10,12 @@ for (const required of ['coalesce(p.profile_private, false) = false', 'not priva
 }
 if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPreviewDefinition)) throw new Error('Referral preview must not expose contact details or private profile fields.');
 const html = fs.readFileSync('index.html', 'utf8');
-for (const asset of ['./app-core.js?v=20261211-match-admin-retry-v1', './calls.js?v=20261210-call-audio-startup-v11']) {
+for (const asset of ['./app-core.js?v=20261211-direct-nav-admin-render-v1', './calls.js?v=20261210-call-audio-startup-v11']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261211-match-admin-retry-v1" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261211-direct-nav-admin-render-v1" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261210-call-audio-startup-v11" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -545,6 +545,14 @@ const deployedSmokeSource = fs.readFileSync('scripts/smoke-deployed-site.mjs', '
 if (!deployedSmokeSource.includes('https://malachite-call-preview.vercel.app/') || !deployedSmokeSource.includes('X-Robots-Tag') || !deployedSmokeSource.includes('if (localSmoke)')) throw new Error('Live deployment smoke checks must verify the isolated Vercel preview separately from the GitHub Pages artifact.');
 
 const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
+const navActivation = appCoreSource.slice(appCoreSource.indexOf('function malNavActivate('), appCoreSource.indexOf('function online('));
+if (!navActivation.includes("event.type==='pointerup'") ||
+    !navActivation.includes("goTab(key)") ||
+    !appCoreSource.includes('ontouchend=') ||
+    !appCoreSource.includes('onpointerup=')) {
+  throw new Error('Mobile navigation must activate directly on each rendered button for touch, pointer and click input.');
+}
+
 if (appCoreSource.includes("['founder','📊','Projet']")) throw new Error('Stale Projet navigation entry must not be exposed.');
 if (appCoreSource.includes("tab='founder';malFounderLandingDone=true;")) throw new Error('Retired Projet dashboard must not be the admin landing page.');
 if (appCoreSource.includes("ADM='famousnadroj@gmail.com'") || appCoreSource.includes('me.email===ADM') || appCoreSource.includes('me.email!==ADM') || appCoreSource.includes('me.email==ADM')) throw new Error('Admin UI must not use a client-side email allow-list.');
@@ -913,7 +921,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v166') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v167') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
@@ -927,7 +935,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('secondaryResults=await Promise.allSettled') || !fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('A secondary request failure must not abort the remaining profile, discovery, appointment and Match loading tasks.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261211-match-admin-retry-v1"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261211-direct-nav-admin-render-v1"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
 
