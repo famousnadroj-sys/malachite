@@ -478,7 +478,13 @@ if (swCheck.status !== 0) {
   process.exit(swCheck.status || 1);
 }
 if (!sw.includes('./malachite-ai.js') || !sw.includes('malachite-static-v62')) throw new Error('AI Manager module must be cached and static cache version bumped.');
-if (!sw.includes('Serve the cached app shell immediately') || !sw.includes('networkPage.then')) throw new Error('Navigation must serve cached app shell immediately and refresh it in the background.');
+if (!sw.includes('Network-first prevents a stale HTML shell from booting against newer assets.') ||
+    !sw.includes('cache: "no-cache"') ||
+    !sw.includes('AbortSignal.timeout(12000)') ||
+    !sw.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
+    !sw.includes('event.waitUntil(networkPage.then(() => undefined))')) {
+  throw new Error('Navigation must use network-first startup with a cached offline fallback and bounded timeout.');
+}
 for (const asset of ['app-core.js','malachite-avatar-ui.js','malachite-chat-ui.js','malachite-avatar-helper.js','malachite-living-engine.js','malachite-premium-profiles.js']) if (!sw.includes(asset)) throw new Error('Deferred application asset missing from service-worker cache: '+asset);
 if (!sw.includes('storage') || !sw.includes('Authorization')) throw new Error('Service worker must bypass Supabase private APIs.');
 if (!frontend.includes("if(f.size>50*1024*1024){setChatUploadStatus('Vidéo trop lourde : 50 Mo maximum par vidéo.');clear();return}") || !frontend.includes('chunkSize:6*1024*1024') || !frontend.includes('async function uploadChatAsset')) throw new Error('Chat video upload must support 50 MB files through resumable TUS uploads.');
