@@ -20,7 +20,7 @@ if (!html.includes('href="./app-core.js?v=20261211-direct-nav-v1" fetchpriority=
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v176') ||
+if (!startupWorker.includes('malachite-static-v177') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -770,6 +770,13 @@ for (const item of ['private.is_blocked_with(p_callee_id)', "raise exception 'ca
 }
 
 const memberExperience = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (!memberExperience.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
+    !memberExperience.includes("position:static!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important") ||
+    !memberExperience.includes("body:not(.mal-chat-mode)>header .tag2{display:none!important}") ||
+    memberExperience.includes("padding-right:112px!important") ||
+    memberExperience.includes("right:62px!important")) {
+  throw new Error('Mobile header must use a normal flex row with non-overlapping refresh and notification controls.');
+}
 const memberExperienceTemp = path.join(os.tmpdir(), 'malachite-user-experience.js');
 fs.writeFileSync(memberExperienceTemp, memberExperience);
 const memberExperienceCheck = spawnSync(process.execPath, ['--check', memberExperienceTemp], { encoding: 'utf8' });
@@ -979,7 +986,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v176') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v177') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
