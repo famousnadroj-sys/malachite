@@ -48,7 +48,7 @@ function setup(buttons, startupPending = false) {
   };
   vm.runInNewContext(navigationSource, context);
   context.malBindStableNavigation();
-  return { calls, nav, bind: context.malBindStableNavigation };
+  return { calls, nav, buttons, bind: context.malBindStableNavigation };
 }
 
 test('one persistent capture listener activates tabs and accepts child-element clicks', () => {
@@ -80,6 +80,6 @@ test('startup, disabled admin, and non-navigation targets cannot activate tabs',
   first.nav.click(ordinary);
   assert.deepEqual(first.calls, []);
   const pending = setup([createButton('match')], true);
-  pending.nav.click(pending.nav.handlers ? createButton('match') : ordinary);
+  pending.nav.click(pending.buttons[0]);
   assert.deepEqual(pending.calls, []);
 });
