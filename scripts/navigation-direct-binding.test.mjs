@@ -72,3 +72,22 @@ test('button-level native click fallback works if document delegation misses the
   tab.listeners.click(event('click', {}, { detail: 1 }));
   assert.deepEqual(calls, ['match']);
 });
+
+
+test('a temporary negative admin check does not erase the presentation hint', () => {
+  const values = new Map([['malachite:admin-ui-hint:member', '1']]);
+  const localStorage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key)
+  };
+  const context = { localStorage };
+  const start = source.indexOf('function malAdminHintKey(');
+  const end = source.indexOf('async function malCheckAdminAccess', start);
+  assert.ok(start >= 0 && end > start, 'admin hint helpers must exist');
+  vm.runInNewContext(source.slice(start, end), context);
+  context.malSetAdminHint('member', false);
+  assert.equal(context.malHasAdminHint('member'), true);
+  context.malSetAdminHint('member', true);
+  assert.equal(context.malHasAdminHint('member'), true);
+});
