@@ -11,7 +11,7 @@ async function malLoadReferralPreview(){if(!malReferralId||malReferralPreviewSta
 var malDeferredInstallPrompt=null;
 window.addEventListener('beforeinstallprompt',function(event){event.preventDefault();malDeferredInstallPrompt=event;});
 window.addEventListener('appinstalled',function(){var el=$('malInstallBanner');if(el)el.remove();malDeferredInstallPrompt=null;});
-function malDismissInstall(){var el=$('malInstallBanner');if(el)el.remove();try{sessionStorage.setItem('malInstallDismissed','1')}catch(e){}}
+function malDismissInstall(){var el=$('malInstallBanner');if(el)el.remove()}
 async function malInstallSite(){
  if(malDeferredInstallPrompt){
   try{await malDeferredInstallPrompt.prompt();var choice=await malDeferredInstallPrompt.userChoice;if(choice&&choice.outcome==='accepted'){var el=$('malInstallBanner');if(el)el.remove()}malDeferredInstallPrompt=null;return}catch(e){}
@@ -23,7 +23,7 @@ async function malInstallSite(){
   alert('Pour ajouter Malachite sur ton écran d’accueil : dans Chrome, touche le menu ⋮ en haut à droite, puis « Installer l’application » ou « Ajouter à l’écran d’accueil », et confirme. Aucun paiement ni téléchargement depuis un magasin n’est nécessaire.');
  }
 }
-try{if(sessionStorage.getItem('malInstallDismissed')==='1'){var installBanner=$('malInstallBanner');if(installBanner)installBanner.remove()}}catch(e){}
+
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function on(t){return t&&new Date(t)>new Date()}
@@ -1034,7 +1034,19 @@ function initSW(){
   button.addEventListener('click',function(){if(applying)return;var callOverlay=document.getElementById('malCallOverlay');if(callOverlay&&callOverlay.getClientRects().length>0){alert('Termine ton appel avant d’installer la mise à jour de Malachite.');return}applying=true;malUpdateProgressBegin();malUpdateProgressStep(12,'Préparation de la nouvelle version…');button.disabled=true;button.textContent='Installation…';reg.waiting.postMessage({type:'SKIP_WAITING'})});
   document.body.appendChild(notice);
  }
- navigator.serviceWorker.addEventListener('controllerchange',function(){if(!applying||window.__malControllerReloadStarted)return;window.__malControllerReloadStarted=true;malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload()});
+ var hadController=!!navigator.serviceWorker.controller;
+ function reloadAfterSwUpdate(){
+  if(window.__malControllerReloadStarted)return;
+  var callOverlay=document.getElementById('malCallOverlay'),active=document.activeElement;
+  var editing=active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
+  if((callOverlay&&callOverlay.getClientRects().length>0)||editing){
+   var notice=document.getElementById('malSwActivatedNotice');
+   if(!notice){notice=document.createElement('aside');notice.id='malSwActivatedNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.innerHTML='<div class="mal-update-copy"><b>Mise à jour prête</b><span>Enregistre ton travail ou termine ton appel, puis actualise Malachite.</span></div><button type="button" class="b1">Actualiser</button>';notice.querySelector('button').addEventListener('click',function(){var call=document.getElementById('malCallOverlay');if(call&&call.getClientRects().length>0){alert('Termine ton appel avant d’actualiser Malachite.');return}window.__malControllerReloadStarted=true;window.location.reload()});document.body.appendChild(notice)}
+   return;
+  }
+  window.__malControllerReloadStarted=true;if(applying)malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload();
+ }
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!hadController){hadController=true;return}if(window.__malControllerReloadStarted)return;setTimeout(reloadAfterSwUpdate,350)});
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
   swr=reg;offerUpdate(reg);
   reg.addEventListener('updatefound',function(){var worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',function(){if(worker.state==='installed')offerUpdate(reg)})});
