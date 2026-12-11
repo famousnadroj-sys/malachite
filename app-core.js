@@ -1035,7 +1035,7 @@ function initSW(){
   document.body.appendChild(notice);
  }
  navigator.serviceWorker.addEventListener('controllerchange',function(){if(!applying||window.__malControllerReloadStarted)return;window.__malControllerReloadStarted=true;malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload()});
- navigator.serviceWorker.register('./sw.js').then(function(reg){
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
   swr=reg;offerUpdate(reg);
   reg.addEventListener('updatefound',function(){var worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',function(){if(worker.state==='installed')offerUpdate(reg)})});
   reg.update().then(function(){offerUpdate(reg)}).catch(function(){});
