@@ -1160,19 +1160,33 @@ window.openLinkedMessage=openLinkedMessage;
 
 function closeConv(){closeTypingChannel();open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig='';go('chat')}
 function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k)}
-// Keep one click listener on the persistent navigation element, not on
-// buttons that are destroyed and recreated whenever draw() rebuilds the UI.
+// Delegate navigation input at document level. This listener is installed
+// once even if the PWA builds the page before the bottom nav exists, and it
+// survives replacement of the nav element or any of its buttons.
+var malNavLastActivationAt=0,malNavLastActivationKey='';
 function malActivateNavigation(event){
- var nav=event.currentTarget;
- var button=event.target&&event.target.closest?event.target.closest('button[data-k]'):null;
- if(!button||!nav.contains(button)||button.disabled||malStartupPending||!me)return;
+ var target=event.target;
+ var button=target&&target.closest?target.closest('nav#nav button[data-k]'):null;
+ if(!button||button.disabled||malStartupPending||!me)return;
  var key=button.getAttribute('data-k');if(!key)return;
+ var now=Date.now();
+ if(event.type==='pointerup'&&event.pointerType==='mouse')return;
+ if(malNavLastActivationKey===key&&now-malNavLastActivationAt<650){
+  if(event.type==='click'||event.type==='touchend'||event.type==='pointerup'){event.preventDefault();event.stopPropagation()}
+  return;
+ }
+ if(event.type==='click'&&event.detail===0){
+  // Keyboard activation remains available and is not treated as a duplicate.
+ }else if(event.type==='click'&&malNavLastActivationKey===key&&now-malNavLastActivationAt<650)return;
+ malNavLastActivationAt=now;malNavLastActivationKey=key;
  event.preventDefault();event.stopPropagation();goTab(key);
 }
 function malBindStableNavigation(){
- var nav=$('nav');if(!nav||nav.__malStableNavigationBound)return;
- nav.__malStableNavigationBound=true;
- nav.addEventListener('click',malActivateNavigation,true);
+ if(document.__malStableNavigationBound)return;
+ document.__malStableNavigationBound=true;
+ document.addEventListener('touchend',malActivateNavigation,true);
+ document.addEventListener('pointerup',malActivateNavigation,true);
+ document.addEventListener('click',malActivateNavigation,true);
 }
 function online(p){if(!p||!p.id)return false;if(presenceReady)return !!onlineIds[p.id];return !!(p.derniere_vue&&Date.now()-new Date(p.derniere_vue)<120000)}
 function presence(p){
