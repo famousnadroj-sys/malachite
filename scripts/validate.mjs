@@ -964,7 +964,7 @@ if (!batchResolver.includes('if(index!==0||!raw)return;') ||
 
 const fastRefreshSource = fs.readFileSync('app-core.js', 'utf8');
 const fastRefreshWorker = fs.readFileSync('sw.js', 'utf8');
-if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
+if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
     !fastRefreshSource.includes('malFastHomePending') ||
     !fastRefreshSource.includes('malStartupNav()') ||
     !fastRefreshSource.includes('Actualisation rapide') || !fastRefreshSource.includes('malUpdateProgressBegin') || !fastRefreshSource.includes('malUpdateProgressComplete')) {
