@@ -1,6 +1,6 @@
 // Mobile navigation pointer fallback ships with the v165 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
-const CACHE = "malachite-static-v178";
+const CACHE = "malachite-static-v179";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"];
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261210-call-audio-startup-v11", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261211-header-layout-v1", "./app-core.js?v=20261211-direct-nav-v1", "./malachite-avatar-ui.js", "./malachite-chat-ui.js?v=20261130-call-controls-v1", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 // Only the critical app shell is downloaded during installation. Other modules are cached
@@ -37,7 +37,8 @@ self.addEventListener("install", (event) => {
         INSTALL_SHELL.map(async (path) => [path, await fetchRequiredAsset(path)])
       );
       await Promise.all(downloaded.map(([path, response]) => cache.put(path, response)));
-      // Do not skip the waiting phase: the user chooses when to apply an update.
+      // Activate a fully cached release immediately so installed PWAs do not remain on stale code.
+      await self.skipWaiting();
     } catch (error) {
       await caches.delete(CACHE);
       throw error;

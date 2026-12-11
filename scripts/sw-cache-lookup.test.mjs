@@ -34,11 +34,18 @@ test('critical shell installation retries once with a bounded timeout', () => {
   assert.match(worker, /await caches\.delete\(CACHE\)/);
 });
 
-test('new service worker waits for explicit user approval', () => {
-  assert.doesNotMatch(worker, /await self\.skipWaiting\(\);/);
+test('new service worker activates cached releases and refreshes existing PWA clients safely', () => {
+  assert.match(worker, /await self\.skipWaiting\(\);/);
   assert.match(worker, /event\.data\.type === "SKIP_WAITING"/);
-  assert.match(app, /if\(!applying\|\|window\.__malControllerReloadStarted\)return/);
-  assert.match(app, /Termine ton appel avant d’installer la mise à jour/);
+  assert.match(app, /var hadController=!!navigator\.serviceWorker\.controller/);
+  assert.match(app, /window\.location\.reload\(\)/);
+  assert.match(app, /Termine ton appel avant d’actualiser Malachite/);
+});
+test('Add to Home Screen remains available in browser mode and dismissal is not persisted', () => {
+  assert.match(html, /id="malInstallBanner"/);
+  assert.doesNotMatch(html, /display-mode:standalone[^}]*#malInstallBanner/);
+  assert.doesNotMatch(app, /malInstallDismissed/);
+  assert.match(app, /function malDismissInstall\(\).*el\.remove\(\)/);
 });
 
 test('profile refresh does not clear the last successful member list', () => {
