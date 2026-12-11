@@ -1148,6 +1148,28 @@ window.openLinkedMessage=openLinkedMessage;
 
 function closeConv(){closeTypingChannel();open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig='';go('chat')}
 function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k)}
+// Android PWA/WebView can occasionally omit the synthetic click after a touch.
+// Activate on touch pointerup, and keep click for mouse and keyboard users.
+var malNavLastPointerActivation=0;
+function malActivateNavigation(event){
+ var target=event.target,button=target&&target.closest?target.closest('#nav button[data-k]'):null;
+ if(!button||malStartupPending||!me)return;
+ var key=button.getAttribute('data-k');if(!key)return;
+ if(event.type==='pointerup'){
+  if(event.pointerType==='mouse')return;
+  malNavLastPointerActivation=Date.now();
+  event.preventDefault();event.stopPropagation();goTab(key);return;
+ }
+ if(event.type==='click'){
+  if(event.detail>0&&Date.now()-malNavLastPointerActivation<900){event.preventDefault();event.stopPropagation();return}
+  event.preventDefault();event.stopPropagation();goTab(key);
+ }
+}
+if(!window.__malNavigationActivationBound){
+ window.__malNavigationActivationBound=true;
+ document.addEventListener('pointerup',malActivateNavigation,true);
+ document.addEventListener('click',malActivateNavigation,true);
+}
 // Delegate from document, not the nav node: this remains active if startup
 // replaces the navigation element as well as when draw() replaces its buttons.
 // Navigation is activated directly on each rendered button. This avoids
@@ -1449,7 +1471,7 @@ function malRenderNavigation(){
  if(malStartupPending||!me){nav.innerHTML='';return}
  var items=[['home','💘','Découvrir'],['match','💗','Match'],['search','🔍','Recherche'],['chat','💬','Messages'],['calls','📞','Appels'],['rdv','📅','RDV'],['offres','⭐','Offres'],['me','👤','Moi']];
  if(malAdminAuthorized)items.push(['adm','🛠','Admin']);
- nav.innerHTML=items.map(function(x){return '<button type="button" data-k="'+x[0]+'" onclick="goTab(\''+x[0]+'\')" class="'+(tab===x[0]?'on':'')+'" aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0])+bdg(x[0])+'</span>'+x[2]+'</button>'}).join('');
+ nav.innerHTML=items.map(function(x){return '<button type="button" data-k="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0])+bdg(x[0])+'</span><small>'+x[2]+'</small></button>'}).join('');
 }
 var MAL_VIEW_STATE_KEY='malachite:view:v1';
 function persistMalView(){
