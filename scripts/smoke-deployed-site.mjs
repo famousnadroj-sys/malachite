@@ -39,11 +39,19 @@ if (productionHtml.includes("MALACHITE · ENVIRONNEMENT DE TEST") ||
   throw new Error("Staging content or configuration leaked into the production page.");
 }
 
+for (const url of [
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+]) {
+  if (!productionHtml.includes(url)) throw new Error("Production page is not using the valid Supabase UMD asset path: " + url);
+}
+if (productionHtml.includes("supabase.min.js")) throw new Error("Production page still references the nonexistent Supabase minified UMD path.");
+
 const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["calls.js?v=20261210-call-audio-startup-v11", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["sw.js", "malachite-static-v177"],
+  ["sw.js", "malachite-static-v178"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
