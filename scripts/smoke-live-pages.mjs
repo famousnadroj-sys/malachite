@@ -128,14 +128,15 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
  if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
 
-if (!isPullRequest && (!app.includes("button.addEventListener('touchend',malActivateNavigation,{passive:false})") ||
-    !app.includes("button.addEventListener('pointerup',malActivateNavigation)") ||
-    !app.includes("button.addEventListener('click',malActivateNavigation)") ||
+if (!isPullRequest && (!app.includes("nav.addEventListener('click',malActivateNavigation,true)") ||
+    !app.includes("event.target.closest('button[data-k]')") ||
+    !app.includes("nav.__malStableNavigationBound") ||
+    app.includes("button.addEventListener('touchend',malActivateNavigation") ||
+    app.includes("button.addEventListener('pointerup',malActivateNavigation") ||
     !app.includes("malBindStableNavigation();") ||
-    app.includes("document.addEventListener('touchend',malActivateNavigation,true)") ||
     app.includes('onclick="goTab(') || app.includes('malFounderLandingDone') ||
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
-  throw new Error("Live app core is missing the Android touch fallback or still forces Admin on refresh.");
+  throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
 if (!isPullRequest && !html.includes("./app-core.js?v=20261211-stable-nav-v2")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
