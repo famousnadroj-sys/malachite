@@ -983,6 +983,13 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
+if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&tab==='adm'") ||
+    !appCoreSource.includes("if(malAdminAuthorized||malAdminPending)items.push(['adm','🛠','Admin'])") ||
+    !appCoreSource.includes('disabled aria-disabled="true" title="Vérification des droits en cours"') ||
+    !appCoreSource.includes("if(!allowed&&(tab==='adm'||tab==='founder'))tab='home';") ||
+    appCoreSource.includes("if(!malAdminAuthorized&&(tab==='adm'||tab==='founder'))tab='home';")) {
+  throw new Error('Admin must remain visibly locked during transient server checks and still disappear on an explicit server denial.');
+}
 if (!fastRefreshSource.includes("button.addEventListener('touchend',malActivateNavigation,{passive:false})") ||
     !fastRefreshSource.includes("button.addEventListener('pointerup',malActivateNavigation)") ||
     !fastRefreshSource.includes("button.addEventListener('click',malActivateNavigation)") ||
