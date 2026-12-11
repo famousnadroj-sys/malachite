@@ -137,6 +137,8 @@ if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malA
     app.includes("button.addEventListener('touchend',malActivateNavigation") ||
     app.includes("button.addEventListener('pointerup',malActivateNavigation") ||
     !app.includes("malBindStableNavigation();") ||
+    !app.includes("function malBindNavigationButton(button)") ||
+    !app.includes("function malHasAdminHint(uid)") ||
     app.includes('onclick="goTab(') || app.includes('malFounderLandingDone') ||
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
