@@ -1012,7 +1012,9 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
-if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&tab==='adm'") ||
+if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id))") ||
+    !appCoreSource.includes('function malHasAdminHint(uid)') ||
+    !appCoreSource.includes('malSetAdminHint(uid,allowed);') ||
     !appCoreSource.includes("if(malAdminAuthorized||malAdminPending)items.push(['adm','🛠','Admin'])") ||
     !appCoreSource.includes('disabled aria-disabled="true" title="Vérification des droits en cours"') ||
     !appCoreSource.includes("if(!allowed&&(tab==='adm'||tab==='founder'))tab='home';") ||
@@ -1023,6 +1025,8 @@ if (!fastRefreshSource.includes("document.addEventListener('pointerup',malActiva
     !fastRefreshSource.includes("target.closest('nav#nav button[data-k]')") ||
     !fastRefreshSource.includes("document.__malStableNavigationBound") ||
     !fastRefreshSource.includes('malBindStableNavigation();') ||
+    !fastRefreshSource.includes('function malBindNavigationButton(button)') ||
+    !fastRefreshSource.includes('Array.from(nav.querySelectorAll(\'button[data-k]\')).forEach(malBindNavigationButton)') ||
     fastRefreshSource.includes("button.addEventListener('touchend',malActivateNavigation") ||
     fastRefreshSource.includes("button.addEventListener('pointerup',malActivateNavigation")) {
   throw new Error('Mobile navigation must use one persistent delegated listener rather than per-render button handlers.');
