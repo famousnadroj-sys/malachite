@@ -1148,16 +1148,16 @@ window.openLinkedMessage=openLinkedMessage;
 
 function closeConv(){closeTypingChannel();open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig='';go('chat')}
 function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k)}
-// Bind once to the stable nav container; draw() may replace every button inside it.
+// Delegate from document, not the nav node: this remains active if startup
+// replaces the navigation element as well as when draw() replaces its buttons.
 function malBindStableNavigation(){
- var nav=document.getElementById('nav');
- if(!nav||nav.dataset.malStableNavBound==='1')return;
- nav.dataset.malStableNavBound='1';
- nav.addEventListener('click',function(event){
-  var target=event.target,button=target&&target.closest?target.closest('button[data-k]'):null;
-  if(!button||!nav.contains(button))return;
-  var key=button.getAttribute('data-k');
-  if(!key)return;
+ if(document.documentElement.dataset.malDocumentNavBound==='1')return;
+ document.documentElement.dataset.malDocumentNavBound='1';
+ document.addEventListener('click',function(event){
+  var target=event.target,button=target&&target.closest?target.closest('nav#nav button[data-k]'):null;
+  if(!button)return;
+  var nav=button.closest('nav#nav'),key=button.getAttribute('data-k');
+  if(!nav||!key)return;
   if(event.cancelable)event.preventDefault();
   nav.querySelectorAll('button[data-k]').forEach(function(item){item.classList.toggle('on',item.getAttribute('data-k')===key)});
   goTab(key);
