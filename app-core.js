@@ -1150,20 +1150,9 @@ function closeConv(){closeTypingChannel();open=null;chatCursor=null;chatCursorId
 function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k)}
 // Delegate from document, not the nav node: this remains active if startup
 // replaces the navigation element as well as when draw() replaces its buttons.
-function malBindStableNavigation(){
- if(document.documentElement.dataset.malDocumentNavBound==='1')return;
- document.documentElement.dataset.malDocumentNavBound='1';
- document.addEventListener('click',function(event){
-  var target=event.target,button=target&&target.closest?target.closest('nav#nav button[data-k]'):null;
-  if(!button)return;
-  var nav=button.closest('nav#nav'),key=button.getAttribute('data-k');
-  if(!nav||!key||malStartupPending||!me)return;
-  if(event.cancelable)event.preventDefault();
-  nav.querySelectorAll('button[data-k]').forEach(function(item){item.classList.toggle('on',item.getAttribute('data-k')===key)});
-  goTab(key);
- },true);
-}
-malBindStableNavigation();
+// Navigation is activated directly on each rendered button. This avoids
+// relying on delegated click delivery in Android standalone/PWA mode.
+function malBindStableNavigation(){}
 function online(p){if(!p||!p.id)return false;if(presenceReady)return !!onlineIds[p.id];return !!(p.derniere_vue&&Date.now()-new Date(p.derniere_vue)<120000)}
 function presence(p){
  if(online(p))return '<span class="on2">🟢 En ligne</span>';
@@ -1460,7 +1449,7 @@ function malRenderNavigation(){
  if(malStartupPending||!me){nav.innerHTML='';return}
  var items=[['home','💘','Découvrir'],['match','💗','Match'],['search','🔍','Recherche'],['chat','💬','Messages'],['calls','📞','Appels'],['rdv','📅','RDV'],['offres','⭐','Offres'],['me','👤','Moi']];
  if(malAdminAuthorized)items.push(['adm','🛠','Admin']);
- nav.innerHTML=items.map(function(x){return '<button type="button" data-k="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0])+bdg(x[0])+'</span>'+x[2]+'</button>'}).join('');
+ nav.innerHTML=items.map(function(x){return '<button type="button" data-k="'+x[0]+'" onclick="goTab(\''+x[0]+'\')" class="'+(tab===x[0]?'on':'')+'" aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0])+bdg(x[0])+'</span>'+x[2]+'</button>'}).join('');
 }
 var MAL_VIEW_STATE_KEY='malachite:view:v1';
 function persistMalView(){
