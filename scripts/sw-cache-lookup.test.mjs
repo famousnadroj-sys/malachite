@@ -41,6 +41,13 @@ test('new service worker activates cached releases and refreshes existing PWA cl
   assert.match(app, /window\.location\.reload\(\)/);
   assert.match(app, /Termine ton appel avant d’actualiser Malachite/);
 });
+test('Add to Home Screen remains available in browser mode and dismissal is not persisted', () => {
+  assert.match(html, /id="malInstallBanner"/);
+  assert.doesNotMatch(html, /display-mode:standalone[^}]*#malInstallBanner/);
+  assert.doesNotMatch(app, /malInstallDismissed/);
+  assert.match(app, /function malDismissInstall\(\).*el\.remove\(\)/);
+});
+
 test('profile refresh does not clear the last successful member list', () => {
   assert.match(app, /var preserveCachedProfiles=loadedUid===uid&&profileListStatus==='ready'/);
   assert.match(app, /profileListStatus=preserveCachedProfiles\?'ready':'error'/);
