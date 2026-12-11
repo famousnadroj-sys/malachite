@@ -20,7 +20,7 @@ if (!html.includes('href="./app-core.js?v=20261211-auth-recovery-v1" fetchpriori
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v171') ||
+if (!startupWorker.includes('malachite-static-v172') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -576,15 +576,20 @@ if (!deployedSmokeSource.includes('https://malachite-call-preview.vercel.app/') 
 
 const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 const navActivation = appCoreSource.slice(appCoreSource.indexOf('function malBindStableNavigation()'), appCoreSource.indexOf('function online('));
-const navRender = appCoreSource.slice(appCoreSource.indexOf("$('nav').innerHTML"), appCoreSource.indexOf('function go('));
+const navRender = appCoreSource.slice(appCoreSource.indexOf('function malRenderNavigation()'), appCoreSource.indexOf('var MAL_VIEW_STATE_KEY'));
+const navDraw = appCoreSource.slice(appCoreSource.indexOf('function draw(keep)'), appCoreSource.indexOf('function go('));
 if (!navActivation.includes("document.addEventListener('click'") ||
     !navActivation.includes("closest('nav#nav button[data-k]')") ||
     !appCoreSource.includes("malDocumentNavBound") ||
     !navRender.includes("data-k") ||
+    navRender.includes("disabled") ||
     navRender.includes("onclick=") ||
     navRender.includes("onpointerup=") ||
-    navRender.includes("ontouchend=")) {
-  throw new Error('Mobile navigation must use document-level delegated clicks so tabs remain active across first render and nav replacement.');
+    navRender.includes("ontouchend=") ||
+    navDraw.indexOf("malRenderNavigation();") < 0 ||
+    navDraw.indexOf("malRenderNavigation();") > navDraw.indexOf("var malPageFn=") ||
+    !appCoreSource.includes("malStartupNav(){return ''}")) {
+  throw new Error('Navigation must be enabled independently before page rendering and hidden (not disabled) during session verification.');
 }
 if (!appCoreSource.includes("malAdminAuthorized=malAdminLastConfirmedFor===uid") ||
     !appCoreSource.includes("malAdminLastConfirmedFor!==me.id")) {
@@ -959,7 +964,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v1') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
-    !fastRefreshWorker.includes('malachite-static-v171') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v172') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
