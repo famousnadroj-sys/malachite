@@ -578,7 +578,7 @@ const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 const navRender = appCoreSource.slice(appCoreSource.indexOf('function malRenderNavigation()'), appCoreSource.indexOf('var MAL_VIEW_STATE_KEY'));
 const navDraw = appCoreSource.slice(appCoreSource.indexOf('function draw(keep)'), appCoreSource.indexOf('function go('));
 if (!navRender.includes("data-k") ||
-    !navRender.includes("onclick=\\\"goTab(\\'") ||
+    !navRender.includes('onclick="goTab(') ||
     navRender.includes("disabled") ||
     navDraw.indexOf("malRenderNavigation();") < 0 ||
     navDraw.indexOf("malRenderNavigation();") > navDraw.indexOf("var malPageFn=") ||
