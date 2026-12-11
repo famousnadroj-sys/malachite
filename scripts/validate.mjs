@@ -588,8 +588,11 @@ const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 const navRender = appCoreSource.slice(appCoreSource.indexOf('function malRenderNavigation()'), appCoreSource.indexOf('var MAL_VIEW_STATE_KEY'));
 const navDraw = appCoreSource.slice(appCoreSource.indexOf('function draw(keep)'), appCoreSource.indexOf('function go('));
 if (!navRender.includes("data-k") ||
-    !appCoreSource.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
-    !appCoreSource.includes("document.addEventListener('click',malActivateNavigation,true)") ||
+    !appCoreSource.includes("button.addEventListener('touchend',malActivateNavigation,{passive:false})") ||
+    !appCoreSource.includes("button.addEventListener('pointerup',malActivateNavigation)") ||
+    !appCoreSource.includes("button.addEventListener('click',malActivateNavigation)") ||
+    !navRender.includes("malBindStableNavigation();") ||
+    appCoreSource.includes("document.addEventListener('touchend',malActivateNavigation,true)") ||
     navRender.includes('onclick="goTab(') ||
     navRender.includes("disabled") ||
     navDraw.indexOf("malRenderNavigation();") < 0 ||
@@ -597,7 +600,7 @@ if (!navRender.includes("data-k") ||
     !appCoreSource.includes("malStartupNav(){return ''}")) {
   throw new Error('Navigation must activate on touchend/pointerup/click, render before page content, respect the restored tab, and keep startup placeholders hidden.');
 }
-if (!previewHtmlSource.includes('malachite-navigation-polish-v175') ||
+if (!previewHtmlSource.includes('malachite-navigation-polish-v176') ||
     !previewHtmlSource.includes('background:linear-gradient(125deg,#a91249 0%,#d81b60 54%,#ff6b9d 100%)!important') ||
     !previewHtmlSource.includes('body:not(.mal-chat-mode)>header .tag2{display:none!important}') ||
     !previewHtmlSource.includes('nav#nav button.on::before')) {
