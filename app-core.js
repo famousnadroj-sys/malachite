@@ -811,7 +811,8 @@ async function malCheckAdminAccess(){
  malAdminCheckFor=uid;
  var pending=(async function(){
   var result=await sb.rpc('malachite_ai_manager_is_admin');
-  var allowed=!result.error&&result.data===true;
+  if(result.error)throw result.error;
+  var allowed=result.data===true;
   if(me&&me.id===uid){
    malAdminAuthorized=allowed;malAdminCheckedFor=uid;
    if(!allowed&&(tab==='adm'||tab==='founder'))tab='home';
