@@ -958,7 +958,7 @@ if (!html.includes('<script src="malachite-performance.js" defer>') ||
 const supabasePreload = headMarkup.split('<link').filter((tag) =>
   tag.includes('rel="preload"') &&
   tag.includes('as="script"') &&
-  tag.includes('href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"')
+  tag.includes('href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"')
 );
 if (supabasePreload.length !== 1 ||
     !supabasePreload[0].includes('crossorigin="anonymous"') ||
@@ -970,7 +970,7 @@ const supabaseLoaderEnd = html.indexOf('</script>', supabaseLoaderStart);
 const supabaseLoader = supabaseLoaderStart >= 0 && supabaseLoaderEnd > supabaseLoaderStart ? html.slice(supabaseLoaderStart, supabaseLoaderEnd) : '';
 if (!supabaseLoader.includes('script.crossOrigin="anonymous"') ||
     !supabaseLoader.includes('script.fetchPriority="high"') ||
-    !supabaseLoader.includes('https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js')) {
+    !supabaseLoader.includes('https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js')) {
   throw new Error('Supabase SDK loader must reuse the preload request and preserve its CDN fallback.');
 }
 if (!supabaseLoader.includes('window.setTimeout(fallback,2500') ||
@@ -1002,7 +1002,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
   throw new Error('PWA refresh must restore the public discovery view and navigation before data refresh.');
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
-    !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.min.js') ||
+    !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
     !fastRefreshWorker.includes('malachite-static-v178') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
