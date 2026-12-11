@@ -1148,7 +1148,36 @@ window.openLinkedMessage=openLinkedMessage;
 function closeConv(){closeTypingChannel();open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig='';go('chat')}
 function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k)}
 // Capture navigation taps at document level so child handlers or redraws cannot swallow them.
-(function(){if(document.documentElement.dataset.malNavCaptureBound==='1')return;document.documentElement.dataset.malNavCaptureBound='1';document.addEventListener('click',function(event){var target=event.target,button=target&&target.closest?target.closest('#nav button[data-k]'):null;if(!button)return;var nav=document.getElementById('nav'),key=button.getAttribute('data-k');if(!nav||!key||!nav.contains(button))return;event.preventDefault();nav.querySelectorAll('button[data-k]').forEach(function(item){item.classList.toggle('on',item===button)});goTab(key)},true)})();
+(function(){
+ if(document.documentElement.dataset.malNavCaptureBound==='1')return;
+ document.documentElement.dataset.malNavCaptureBound='1';
+ var lastTouchActivation=0;
+ function activate(event){
+  var target=event.target,button=target&&target.closest?target.closest('#nav button[data-k]'):null;
+  if(!button)return false;
+  var nav=document.getElementById('nav'),key=button.getAttribute('data-k');
+  if(!nav||!key||!nav.contains(button))return false;
+  event.preventDefault();
+  nav.querySelectorAll('button[data-k]').forEach(function(item){item.classList.toggle('on',item===button)});
+  goTab(key);
+  return true;
+ }
+ function prepareNav(){
+  var nav=document.getElementById('nav');if(!nav)return;
+  // Keep the navigation above floating UI layers on first paint, including standalone Android PWA.
+  nav.style.zIndex='10001';nav.style.pointerEvents='auto';
+  nav.querySelectorAll('button[data-k]').forEach(function(button){button.style.pointerEvents='auto';button.style.touchAction='manipulation'});
+ }
+ prepareNav();
+ document.addEventListener('pointerup',function(event){
+  if(event.pointerType!=='touch'&&event.pointerType!=='pen')return;
+  if(activate(event))lastTouchActivation=Date.now();
+ },{capture:true,passive:false});
+ document.addEventListener('click',function(event){
+  if(Date.now()-lastTouchActivation<900)return;
+  activate(event);
+ },true);
+})();
 function online(p){if(!p||!p.id)return false;if(presenceReady)return !!onlineIds[p.id];return !!(p.derniere_vue&&Date.now()-new Date(p.derniere_vue)<120000)}
 function presence(p){
  if(online(p))return '<span class="on2">🟢 En ligne</span>';
