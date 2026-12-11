@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v174";
+const staticCacheMarker = "malachite-static-v175";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -20,7 +20,7 @@ if (isPullRequest) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
   }
   const app = readFileSync("app-core.js", "utf8");
-  if (!html.includes("./app-core.js?v=20261211-nav-pointer-v2") ||
+  if (!html.includes("./app-core.js?v=20261211-nav-stability-v3") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("function malRetrySession()")) {
     throw new Error("PR candidate HTML and app-core must include the current auth-session recovery implementation.");
@@ -28,9 +28,9 @@ if (isPullRequest) {
   if (!app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
       !app.includes("document.addEventListener('click',malActivateNavigation,true)") ||
       app.includes('onclick="goTab(')) {
-    throw new Error("PR candidate navigation must use Android touch pointerup and accessible click fallback.");
+    throw new Error("PR candidate navigation must support touchend, pointerup and accessible click fallback without forced Admin routing.");
   }
-  if (!html.includes("malachite-navigation-polish-v174") || !html.includes("nav#nav button.on::before")) {
+  if (!html.includes("malachite-navigation-polish-v175") || !html.includes("nav#nav button.on::before")) {
     throw new Error("PR candidate is missing responsive mobile header and visible active-tab styling.");
   }
   if (!worker.includes('networkPage.then((fresh) => fresh || cachedPage)') || !worker.includes('refresh.then(async (fresh) =>')) {
@@ -81,7 +81,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261211-nav-pointer-v2";
+const appCoreAsset = "app-core.js?v=20261211-nav-stability-v3";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes("Match · aperçu")) throw new Error("Unexpected public page title.");
 if (!/<title>Malachite/i.test(html)) throw new Error("Unexpected public page title.");
@@ -115,9 +115,9 @@ if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includ
 if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
     !app.includes("document.addEventListener('click',malActivateNavigation,true)") ||
     app.includes('onclick="goTab('))) {
-  throw new Error("Live app core is missing touch-first navigation activation.");
+  throw new Error("Live app core is missing the Android touch fallback or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261211-nav-pointer-v2")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261211-nav-stability-v3")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
