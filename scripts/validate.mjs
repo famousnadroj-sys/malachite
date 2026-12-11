@@ -602,17 +602,18 @@ const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 const navRender = appCoreSource.slice(appCoreSource.indexOf('function malRenderNavigation()'), appCoreSource.indexOf('var MAL_VIEW_STATE_KEY'));
 const navDraw = appCoreSource.slice(appCoreSource.indexOf('function draw(keep)'), appCoreSource.indexOf('function go('));
 if (!navRender.includes("data-k") ||
-    !appCoreSource.includes("button.addEventListener('touchend',malActivateNavigation,{passive:false})") ||
-    !appCoreSource.includes("button.addEventListener('pointerup',malActivateNavigation)") ||
-    !appCoreSource.includes("button.addEventListener('click',malActivateNavigation)") ||
+    !appCoreSource.includes("nav.addEventListener('click',malActivateNavigation,true)") ||
+    !appCoreSource.includes("event.target.closest('button[data-k]')") ||
+    !appCoreSource.includes("nav.__malStableNavigationBound") ||
+    appCoreSource.includes("button.addEventListener('touchend',malActivateNavigation") ||
+    appCoreSource.includes("button.addEventListener('pointerup',malActivateNavigation") ||
     !navRender.includes("malBindStableNavigation();") ||
-    appCoreSource.includes("document.addEventListener('touchend',malActivateNavigation,true)") ||
     navRender.includes('onclick="goTab(') ||
     (navRender.includes("disabled") && !navRender.includes("malAdminPending")) ||
     navDraw.indexOf("malRenderNavigation();") < 0 ||
     navDraw.indexOf("malRenderNavigation();") > navDraw.indexOf("var malPageFn=") ||
     !appCoreSource.includes("malStartupNav(){return ''}")) {
-  throw new Error('Navigation must activate on touchend/pointerup/click, render before page content, respect the restored tab, and keep startup placeholders hidden.');
+  throw new Error('Navigation must use one persistent delegated click listener, render before page content, respect the restored tab, and keep startup placeholders hidden.');
 }
 if (!previewHtmlSource.includes('malachite-navigation-polish-v176') ||
     !previewHtmlSource.includes('background:linear-gradient(125deg,#a91249 0%,#d81b60 54%,#ff6b9d 100%)!important') ||
@@ -1015,12 +1016,13 @@ if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&tab==='adm
     appCoreSource.includes("if(!malAdminAuthorized&&(tab==='adm'||tab==='founder'))tab='home';")) {
   throw new Error('Admin must remain visibly locked during transient server checks and still disappear on an explicit server denial.');
 }
-if (!fastRefreshSource.includes("button.addEventListener('touchend',malActivateNavigation,{passive:false})") ||
-    !fastRefreshSource.includes("button.addEventListener('pointerup',malActivateNavigation)") ||
-    !fastRefreshSource.includes("button.addEventListener('click',malActivateNavigation)") ||
+if (!fastRefreshSource.includes("nav.addEventListener('click',malActivateNavigation,true)") ||
+    !fastRefreshSource.includes("event.target.closest('button[data-k]')") ||
+    !fastRefreshSource.includes("nav.__malStableNavigationBound") ||
     !fastRefreshSource.includes('malBindStableNavigation();') ||
-    fastRefreshSource.includes("document.addEventListener('touchend',malActivateNavigation,true)")) {
-  throw new Error('Every freshly rendered navigation button must receive direct touch, pointer and click handlers.');
+    fastRefreshSource.includes("button.addEventListener('touchend',malActivateNavigation") ||
+    fastRefreshSource.includes("button.addEventListener('pointerup',malActivateNavigation")) {
+  throw new Error('Mobile navigation must use one persistent delegated listener rather than per-render button handlers.');
 }
 const startupCompletion = fastRefreshSource.indexOf("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')");
 const firstStartupRender = fastRefreshSource.indexOf('window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}');
