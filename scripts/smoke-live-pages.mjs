@@ -19,6 +19,9 @@ if (isPullRequest) {
   if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261210-call-runtime-v8")) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
   }
+  if (!worker.includes('networkPage.then((fresh) => fresh || cachedPage)') || !worker.includes('refresh.then(async (fresh) =>')) {
+    throw new Error("PR candidate service worker must use network-first startup with an offline cache fallback.");
+  }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
     throw new Error("PR candidate service worker is not aligned to the website call assets and cache v158.");
   }
