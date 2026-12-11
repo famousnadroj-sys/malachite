@@ -820,8 +820,8 @@ async function malCheckAdminAccess(){
   }
   return !!(me&&me.id===uid&&allowed);
  })().catch(function(error){
-  if(me&&me.id===uid){malAdminAuthorized=malAdminLastConfirmedFor===uid;malAdminCheckedFor=null;malAdminRetryAfter=Date.now()+5000;if(tab==='adm'||tab==='founder')tab='home';console.warn('Vérification du rôle administrateur impossible',error);if(!malStartupPending)draw(true);setTimeout(function(){if(me&&me.id===uid){malAdminRetryAfter=0;draw(true)}},5100)}
-  return false;
+  if(me&&me.id===uid){malAdminAuthorized=malAdminLastConfirmedFor===uid;malAdminCheckedFor=null;malAdminRetryAfter=Date.now()+5000;if(!malAdminAuthorized&&(tab==='adm'||tab==='founder'))tab='home';console.warn('Vérification du rôle administrateur impossible',error);if(!malStartupPending)draw(true);setTimeout(function(){if(me&&me.id===uid){malAdminRetryAfter=0;draw(true)}},5100)}
+  return !!(me&&me.id===uid&&malAdminAuthorized&&malAdminLastConfirmedFor===uid);
  }).finally(function(){if(malAdminCheckPromise===pending){malAdminCheckPromise=null;malAdminCheckFor=null}});
  malAdminCheckPromise=pending;return pending;
 }
@@ -1148,23 +1148,22 @@ window.openLinkedMessage=openLinkedMessage;
 
 function closeConv(){closeTypingChannel();open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig='';go('chat')}
 function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k)}
-// Direct handlers are rendered on each navigation button so they survive every nav redraw.
-var malNavLastActivationKey='',malNavLastActivationAt=0;
-function malNavActivate(event,key){
- if(!key)return false;
- if(event&&event.type==='pointerup'&&event.pointerType!=='touch'&&event.pointerType!=='pen')return true;
- var now=Date.now();
- if(malNavLastActivationKey===key&&now-malNavLastActivationAt<650){
-  if(event&&event.cancelable)event.preventDefault();
-  return false;
- }
- malNavLastActivationKey=key;malNavLastActivationAt=now;
- if(event&&event.cancelable)event.preventDefault();
+// Bind once to the stable nav container; draw() may replace every button inside it.
+function malBindStableNavigation(){
  var nav=document.getElementById('nav');
- if(nav)nav.querySelectorAll('button[data-k]').forEach(function(item){item.classList.toggle('on',item.getAttribute('data-k')===key)});
- goTab(key);
- return false;
+ if(!nav||nav.dataset.malStableNavBound==='1')return;
+ nav.dataset.malStableNavBound='1';
+ nav.addEventListener('click',function(event){
+  var target=event.target,button=target&&target.closest?target.closest('button[data-k]'):null;
+  if(!button||!nav.contains(button))return;
+  var key=button.getAttribute('data-k');
+  if(!key)return;
+  if(event.cancelable)event.preventDefault();
+  nav.querySelectorAll('button[data-k]').forEach(function(item){item.classList.toggle('on',item.getAttribute('data-k')===key)});
+  goTab(key);
+ },true);
 }
+malBindStableNavigation();
 function online(p){if(!p||!p.id)return false;if(presenceReady)return !!onlineIds[p.id];return !!(p.derniere_vue&&Date.now()-new Date(p.derniere_vue)<120000)}
 function presence(p){
  if(online(p))return '<span class="on2">🟢 En ligne</span>';
@@ -1494,7 +1493,7 @@ function founderDashboard(){
  '<h2>Décision actuelle</h2><div class="card"><b>Le site est publié, mais il n’est pas encore certifié prêt au lancement.</b><p class="note">Les contrôles CI et les vérifications de ressources publiées sont utiles, mais les essais réels à deux comptes, la restauration et l’activation du garde-fou d’expiration en production restent des points distincts.</p></div>'+
  '<p class="note" style="text-align:center;margin:16px 0">Dernier état vérifié : 1 décembre 2026 · Les données privées des membres ne sont pas affichées dans ce tableau.</p>';
 }
-function draw(keep){if(!me){malFounderLandingDone=false;malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(me&&malAdminAuthorized&&!malFounderLandingDone){tab='adm';malFounderLandingDone=true;}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v'),nav=$('nav');if(root)root.innerHTML=malStartupView();if(nav)nav.innerHTML=malStartupNav();return}var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'&&open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
+function draw(keep){if(!me){malFounderLandingDone=false;malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){if(malAdminLastConfirmedFor!==me.id)malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(me&&malAdminAuthorized&&!malFounderLandingDone){tab='adm';malFounderLandingDone=true;}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v'),nav=$('nav');if(root)root.innerHTML=malStartupView();if(nav)nav.innerHTML=malStartupNav();return}var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'&&open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
 var malPageHTML;
 if(!me)malPageHTML=authView();
 else if(malFastHomeUse)malPageHTML=banner()+malFastHomeSnapshot.html;
@@ -1504,7 +1503,7 @@ else{
  malPageHTML=((tab==='chat'&&open)?'':banner())+malPageContent;
  if(tab==='home')malSaveFastHome(malPageContent);
 }
-$('v').innerHTML=malPageHTML;if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;$('nav').innerHTML=me?[['home','💘','Découvrir'],['match','💗','Match'],['search','🔍','Recherche'],['chat','💬','Messages'],['calls','📞','Appels'],['rdv','📅','RDV'],['offres','⭐','Offres'],['me','👤','Moi']].concat(malAdminAuthorized?[['adm','🛠','Admin']]:[]).map(function(x){return '<button type="button" data-k="'+x[0]+'" onclick="return malNavActivate(event,\''+x[0]+'\')" onpointerup="return malNavActivate(event,\''+x[0]+'\')" ontouchend="return malNavActivate(event,\''+x[0]+'\')" class="'+(tab==x[0]?'on':'')+'" ><span>'+ico(x[0])+bdg(x[0])+'</span>'+x[2]+'</button>'}).join(''):'';if(!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
+$('v').innerHTML=malPageHTML;if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;$('nav').innerHTML=me?[['home','💘','Découvrir'],['match','💗','Match'],['search','🔍','Recherche'],['chat','💬','Messages'],['calls','📞','Appels'],['rdv','📅','RDV'],['offres','⭐','Offres'],['me','👤','Moi']].concat(malAdminAuthorized?[['adm','🛠','Admin']]:[]).map(function(x){return '<button type="button" data-k="'+x[0]+'" class="'+(tab==x[0]?'on':'')+'" ><span>'+ico(x[0])+bdg(x[0])+'</span>'+x[2]+'</button>'}).join(''):'';if(!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
 function go(t,forceRefresh){if(t!=='chat')closeTypingChannel();document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});tab=t;persistMalView();msg='';lastSig='';clearInterval(timer);var refreshTask=null;if(t=='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}else if(t=='home'||t=='search'||t=='me'){refreshTask=load(!!forceRefresh).then(draw)}else if(t==='match'){refreshTask=load(!!forceRefresh).then(function(){return loadMatchData()}).then(function(){if(tab==='match')draw(true)})}else if(t==='calls'){refreshTask=Promise.resolve().then(function(){if(tab==='calls'&&window.malRefreshCallCenter)return window.malRefreshCallCenter()})}else if(t=='rdv'){refreshTask=loadRdv().then(draw)}else if(t=='adm'){refreshTask=loadAdm()}draw();/* Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer ici une seconde signature Storage concurrente à l’ouverture de Moi. */return refreshTask||Promise.resolve()}
 sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION')return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}});
 var malResumeBusy=false,malResumeAt=0;
