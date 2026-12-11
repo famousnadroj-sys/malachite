@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v179";
+const staticCacheMarker = "malachite-static-v180";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -21,19 +21,20 @@ if (isPullRequest) {
   }
   const app = readFileSync("app-core.js", "utf8");
   const ux = readFileSync("malachite-user-experience.js", "utf8");
-  if (!html.includes("./app-core.js?v=20261211-direct-nav-v1") ||
+  if (!html.includes("./app-core.js?v=20261211-stable-nav-v2") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("function malRetrySession()")) {
     throw new Error("PR candidate HTML and app-core must include the current auth-session recovery implementation.");
   }
-  if (!app.includes("button.addEventListener('touchend',malActivateNavigation,{passive:false})") ||
-      !app.includes("button.addEventListener('pointerup',malActivateNavigation)") ||
-      !app.includes("button.addEventListener('click',malActivateNavigation)") ||
+  if (!app.includes("nav.addEventListener('click',malActivateNavigation,true)") ||
+      !app.includes("event.target.closest('button[data-k]')") ||
+      !app.includes("nav.__malStableNavigationBound") ||
+      app.includes("button.addEventListener('touchend',malActivateNavigation") ||
+      app.includes("button.addEventListener('pointerup',malActivateNavigation") ||
       !app.includes("malBindStableNavigation();") ||
-      app.includes("document.addEventListener('touchend',malActivateNavigation,true)") ||
       app.includes('onclick="goTab(') || app.includes('malFounderLandingDone') ||
       !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
-    throw new Error("PR candidate navigation must support touchend, pointerup and accessible click fallback without forced Admin routing.");
+    throw new Error("PR candidate navigation must use one persistent delegated listener and preserve restored-tab behavior.");
   }
   if (!html.includes("malachite-user-experience.js?v=20261211-header-layout-v1") ||
       !ux.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
@@ -45,7 +46,7 @@ if (isPullRequest) {
     throw new Error("PR candidate service worker must use network-first startup with an offline cache fallback.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
-    throw new Error("PR candidate service worker is not aligned to the website call assets and cache v158.");
+    throw new Error("PR candidate service worker is not aligned to the website call assets and cache v180.");
   }
   if (!calls.includes("sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}})") ||
       !calls.includes("result.data.enabled!==true||result.data.configured!==true")) {
@@ -59,7 +60,7 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
   if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("ensureMediaUnmuted") || !calls.includes("callDiag('microphone-auto-unmute-result'")) throw new Error("PR candidate is missing guarded microphone auto-unmute or direct Videobridge startup.");
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to call-audio-startup-v11/runtime-v8/cache-v161; authenticated provider gate retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to call-audio-startup-v11/runtime-v8/cache-v180; authenticated provider gate retained.");
   process.exit(0);
 }
 
@@ -89,7 +90,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261211-direct-nav-v1";
+const appCoreAsset = "app-core.js?v=20261211-stable-nav-v2";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
@@ -136,7 +137,7 @@ if (!isPullRequest && (!app.includes("button.addEventListener('touchend',malActi
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing the Android touch fallback or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261211-direct-nav-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261211-stable-nav-v2")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
