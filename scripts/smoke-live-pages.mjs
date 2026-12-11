@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261210-call-audio-startup-v11";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v169";
+const staticCacheMarker = "malachite-static-v170";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -18,6 +18,12 @@ if (isPullRequest) {
   const callRuntime = readFileSync("call-runtime.js", "utf8");
   if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261210-call-runtime-v8")) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
+  }
+  const app = readFileSync("app-core.js", "utf8");
+  if (!html.includes("./app-core.js?v=20261211-auth-recovery-v1") ||
+      !app.includes("async function malReadSessionWithRetry()") ||
+      !app.includes("function malRetrySession()")) {
+    throw new Error("PR candidate HTML and app-core must include the current auth-session recovery implementation.");
   }
   if (!worker.includes('networkPage.then((fresh) => fresh || cachedPage)') || !worker.includes('refresh.then(async (fresh) =>')) {
     throw new Error("PR candidate service worker must use network-first startup with an offline cache fallback.");
@@ -67,7 +73,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261211-startup-network-first-v2";
+const appCoreAsset = "app-core.js?v=20261211-auth-recovery-v1";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes("Match · aperçu")) throw new Error("Unexpected public page title.");
 if (!/<title>Malachite/i.test(html)) throw new Error("Unexpected public page title.");
@@ -77,6 +83,9 @@ if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawkn
 
 if (!html.includes("./" + appCoreAsset)) throw new Error("Public homepage is not referencing the current versioned app-core asset.");
 const app = await get(appCoreAsset, "https://tscsmemsvgacqioncash.supabase.co");
+if (!app.includes("async function malReadSessionWithRetry()") || !app.includes("function malRetrySession()")) {
+  throw new Error("Live app core is missing the v170 auth-session retry and explicit recovery action.");
+}
 if (!app.includes("profileListStatus") || !app.includes("profils affichés") || !app.includes("profileCards")) throw new Error("Live app core is missing the discovery count loading/error state fix.");
 const stagingProjectRef = "sbawknyxcjslvhknomkd";
 const stagingPublishableKey = "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5";
