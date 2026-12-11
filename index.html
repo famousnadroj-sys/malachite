@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Découvre des profils, fais de belles rencontres et échange en toute simplicité sur MALACHITE.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="google" content="notranslate">
-<title>Malachite – Rencontres à Lubumbashi</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23D81B60' d='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://tscsmemsvgacqioncash.supabase.co" crossorigin><link rel="preconnect" href="https://8x8.vc" crossorigin><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" crossorigin="anonymous" fetchpriority="high"><link rel="preload" as="script" href="./app-core.js?v=20261211-nav-pointer-v2" fetchpriority="high"><link rel="preload" as="script" href="./calls.js?v=20261210-call-audio-startup-v11" fetchpriority="low"><!-- Optional display fonts load after the first render; system fonts keep startup independent of Google Fonts. --><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap"></noscript>
+<title>Malachite – Rencontres à Lubumbashi</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23D81B60' d='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://tscsmemsvgacqioncash.supabase.co" crossorigin><link rel="preconnect" href="https://8x8.vc" crossorigin><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" crossorigin="anonymous" fetchpriority="high"><link rel="preload" as="script" href="./app-core.js?v=20261211-nav-stability-v3" fetchpriority="high"><link rel="preload" as="script" href="./calls.js?v=20261210-call-audio-startup-v11" fetchpriority="low"><!-- Optional display fonts load after the first render; system fonts keep startup independent of Google Fonts. --><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap"></noscript>
 
 
 <style>
@@ -766,7 +766,7 @@ button:active,.btn:active{transform:none}
   ];
   function startCore(){
     if(coreStarted)return;coreStarted=true;
-    var core=document.createElement("script");core.src="./app-core.js?v=20261211-nav-pointer-v2";
+    var core=document.createElement("script");core.src="./app-core.js?v=20261211-nav-stability-v3";
     core.onload=function(){
       var runtime=document.createElement("script");runtime.src="./call-runtime.js?v=20261210-call-runtime-v8";runtime.async=false;
       runtime.onerror=function(){console.error("Le module de diagnostic des appels MALACHITE n’a pas pu être chargé.");};
@@ -1764,22 +1764,26 @@ body:not(.mal-chat-mode)>header #malUserMenuTrigger .mal-notif-badge{background:
 @media(max-width:360px){.ml-public-copy h1{font-size:34px}.ml-public-actions{grid-template-columns:1fr}.ml-public-feature-grid{grid-template-columns:1fr 1fr}.ml-public-chip{font-size:9px;padding:7px 9px}}
 </style>
 
-<style id="malachite-navigation-polish-v174">
-body:not(.mal-chat-mode)>header{background:linear-gradient(125deg,#a91249 0%,#d81b60 54%,#ff6b9d 100%)!important;color:#fff!important}
+<style id="malachite-navigation-polish-v175">
+body:not(.mal-chat-mode)>header{background:linear-gradient(125deg,#a91249 0%,#d81b60 54%,#ff6b9d 100%)!important;color:#fff!important;box-sizing:border-box!important}
 body:not(.mal-chat-mode)>header .brand{display:block!important;visibility:visible!important;opacity:1!important;color:#fff!important;-webkit-text-fill-color:#fff!important;white-space:nowrap!important}
 @media(max-width:600px){
- body:not(.mal-chat-mode)>header{min-height:70px!important;padding:12px 112px 12px 16px!important;gap:0!important;align-items:center!important;overflow:visible!important}
- body:not(.mal-chat-mode)>header .lg0{flex:1 1 auto!important;min-width:0!important;gap:8px!important}
+ body:not(.mal-chat-mode)>header{min-height:66px!important;height:auto!important;padding:10px 12px!important;gap:8px!important;justify-content:space-between!important;align-items:center!important;overflow:visible!important}
+ body:not(.mal-chat-mode)>header .lg0{flex:1 1 auto!important;min-width:0!important;gap:7px!important}
  body:not(.mal-chat-mode)>header .logo{width:34px!important;height:34px!important;flex:0 0 34px!important}
  body:not(.mal-chat-mode)>header .brand{font-size:clamp(21px,6vw,25px)!important;letter-spacing:-.04em!important}
  body:not(.mal-chat-mode)>header .tag2{display:none!important}
+ body:not(.mal-chat-mode)>header #malUserMenuTrigger{display:inline-flex!important;flex:0 0 42px!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;margin-left:auto!important;padding:6px!important;gap:4px!important}
 }
-nav#nav button{position:relative!important;min-width:0!important;padding:7px 1px 6px!important;gap:3px!important;-webkit-tap-highlight-color:transparent}
+@media(max-width:360px){body:not(.mal-chat-mode)>header .brand{font-size:21px!important}}
+nav#nav{touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important}
+nav#nav button{position:relative!important;min-width:0!important;padding:7px 1px 6px!important;gap:3px!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important;user-select:none!important}
 nav#nav button span{display:grid!important;place-items:center!important;height:22px!important}
 nav#nav button span svg{width:19px!important;height:19px!important}
 nav#nav button small{display:block!important;width:100%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font:600 8.5px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif!important}
 nav#nav button.on{color:#c51d59!important;background:#fff0f5!important;font-weight:800!important}
 nav#nav button.on::before{content:"";position:absolute;top:2px;left:50%;transform:translateX(-50%);width:22px;height:3px;border-radius:99px;background:#d81b60}
+nav#nav button:focus-visible{outline:3px solid #d81b60!important;outline-offset:-3px!important}
 </style>
 </body>
 </html>

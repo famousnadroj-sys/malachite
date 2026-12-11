@@ -1,5 +1,5 @@
 
-var malFounderLandingDone=false;
+
 var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';
 var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
 var malReferralId=(function(){try{var v=new URLSearchParams(window.location.search).get('ref')||'';return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v)?v:null}catch(e){return null}})(),malReferralPreviewStarted=false;
@@ -1150,23 +1150,27 @@ function closeConv(){closeTypingChannel();open=null;chatCursor=null;chatCursorId
 function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k)}
 // Android PWA/WebView can occasionally omit the synthetic click after a touch.
 // Activate on touch pointerup, and keep click for mouse and keyboard users.
-var malNavLastPointerActivation=0;
+var malNavLastActivationAt=0,malNavLastActivationKey='';
 function malActivateNavigation(event){
  var target=event.target,button=target&&target.closest?target.closest('#nav button[data-k]'):null;
  if(!button||malStartupPending||!me)return;
  var key=button.getAttribute('data-k');if(!key)return;
- if(event.type==='pointerup'){
-  if(event.pointerType==='mouse')return;
-  malNavLastPointerActivation=Date.now();
+ var now=Date.now();
+ if(event.type==='pointerup'&&event.pointerType==='mouse')return;
+ if(event.type==='touchend'||event.type==='pointerup'){
+  if(malNavLastActivationKey===key&&now-malNavLastActivationAt<500){event.preventDefault();event.stopPropagation();return}
+  malNavLastActivationAt=now;malNavLastActivationKey=key;
   event.preventDefault();event.stopPropagation();goTab(key);return;
  }
  if(event.type==='click'){
-  if(event.detail>0&&Date.now()-malNavLastPointerActivation<900){event.preventDefault();event.stopPropagation();return}
+  if(malNavLastActivationKey===key&&now-malNavLastActivationAt<900){event.preventDefault();event.stopPropagation();return}
+  malNavLastActivationAt=now;malNavLastActivationKey=key;
   event.preventDefault();event.stopPropagation();goTab(key);
  }
 }
 if(!window.__malNavigationActivationBound){
  window.__malNavigationActivationBound=true;
+ document.addEventListener('touchend',malActivateNavigation,true);
  document.addEventListener('pointerup',malActivateNavigation,true);
  document.addEventListener('click',malActivateNavigation,true);
 }
@@ -1462,9 +1466,9 @@ async function save(){
   profileSaving=false;profileSaveFeedback('Le profil est affiché, mais sa sauvegarde n’est pas confirmée : '+(error&&error.message?error.message:'erreur inconnue')+'. Ouvre « Modifier mon profil » et réessaie.');
  }
 }
-var malFastHomeSnapshot=null,malFastHomePending=false;
-function malReadFastHome(){try{var raw=sessionStorage.getItem('malachite:fast-home:v1');if(!raw)return null;var snap=JSON.parse(raw);if(!snap||!snap.uid||!snap.html||snap.html.length>350000||Date.now()-snap.at>43200000)return null;return snap}catch(e){return null}}
-function malSaveFastHome(html){if(!me||tab!=='home'||!html||html.length>350000)return;try{var snap={uid:me.id,at:Date.now(),html:html};sessionStorage.setItem('malachite:fast-home:v1',JSON.stringify(snap));malFastHomeSnapshot=snap}catch(e){}}
+var MAL_FAST_HOME_VERSION='20261211-nav-stability-v3',malFastHomeSnapshot=null,malFastHomePending=false;
+function malReadFastHome(){try{var raw=sessionStorage.getItem('malachite:fast-home:v2');if(!raw)return null;var snap=JSON.parse(raw);if(!snap||snap.version!==MAL_FAST_HOME_VERSION||!snap.uid||!snap.html||snap.html.length>350000||Date.now()-snap.at>43200000)return null;return snap}catch(e){return null}}
+function malSaveFastHome(html){if(!me||tab!=='home'||!html||html.length>350000)return;try{var snap={version:MAL_FAST_HOME_VERSION,uid:me.id,at:Date.now(),html:html};sessionStorage.setItem('malachite:fast-home:v2',JSON.stringify(snap));malFastHomeSnapshot=snap}catch(e){}}
 function malStartupNav(){return ''}
 function malRenderNavigation(){
  var nav=$('nav');if(!nav)return;
@@ -1525,7 +1529,7 @@ function founderDashboard(){
  '<h2>Décision actuelle</h2><div class="card"><b>Le site est publié, mais il n’est pas encore certifié prêt au lancement.</b><p class="note">Les contrôles CI et les vérifications de ressources publiées sont utiles, mais les essais réels à deux comptes, la restauration et l’activation du garde-fou d’expiration en production restent des points distincts.</p></div>'+
  '<p class="note" style="text-align:center;margin:16px 0">Dernier état vérifié : 1 décembre 2026 · Les données privées des membres ne sont pas affichées dans ce tableau.</p>';
 }
-function draw(keep){if(!me){malFounderLandingDone=false;malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){if(malAdminLastConfirmedFor!==me.id)malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(me&&malAdminAuthorized&&!malFounderLandingDone){tab='adm';malFounderLandingDone=true;}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v');if(root)root.innerHTML=malStartupView();malRenderNavigation();return}malRenderNavigation();var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'&&open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
+function draw(keep){if(!me){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){if(malAdminLastConfirmedFor!==me.id)malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v');if(root)root.innerHTML=malStartupView();malRenderNavigation();return}malRenderNavigation();var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'&&open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
 var malPageHTML;
 if(!me)malPageHTML=authView();
 else if(malFastHomeUse)malPageHTML=banner()+malFastHomeSnapshot.html;
