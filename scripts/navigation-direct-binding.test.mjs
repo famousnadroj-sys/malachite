@@ -56,7 +56,8 @@ test('one persistent capture listener activates tabs and accepts child-element c
   const { calls, nav } = setup([button]);
   assert.equal(Object.keys(nav.handlers).length, 1);
   assert.equal(nav.handlers.click.capture, true);
-  const event = nav.click(button);
+  const child = { closest(selector) { return selector === 'button[data-k]' ? button : null; } };
+  const event = nav.click(child);
   assert.equal(event.prevented, true);
   assert.deepEqual(calls, ['match']);
 });
