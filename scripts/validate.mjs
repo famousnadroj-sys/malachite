@@ -74,7 +74,7 @@ if (appAuthListenerStart < 0 || appAuthListenerEnd <= appAuthListenerStart || ap
 }
 const appSynchronousAuthPrefix = appAuthListener.slice(0, appDeferredOffset);
 if (!appSynchronousAuthPrefix.includes("malRecoverInitialSession(s)") ||
-    /\b(load|loadChat|draw|restoreMalView|malRenderNavigation|stopPresence|closeTypingChannel)\s*\\(/.test(appSynchronousAuthPrefix.replace("malRecoverInitialSession(s)", ""))) {
+    /\b(load|loadChat|draw|restoreMalView|malRenderNavigation|stopPresence|closeTypingChannel)\s*\(/.test(appSynchronousAuthPrefix.replace("malRecoverInitialSession(s)", ""))) {
   throw new Error('App auth callback may only capture INITIAL_SESSION and defer all other UI, cleanup and data work.');
 }
 const callAuthListenerStart = callsSource.indexOf("sb.auth.onAuthStateChange(function(event,session){");
@@ -85,7 +85,7 @@ if (callAuthListenerStart < 0 || callAuthListenerEnd <= callAuthListenerStart ||
   throw new Error('Call and admin realtime auth work must be deferred outside the Supabase auth callback.');
 }
 const callSynchronousAuthPrefix = callAuthListener.slice(0, callDeferredOffset);
-if (/\b(stopCallInbox|stopPaymentRealtime|finishCall|startInbox|startPaymentRealtime|sb\\.(rpc|from|channel|removeChannel))\s*\\(/.test(callSynchronousAuthPrefix)) {
+if (/\b(stopCallInbox|stopPaymentRealtime|finishCall|startInbox|startPaymentRealtime|sb\\.(rpc|from|channel|removeChannel))\s*\(/.test(callSynchronousAuthPrefix)) {
   throw new Error('Call auth callback must not start Supabase operations or call lifecycle work synchronously.');
 }
 if (!callsSource.includes("var access=await sb.rpc('malachite_ai_manager_is_admin')") ||
