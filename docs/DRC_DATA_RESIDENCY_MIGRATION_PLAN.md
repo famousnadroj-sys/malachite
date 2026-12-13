@@ -54,7 +54,7 @@ Points de vigilance :
 2. Migrer séparément les utilisateurs Auth et vérifier la compatibilité des hash de mots de passe, clés de signature, sessions et liens de récupération.
 3. Exporter, vérifier et réimporter chaque objet Storage ; contrôler les chemins et politiques d'accès.
 4. Redéployer toutes les Edge Functions, secrets et tâches planifiées sans exposer de secret dans Git.
-5. Vérifier l'authentification, profils, recherche, messages/Reatime, médias, rendez-vous, modération, administration, notifications push et appels.
+5. Vérifier l'authentification, profils, recherche, messages/Realtime, médias, rendez-vous, modération, administration, notifications push et appels.
 6. Réaliser une période de validation sans double écriture non maîtrisée, puis basculer les URLs et secrets de production avec une procédure de rollback testée.
 7. Garder l'ancien projet en lecture seule pendant la période de validation, puis le supprimer seulement après accord du responsable et preuve de restauration.
 
@@ -77,7 +77,8 @@ Points de vigilance :
 - Avis juridique et autorisations de l'autorité compétente.
 - Fournisseur retenu, site exact et contrat de traitement.
 - Politique de conservation/suppression, notamment messages, signalements et sauvegardes.
-- Traitement international JaaS et GitHub, ou désactivation/remplacement de ces services.
+- Traitement international JaaS et GitHub Pages : le site statique est servi par GitHub et le site de prévisualisation utilise Vercel ; déterminer les données de connexion (notamment IP), lieux de traitement, journaux, durées et garanties contractuelles, ou remplacer ces services par un hébergement local lorsque nécessaire.
+- Confirmer que l'environnement Vercel de prévisualisation n'utilise que le projet Supabase de test et ne reçoit aucune donnée réelle de production.
 - Budget, capacité, SLA, RPO/RTO et responsable d'exploitation 24/7.
 
 ## Sources techniques
