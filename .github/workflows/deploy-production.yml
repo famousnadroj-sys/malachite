@@ -20,7 +20,10 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages-production
+  # Match GitHub Pages' automatically generated branch-deployment workflow.
+  # This serializes the two publishers so the controlled artifact deploy runs
+  # after the legacy branch build instead of competing for the Pages lock.
+  group: pages
   cancel-in-progress: false
 jobs:
   deploy:
