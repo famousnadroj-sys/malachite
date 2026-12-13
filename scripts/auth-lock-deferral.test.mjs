@@ -51,20 +51,23 @@ function flush(queue) {
 const appSource = readFileSync(new URL("../app-core.js", import.meta.url), "utf8");
 const callsSource = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
 const appCallback = extractCallback(appSource, "sb.auth.onAuthStateChange(function(e,s){");
+const appRecovery = extractCallback(appSource, "function malRecoverInitialSession(session)");
 const callsCallback = extractCallback(callsSource, "sb.auth.onAuthStateChange(function(event,session){");
 
 function appHarness() {
   const queue = [], effects = [], supabase = [];
   const context = {
     window: makeWindow(queue),
-    sb: { auth: {}, ...makeSupabaseSpy(supabase) },
+    sb: makeSupabaseSpy(supabase),
     me: { id: "previous-user" }, loadedUid: null, profileListStatus: "ready",
     profilesLoadedAt: Date.now(), malStartupPending: true, malAuthBooted: false,
+    malStartupMessage: "",
     malAdminAuthorized: false, malAdminCheckedFor: null, malAdminLastConfirmedFor: null,
     mode: "app", open: "chat", msgs: ["old"], chatCursor: "cursor",
     chatCursorId: 2, chatCursorFor: "previous-user", lastSig: "old",
     tab: "home", fresh: false,
-    malRecoverInitialSession(session) { effects.push(["initial-recovery", session]); },
+    malUpdateProgressStep(percent, message) { effects.push(["progress-step", percent, message]); },
+    malUpdateProgressComplete(message) { effects.push(["progress-complete", message]); },
     stopPresence() { effects.push(["stopPresence"]); },
     closeTypingChannel() { effects.push(["closeTypingChannel"]); },
     restoreMalView() { effects.push(["restoreMalView"]); },
@@ -75,6 +78,7 @@ function appHarness() {
     malAttachPendingSignupAvatar() { effects.push(["attachAvatar"]); return Promise.resolve(); },
     console: { warn() {} }, Date, Promise
   };
+  context.malRecoverInitialSession = vm.runInNewContext("(" + appRecovery + ")", context);
   const callback = vm.runInNewContext("(" + appCallback + ")", context);
   return { callback, queue, effects, supabase, context };
 }
@@ -96,13 +100,17 @@ function callsHarness() {
   return { callback, queue, effects, supabase };
 }
 
-test("app INITIAL_SESSION recovery is the only permitted synchronous lifecycle action", () => {
+test("app INITIAL_SESSION runs the real recovery helper but defers rendering and profile queries", async () => {
   const h = appHarness();
   const session = { user: { id: "next-user" } };
   h.callback("INITIAL_SESSION", session);
-  assert.deepEqual(h.effects.map(x => x[0]), ["initial-recovery"]);
-  assert.equal(h.queue.length, 0);
-  assert.equal(h.supabase.length, 0);
+  assert.equal(h.context.me.id, "next-user");
+  assert.deepEqual(h.effects.map(x => x[0]), ["progress-step", "progress-complete"]);
+  assert.equal(h.queue.length, 1, "initial recovery must schedule its UI and profile work");
+  assert.equal(h.effects.some(x => ["draw", "load", "restoreMalView", "malRenderNavigation"].includes(x[0])), false);
+  assert.equal(h.supabase.length, 0, "no Supabase request may start inside INITIAL_SESSION recovery");
+  flush(h.queue);
+  assert.ok(h.effects.some(x => x[0] === "load"), "profile loading should begin only after the auth callback returns");
 });
 
 for (const event of ["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED", "TOKEN_REFRESHED"]) {
