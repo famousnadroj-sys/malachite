@@ -251,16 +251,32 @@ jobs:
               status="$(jq -r '.status' <<< "$legacy")"
               if [ "$status" != "completed" ]; then
                 echo "Stopping competing automatic Pages workflow $run_id for $GITHUB_SHA"
-                curl -fsS -X POST \
+                cancel_response="$(mktemp)"
+                cancel_code="$(curl -sS -o "$cancel_response" -w '%{http_code}' -X POST \
                   -H "Accept: application/vnd.github+json" \
                   -H "Authorization: Bearer $GH_TOKEN" \
-                  "$api/$run_id/cancel" >/dev/null
+                  "$api/$run_id/cancel")"
+                if [ "$cancel_code" != "202" ] && [ "$cancel_code" != "409" ]; then
+                  cat "$cancel_response"
+                  rm -f "$cancel_response"
+                  echo "::error::Could not request cancellation of competing Pages workflow (HTTP $cancel_code)."
+                  exit 1
+                fi
+                rm -f "$cancel_response"
                 completed=false
                 for wait_attempt in {1..24}; do
-                  state="$(curl -fsS -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GH_TOKEN" "$api/$run_id" | jq -r '.status')"
+                  run_state="$(curl -fsS -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GH_TOKEN" "$api/$run_id")"
+                  state="$(jq -r '.status' <<< "$run_state")"
+                  conclusion="$(jq -r '.conclusion // empty' <<< "$run_state")"
                   if [ "$state" = "completed" ]; then
                     completed=true
                     break
+                  fi
+                  if [ "$state" = "in_progress" ] && [ "$cancel_code" = "409" ]; then
+                    cancel_code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+                      -H "Accept: application/vnd.github+json" \
+                      -H "Authorization: Bearer $GH_TOKEN" \
+                      "$api/$run_id/cancel")"
                   fi
                   sleep 5
                 done
@@ -268,6 +284,7 @@ jobs:
                   echo "::error::The competing automatic Pages workflow did not stop after cancellation."
                   exit 1
                 fi
+                echo "Competing Pages workflow finished with conclusion: $conclusion."
               fi
               break
             fi
