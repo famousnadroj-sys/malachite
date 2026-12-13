@@ -21,6 +21,23 @@ Ce document prépare la rédaction des pages publiques. Il ne constitue ni un av
 
 Ces faits doivent être revalidés à chaque changement technique.
 
+## 1 bis. Inventaire technique de données — vérifié en lecture seule le 13 décembre 2026
+
+Inventaire établi à partir des noms de colonnes PostgreSQL, des définitions de buckets et des politiques Storage. Aucun contenu de compte, message, photo ou reçu n'a été consulté.
+
+- **Compte et authentification (Supabase Auth)** : adresse e-mail, numéro de téléphone éventuel, identifiants internes, métadonnées de compte, dates de confirmation et de dernière connexion, sessions, adresse IP et agent utilisateur de session.
+- **Profil public** (`public.profiles`) : prénom, nom d'utilisateur, âge, genre, commune/quartier, profession, biographie, centres d'intérêt, photos, avatar, réponses/prompts, préférences de visibilité et dernière activité.
+- **Profil privé** (`public.prives`) : nom complet, adresse, téléphone et préférences privées au format JSON.
+- **Interactions et contenus** : likes/matchs, blocages, messages texte, pièces jointes (images, audio, vidéo, documents), accusés de livraison/lecture, rendez-vous (date/heure, lieu, message et lien de carte), avis, notifications et signalements/modération.
+- **Appels** (`public.call_sessions`) : identifiants des deux participants, nom de salle, mode audio/vidéo, état, horodatages et expiration. Le code JaaS n'active pas l'enregistrement ni la transcription.
+- **Sécurité et exploitation** : hash d'IP et horodatage des tentatives de connexion par nom d'utilisateur, abonnements push et identifiants de terminaux, journaux d'actions administrateur, exécutions/audits IA et références de parrainage.
+- **Paiements** : la structure conserve des références d'offres, statuts et chemins de reçus, mais l'intake et le dépôt de nouveaux reçus sont fermés ; aucune offre payante n'est achetable actuellement.
+- **Stockage** : les six buckets observés (`chat-media`, `malachite-campaign-media`, `malachite-campaigns`, `payment-receipts`, `photos`, `profile-photos`) sont tous déclarés privés (`public=false`). Les règles Storage observées limitent la lecture aux propriétaires, participants de conversation ou administrateurs autorisés selon le bucket. Les médias de profil et de conversation sont servis via des URL signées temporaires.
+- **Conservation** : aucune durée globale fiable n'a été établie pour ces catégories, les journaux, les sauvegardes ou les médias. Il faut définir et appliquer une durée par catégorie avant publication de la politique ; ne pas inventer une durée ni promettre une suppression complète tant que le flux de suppression et le traitement des sauvegardes ne sont pas testés.
+- **Option locale à évaluer** : Global Broadband Solution (GBS) indique exploiter des centres de données à Kinshasa et Lubumbashi et proposer des services managés, bases de données, cloud/serveurs virtuels, sauvegarde et monitoring. C'est un candidat technique à interroger pour héberger toute la pile contenant des données personnelles en RDC, mais aucune offre Supabase managée, localisation contractuelle des sauvegardes/logs, SLA ni DPA n'a été vérifiée. Ne pas traiter cette piste comme une migration acquise.
+
+
+
 ## 2. Informations à confirmer avant la politique de confidentialité
 
 Ne pas publier de promesses sur les durées, les lieux d'hébergement, les transferts ou les suppressions avant vérification.
