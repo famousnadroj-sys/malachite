@@ -1094,3 +1094,11 @@ if (callRuntimeTests.status !== 0) {
   throw new Error('Call runtime unit tests failed.');
 }
 process.stdout.write(callRuntimeTests.stdout || '');
+
+const authLockTests = spawnSync(process.execPath, ['--test', 'scripts/auth-lock-deferral.test.mjs'], { encoding: 'utf8' });
+if (authLockTests.status !== 0) {
+  process.stderr.write(authLockTests.stdout || '');
+  process.stderr.write(authLockTests.stderr || '');
+  throw new Error('Supabase auth-lock deferral regression tests failed.');
+}
+process.stdout.write(authLockTests.stdout || '');
