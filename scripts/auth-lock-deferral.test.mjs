@@ -76,7 +76,7 @@ function appHarness() {
     console: { warn() {} }, Date, Promise
   };
   const callback = vm.runInNewContext("(" + appCallback + ")", context);
-  return { callback, queue, effects, supabase };
+  return { callback, queue, effects, supabase, context };
 }
 
 function callsHarness() {
@@ -155,18 +155,24 @@ test("calls.js repeated same-user notifications do not start a second inbox", ()
   assert.equal(h.effects.filter(x => x === "startInbox").length, 1);
 });
 
-test("auth callbacks fail the test if synchronous Supabase calls are reintroduced", () => {
+test("the regression guard detects a direct Supabase call before deferral", () => {
   for (const [callback, args, harness] of [
     [appCallback, ["SIGNED_IN", { user: { id: "next-user" } }], appHarness],
     [callsCallback, ["SIGNED_IN", { user: { id: "next-user" } }], callsHarness]
   ]) {
     const h = harness();
-    const instrumented = callback.replace("window.setTimeout(function(){", "sb.rpc('regression-probe');window.setTimeout(function(){");
+    const syncCalls = [];
+    const instrumented = callback.replace(
+      "window.setTimeout(function(){",
+      "sb.rpc('regression-probe');window.setTimeout(function(){"
+    );
     const badCallback = vm.runInNewContext("(" + instrumented + ")", {
-      ...harness().context, window: makeWindow([]), sb: makeSupabaseSpy([])
+      ...h.context, window: makeWindow([]), sb: makeSupabaseSpy(syncCalls)
     });
-    assert.doesNotThrow(() => h.callback(...args));
-    assert.equal(h.supabase.length, 0);
-    assert.equal(typeof badCallback, "function");
+    assert.throws(() => {
+      badCallback(...args);
+      assert.equal(syncCalls.length, 0, "synchronous Supabase access must be rejected");
+    }, /synchronous Supabase access must be rejected/);
+    assert.equal(syncCalls[0].method, "rpc");
   }
 });
