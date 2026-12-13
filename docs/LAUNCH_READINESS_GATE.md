@@ -23,6 +23,8 @@ Ce document définit les contrôles humains obligatoires avant d'autoriser la pu
 ## 3. Juridique, modération et confidentialité
 
 - [ ] Conditions d'utilisation et politique de confidentialité relues et approuvées pour les pays réellement ciblés, avec conseil juridique compétent.
+- [ ] Blocage juridique important : la région du projet Supabase de production est `eu-west-1` (Irlande), donc les données personnelles de Malachite sont hébergées hors RDC. Obtenir un avis juridique écrit sur les articles 186 à 191 et 201 à 202 du Code du numérique, les formalités préalables et l'autorisation de transfert éventuellement nécessaire avant l'ouverture générale. Ne pas supposer que le consentement seul régularise le transfert.
+- [ ] Confirmer auprès d'un conseil congolais la procédure applicable et l'autorité compétente au regard de la décision n°039/ARPTC/CLG/2025 publiée le 23 avril 2026 et des contestations juridiques de cette décision.
 - [ ] Règles de conservation et suppression des données documentées.
 - [ ] Signalement, blocage, suspension, recours et accès administrateur testés.
 - [ ] Les administrateurs n'ont pas d'accès général aux messages privés sans procédure autorisée et auditée.
