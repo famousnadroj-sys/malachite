@@ -13,6 +13,10 @@ const staticCacheMarker = "malachite-static-v187";
 // PR cannot pass by observing an older production cache or script.
 if (isPullRequest) {
   const html = readFileSync("index.html", "utf8");
+  if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(html) ||
+      /<a\b[^>]*href=["'][^"']*\/preview\//i.test(html)) {
+    throw new Error("PR candidate must not expose a public link to the Match staging preview.");
+  }
   const worker = readFileSync("sw.js", "utf8");
   const calls = readFileSync("calls.js", "utf8");
   const callRuntime = readFileSync("call-runtime.js", "utf8");
@@ -104,7 +108,10 @@ for (const url of [
   if (!html.includes(url)) throw new Error("Live page is not using the valid Supabase UMD asset path: " + url);
 }
 if (html.includes("supabase.min.js")) throw new Error("Live page still references the nonexistent Supabase minified UMD path.");
-if (!html.includes("Match · aperçu")) throw new Error("Unexpected public page title.");
+if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(html) ||
+    /<a\b[^>]*href=["'][^"']*\/preview\//i.test(html)) {
+  throw new Error("The public homepage must not link to the Match staging preview.");
+}
 if (!/<title>Malachite/i.test(html)) throw new Error("Unexpected public page title.");
 if (html.includes("MALACHITE · ENVIRONNEMENT DE TEST") || html.includes("sbawknyxcjslvhknomkd")) {
   throw new Error("Staging marker or staging project reference leaked into the public HTML.");
