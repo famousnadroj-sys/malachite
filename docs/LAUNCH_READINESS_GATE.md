@@ -30,10 +30,11 @@ Ce document définit les contrôles humains obligatoires avant d'autoriser la pu
 
 ## 4. Paiements et appels
 
-- [ ] Nouvelle SIM Airtel Money dédiée reçue et titulaire/récupération vérifiés ; aucun ancien numéro ne doit être réutilisé sans confirmation explicite.
-- [ ] Prix Premium et Boost approuvés par le propriétaire, durée et avantages alignés sur le code.
-- [ ] Procédure de vérification des paiements et des reçus testée de bout en bout.
-- [ ] Backend JaaS présent en production : Edge Function `malachite-jaas-token` active (version 11 au 10 décembre 2026), avec validation du jeton utilisateur, contrôle d'appartenance à la session acceptée, contrôle d'éligibilité côté serveur et signature JWT RS256. La configuration `private.call_provider_config.enabled` est actuellement `true`. Cela ne prouve toutefois pas que les identifiants JaaS sont valides ni que la création de jeton et une conversation réelle fonctionnent : vérifier le statut authentifié du fournisseur et effectuer le protocole de test réel à deux téléphones décrit ci-dessous avant d'annoncer les appels comme opérationnels. Ne pas vendre le Pass Appels avant ces vérifications.
+- [x] Paiements volontairement fermés : `window.MAL_PAYMENTS_ENABLED=false`, INSERT sur `public.paiements` révoqué pour les rôles clients et politique d'upload des justificatifs supprimée. L'interface indique explicitement de ne transférer aucun argent. Conserver cette fermeture pour le lancement initial ; ne jamais présenter Premium, Boost ou Pass Appels comme achetables tant que l'intake reste désactivé.
+- [ ] Activation future des paiements (hors périmètre du lancement initial) : nouvelle SIM Airtel Money dédiée, titulaire/récupération vérifiés ; aucun ancien numéro réutilisé sans confirmation explicite.
+- [ ] Activation future des paiements : prix Premium et Boost approuvés par le propriétaire, durée et avantages alignés sur le code.
+- [ ] Activation future des paiements : procédure de vérification des paiements et des reçus testée de bout en bout.
+- [ ] Appels : backend JaaS présent en production via Edge Function `malachite-jaas-token`, qui contrôle l'identité utilisateur, l'appartenance à la session acceptée, l'éligibilité côté serveur et signe les JWT en RS256. La configuration `private.call_provider_config.enabled` a été observée à `true`. Cela ne prouve pas que la création de jeton et une conversation réelle fonctionnent : vérifier le statut du fournisseur sans exposer de secret et effectuer le protocole réel à deux téléphones avant d'annoncer les appels comme opérationnels. Ne pas vendre le Pass Appels ni activer une offre payante tant que les paiements restent fermés.
 
 ## 5. Publication et exploitation
 
