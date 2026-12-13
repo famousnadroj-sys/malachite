@@ -100,6 +100,17 @@ function callsHarness() {
   return { callback, queue, effects, supabase };
 }
 
+test("app INITIAL_SESSION without a user also defers the landing render", () => {
+  const h = appHarness();
+  h.callback("INITIAL_SESSION", null);
+  assert.equal(h.context.me, null);
+  assert.equal(h.queue.length, 1);
+  assert.equal(h.effects.some(x => x[0] === "draw"), false);
+  assert.equal(h.supabase.length, 0);
+  flush(h.queue);
+  assert.ok(h.effects.some(x => x[0] === "draw"), "landing view should render after the auth callback returns");
+});
+
 test("app INITIAL_SESSION runs the real recovery helper but defers rendering and profile queries", async () => {
   const h = appHarness();
   const session = { user: { id: "next-user" } };
