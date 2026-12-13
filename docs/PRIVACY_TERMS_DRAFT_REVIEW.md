@@ -10,10 +10,10 @@ Ce document prépare la rédaction des pages publiques. Il ne constitue ni un av
 
 - Le site public est hébergé via GitHub Pages.
 - Le projet utilise Supabase pour l'authentification, la base de données et des fonctions serveur.
-- Les appels audio/vidéo utilisent actuellement Jitsi Meet public (`meet.jit.si`).
-- Les paiements ne sont pas automatisés par un prestataire de paiement : les preuves sont examinées manuellement par l'administration.
-- Le stockage des justificatifs de paiement utilise un bucket privé avec accès contrôlé.
-- Les seules offres payantes prévues au lancement sont Premium, Boost et Pass Appels. L'utilisateur a confirmé le Pass Appels à 1 USD par semaine et le principe selon lequel Premium inclut les appels (sans achat séparé du Pass Appels).
+- Les appels audio/vidéo utilisent Jitsi as a Service (JaaS), avec SDK Jitsi et jetons JWT signés côté serveur par la fonction Edge `malachite-jaas-token`. Le site ne charge pas `meet.jit.si` directement. Les données et métadonnées effectivement traitées par JaaS, sa localisation et ses durées de conservation restent à documenter à partir des conditions du fournisseur.
+- Aucun prestataire de paiement automatisé n'est intégré. L'intake des paiements est actuellement désactivé : le client bloque la soumission, les droits INSERT sur `public.paiements` sont révoqués et l'upload des justificatifs est fermé. Si les paiements sont réactivés plus tard, les preuves seront soumises à une vérification humaine ; aucune somme ne doit être transférée tant que cette activation n'a pas été annoncée.
+- Un bucket privé est prévu pour les justificatifs de paiement, mais le dépôt de nouveaux justificatifs est actuellement fermé avec l'intake des paiements.
+- Les offres Premium, Boost et Pass Appels apparaissent dans le code, mais les paiements sont désactivés et ces offres ne peuvent pas être achetées actuellement. L'utilisateur a confirmé le Pass Appels à 1 USD par semaine et le principe selon lequel Premium inclut les appels (sans achat séparé du Pass Appels). Ne pas présenter ces offres comme disponibles tant que l'intake reste fermé.
 - Les montants et durées exacts de Premium et Boost ne sont pas explicitement approuvés ; les valeurs 2 USD / 30 jours et 0,50 USD / 24 h présentes dans le code ne doivent pas être présentées comme définitives.
 - Aucun déverrouillage payant de contact, publicité ou sponsoring n'est prévu au lancement.
 
@@ -32,7 +32,7 @@ Ne pas publier de promesses sur les durées, les lieux d'hébergement, les trans
 - [ ] Finalités et base juridique de chaque catégorie de données.
 - [ ] Durée de conservation de chaque catégorie et procédure de suppression des sauvegardes.
 - [ ] Localisation des projets Supabase, sauvegardes et sous-traitants ; transferts éventuels hors RDC.
-- [ ] Données transmises à Jitsi pendant les appels et métadonnées conservées par Jitsi.
+- [ ] Données transmises à JaaS pendant les appels, sous-traitants éventuels, localisation et métadonnées conservées par le fournisseur.
 - [ ] Fonctionnement réel des cookies, analytics, journaux et service workers.
 - [ ] Procédure de demande d'accès, rectification, opposition, effacement et réclamation.
 - [ ] Procédure de réponse à une violation de données.
@@ -65,7 +65,7 @@ La version publique devra couvrir :
 - Fonctionnement des likes, matchs, messages, appels, blocages et signalements, sans garantir une rencontre ou la conduite d'un autre membre.
 - Modération : motifs possibles, mesures graduées, suspension, fermeture et mécanisme de contestation.
 - Offres commerciales exactes : Premium, Boost et Pass Appels, tarifs, durée, renouvellement ou absence de renouvellement automatique, conditions de remboursement et procédure de contestation. Ces derniers éléments restent à confirmer.
-- Limites et dépendances techniques des appels via Jitsi.
+- Limites et dépendances techniques des appels via JaaS.
 - Disponibilité du service, maintenance, suspension et résiliation.
 - Propriété intellectuelle et licence limitée nécessaire au fonctionnement du service.
 - Limitation de responsabilité rédigée conformément au droit applicable, sans exclure les droits impératifs des consommateurs.
@@ -76,7 +76,7 @@ La version publique devra couvrir :
 - [ ] Revue par un juriste connaissant le Code du numérique congolais, Ordonnance-loi n° 23/010 du 13 mars 2023.
 - [ ] Vérifier le texte officiel et les décisions réglementaires les plus récentes au Journal officiel.
 - [ ] Confirmer l'identité de l'éditeur et une adresse de contact réelle.
-- [ ] Vérifier les données et flux réels dans Supabase, Jitsi et les autres services.
+- [ ] Vérifier les données et flux réels dans Supabase, JaaS et les autres services.
 - [ ] Décider et implémenter la règle d'âge ; ne pas laisser des mineurs accéder à une plateforme de rencontres par simple déclaration non vérifiée sans analyse de risque.
 - [ ] Fixer les règles de conservation/suppression et tester la suppression de compte.
 - [ ] Vérifier les procédures de signalement, blocage et modération.
