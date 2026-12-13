@@ -20,17 +20,17 @@ for (const url of supabaseCdnUrls) {
 if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
   throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
 }
-for (const asset of ['./app-core.js?v=20261211-auth-lock-release-v186', './calls.js?v=20261210-call-audio-startup-v11']) {
+for (const asset of ['./app-core.js?v=20261213-auth-lock-release-v187', './calls.js?v=20261213-auth-lock-release-v187']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261211-auth-lock-release-v186" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261210-call-audio-startup-v11" fetchpriority="low"')) {
+if (!html.includes('href="./app-core.js?v=20261213-auth-lock-release-v187" fetchpriority="high"') ||
+    !html.includes('href="./calls.js?v=20261213-auth-lock-release-v187" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v186') ||
+if (!startupWorker.includes('malachite-static-v187') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -62,6 +62,37 @@ if (!startupAuthRecovery.includes("document.addEventListener('pointerup',malActi
     !startupAuthRecovery.includes("snap.version!==MAL_FAST_HOME_VERSION") ||
     startupAuthRecovery.includes('malFounderLandingDone')) {
   throw new Error('Persistent delegated navigation, versioned home markup, and restored-tab behavior are required.');
+}
+
+
+const callAuthSource = fs.readFileSync('calls.js', 'utf8');
+const appAuthListenerStart = startupAuthRecovery.indexOf("sb.auth.onAuthStateChange(function(e,s){");
+const appAuthListenerEnd = startupAuthRecovery.indexOf("\nvar malResumeBusy", appAuthListenerStart);
+const appAuthListener = startupAuthRecovery.slice(appAuthListenerStart, appAuthListenerEnd);
+const appDeferredOffset = appAuthListener.indexOf("window.setTimeout(function(){");
+if (appAuthListenerStart < 0 || appAuthListenerEnd <= appAuthListenerStart || appDeferredOffset < 0) {
+  throw new Error('All non-initial app auth lifecycle work must be deferred outside the Supabase auth callback.');
+}
+const appSynchronousAuthPrefix = appAuthListener.slice(0, appDeferredOffset);
+if (!appSynchronousAuthPrefix.includes("malRecoverInitialSession(s)") ||
+    /\b(load|loadChat|draw|restoreMalView|malRenderNavigation|stopPresence|closeTypingChannel)\s*\(/.test(appSynchronousAuthPrefix.replace("malRecoverInitialSession(s)", ""))) {
+  throw new Error('App auth callback may only capture INITIAL_SESSION and defer all other UI, cleanup and data work.');
+}
+const callAuthListenerStart = callAuthSource.indexOf("sb.auth.onAuthStateChange(function(event,session){");
+const callAuthListenerEnd = callAuthSource.indexOf("window.addEventListener('online'", callAuthListenerStart);
+const callAuthListener = callAuthSource.slice(callAuthListenerStart, callAuthListenerEnd);
+const callDeferredOffset = callAuthListener.indexOf("window.setTimeout(function(){");
+if (callAuthListenerStart < 0 || callAuthListenerEnd <= callAuthListenerStart || callDeferredOffset < 0) {
+  throw new Error('Call and admin realtime auth work must be deferred outside the Supabase auth callback.');
+}
+const callSynchronousAuthPrefix = callAuthListener.slice(0, callDeferredOffset);
+if (/\b(stopCallInbox|stopPaymentRealtime|finishCall|startInbox|startPaymentRealtime|sb\.(rpc|from|channel|removeChannel))\s*\(/.test(callSynchronousAuthPrefix)) {
+  throw new Error('Call auth callback must not start Supabase operations or call lifecycle work synchronously.');
+}
+if (!callAuthSource.includes("var access=await sb.rpc('malachite_ai_manager_is_admin')") ||
+    !callAuthSource.includes("access.data!==true") ||
+    !callAuthSource.includes("window.MAL_PAYMENTS_ENABLED=false;")) {
+  throw new Error('Deferred admin realtime must retain server-side authorization and payments must remain disabled.');
 }
 
 const frontendFiles = ['app-core.js', 'call-runtime.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js', 'malachite-user-experience.js'];
@@ -361,7 +392,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261210-call-audio-startup-v11"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261213-auth-lock-release-v187"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes('malNativeAudio(') ||
     calls.includes('malPrepareNativeCallAudio(') ||
     calls.includes('setAudioInputDevice(') ||
@@ -952,7 +983,7 @@ if (!serviceWorker.includes('malachite-static-v121')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
-const supabaseLinkTags = headMarkup.match(/<link\\b[^>]*>/g) || [];
+const supabaseLinkTags = headMarkup.match(/<link\b[^>]*>/g) || [];
 const performanceSource = fs.readFileSync('malachite-performance.js', 'utf8');
 if (!html.includes('<script src="malachite-performance.js" defer>') ||
     !performanceSource.includes('img.decoding = "async"') ||
@@ -1011,7 +1042,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v186') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v187') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
@@ -1044,7 +1075,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('secondaryResults=await Promise.allSettled') || !fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('A secondary request failure must not abort the remaining profile, discovery, appointment and Match loading tasks.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261211-auth-lock-release-v186"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261213-auth-lock-release-v187"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
 
@@ -1063,3 +1094,11 @@ if (callRuntimeTests.status !== 0) {
   throw new Error('Call runtime unit tests failed.');
 }
 process.stdout.write(callRuntimeTests.stdout || '');
+
+const authLockTests = spawnSync(process.execPath, ['--test', 'scripts/auth-lock-deferral.test.mjs'], { encoding: 'utf8' });
+if (authLockTests.status !== 0) {
+  process.stderr.write(authLockTests.stdout || '');
+  process.stderr.write(authLockTests.stderr || '');
+  throw new Error('Supabase auth-lock deferral regression tests failed.');
+}
+process.stdout.write(authLockTests.stdout || '');

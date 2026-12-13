@@ -49,9 +49,9 @@ if (productionHtml.includes("supabase.min.js")) throw new Error("Production page
 
 const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
-  ["calls.js?v=20261210-call-audio-startup-v11", "JitsiMeetExternalAPI"],
+  ["calls.js?v=20261213-auth-lock-release-v187", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["sw.js", "malachite-static-v186"],
+  ["sw.js", "malachite-static-v187"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],

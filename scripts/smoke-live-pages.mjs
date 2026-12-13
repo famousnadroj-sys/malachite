@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261210-call-audio-startup-v11";
+const callCacheKey = "20261213-auth-lock-release-v187";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v186";
+const staticCacheMarker = "malachite-static-v187";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -21,7 +21,7 @@ if (isPullRequest) {
   }
   const app = readFileSync("app-core.js", "utf8");
   const ux = readFileSync("malachite-user-experience.js", "utf8");
-  if (!html.includes("./app-core.js?v=20261211-auth-lock-release-v186") ||
+  if (!html.includes("./app-core.js?v=20261213-auth-lock-release-v187") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -65,7 +65,7 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
   if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("ensureMediaUnmuted") || !calls.includes("callDiag('microphone-auto-unmute-result'")) throw new Error("PR candidate is missing guarded microphone auto-unmute or direct Videobridge startup.");
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to call-audio-startup-v11/runtime-v8/cache-v180; authenticated provider gate retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to auth-lock-v187/runtime-v8/cache-v187; authenticated provider gate retained.");
   process.exit(0);
 }
 
@@ -95,7 +95,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261211-auth-lock-release-v186";
+const appCoreAsset = "app-core.js?v=20261213-auth-lock-release-v187";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
@@ -145,7 +145,7 @@ if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malA
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261211-auth-lock-release-v186")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261213-auth-lock-release-v187")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
