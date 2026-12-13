@@ -64,6 +64,36 @@ if (!startupAuthRecovery.includes("document.addEventListener('pointerup',malActi
   throw new Error('Persistent delegated navigation, versioned home markup, and restored-tab behavior are required.');
 }
 
+
+const appAuthListenerStart = startupAuthRecovery.indexOf("sb.auth.onAuthStateChange(function(e,s){");
+const appAuthListenerEnd = startupAuthRecovery.indexOf("\\nvar malResumeBusy", appAuthListenerStart);
+const appAuthListener = startupAuthRecovery.slice(appAuthListenerStart, appAuthListenerEnd);
+const appDeferredOffset = appAuthListener.indexOf("window.setTimeout(function(){");
+if (appAuthListenerStart < 0 || appAuthListenerEnd <= appAuthListenerStart || appDeferredOffset < 0) {
+  throw new Error('All non-initial app auth lifecycle work must be deferred outside the Supabase auth callback.');
+}
+const appSynchronousAuthPrefix = appAuthListener.slice(0, appDeferredOffset);
+if (!appSynchronousAuthPrefix.includes("malRecoverInitialSession(s)") ||
+    /\\b(load|loadChat|draw|restoreMalView|malRenderNavigation|stopPresence|closeTypingChannel)\\s*\\(/.test(appSynchronousAuthPrefix.replace("malRecoverInitialSession(s)", ""))) {
+  throw new Error('App auth callback may only capture INITIAL_SESSION and defer all other UI, cleanup and data work.');
+}
+const callAuthListenerStart = callsSource.indexOf("sb.auth.onAuthStateChange(function(event,session){");
+const callAuthListenerEnd = callsSource.indexOf("window.addEventListener('online'", callAuthListenerStart);
+const callAuthListener = callsSource.slice(callAuthListenerStart, callAuthListenerEnd);
+const callDeferredOffset = callAuthListener.indexOf("window.setTimeout(function(){");
+if (callAuthListenerStart < 0 || callAuthListenerEnd <= callAuthListenerStart || callDeferredOffset < 0) {
+  throw new Error('Call and admin realtime auth work must be deferred outside the Supabase auth callback.');
+}
+const callSynchronousAuthPrefix = callAuthListener.slice(0, callDeferredOffset);
+if (/\\b(stopCallInbox|stopPaymentRealtime|finishCall|startInbox|startPaymentRealtime|sb\\.(rpc|from|channel|removeChannel))\\s*\\(/.test(callSynchronousAuthPrefix)) {
+  throw new Error('Call auth callback must not start Supabase operations or call lifecycle work synchronously.');
+}
+if (!callsSource.includes("var access=await sb.rpc('malachite_ai_manager_is_admin')") ||
+    !callsSource.includes("access.data!==true") ||
+    !callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;")) {
+  throw new Error('Deferred admin realtime must retain server-side authorization and payments must remain disabled.');
+}
+
 const frontendFiles = ['app-core.js', 'call-runtime.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js', 'malachite-user-experience.js'];
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
