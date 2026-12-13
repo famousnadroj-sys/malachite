@@ -276,7 +276,7 @@ jobs:
           if [ "$found" != "true" ]; then
             echo "No automatic branch Pages workflow found for this commit; using the controlled publisher."
           fi
-      - name:       - name: Cancel superseded GitHub Pages deployments
+      - name: Cancel superseded GitHub Pages deployments
         working-directory: production-source
         env:
           GH_TOKEN: ${{ github.token }}
