@@ -7,9 +7,9 @@ Ce document définit les contrôles humains obligatoires avant d'autoriser la pu
 
 ## 1. Base de données et sécurité
 
-- [ ] Migrations de profil appliquées : `save_my_profile` en SECURITY DEFINER, `search_path` vide, écritures directes retirées, RPC avatar/préférences vérifiées.
-- [ ] Paiements fermés tant que le numéro dédié et les tarifs ne sont pas confirmés ; la table `config` n'est pas lisible par les rôles clients.
-- [ ] Tests RLS et tests de non-régression passés sur un environnement de test représentatif.
+- [x] Migrations de profil et sécurité vérifiées en production : `save_my_profile` est SECURITY DEFINER avec `search_path` vide ; l'exécution anon est refusée et authenticated autorisée. Le contrôle CI et l'audit des ACL/RLS confirment les protections de profil et les écritures contrôlées.
+- [x] Paiements fermés tant que le numéro dédié et les tarifs ne sont pas confirmés ; le code garde `MAL_PAYMENTS_ENABLED=false`, les rôles clients n'ont aucun droit INSERT sur `public.paiements`, et la table `config` n'est pas lisible par les rôles clients.
+- [x] Tests RLS et non-régression passés : les 13 contrôles CI (ACL effectives, visibilité de profil, paiements, sessions d'appel, âge, suspension, etc.) sont verts. Audit SQL en lecture seule : 0 table publique sans RLS, 0 privilège direct anon sur les tables publiques, 0 droit INSERT authenticated/anon sur `paiements`, 0 bucket Storage public.
 - [ ] Sauvegarde de production vérifiée et restauration réelle testée avant changement.
 - [ ] Plan de suppression de compte finalisé, testé et cohérent avec la conservation des messages, reçus, médias et signalements. Aucun RPC de suppression n'a été trouvé en base ; la table `messages` ne possède pas de clés étrangères vers `auth.users`, donc une suppression Auth seule laisserait des messages orphelins.
 
@@ -44,11 +44,11 @@ Ce document définit les contrôles humains obligatoires avant d'autoriser la pu
 ## 5. Publication et exploitation
 
 - [ ] URL publique définitive approuvée : domaine personnalisé vérifié ou acceptation explicite de l'URL GitHub Pages.
-- [ ] HTTPS, redirections, sitemap, robots.txt, page 404 et prévisualisation isolée vérifiés.
+- [x] HTTPS, sitemap, `robots.txt`, page 404 et séparation de la prévisualisation isolée vérifiés par le smoke test public. Les redirections et un domaine personnalisé restent à valider séparément.
 - [ ] Tests réels sur Android, navigateurs mobiles et ordinateur.
 - [ ] Journalisation, alertes, quotas, coûts et procédure de retour arrière vérifiés.
-- [ ] CI complète verte sur la branche destinée à `main`.
-- [ ] Le smoke test de l'artefact de publication passe avant toute publication.
+- [x] CI complète verte sur `main` pour les validations automatisées et le contrat d'intégration ; conserver ce contrôle à chaque publication.
+- [x] Le smoke test de l'artefact passe avant publication et le smoke test post-publication a confirmé le site de production et l'aperçu Match isolé.
 
 **Règle :** ne jamais définir les variables de déploiement pour faire passer un workflow. Elles attestent que les contrôles ont été effectués ; elles ne remplacent pas les contrôles.
 
