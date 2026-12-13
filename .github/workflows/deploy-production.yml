@@ -16,6 +16,7 @@ on:
         type: boolean
         default: false
 permissions:
+  actions: write
   contents: read
   pages: write
   id-token: write
@@ -234,38 +235,48 @@ jobs:
           path: _site
       - name: Wait for GitHub Pages artifact indexing
         run: sleep 10
-      - name: Wait for automatic GitHub Pages branch deployment
+      - name: Stop the automatic branch Pages publisher
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${GITHUB_SHA}&per_page=100"
+          api="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/runs"
           found=false
-          completed=false
-          for attempt in {1..120}; do
-            response="$(curl -fsS -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GH_TOKEN" "$api")"
+          for attempt in {1..12}; do
+            response="$(curl -fsS -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GH_TOKEN" "$api?head_sha=$GITHUB_SHA&per_page=100")"
             legacy="$(jq -c --arg sha "$GITHUB_SHA" '[.workflow_runs[] | select(.name == "pages build and deployment" and .head_sha == $sha)] | sort_by(.created_at) | last // empty' <<< "$response")"
             if [ -n "$legacy" ]; then
               found=true
+              run_id="$(jq -r '.id' <<< "$legacy")"
               status="$(jq -r '.status' <<< "$legacy")"
-              conclusion="$(jq -r '.conclusion // empty' <<< "$legacy")"
-              if [ "$status" = "completed" ]; then
-                echo "Automatic Pages workflow completed: ${conclusion:-unknown}"
-                completed=true
-                break
+              if [ "$status" != "completed" ]; then
+                echo "Stopping competing automatic Pages workflow $run_id for $GITHUB_SHA"
+                curl -fsS -X POST \
+                  -H "Accept: application/vnd.github+json" \
+                  -H "Authorization: Bearer $GH_TOKEN" \
+                  "$api/$run_id/cancel" >/dev/null
+                completed=false
+                for wait_attempt in {1..24}; do
+                  state="$(curl -fsS -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GH_TOKEN" "$api/$run_id" | jq -r '.status')"
+                  if [ "$state" = "completed" ]; then
+                    completed=true
+                    break
+                  fi
+                  sleep 5
+                done
+                if [ "$completed" != "true" ]; then
+                  echo "::error::The competing automatic Pages workflow did not stop after cancellation."
+                  exit 1
+                fi
               fi
-            elif [ "$attempt" -ge 12 ]; then
-              echo "No automatic branch Pages workflow was created for this commit; continuing with the controlled publisher."
-              completed=true
               break
             fi
             sleep 5
           done
-          if [ "$found" = "true" ] && [ "$completed" != "true" ]; then
-            echo "::error::The automatic Pages deployment did not finish within 10 minutes; refusing to publish concurrently."
-            exit 1
+          if [ "$found" != "true" ]; then
+            echo "No automatic branch Pages workflow found for this commit; using the controlled publisher."
           fi
-      - name: Cancel superseded GitHub Pages deployments
+      - name:       - name: Cancel superseded GitHub Pages deployments
         working-directory: production-source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -274,7 +285,6 @@ jobs:
           api="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages/deployments"
           git log -n 20 --format=%H | while read -r sha; do
             [ -n "$sha" ] || continue
-            [ "$sha" = "$GITHUB_SHA" ] && continue
             response_file="$(mktemp)"
             status_code="$(curl -sS -o "$response_file" -w '%{http_code}' \
               -H "Accept: application/vnd.github+json" \
