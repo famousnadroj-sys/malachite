@@ -23,7 +23,7 @@ concurrency:
   # Match GitHub Pages' automatically generated branch-deployment workflow.
   # This serializes the two publishers so the controlled artifact deploy runs
   # after the legacy branch build instead of competing for the Pages lock.
-  group: pages
+  group: malachite-controlled-pages
   cancel-in-progress: false
 jobs:
   deploy:
@@ -234,6 +234,37 @@ jobs:
           path: _site
       - name: Wait for GitHub Pages artifact indexing
         run: sleep 10
+      - name: Wait for automatic GitHub Pages branch deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${GITHUB_SHA}&per_page=100"
+          found=false
+          completed=false
+          for attempt in {1..120}; do
+            response="$(curl -fsS -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GH_TOKEN" "$api")"
+            legacy="$(jq -c --arg sha "$GITHUB_SHA" '[.workflow_runs[] | select(.name == "pages build and deployment" and .head_sha == $sha)] | sort_by(.created_at) | last // empty' <<< "$response")"
+            if [ -n "$legacy" ]; then
+              found=true
+              status="$(jq -r '.status' <<< "$legacy")"
+              conclusion="$(jq -r '.conclusion // empty' <<< "$legacy")"
+              if [ "$status" = "completed" ]; then
+                echo "Automatic Pages workflow completed: ${conclusion:-unknown}"
+                completed=true
+                break
+              fi
+            elif [ "$attempt" -ge 12 ]; then
+              echo "No automatic branch Pages workflow was created for this commit; continuing with the controlled publisher."
+              completed=true
+              break
+            fi
+            sleep 5
+          done
+          if [ "$found" = "true" ] && [ "$completed" != "true" ]; then
+            echo "::error::The automatic Pages deployment did not finish within 10 minutes; refusing to publish concurrently."
+            exit 1
+          fi
       - name: Cancel superseded GitHub Pages deployments
         working-directory: production-source
         env:
