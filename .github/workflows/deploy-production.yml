@@ -293,7 +293,7 @@ jobs:
               "$api/$sha")"
             if [ "$status_code" = "200" ]; then
               deployment_status="$(jq -r '.status // empty' "$response_file")"
-              if [ "$deployment_status" = "in_progress" ]; then
+              if [ "$deployment_status" = "in_progress" ] || [ "$deployment_status" = "deployment_queued" ] || [ "$deployment_status" = "queued" ]; then
                 echo "Cancelling superseded Pages deployment $sha"
                 curl -fsS -X POST \
                   -H "Accept: application/vnd.github+json" \
