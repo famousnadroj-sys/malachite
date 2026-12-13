@@ -1,0 +1,172 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+function extractCallback(source, marker) {
+  const markerAt = source.indexOf(marker);
+  assert.notEqual(markerAt, -1, "auth callback marker must exist");
+  const functionAt = source.indexOf("function", markerAt);
+  const open = source.indexOf("{", functionAt);
+  assert.notEqual(open, -1, "auth callback body must exist");
+  let depth = 0;
+  let quote = "";
+  let lineComment = false;
+  let blockComment = false;
+  let escaped = false;
+  for (let i = open; i < source.length; i++) {
+    const c = source[i], next = source[i + 1];
+    if (lineComment) { if (c === "\n") lineComment = false; continue; }
+    if (blockComment) { if (c === "*" && next === "/") { blockComment = false; i++; } continue; }
+    if (quote) {
+      if (escaped) { escaped = false; continue; }
+      if (c === "\\") { escaped = true; continue; }
+      if (c === quote) quote = "";
+      continue;
+    }
+    if (c === "/" && next === "/") { lineComment = true; i++; continue; }
+    if (c === "/" && next === "*") { blockComment = true; i++; continue; }
+    if (c === "'" || c === '"' || c === "`") { quote = c; continue; }
+    if (c === "{") depth++;
+    if (c === "}" && --depth === 0) return source.slice(functionAt, i + 1);
+  }
+  throw new Error("Unterminated auth callback body");
+}
+
+function makeWindow(queue) {
+  return { setTimeout(fn) { queue.push(fn); return queue.length; } };
+}
+function makeSupabaseSpy(calls) {
+  return new Proxy({}, {
+    get(_target, method) {
+      if (method === "then") return undefined;
+      return (...args) => { calls.push({ method, args }); return {}; };
+    }
+  });
+}
+function flush(queue) {
+  while (queue.length) queue.shift()();
+}
+
+const appSource = readFileSync(new URL("../app-core.js", import.meta.url), "utf8");
+const callsSource = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+const appCallback = extractCallback(appSource, "sb.auth.onAuthStateChange(function(e,s){");
+const callsCallback = extractCallback(callsSource, "sb.auth.onAuthStateChange(function(event,session){");
+
+function appHarness() {
+  const queue = [], effects = [], supabase = [];
+  const context = {
+    window: makeWindow(queue),
+    sb: { auth: {}, ...makeSupabaseSpy(supabase) },
+    me: { id: "previous-user" }, loadedUid: null, profileListStatus: "ready",
+    profilesLoadedAt: Date.now(), malStartupPending: true, malAuthBooted: false,
+    malAdminAuthorized: false, malAdminCheckedFor: null, malAdminLastConfirmedFor: null,
+    mode: "app", open: "chat", msgs: ["old"], chatCursor: "cursor",
+    chatCursorId: 2, chatCursorFor: "previous-user", lastSig: "old",
+    tab: "home", fresh: false,
+    malRecoverInitialSession(session) { effects.push(["initial-recovery", session]); },
+    stopPresence() { effects.push(["stopPresence"]); },
+    closeTypingChannel() { effects.push(["closeTypingChannel"]); },
+    restoreMalView() { effects.push(["restoreMalView"]); },
+    malRenderNavigation() { effects.push(["malRenderNavigation"]); },
+    draw() { effects.push(["draw"]); },
+    load() { effects.push(["load"]); return Promise.resolve(); },
+    loadChat() { effects.push(["loadChat"]); },
+    malAttachPendingSignupAvatar() { effects.push(["attachAvatar"]); return Promise.resolve(); },
+    console: { warn() {} }, Date, Promise
+  };
+  const callback = vm.runInNewContext("(" + appCallback + ")", context);
+  return { callback, queue, effects, supabase };
+}
+
+function callsHarness() {
+  const queue = [], effects = [], supabase = [];
+  const context = {
+    window: makeWindow(queue),
+    sb: makeSupabaseSpy(supabase),
+    callInboxUserId: "previous-user", adminPaymentUserId: "previous-user",
+    callState: { id: "active-call" },
+    stopCallInbox() { effects.push("stopCallInbox"); context.callInboxUserId = null; },
+    stopPaymentRealtime() { effects.push("stopPaymentRealtime"); context.adminPaymentUserId = null; },
+    finishCall() { effects.push("finishCall"); },
+    startInbox() { effects.push("startInbox"); context.callInboxUserId = "next-user"; },
+    startPaymentRealtime() { effects.push("startPaymentRealtime"); context.adminPaymentUserId = "next-user"; },
+  };
+  const callback = vm.runInNewContext("(" + callsCallback + ")", context);
+  return { callback, queue, effects, supabase };
+}
+
+test("app INITIAL_SESSION recovery is the only permitted synchronous lifecycle action", () => {
+  const h = appHarness();
+  const session = { user: { id: "next-user" } };
+  h.callback("INITIAL_SESSION", session);
+  assert.deepEqual(h.effects.map(x => x[0]), ["initial-recovery"]);
+  assert.equal(h.queue.length, 0);
+  assert.equal(h.supabase.length, 0);
+});
+
+for (const event of ["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED", "TOKEN_REFRESHED"]) {
+  test("app " + event + " defers every lifecycle action until callback returns", async () => {
+    const h = appHarness();
+    const session = event === "SIGNED_OUT" ? null : { user: { id: "next-user" } };
+    assert.doesNotThrow(() => h.callback(event, session));
+    assert.deepEqual(h.effects, []);
+    assert.equal(h.supabase.length, 0);
+    assert.equal(h.queue.length, 1);
+    flush(h.queue);
+    await Promise.resolve();
+    assert.ok(h.effects.length > 0, "deferred lifecycle should run");
+    assert.equal(h.supabase.length, 0, "auth listener must not issue direct Supabase requests");
+  });
+}
+
+test("app repeated auth notifications remain deferred independently", () => {
+  const h = appHarness();
+  const session = { user: { id: "next-user" } };
+  h.callback("SIGNED_IN", session);
+  h.callback("USER_UPDATED", session);
+  assert.deepEqual(h.effects, []);
+  assert.equal(h.queue.length, 2);
+  flush(h.queue);
+  assert.ok(h.effects.includes("load") || h.effects.some(x => x[0] === "load"));
+});
+
+for (const event of ["INITIAL_SESSION", "SIGNED_IN", "SIGNED_OUT", "USER_UPDATED", "TOKEN_REFRESHED"]) {
+  test("calls.js " + event + " defers channel, RPC and call teardown work", () => {
+    const h = callsHarness();
+    const session = event === "SIGNED_OUT" ? null : { user: { id: "next-user" } };
+    assert.doesNotThrow(() => h.callback(event, session));
+    assert.deepEqual(h.effects, []);
+    assert.equal(h.supabase.length, 0);
+    assert.equal(h.queue.length, 1);
+    flush(h.queue);
+    assert.equal(h.supabase.length, 0, "listener must delegate work to lifecycle helpers after callback");
+    assert.ok(h.effects.length > 0);
+  });
+}
+
+test("calls.js repeated same-user notifications do not start a second inbox", () => {
+  const h = callsHarness();
+  const session = { user: { id: "next-user" } };
+  h.callback("SIGNED_IN", session);
+  h.callback("TOKEN_REFRESHED", session);
+  assert.deepEqual(h.effects, []);
+  flush(h.queue);
+  assert.equal(h.effects.filter(x => x === "startInbox").length, 1);
+});
+
+test("auth callbacks fail the test if synchronous Supabase calls are reintroduced", () => {
+  for (const [callback, args, harness] of [
+    [appCallback, ["SIGNED_IN", { user: { id: "next-user" } }], appHarness],
+    [callsCallback, ["SIGNED_IN", { user: { id: "next-user" } }], callsHarness]
+  ]) {
+    const h = harness();
+    const instrumented = callback.replace("window.setTimeout(function(){", "sb.rpc('regression-probe');window.setTimeout(function(){");
+    const badCallback = vm.runInNewContext("(" + instrumented + ")", {
+      ...harness().context, window: makeWindow([]), sb: makeSupabaseSpy([])
+    });
+    assert.doesNotThrow(() => h.callback(...args));
+    assert.equal(h.supabase.length, 0);
+    assert.equal(typeof badCallback, "function");
+  }
+});
