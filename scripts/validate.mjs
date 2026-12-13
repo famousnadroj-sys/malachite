@@ -66,7 +66,7 @@ if (!startupAuthRecovery.includes("document.addEventListener('pointerup',malActi
 
 
 const appAuthListenerStart = startupAuthRecovery.indexOf("sb.auth.onAuthStateChange(function(e,s){");
-const appAuthListenerEnd = startupAuthRecovery.indexOf("\\nvar malResumeBusy", appAuthListenerStart);
+const appAuthListenerEnd = startupAuthRecovery.indexOf("\nvar malResumeBusy", appAuthListenerStart);
 const appAuthListener = startupAuthRecovery.slice(appAuthListenerStart, appAuthListenerEnd);
 const appDeferredOffset = appAuthListener.indexOf("window.setTimeout(function(){");
 if (appAuthListenerStart < 0 || appAuthListenerEnd <= appAuthListenerStart || appDeferredOffset < 0) {
@@ -74,7 +74,7 @@ if (appAuthListenerStart < 0 || appAuthListenerEnd <= appAuthListenerStart || ap
 }
 const appSynchronousAuthPrefix = appAuthListener.slice(0, appDeferredOffset);
 if (!appSynchronousAuthPrefix.includes("malRecoverInitialSession(s)") ||
-    /\\b(load|loadChat|draw|restoreMalView|malRenderNavigation|stopPresence|closeTypingChannel)\\s*\\(/.test(appSynchronousAuthPrefix.replace("malRecoverInitialSession(s)", ""))) {
+    /\b(load|loadChat|draw|restoreMalView|malRenderNavigation|stopPresence|closeTypingChannel)\s*\\(/.test(appSynchronousAuthPrefix.replace("malRecoverInitialSession(s)", ""))) {
   throw new Error('App auth callback may only capture INITIAL_SESSION and defer all other UI, cleanup and data work.');
 }
 const callAuthListenerStart = callsSource.indexOf("sb.auth.onAuthStateChange(function(event,session){");
@@ -85,7 +85,7 @@ if (callAuthListenerStart < 0 || callAuthListenerEnd <= callAuthListenerStart ||
   throw new Error('Call and admin realtime auth work must be deferred outside the Supabase auth callback.');
 }
 const callSynchronousAuthPrefix = callAuthListener.slice(0, callDeferredOffset);
-if (/\\b(stopCallInbox|stopPaymentRealtime|finishCall|startInbox|startPaymentRealtime|sb\\.(rpc|from|channel|removeChannel))\\s*\\(/.test(callSynchronousAuthPrefix)) {
+if (/\b(stopCallInbox|stopPaymentRealtime|finishCall|startInbox|startPaymentRealtime|sb\\.(rpc|from|channel|removeChannel))\s*\\(/.test(callSynchronousAuthPrefix)) {
   throw new Error('Call auth callback must not start Supabase operations or call lifecycle work synchronously.');
 }
 if (!callsSource.includes("var access=await sb.rpc('malachite_ai_manager_is_admin')") ||
@@ -982,7 +982,7 @@ if (!serviceWorker.includes('malachite-static-v121')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
-const supabaseLinkTags = headMarkup.match(/<link\\b[^>]*>/g) || [];
+const supabaseLinkTags = headMarkup.match(/<link\b[^>]*>/g) || [];
 const performanceSource = fs.readFileSync('malachite-performance.js', 'utf8');
 if (!html.includes('<script src="malachite-performance.js" defer>') ||
     !performanceSource.includes('img.decoding = "async"') ||
