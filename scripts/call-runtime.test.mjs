@@ -266,3 +266,10 @@ test("manual call-test preview deploys current candidate without restoring an ol
   assert.match(workflow, /STAGING_SUPABASE_REF: sbawknyxcjslvhknomkd/);
   assert.doesNotMatch(workflow, /1342dd7954416e41cdea031bee2b5fd500c2cc28|f0c7921b5cc64e8804d57b1371ac8048b6524fbb|20261207-android-media-v8/);
 });
+
+test("call offers never advertise a paid call pass while payments are disabled", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /PRIX\.Appels=window\.MAL_PAYMENTS_ENABLED===true\?'1 \$ \/ 7 jours':'Inclus dans Premium'/);
+  assert.match(calls, /Les appels sont inclus dans Premium\. Le Pass Appels est temporairement indisponible, car les paiements sont désactivés\./);
+  assert.doesNotMatch(calls, /Les appels sont inclus dans Premium ou accessibles avec le Pass Appels/);
+});
