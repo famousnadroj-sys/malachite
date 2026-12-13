@@ -11,7 +11,7 @@ Ce document définit les contrôles humains obligatoires avant d'autoriser la pu
 - [ ] Paiements fermés tant que le numéro dédié et les tarifs ne sont pas confirmés ; la table `config` n'est pas lisible par les rôles clients.
 - [ ] Tests RLS et tests de non-régression passés sur un environnement de test représentatif.
 - [ ] Sauvegarde de production vérifiée et restauration réelle testée avant changement.
-- [ ] Plan de suppression de compte finalisé, testé et cohérent avec la conservation des messages, reçus, médias et signalements.
+- [ ] Plan de suppression de compte finalisé, testé et cohérent avec la conservation des messages, reçus, médias et signalements. Aucun RPC de suppression n'a été trouvé en base ; la table `messages` ne possède pas de clés étrangères vers `auth.users`, donc une suppression Auth seule laisserait des messages orphelins.
 
 ## 2. Inscription et sécurité des membres
 

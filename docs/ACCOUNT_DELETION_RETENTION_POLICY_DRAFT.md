@@ -57,6 +57,19 @@ La conservation d'une pièce de paiement ne justifie pas de conserver automatiqu
 - Ne pas supprimer des fichiers Storage sans vérifier leur propriétaire.
 - Ne pas exécuter de suppression de compte en production tant que les règles ci-dessus ne sont pas validées et que les tests de non-régression ne sont pas réussis.
 
+
+## 7. Constat technique vérifié en base de production — 13 décembre 2026
+
+Lecture seule des catalogues PostgreSQL, sans lecture ni modification de comptes membres :
+
+- Aucun RPC de suppression de compte n'a été trouvé dans les schémas `public` et `private`.
+- Les dépendances Auth observées utilisent majoritairement `ON DELETE CASCADE`, avec quelques références d'audit/modération en `SET NULL`. Cela ne constitue pas une procédure de suppression complète.
+- La table `public.messages` contient les colonnes UUID `de` et `a`, mais aucune contrainte de clé étrangère vers `auth.users`. La suppression d'un utilisateur Auth ne supprimera donc pas automatiquement ces lignes de messages et ne les anonymisera pas.
+- Les accusés de réception et notifications liés aux messages ont leurs propres cascades. Leur effet doit être pris en compte dans une transaction de suppression conçue et testée.
+- Conséquence : ne pas appeler `auth.admin.deleteUser` comme solution isolée. Il faut définir d'abord le sort des messages, médias, signalements, reçus, notifications et sauvegardes, puis concevoir une procédure transactionnelle et idempotente.
+
+Aucune donnée de membre n'a été lue, modifiée ou supprimée pendant cet audit.
+
 ## Sources de travail
 
 - Code du numérique RDC, ordonnance-loi n° 23/010 du 13 mars 2023, notamment articles 193, 194 et 205 : https://res.cloudinary.com/dnrljxeuv/image/upload/v1794726522/Code_du_Numerique_RDC_MEN_vjtquy.pdf
