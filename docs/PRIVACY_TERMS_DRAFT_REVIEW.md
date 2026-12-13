@@ -37,7 +37,7 @@ Ne pas publier de promesses sur les durées, les lieux d'hébergement, les trans
 - [ ] Procédure de demande d'accès, rectification, opposition, effacement et réclamation.
 - [ ] Procédure de réponse à une violation de données.
 - [ ] Vérification des formalités applicables auprès de l'autorité compétente en RDC.
-- Le code d'inscription bloque actuellement les moins de 18 ans et la base possède une contrainte `profiles.age >= 18`. Toutefois, `profiles.age` accepte `NULL`, la fonction `save_my_profile` ne vérifie `profile_age` que lorsqu'il est fourni et la projection d'un profil privé met l'âge public à `NULL`. Le contrôle serveur n'est donc pas robuste contre l'omission de l'âge ; corriger et tester tous les chemins d'écriture avant lancement.
+- Le parcours d'inscription bloque les âges hors de 18 à 100 ans. La fonction de production `public.save_my_profile` vérifiée en base exige également un `p_private.profile_age` entier obligatoire compris entre 18 et 100 ; elle refuse l'absence d'âge et les incohérences avec l'âge public. Pour un profil privé, `profiles.age` peut rester `NULL` volontairement, car l'âge demeure dans l'enregistrement privé réservé au propriétaire. Ce contrôle reste une auto-déclaration : il ne constitue pas une vérification d'identité ou de date de naissance. Conserver ce point comme risque produit/juridique à évaluer avant le lancement.
 - [ ] Faire confirmer juridiquement l'âge minimum de 18 ans et vérifier les mesures de prévention adaptées.
 
 ## 3. Plan de rédaction de la politique de confidentialité
