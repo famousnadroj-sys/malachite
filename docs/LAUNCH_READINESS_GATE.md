@@ -1,5 +1,7 @@
 # MALACHITE — Conditions de déverrouillage du lancement
 
+**Statut au 13 décembre 2026 : NO-GO pour l'ouverture générale.** Le site et l'aperçu isolé sont publiés et les tests automatisés de sécurité/non-régression passent. La mise en ligne technique ne vaut pas autorisation de lancement : les points juridiques, l'hébergement/transfert international, la suppression et la conservation des comptes, la restauration de sauvegarde, les essais réels d'appels et les tests sur appareils restent ouverts. Ne pas définir `MALACHITE_LAUNCH_APPROVED=true` avant la clôture documentée de ces points.
+
 Ce document définit les contrôles humains obligatoires avant d'autoriser la publication publique. Les variables GitHub Actions suivantes doivent rester absentes ou à `false` tant que les preuves ci-dessous ne sont pas disponibles :
 
 - `MALACHITE_DB_SECURITY_READY=true` : uniquement après application et vérification des migrations de sécurité de profil, de pause des paiements et de verrouillage des mutations de sessions d'appel sur la base de production.
