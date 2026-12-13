@@ -31,6 +31,9 @@ async function get(path, expectedText = null, maxAttempts = 5) {
 }
 
 const productionHtml = await get("", "MALACHITE");
+if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
+  throw new Error("La page publique ne doit exposer aucun lien vers l'environnement de test Match.");
+}
 if (!productionHtml.includes("offres payantes prévues au lancement")) {
   throw new Error("La page d'accueil doit présenter les offres comme prévues, pas comme déjà actives.");
 }
