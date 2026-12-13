@@ -234,6 +234,40 @@ jobs:
           path: _site
       - name: Wait for GitHub Pages artifact indexing
         run: sleep 10
+      - name: Cancel superseded GitHub Pages deployments
+        working-directory: production-source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages/deployments"
+          git log -n 20 --format=%H | while read -r sha; do
+            [ -n "$sha" ] || continue
+            [ "$sha" = "$GITHUB_SHA" ] && continue
+            response_file="$(mktemp)"
+            status_code="$(curl -sS -o "$response_file" -w '%{http_code}' \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "X-GitHub-Api-Version: 2026-03-10" \
+              "$api/$sha")"
+            if [ "$status_code" = "200" ]; then
+              deployment_status="$(jq -r '.status // empty' "$response_file")"
+              if [ "$deployment_status" = "in_progress" ]; then
+                echo "Cancelling superseded Pages deployment $sha"
+                curl -fsS -X POST \
+                  -H "Accept: application/vnd.github+json" \
+                  -H "Authorization: Bearer $GH_TOKEN" \
+                  -H "X-GitHub-Api-Version: 2026-03-10" \
+                  "$api/$sha/cancel" >/dev/null
+              fi
+            elif [ "$status_code" != "404" ]; then
+              cat "$response_file"
+              rm -f "$response_file"
+              echo "::error::Could not inspect Pages deployment $sha (HTTP $status_code)."
+              exit 1
+            fi
+            rm -f "$response_file"
+          done
       - name: Publish production and preview website
         id: deployment
         uses: actions/deploy-pages@v4
