@@ -146,7 +146,18 @@
         if (button.disabled) return;
         button.disabled = true;
         button.classList.add('is-refreshing');
-        if (!currentUser() || typeof window.go !== 'function') {
+                // In the native Android app, also request a signed APK update check.
+        try {
+          if (window.MalachiteAudio && typeof window.MalachiteAudio.postMessage === 'function') {
+            window.MalachiteAudio.postMessage(JSON.stringify({
+              id: 'mal-manual-update-' + Date.now(),
+              action: 'checkForUpdates'
+            }));
+          }
+        } catch (nativeUpdateError) {
+          console.warn('Vérification de la mise à jour Android indisponible', nativeUpdateError);
+        }
+if (!currentUser() || typeof window.go !== 'function') {
           window.location.reload();
           return;
         }
