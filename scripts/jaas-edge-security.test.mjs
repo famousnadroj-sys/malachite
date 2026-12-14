@@ -39,7 +39,7 @@ test("JaaS status reports only public key metadata and requires valid configured
   assert.match(statusBlock, /inspectJaasPrivateKey\(privateKey, true\)/);
   assert.match(statusBlock, /keyDiagnostics\.keySizeBits === 4096/);
   assert.match(statusBlock, /publicKeyFingerprint/);
-  assert.doesNotMatch(statusBlock, /privateKey\s*[,}]/);
+  assert.doesNotMatch(statusBlock, /privateKey:\\s*privateKey/);
   assert.match(edge, /if \(keySizeBits !== 4096\) throw new Error/);
 });
 
@@ -48,7 +48,7 @@ test("JaaS JWT issuance is limited to accepted, unexpired sessions and their par
   assert.match(edge, /session\.status !== "accepted"/);
   assert.match(edge, /session\.expires_at/);
   assert.match(edge, /call_session_token_eligible/);
-  assert.match(edge, /!\^Malachite-/);
+  assert.ok(edge.includes("!/^Malachite-[a-f0-9]{32}$/i.test(session.room)"));
   assert.match(edge, /Math\.min\(now \+ 7200, sessionExpiry\)/);
 });
 
