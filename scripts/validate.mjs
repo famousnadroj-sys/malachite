@@ -100,6 +100,16 @@ const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'
 const frontend = [html, ...frontendScripts].join('\n');
 const runtimeSource = fs.readFileSync('call-runtime.js', 'utf8');
 if (!html.includes('call-runtime.js?v=20261210-call-runtime-v8') || !runtimeSource.includes('waitForMediaMuteState') || !runtimeSource.includes('ensureMediaUnmuted')) throw new Error('Call runtime cache key and media-state confirmation helper must be aligned.');
+const callNotificationWorker = fs.readFileSync('sw.js', 'utf8');
+if (!callsSource.includes('function dismissIncoming(id)') ||
+    !callsSource.includes('incomingExpiryTimer=setTimeout(function(){dismissIncoming(row.id)') ||
+    !callsSource.includes('notificationBridge.show=showIncomingCall') ||
+    !callsSource.includes('function bindNotificationMessages()') ||
+    !callsSource.includes('malachite-call-notification-action') ||
+    !callNotificationWorker.includes('client.postMessage({') ||
+    !callNotificationWorker.includes('const isCall = notificationData.type === "incoming_call"')) {
+  throw new Error('Incoming call expiry and non-reloading notification actions must remain wired to the authenticated app.');
+}
 const callsSource = fs.readFileSync('calls.js', 'utf8');
 if (!html.includes('href="https://8x8.vc"') || !callsSource.includes('JAAS_PUBLIC_APP_ID=result.data.app_id') || !callsSource.includes('function preloadJitsiSdk()') || !callsSource.includes('startRingtone();preloadJitsiSdk();') || !callsSource.includes('callBusy=true;preloadJitsiSdk();') || callsSource.includes("JAAS_PUBLIC_APP_ID='vpaas-magic-cookie-")) {
   throw new Error('JaaS SDK must be preconnected and prewarmed only after an authenticated provider status returns its AppID and a call is offered.');
