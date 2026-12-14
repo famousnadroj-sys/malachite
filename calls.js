@@ -262,7 +262,7 @@
   finally{callBusy=false}
  }
  async function loadJitsi(appId){
-  if(window.JitsiMeetExternalAPI){if(jaasSdkAppId&&jaasSdkAppId!==appId)return Promise.reject(new Error('Le SDK JaaS chargé ne correspond pas à l’application de la session.'));return Promise.resolve()}
+  if(window.JitsiMeetExternalAPI){if(jaasSdkAppId!==appId)return Promise.reject(new Error('Le SDK JaaS chargé ne correspond pas à l’application de la session.'));return Promise.resolve()}
   if(jaasSdkPromise){
    if(jaasSdkAppId!==appId)return Promise.reject(new Error('Le SDK JaaS déjà chargé ne correspond pas à l’application de la session.'));
    return jaasSdkPromise;
