@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync('app-core.js', 'utf8');
-const start = source.indexOf('// Delegate navigation input at document level.');
+const start = source.indexOf('function malSyncNavigationState()');
 const end = source.indexOf('function online(', start);
 assert.ok(start >= 0 && end > start, 'document-level navigation delegate must exist');
 const navigationSource = source.slice(start, end);
@@ -22,7 +22,8 @@ function setup() {
   };
   const context = {
     document, me: { id: 'member' }, malStartupPending: false,
-    goTab: (key) => calls.push(key), Date: { now: () => 1000 }
+    go: (key) => calls.push(key), $: () => ({ querySelectorAll: () => [] }),
+    Date: { now: () => 1000 }
   };
   vm.runInNewContext(navigationSource, context);
   context.malBindStableNavigation();
@@ -30,16 +31,16 @@ function setup() {
 }
 function event(type, target, extra = {}) {
   return { type, target, pointerType: 'touch', detail: 1, prevented: false, stopped: false,
-    preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; }, ...extra };
+    preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; }, stopImmediatePropagation() { this.immediateStopped = true; }, ...extra };
 }
 
 test('document capture handles touch, pointer and click even before nav is created', () => {
   const { handlers, calls } = setup();
-  assert.deepEqual(Object.keys(handlers).sort(), ['click', 'pointerup', 'touchend']);
+  assert.deepEqual(Object.keys(handlers), ['click']);
   for (const h of Object.values(handlers)) assert.equal(h.capture, true);
   const tab = button('match'); tab.insideNav = true;
   const target = { closest: (selector) => selector === 'nav#nav button[data-k]' ? tab : null };
-  handlers.pointerup.handler(event('pointerup', target));
+  handlers.click.handler(event('click', target));
   assert.deepEqual(calls, ['match']);
 });
 
@@ -49,7 +50,7 @@ test('document listener survives replacement of nav and tab buttons', () => {
   bind();
   handlers.click.handler(event('click', { closest: () => tab }, { detail: 0 }));
   assert.deepEqual(calls, ['calls']);
-  assert.equal(Object.keys(handlers).length, 3);
+  assert.equal(Object.keys(handlers).length, 1);
 });
 
 test('startup, disabled admin and outside clicks are ignored', () => {
@@ -62,15 +63,6 @@ test('startup, disabled admin and outside clicks are ignored', () => {
   context.malStartupPending = false;
   handlers.click.handler(event('click', { closest: () => null }, { detail: 0 }));
   assert.deepEqual(calls, []);
-});
-
-
-test('button-level native click fallback works if document delegation misses the target', () => {
-  const { calls, context } = setup();
-  const tab = button('match');
-  context.malBindNavigationButton(tab);
-  tab.listeners.click(event('click', {}, { detail: 1 }));
-  assert.deepEqual(calls, ['match']);
 });
 
 
