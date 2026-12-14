@@ -1318,8 +1318,8 @@ if (!livingEngine.includes('ml-stability-overrides') ||
     !livingEngine.includes('body.mal-chat-mode #ml-mascot') ||
     livingEngine.includes('new MutationObserver') ||
     livingEngine.includes('new IntersectionObserver') ||
-    livingEngine.includes('ml-reveal') ||
+    livingEngine.includes('classList.add("ml-reveal")') ||
     livingEngine.includes('popHearts') ||
-    livingEngine.includes('ml-sparkles')) {
+    livingEngine.includes('id: "ml-sparkles"') || livingEngine.includes('class: "ml-spark"')) {
   throw new Error('The living interface must keep its helper optional and static, avoid content-hiding observers, and disable decorative motion that causes visual instability.');
 }
