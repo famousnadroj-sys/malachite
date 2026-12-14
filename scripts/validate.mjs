@@ -48,13 +48,13 @@ for (const url of supabaseCdnUrls) {
 if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
   throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
 }
-for (const asset of ['./app-core.js?v=20261214-nav-offers-icons-v196', './calls.js?v=20261214-call-accept-cleanup-v195']) {
+for (const asset of ['./app-core.js?v=20261214-nav-offers-icons-v196', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
 if (!html.includes('href="./app-core.js?v=20261214-nav-offers-icons-v196" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261214-call-accept-cleanup-v195" fetchpriority="low"')) {
+    !html.includes('href="./calls.js?v=20261214-call-accept-refined-icons-v196" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const updateAppCore = fs.readFileSync('app-core.js', 'utf8');
@@ -464,7 +464,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261214-call-accept-cleanup-v195"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261214-call-accept-refined-icons-v196"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes('malNativeAudio(') ||
     calls.includes('malPrepareNativeCallAudio(') ||
     calls.includes('setAudioInputDevice(') ||
