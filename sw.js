@@ -121,14 +121,39 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const notificationData = event.notification.data || {};
-  const destinationUrl = new URL(notificationData.url || "./", self.registration.scope);
-  // "Refuser" must update the authoritative call session, not merely hide the OS alert.
-  // The app completes that authenticated RPC after it has restored the recipient session.
-  if (event.action === "reject" && notificationData.type === "incoming_call" &&
-      typeof notificationData.call_session_id === "string") {
-    destinationUrl.searchParams.set("incoming_action", "reject");
-    destinationUrl.searchParams.set("incoming_call", notificationData.call_session_id);
+  const isCall = notificationData.type === "incoming_call" &&
+    typeof notificationData.call_session_id === "string" &&
+    /^[0-9a-f-]{36}$/i.test(notificationData.call_session_id);
+
+  if (isCall) {
+    const id = notificationData.call_session_id;
+    const action = event.action === "reject" ? "reject" : "answer";
+    const fallbackUrl = new URL(notificationData.url || "./", self.registration.scope);
+    fallbackUrl.searchParams.set("incoming_call", id);
+    if (action === "reject") fallbackUrl.searchParams.set("incoming_action", "reject");
+    else fallbackUrl.searchParams.delete("incoming_action");
+
+    // Keep an already-open call page alive. The authenticated page applies the
+    // participant-scoped RPC; the service worker never attempts a privileged write.
+    event.waitUntil(
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
+        for (const client of clients) {
+          if (client.url.startsWith(self.registration.scope)) {
+            client.postMessage({
+              type: "malachite-call-notification-action",
+              action,
+              call_session_id: id
+            });
+            return client.focus();
+          }
+        }
+        return self.clients.openWindow(fallbackUrl.href);
+      })
+    );
+    return;
   }
+
+  const destinationUrl = new URL(notificationData.url || "./", self.registration.scope);
   const destination = destinationUrl.href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
