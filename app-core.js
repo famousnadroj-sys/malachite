@@ -1668,7 +1668,7 @@ function founderDashboard(){
  '<h2>Décision actuelle</h2><div class="card"><b>Le site est publié, mais il n’est pas encore certifié prêt au lancement.</b><p class="note">Les contrôles CI et les vérifications de ressources publiées sont utiles, mais les essais réels à deux comptes, la restauration et l’activation du garde-fou d’expiration en production restent des points distincts.</p></div>'+
  '<p class="note" style="text-align:center;margin:16px 0">Dernier état vérifié : 1 décembre 2026 · Les données privées des membres ne sont pas affichées dans ce tableau.</p>';
 }
-function draw(keep){if(!me){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){if(malAdminLastConfirmedFor!==me.id)malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v');if(root)root.innerHTML=malStartupView();malRenderNavigation();return}malRenderNavigation();var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'&&open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
+function draw(keep){if(malNavigationRenderHold&&malNavigationRenderHold===malNavigationGeneration){malNavigationRenderQueued=true;return}if(!me){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){if(malAdminLastConfirmedFor!==me.id)malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v');if(root)root.innerHTML=malStartupView();malRenderNavigation();return}malRenderNavigation();var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'&&open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
 var malPageHTML;
 if(!me)malPageHTML=authView();
 else if(malFastHomeUse)malPageHTML=banner()+malFastHomeSnapshot.html;
@@ -1679,8 +1679,44 @@ else{
  if(tab==='home')malSaveFastHome(malPageContent);
 }
 $('v').innerHTML=malPageHTML;if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
-var malNavigationGeneration=0;
-function go(t,forceRefresh){if(t!=='chat')closeTypingChannel();document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});tab=t;var generation=++malNavigationGeneration;persistMalView();msg='';lastSig='';clearInterval(timer);var refreshTask=null;function renderIfCurrent(){if(tab===t&&generation===malNavigationGeneration)draw(true)}if(t==='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}else if(t==='home'||t==='search'||t==='me'){refreshTask=load(!!forceRefresh).then(renderIfCurrent)}else if(t==='match'){refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return loadMatchData()}).then(renderIfCurrent)}else if(t==='calls'){refreshTask=Promise.resolve().then(function(){if(tab==='calls'&&generation===malNavigationGeneration&&window.malRefreshCallCenter)return window.malRefreshCallCenter()})}else if(t==='rdv'){refreshTask=loadRdv().then(renderIfCurrent)}else if(t==='adm'){refreshTask=loadAdm()}draw();/* Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer ici une seconde signature Storage concurrente à l’ouverture de Moi. */return refreshTask||Promise.resolve()}
+var malNavigationGeneration=0,malNavigationRenderHold=0,malNavigationRenderQueued=false;
+function go(t,forceRefresh){
+ if(t!=='chat')closeTypingChannel();
+ document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});
+ tab=t;
+ var generation=++malNavigationGeneration;
+ persistMalView();msg='';lastSig='';clearInterval(timer);
+ var refreshTask=null;
+ function renderIfCurrent(){if(tab===t&&generation===malNavigationGeneration)draw(true)}
+ // Profile, Match, appointments and admin pages used to redraw several times
+ // while their independent requests completed. Hold intermediate draws and
+ // paint the destination once with the final data snapshot.
+ var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;
+ malNavigationRenderHold=coalesceRender?generation:0;
+ if(t==='chat'){
+  refreshTask=Promise.resolve(loadChat());
+  timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);
+  if(open)return refreshTask;
+ }else if(t==='home'||t==='search'||t==='me'){
+  refreshTask=load(!!forceRefresh).then(renderIfCurrent);
+ }else if(t==='match'){
+  refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return loadMatchData()}).then(renderIfCurrent);
+ }else if(t==='calls'){
+  refreshTask=Promise.resolve().then(function(){if(tab==='calls'&&generation===malNavigationGeneration&&window.malRefreshCallCenter)return window.malRefreshCallCenter()});
+ }else if(t==='rdv'){
+  refreshTask=loadRdv().then(renderIfCurrent);
+ }else if(t==='adm'){
+  refreshTask=loadAdm().then(renderIfCurrent);
+ }
+ if(!coalesceRender)draw();
+ if(coalesceRender){
+  return Promise.resolve(refreshTask||undefined).finally(function(){
+   if(malNavigationRenderHold===generation)malNavigationRenderHold=0;
+   if(tab===t&&generation===malNavigationGeneration){malNavigationRenderQueued=false;draw(true)}
+  });
+ }
+ return refreshTask||Promise.resolve();
+}
 sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-malResumeAt<1500)return;malResumeBusy=true;malResumeAt=Date.now();try{var r=await malReadSessionWithRetry();if(r.error)throw r.error;var next=r.data&&r.data.session?r.data.session.user:null;var sameWarmUser=!!(next&&me&&next.id===me.id&&loadedUid===next.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<60000);me=next;if(me){restoreMalView();if(sameWarmUser){draw(true);if(tab==='chat'&&open)loadChat();return}await load();if(tab==='chat'&&open)await loadChat()}else{open=null;msgs=[]}draw(true)}catch(e){console.warn('Malachite session refresh failed',e);draw(true)}finally{malResumeBusy=false}}
