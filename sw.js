@@ -5,7 +5,7 @@ const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261214-call-accept-refined-icons-v196", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261214-global-settings-icons-v2", "./app-core.js?v=20261214-nav-offers-icons-v196", "./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1", "./malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261214-call-accept-refined-icons-v196", "./i18n.js", "./app-core.js?v=20261214-original-experience-v194"];
+const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261214-call-accept-refined-icons-v196", "./i18n.js", "./app-core.js?v=20261214-nav-offers-icons-v196"];
 
 async function fetchRequiredAsset(path) {
   let lastError;
