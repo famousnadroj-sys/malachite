@@ -822,7 +822,7 @@ if (!sw.includes('malachite-static-v62')) throw new Error('AI Manager operations
 const receiptUiGuard = fs.readFileSync('malachite-avatar-ui.js', 'utf8');
 if (receiptUiGuard.includes('malAiAnalyzePayment') ||
     receiptUiGuard.includes('malAiAutoAnalyzePayments') ||
-    !aiFunction.includes('Deno.env.get("MALACHITE_AI_RECEIPT_OCR_ENABLED") !== "true"') ||
+    !aiFunction.includes('const RECEIPT_OCR_ENABLED = false;') ||
     !aiFunction.includes('receipt_ocr_disabled_pending_privacy_review')) {
   throw new Error('Payment receipt OCR must remain disabled by default until the external AI data transfer is approved.');
 }
