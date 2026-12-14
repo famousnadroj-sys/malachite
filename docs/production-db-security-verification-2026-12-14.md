@@ -71,3 +71,18 @@ Migration `20261214110000_restrict_direct_suspension_status_probe` now revokes d
 - A second live HTTPS smoke test passed against six Edge Function CORS preflights (production origin accepted; untrusted origin rejected) and the 8 KiB body caps on username login, admin push and the HMAC worker.
 - Production Supabase Security Advisor still reports no critical findings and the project health check reports no issues. The remaining warnings are documented and intentional/owner-action items: compromised-password protection is not enabled, and the referral preview is intentionally callable by anon but returns only limited fields for profiles explicitly marked public. Authenticated SECURITY DEFINER RPCs remain guarded by per-function authorization checks; they were not revoked globally.
 - This is technical verification only. It does not constitute legal approval, backup restoration proof, account-deletion/retention signoff, Auth configuration signoff, custom-domain approval or physical two-device call verification.
+
+
+## Legacy public call-link closure — 14 December 2026
+
+A source-to-database review found that the legacy `public.messages` insert trigger still accepted new rows with `media_type='call'` when the URL matched the old public `meet.jit.si` room pattern. The current call implementation uses authenticated JaaS sessions and does not create chat call-link messages; the chat renderer already displays historical legacy call rows as unavailable text, not as a clickable link.
+
+Forward-only migration `block_legacy_public_call_messages` was applied to production. It adds a `BEFORE INSERT` trigger that rejects new `media_type='call'` rows with SQLSTATE `23514`, while leaving historical rows and ordinary image/audio/video/document messages untouched. The trigger helper is not directly executable by `anon` or `authenticated`.
+
+Live catalog verification confirmed:
+- trigger installed on `public.messages`;
+- function definition contains the rejection and empty `search_path`;
+- direct EXECUTE is denied to anon and authenticated;
+- two historical rows of the legacy call type remain unchanged (no data deletion).
+
+An isolated PostgreSQL 17 CI fixture and assertion were added to verify rejection of new legacy call rows, acceptance of an ordinary media row, and denial of direct function execution. CI must pass before treating the repository change as fully validated.
