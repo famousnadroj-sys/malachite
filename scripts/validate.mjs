@@ -78,7 +78,6 @@ if (startupWorker.includes('supabase.min.js') || !startupWorker.includes('dist/u
 }
 const startupAuthRecovery = fs.readFileSync('app-core.js', 'utf8');
 if (!startupAuthRecovery.includes('function malFailStartup(message)') ||
-    !startupAuthRecovery.includes("malUpdateProgressComplete('Connexion à vérifier · réessaie');") ||
     !startupAuthRecovery.includes('window.malShowStartupRecovery(malStartupMessage,true);') ||
     !fs.readFileSync('index.html', 'utf8').includes('function showRecovery(message,force)')) {
   throw new Error('A blocked session check must dismiss progress before rendering and force the independent recovery screen.');
@@ -1194,7 +1193,7 @@ if (!installShellSource.includes('"./app-core.js?v=20261214-update-flow-v199"') 
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
 
-if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('var malUpdateState=null;') || fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY') || !fastRefreshSource.includes("data.type!=='MAL_UPDATE_PROGRESS'") || !fastRefreshSource.includes("data.type==='MAL_UPDATE_FAILED'")) throw new Error('Update progress must be isolated from session restoration and driven by service-worker download events.');
+if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('var malUpdateState=null;') || fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY') || !fastRefreshSource.includes("data.type!=='MAL_UPDATE_PROGRESS'") || !fastRefreshSource.includes("data.type==='MAL_UPDATE_FAILED'") || /malUpdateProgress(?:Step|Complete)\((?:45|58|68|76)|malUpdateProgressComplete\('Session vérifiée/.test(fastRefreshSource)) throw new Error('Update progress must be isolated from session restoration and driven by service-worker download events.');
 if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id))") ||
     !appCoreSource.includes('function malHasAdminHint(uid)') ||
     !appCoreSource.includes('malSetAdminHint(uid,allowed);') ||
@@ -1214,9 +1213,8 @@ if (!fastRefreshSource.includes("document.addEventListener('pointerup',malActiva
     fastRefreshSource.includes("button.addEventListener('pointerup',malActivateNavigation")) {
   throw new Error('Mobile navigation must use one persistent delegated listener rather than per-render button handlers.');
 }
-const startupCompletion = fastRefreshSource.indexOf("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')");
 const firstStartupRender = fastRefreshSource.indexOf('window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}');
-if (startupCompletion < 0 || firstStartupRender < 0 || startupCompletion > firstStartupRender) throw new Error('Startup must complete and paint the progress overlay before the synchronous interface render.');
+if (firstStartupRender < 0 || /malUpdateProgress(?:Step|Complete)\((?:45|58|68|76)|malUpdateProgressComplete\('Session vérifiée/.test(fastRefreshSource)) throw new Error('Session restoration must not write to the independent service-worker update progress indicator.');
 if (!fastRefreshSource.includes("profileListStatus='loading'") || !fastRefreshSource.includes("profileListStatus='error'") || !fastRefreshSource.includes("profileListStatus==='ready'?o.length:'—'") || !fastRefreshSource.includes('membres visibles') || !fastRefreshSource.includes('profileCards')) throw new Error('Discovery must distinguish loading, unavailable, and genuinely empty profile results instead of displaying a false zero.');
 if (!fastRefreshSource.includes("loadedUid===uid&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000") || !fastRefreshSource.includes("loadedUid===next.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<60000") || fastRefreshSource.includes('loadedUid===uid&&profs.length') || fastRefreshSource.includes('loadedUid===me.id&&profs.length') || fastRefreshSource.includes('loadedUid===next.id&&profs.length')) throw new Error('A successful empty discovery result must remain warm-cached until its normal expiry.');
 if (!fastRefreshSource.includes('catch(fetchError)') || !fastRefreshSource.includes('Connexion interrompue pendant le chargement des profils') || !fastRefreshSource.includes("profileListStatus='error'")) throw new Error('A rejected profile network request must leave loading state and expose retry instead of spinning forever.');
