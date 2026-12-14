@@ -116,3 +116,12 @@ Références de travail :
 
 ---
 **Décision opérationnelle :** conserver ce dossier en interne. Ne pas créer de faux contact, ne pas inventer de délais de conservation, ne pas annoncer le chiffrement de bout en bout, et ne pas présenter MALACHITE comme juridiquement conforme avant les vérifications.
+
+
+## 1 ter. Contrôles techniques complémentaires — 14 décembre 2026
+
+- Les tentatives de connexion par nom d'utilisateur conservent désormais un hash SHA-256 de l'identifiant normalisé et un hash d'IP, avec horodatage. Les limites sont de 40 tentatives par IP et 20 par nom d'utilisateur sur 15 minutes ; les entrées de plus de 24 heures sont nettoyées. Ces valeurs sont des identifiants pseudonymisés et restent à traiter comme des données de sécurité, pas comme des données anonymes.
+- Le nettoyage temporel dispose d'un index dédié ; le schéma de production a été vérifié après migration.
+- Les fonctions Edge qui reçoivent des requêtes JSON ou le corps signé du worker utilisent désormais une lecture streaming avec taille maximale explicite (4 à 64 Kio selon le type d'action). Les limites ne changent pas les finalités de traitement ; elles réduisent les risques d'épuisement mémoire.
+- Les points d'entrée navigateur concernés n'autorisent que l'origine GitHub Pages de production ; les origines non approuvées sont rejetées. Un contrôle HTTPS automatisé vérifie les prévols CORS et les refus de corps trop volumineux.
+- Ces mesures ne déterminent ni une base juridique, ni une durée légale de conservation, ni la conformité du transfert vers l'Irlande ou les régions de JaaS. Les formalités et l'avis juridique local restent indispensables.
