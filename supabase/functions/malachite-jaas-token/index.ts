@@ -173,6 +173,7 @@ Deno.serve(async (req: Request) => {
     return json({
       enabled: enabled === true && providerConfigured,
       configured: providerConfigured,
+      app_id: providerConfigured ? appId : null,
       provider: "jaas",
       keySizeBits: keyDiagnostics.keySizeBits,
       keySizeValid,
