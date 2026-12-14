@@ -1328,9 +1328,10 @@ if (!livingEngine.includes('ml-stability-overrides') ||
 const stableAppCore = fs.readFileSync('app-core.js', 'utf8');
 const stableUx = fs.readFileSync('malachite-user-experience.js', 'utf8');
 if (stableAppCore.includes('setInterval(cupidPass') ||
+    stableAppCore.includes('function cupidPass()') ||
     stableAppCore.includes("b.id='bgfx'") ||
     stableAppCore.includes("h.className='mh'") ||
-    /function hearts\\(\\)\\{for\\(var i=0;i<18/.test(stableAppCore) ||
+    stableAppCore.includes('function hearts(){for(var i=0;i<18') ||
     stableAppCore.includes("scrollIntoView({behavior:'smooth'") ||
     stableUx.includes("scrollIntoView({ behavior: 'smooth'")) {
   throw new Error('Avoid recurring decorative DOM particles, click ripples, floating hearts and forced smooth scrolling that can cause visual movement on mobile.');
