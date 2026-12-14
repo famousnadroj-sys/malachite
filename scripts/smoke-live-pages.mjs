@@ -146,7 +146,7 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
     !app.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
   throw new Error("Production Supabase configuration is missing from the public application.");
 }
-if (!isPullRequest && (!app.includes("function malFailStartup(message)") || !app.includes("window.malShowStartupRecovery(malStartupMessage,true);") || !html.includes("function showRecovery(message,force)"))) throw new Error("Live startup must force the recovery screen and clear progress when session verification stalls.");
+if (!isPullRequest && (!app.includes("function malFailStartup(message)") || !app.includes("window.malShowStartupRecovery(malStartupMessage,true);") || !readFileSync("index.html", "utf8").includes("function showRecovery(message,force)"))) throw new Error("Live startup must force the recovery screen and clear progress when session verification stalls.");
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
  if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
 
