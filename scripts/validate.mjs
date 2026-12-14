@@ -54,7 +54,7 @@ if (!updateAppCore.includes('window.malCheckForServiceWorkerUpdate=function()') 
   throw new Error('Manual refresh must be able to request a fresh Service Worker update check.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v204') ||
+if (!startupWorker.includes('malachite-static-v205') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -907,7 +907,7 @@ for (const item of ['function persistAppSettings()', 'function loadRemoteAppSett
 }
 if (!html.includes('malachite-user-experience.js?v=20261214-manual-update-check-v1') ||
     !sw.includes('./malachite-user-experience.js?v=20261214-manual-update-check-v1') ||
-    !sw.includes('malachite-static-v204')) {
+    !sw.includes('malachite-static-v205')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1152,7 +1152,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v204') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v205') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
@@ -1178,7 +1178,7 @@ if (!fastRefreshSource.includes("document.addEventListener('pointerup',malActiva
 const startupCompletion = fastRefreshSource.indexOf("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')");
 const firstStartupRender = fastRefreshSource.indexOf('window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}');
 if (startupCompletion < 0 || firstStartupRender < 0 || startupCompletion > firstStartupRender) throw new Error('Startup must complete and paint the progress overlay before the synchronous interface render.');
-if (!fastRefreshSource.includes("profileListStatus='loading'") || !fastRefreshSource.includes("profileListStatus='error'") || !fastRefreshSource.includes("profileListStatus==='ready'?o.length:'—'") || !fastRefreshSource.includes('profils affichés') || !fastRefreshSource.includes('profileCards')) throw new Error('Discovery must distinguish loading, unavailable, and genuinely empty profile results instead of displaying a false zero.');
+if (!fastRefreshSource.includes("profileListStatus='loading'") || !fastRefreshSource.includes("profileListStatus='error'") || !fastRefreshSource.includes("profileListStatus==='ready'?o.length:'—'") || !fastRefreshSource.includes('membres visibles') || !fastRefreshSource.includes('profileCards')) throw new Error('Discovery must distinguish loading, unavailable, and genuinely empty profile results instead of displaying a false zero.');
 if (!fastRefreshSource.includes("loadedUid===uid&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000") || !fastRefreshSource.includes("loadedUid===next.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<60000") || fastRefreshSource.includes('loadedUid===uid&&profs.length') || fastRefreshSource.includes('loadedUid===me.id&&profs.length') || fastRefreshSource.includes('loadedUid===next.id&&profs.length')) throw new Error('A successful empty discovery result must remain warm-cached until its normal expiry.');
 if (!fastRefreshSource.includes('catch(fetchError)') || !fastRefreshSource.includes('Connexion interrompue pendant le chargement des profils') || !fastRefreshSource.includes("profileListStatus='error'")) throw new Error('A rejected profile network request must leave loading state and expose retry instead of spinning forever.');
 if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSource.includes('Impossible de finaliser ton profil pour le moment')) throw new Error('Signup profile provisioning failures must be caught and surfaced instead of leaving account setup unhandled.');
@@ -1268,7 +1268,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v204')) {
+    !sw.includes('malachite-static-v205')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 
