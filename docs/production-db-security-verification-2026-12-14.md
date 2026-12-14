@@ -136,6 +136,6 @@ Le domaine de prévisualisation Vercel n'est plus utilisé : `username-login` au
 - `verify_jwt=false` est conservé car la fonction authentifie elle-même le flux de connexion et applique ses contrôles d'abus.
 - Le déploiement a remplacé uniquement le code de cette Edge Function ; aucune donnée membre, migration SQL, Auth setting ou configuration de paiement n'a été modifiée.
 
-La vérification CORS de production doit encore confirmer par requête HTTP que l'origine GitHub Pages est acceptée et que l'ancienne origine Vercel reçoit 403 ; le smoke test de publication le vérifie au prochain cycle de workflow.
+La vérification CORS de production est maintenant passée dans le workflow live Pages du commit `ea8b7b921b04c30150451d0517f445927021e2e4` : origine GitHub Pages acceptée, ancienne origine Vercel rejetée en 403, et limites de corps de requête vérifiées. Le job live complet est vert (run `49281092542`).
 
 **Aucun de ces contrôles ne clôt les obligations Auth propriétaire, légales, de sauvegarde/restauration, de conservation/suppression ou de test physique. Verdict reste NO-GO.**
