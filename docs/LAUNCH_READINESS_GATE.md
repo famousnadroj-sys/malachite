@@ -227,3 +227,14 @@ La protection des mots de passe compromis reste désactivée et empêche la clô
 PR #338 fusionnée après validation : les catalogues de production ont été relus sans consulter de lignes membres. La cartographie confirme 23 clés étrangères publiques vers `auth.users` (17 CASCADE, 6 SET NULL), les colonnes UUID métier, 11 triggers publics non internes et les six buckets Storage privés. Aucun endpoint de suppression ni DDL/DML de production n'a été activé.
 
 Le rapport technique est dans `docs/ACCOUNT_DELETION_RETENTION_POLICY_DRAFT.md`. Le statut du parcours de suppression reste **non implémenté / NO-GO** jusqu'à approbation des durées de conservation et du sort des conversations, rendez-vous, signalements, pièces comptables et sauvegardes.
+
+
+## Addendum — correctifs de publication et démarrage — 14 décembre 2026
+
+- PR #340 fusionnée : le nettoyage des déploiements GitHub Pages ignore désormais le commit actuellement publié. Le défaut précédent annulait le déploiement courant après sa création ; seuls les déploiements plus anciens peuvent être annulés.
+- PR #341 fusionnée : le contrôle initial de session Supabase est borné à deux tentatives courtes et le délai de démarrage conserve un écran explicite de nouvelle tentative. Le contrôle ne bascule plus vers un faux état déconnecté tout en ignorant une session tardive.
+- Les workflows de PR #341 sont tous verts : validation Malachite, runtime Match PostgreSQL isolé, contrat d'intégration de publication, vérification HTTPS du site public et régression du micro par défaut.
+- La vérification HTTPS confirme que le site public et les ressources attendues sont accessibles. La publication post-fusion du commit de production contenant le correctif du workflow Pages doit encore être confirmée séparément ; le succès des tests de PR ne vaut pas preuve de ce déploiement.
+- Les captures de référence WhatsApp restent la référence UX : en-tête compact, conversation dégagée, informations Match/rendez-vous/contact dans le menu, compositeur inférieur avec pièces jointes/photos/vidéos/documents/emoji/vocal, actions de message et affichage adapté au clavier Android. Le code contient déjà ces éléments ; les essais visuels finaux sur les captures et appareils réels restent à confirmer.
+
+Le verdict de lancement demeure **NO-GO** tant que les exigences propriétaire et juridiques, la restauration réelle, la politique de conservation/suppression approuvée, la protection Auth contre les mots de passe compromis, l'exposition du schéma privé, la modération/support et les essais physiques requis ne sont pas documentés comme réussis.
