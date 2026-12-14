@@ -101,3 +101,15 @@ Ce complément actualise les preuves techniques sans modifier les critères huma
 - Les tests réels sur appareils, notamment l'appel audio bidirectionnel sur deux téléphones, restent à effectuer par le propriétaire. Les résultats CI ne les remplacent pas.
 
 Verdict au 14 décembre 2026 : NO-GO pour l'ouverture générale. Les améliorations techniques sûres sont publiées ; les preuves externes, les décisions du responsable et les tests physiques restent indispensables. Ne pas définir MALACHITE_LAUNCH_APPROVED=true sur la base du seul succès CI/déploiement.
+
+
+## Addendum — renforcement Auth et ACL internes du 14 décembre 2026
+
+- Le point d'entrée Edge Function `username-login` a été renforcé à la source : origines CORS limitées aux hôtes Malachite connus, corps de requête plafonné en lecture streaming à 8 Kio, limitation atomique des tentatives par IP et identifiant de compte (40/IP et 20/nom d'utilisateur sur 15 minutes). La fonction est déployée en version 14. Les tests de non-régression correspondants sont ajoutés à la validation.
+- La fonction SQL de limitation n'est exécutable que par `service_role`; privilèges relus en production : anon=false, authenticated=false, service_role=true.
+- La revue profonde des fonctions internes a identifié un helper `private.is_suspended(uuid)` directement exécutable par authenticated, permettant de sonder l'état de suspension d'un identifiant arbitraire. La migration `20261214110000_restrict_direct_suspension_status_probe` retire ce droit à PUBLIC/anon/authenticated. Vérification en production : anon=false, authenticated=false, owner=true. Les wrappers applicatifs SECURITY DEFINER conservent l'accès nécessaire.
+- Le contrôle SQL en lecture seule a aussi confirmé l'absence de droits directs anon/authenticated sur les 15 tables internes/administratives signalées par le linter ; les tables RLS sans politique restent fermées par défaut.
+- Le Security Advisor conserve les avertissements non critiques documentés ci-dessus : protection des mots de passe compromis à activer dans Auth, aperçu public de parrainage volontairement public et RPC SECURITY DEFINER métier nécessitant une revue ciblée. Ne pas supprimer globalement ces RPC.
+- Les alertes d'index inutilisés sont informatives : aucun index n'a été supprimé sans preuve de charge et d'usage suffisante.
+
+Ces corrections techniques ne lèvent pas les blocages juridiques, de sauvegarde/restauration, de suppression/conservation, de configuration Auth ni les essais physiques. Verdict : NO-GO tant que ces preuves ne sont pas fournies.
