@@ -158,7 +158,8 @@ if (!isPullRequest && !html.includes("./app-core.js?v=20261213-auth-lock-release
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
   throw new Error("Public homepage is not referencing the current stable call/media cache key.");
 }
-await get("sw.js", staticCacheMarker);
+const worker = await get("sw.js", staticCacheMarker);
+if (!isPullRequest && (!worker.includes("client.postMessage({") || !worker.includes("malachite-call-notification-action"))) throw new Error("Live service worker is not preserving active call pages for notification actions.");
 if (!isPullRequest) {
   const ux = await get("malachite-user-experience.js?v=20261211-header-layout-v1", "display:flex!important;align-items:center!important;justify-content:space-between!important");
   if (ux.includes("padding-right:112px!important") || ux.includes("right:62px!important")) {
