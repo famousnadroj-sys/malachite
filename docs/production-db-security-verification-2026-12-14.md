@@ -41,3 +41,15 @@ This changes only scheduled dispatch behavior; it does not change table data, RL
 - Real device/browser tests remain outstanding, including the two-phone audio/video call test. These are intentionally left to the owner as requested.
 
 **Verdict: NO-GO for general public launch.** This read-only audit and the cron optimization do not constitute legal, recovery, or physical-device signoff. Do not set `MALACHITE_LAUNCH_APPROVED=true`.
+
+## Additional authentication hardening — 2026-12-14
+
+After the initial read-only audit, a targeted weakness was found in the username login Edge Function: it emitted wildcard CORS headers and the username availability check had no shared rate limiter. The following correction was applied:
+
+- Migration `20261214081813_harden_username_login_edge_rate_limits` adds a username hash to the existing attempts table, indexes IP/username time windows, and installs an atomic rate-limit RPC.
+- The RPC serializes concurrent attempts by IP and username, caps each IP at 40 attempts and each normalized username at 20 attempts per 15-minute window, and removes attempt rows older than 24 hours.
+- The RPC is executable only by `service_role`; a live privilege query confirmed `anon=false`, `authenticated=false`, `service_role=true`.
+- The username-login Edge Function was deployed as version 13. It now permits browser CORS only from the exact GitHub Pages production origin and the configured Vercel host, rejects other supplied origins, applies the rate limiter to both username-availability checks and password sign-in, and rejects request bodies over 8 KiB.
+- The deployed function source was read back and its version/hash verified. The database migration is present in the production migration ledger.
+
+This is source/deployment/ACL verification, not a live browser authentication test. No member credentials were used and no account state was changed.
