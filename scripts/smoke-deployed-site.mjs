@@ -52,9 +52,9 @@ if (productionHtml.includes("supabase.min.js")) throw new Error("Production page
 
 const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
-  ["calls.js?v=20261214-call-timeouts-v190", "JitsiMeetExternalAPI"],
+  ["calls.js?v=20261214-payment-offer-guard-v191", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["sw.js", "malachite-static-v190"],
+  ["sw.js", "malachite-static-v191"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -89,6 +89,13 @@ if (!calls.includes("function expireIncoming(id)") || !calls.includes("function 
 
 const avatarUi = await get("malachite-avatar-ui.js", "async function malSubmitPayment");
 const offerUi = await get("malachite-user-experience.js");
+if (!productionHtml.includes("malachite-user-experience.js?v=20261214-payment-offer-guard-v2") ||
+    !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
+    !offerUi.includes("Souscription suspendue") ||
+    !offerUi.includes("Paiements temporairement suspendus") ||
+    !offerUi.includes("Ne transfère aucun argent.")) {
+  throw new Error("The live offer wizard must suppress unapproved prices and checkout while payments are disabled.");
+}
 for (const retiredValue of [
   "Premium — 2 USD / mois",
   "Boost — 0,50 USD / 24 h</option>",
