@@ -85,11 +85,11 @@ jobs:
         env:
           LAUNCH_APPROVED: ${{ vars.MALACHITE_LAUNCH_APPROVED }}
           FULL_LAUNCH: ${{ github.event.inputs.full_launch || 'false' }}
-          DB_AUDIT_BASE: 789ccbeb0c32f9cd45adfd8325390f834daaff2a
+          DB_AUDIT_BASE: 1e4a77cf03e3e67068581a6810c2d8efd3281446
         run: |
           set -euo pipefail
-          test -f docs/production-db-security-verification-2026-12-10.md
-          grep -Fq 'Production database security verification — 2026-12-10' docs/production-db-security-verification-2026-12-10.md
+          test -f docs/production-db-security-verification-2026-12-14.md
+          grep -Fq 'Production database security verification — 2026-12-14' docs/production-db-security-verification-2026-12-14.md
           grep -Fq 'Project: `tscsmemsvgacqioncash`' docs/production-db-security-verification-2026-12-10.md
           git fetch --no-tags --depth=1 origin "$DB_AUDIT_BASE"
           if ! git diff --quiet "$DB_AUDIT_BASE" "$GITHUB_SHA" -- supabase/migrations; then
