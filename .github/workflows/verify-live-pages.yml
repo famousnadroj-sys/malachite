@@ -49,3 +49,9 @@ jobs:
         env:
           SITE_URL: https://famousnadroj-sys.github.io/malachite/
         run: node scripts/smoke-live-pages.mjs
+      - name: Verify deployed Edge Function CORS and request limits
+        if: github.event_name != 'pull_request'
+        env:
+          SUPABASE_URL: https://tscsmemsvgacqioncash.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0
+        run: node scripts/smoke-edge-security.mjs
