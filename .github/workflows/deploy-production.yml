@@ -305,6 +305,10 @@ jobs:
           api="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages/deployments"
           git log -n 20 --format=%H | while read -r sha; do
             [ -n "$sha" ] || continue
+            if [ "$sha" = "$GITHUB_SHA" ]; then
+              echo "Keeping the current commit deployment; only older deployments may be cancelled."
+              continue
+            fi
             response_file="$(mktemp)"
             status_code="$(curl -sS -o "$response_file" -w '%{http_code}' \
               -H "Accept: application/vnd.github+json" \
