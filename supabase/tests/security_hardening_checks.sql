@@ -185,3 +185,37 @@ begin
   end if;
 end
 $$;
+
+-- 11) Member app settings stay private to the authenticated owner and use
+-- SECURITY INVOKER so the private profile's RLS remains in force.
+do $$
+declare
+  v_get oid := 'public.get_my_app_settings()'::regprocedure;
+  v_update oid := 'public.update_my_app_settings(jsonb)'::regprocedure;
+  v_def text;
+begin
+  if (select prosecdef from pg_proc where oid=v_get)
+     or (select prosecdef from pg_proc where oid=v_update) then
+    raise exception 'app_settings_rpc_must_use_security_invoker';
+  end if;
+  if not (select coalesce(proconfig,array[]::text[]) @> array['search_path=""'] from pg_proc where oid=v_get)
+     or not (select coalesce(proconfig,array[]::text[]) @> array['search_path=""'] from pg_proc where oid=v_update) then
+    raise exception 'app_settings_rpc_search_path_not_hardened';
+  end if;
+  if has_function_privilege('anon',v_get,'EXECUTE')
+     or has_function_privilege('anon',v_update,'EXECUTE')
+     or has_function_privilege('public',v_get,'EXECUTE')
+     or has_function_privilege('public',v_update,'EXECUTE')
+     or not has_function_privilege('authenticated',v_get,'EXECUTE')
+     or not has_function_privilege('authenticated',v_update,'EXECUTE') then
+    raise exception 'app_settings_rpc_acl_invalid';
+  end if;
+  select lower(pg_get_functiondef(v_update)) into v_def;
+  if position('auth.uid()' in v_def)=0
+     or position('text_scale' in v_def)=0
+     or position('data_saver' in v_def)=0
+     or position('profil privé introuvable' in v_def)=0 then
+    raise exception 'app_settings_owner_or_allowlist_guard_missing';
+  end if;
+end
+$$;
