@@ -48,7 +48,8 @@ const startupAuthRecovery = fs.readFileSync('app-core.js', 'utf8');
 if (!startupAuthRecovery.includes('async function malReadSessionWithRetry()') ||
     !startupAuthRecovery.includes('if(malSessionReadPromise)return malSessionReadPromise') ||
     !startupAuthRecovery.includes('Promise.race([sessionPromise,timeoutPromise])') ||
-    !startupAuthRecovery.includes("window.setTimeout(function(){reject(new Error('La vérification de la session Supabase dépasse le délai autorisé.'))},8000)") ||
+    !startupAuthRecovery.includes("window.setTimeout(function(){reject(new Error('La vérification de la session Supabase dépasse le délai autorisé.'))},4500)") ||
+    !startupAuthRecovery.includes("malStartupPending=true;malStartupMessage='La vérification de la session prend trop de temps.';malAuthBooted=false;") ||
     !startupAuthRecovery.includes('Connexion non vérifiée. Vérifie Internet puis réessaie.') ||
     !startupAuthRecovery.includes('onclick="window.location.reload()"') ||
     !startupAuthRecovery.includes("malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.'")) {
