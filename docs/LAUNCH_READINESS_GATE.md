@@ -142,11 +142,11 @@ Une comparaison étendue en lecture seule (détails dans `docs/PRODUCTION_MIGRAT
 
 ### Dernier déploiement vérifié
 
-Le dernier déploiement confirmé par le dossier de vérification reste celui du commit `4c4396c87636b69940ea6139d6c8e8ec241c94f3`. Le commit actuel `b7bf48e0c5d77821fbbed2fc4700b4172998a14b` n'a pas été publié : son workflow de déploiement s'est arrêté avant la construction de l'artefact, car la référence de l'audit SQL dans le workflow était devenue obsolète. La validation JavaScript, le typage Deno et l'analyse SQL ont réussi. La vérification Pages a échoué en cascade parce que le déploiement attendu n'a pas eu lieu.
+Le workflow de publication du commit `f2d52e3cc8d2b563f87e2f8548726fa16fb58cd8` a terminé avec succès : la validation automatisée (14 jobs) et la publication GitHub Pages de la production ainsi que de l'aperçu Match isolé sont vertes. Le smoke test interne avant publication et le contrôle des assets principaux sur HTTPS ont réussi (page d'accueil, JS, service worker, interface de chat, appels, manifest, icône, robots et sitemap).
 
-La cause et la revalidation SQL en lecture seule sont consignées dans `docs/production-db-security-verification-2026-12-14.md`. Une correction du point de référence CI est en cours ; ne pas déclarer le commit actuel publié avant réussite des workflows et du smoke test HTTPS.
+La vérification HTTPS complète a ensuite échoué uniquement sur l'assertion du smoke test qui exigeait un en-tête HTTP `X-Robots-Tag` et cherchait le garde d'hôte JavaScript dans le HTML. GitHub Pages ne fournit pas cet en-tête configurable dans cette configuration ; le garde d'hôte se trouve correctement dans `match-preview/app-core.js`, qui est vérifié séparément. Le défaut de test a été corrigé et fusionné dans la PR #333 : la vérification s'appuie maintenant sur la balise HTML `noindex,nofollow` et le bandeau de staging, sans supprimer le contrôle du garde d'hôte dans le JavaScript.
 
-Le contrôle physique des appels entre deux téléphones reste explicitement réservé au propriétaire.
+Le site principal est donc bien publié sur GitHub Pages. Le nouveau contrôle HTTPS complet doit encore être relancé pour confirmer le sous-site Match après correction du test ; ne pas marquer ce contrôle comme vert avant le résultat du workflow suivant.
 
 - La base acceptait encore l'insertion de nouveaux anciens messages d'appel `meet.jit.si` via `messages.media_type='call'`, alors que l'application utilise désormais JaaS authentifié. Migration additive appliquée : les nouveaux messages de ce type sont refusés ; les deux lignes historiques restent conservées et le rendu actuel ne les rend pas cliquables. Un test PostgreSQL 17 isolé est ajouté dans CI.
 
@@ -176,3 +176,12 @@ Ces mesures ne changent pas les blocages externes : avis juridique RDC, restaura
 - Une vérification SQL en lecture seule a confirmé les fonctions de réglages, leurs privilèges, la protection de `private.is_suspended`, les 30 tables publiques avec RLS et l'absence de bucket public. La preuve détaillée et le nouvel ancrage d'audit sont dans `docs/production-db-security-verification-2026-12-14.md`.
 - Aucun contournement du contrôle de lancement complet n'est autorisé. `MALACHITE_LAUNCH_APPROVED` reste absent/faux ; les paiements restent fermés.
 - Le statut global reste **NO-GO** jusqu'à la réussite du déploiement contrôlé et la clôture des points externes, juridiques, de restauration, de suppression et d'essais physiques.
+
+
+## Addendum — travaux techniques poursuivis le 14 décembre 2026
+
+- PR #331 fusionnée : référence d'audit de sécurité de production actualisée après vérification SQL en lecture seule ; le contrôle de détection des nouvelles migrations est conservé. Validation automatisée et publication GitHub Pages confirmées vertes sur le commit `f2d52e3cc8d2b563f87e2f8548726fa16fb58cd8`.
+- PR #332 fusionnée : cartographie des dépendances de suppression de compte et des six buckets Storage privés ajoutée au dossier de conservation. Aucun endpoint de suppression ni changement de base n'a été activé.
+- PR #333 fusionnée : correction du smoke test HTTPS de l'aperçu Match pour utiliser les capacités réelles de GitHub Pages. La balise noindex et le bandeau sont contrôlés dans le HTML ; le garde d'hôte et le projet Supabase de staging restent contrôlés dans `app-core.js`.
+- La suppression de compte reste bloquée jusqu'à validation juridique/comptable des durées et du sort des messages partagés, reçus, signalements et sauvegardes.
+- Le statut global demeure **NO-GO** : protection des mots de passe compromis, restauration isolée réelle, avis juridique RDC/transferts, règles de conservation approuvées, support/modération, choix final du domaine et essais physiques restent ouverts.
