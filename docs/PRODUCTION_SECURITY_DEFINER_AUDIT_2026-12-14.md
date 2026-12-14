@@ -85,7 +85,7 @@ La protection des mots de passe compromis demeure un blocage de lancement. Le ve
 
 ## Revue complémentaire des Edge Functions sans vérification JWT native
 
-La liste des neuf fonctions actives a été consultée. Cinq ont `verify_jwt=false` et doivent donc authentifier ou signer elles-mêmes les requêtes. Les sources déployées ont été relues (versions ci-dessous) :
+La liste des huit fonctions actives a été consultée. Cinq ont `verify_jwt=false` et doivent donc authentifier ou signer elles-mêmes les requêtes. Les sources déployées ont été relues (versions ci-dessous) :
 
 | Fonction | Version | Protection observée |
 |---|---:|---|
@@ -95,7 +95,7 @@ La liste des neuf fonctions actives a été consultée. Cinq ont `verify_jwt=fal
 | `malachite-jaas-token` | 16 | vérifie le bearer via `auth.getUser`, exige que l'utilisateur soit participant d'une session acceptée et non expirée, puis appelle l'éligibilité en base avant de signer un jeton JaaS à expiration bornée |
 | `malachite-admin-push` | 12 | webhook interne protégé par secret partagé comparé en temps constant ; actions d'administration sur appareil protégées par session vérifiée et contrôle admin ; corps limité à 8 Kio |
 
-Les quatre autres fonctions actives ont `verify_jwt=true` : `malachite-ad-creative` v10, `malachite-ai-manager` v32 et `admin-user-moderation` v10 (ainsi que les autres entrées JWT vérifiées dans la liste déployée). Leur code n'a pas été modifié dans cette revue.
+Les trois autres fonctions actives ont `verify_jwt=true` : `malachite-ad-creative` v10, `malachite-ai-manager` v32 et `admin-user-moderation` v10. Leur code n'a pas été modifié dans cette revue.
 
 ### Amélioration défense-en-profondeur à programmer
 
