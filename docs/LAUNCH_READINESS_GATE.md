@@ -144,7 +144,7 @@ Une comparaison étendue en lecture seule (détails dans `docs/PRODUCTION_MIGRAT
 
 Le dernier cycle complet confirmé est celui du commit `94566519a54f98cc4eecbbfb37b2f4e8848e738b` :
 
-- Validation automatisée : **tous les jobs réussis** (run `49283210353`).
+- Validation automatisée : **14/14 jobs réussis** (run `49283210353`).
 - Publication GitHub Pages de la production et de l'aperçu Match isolé : **réussie** (run `49283210108`).
 - Vérification HTTPS du site principal, des ressources, de l'aperçu Match, du bandeau de staging, de `noindex,nofollow`, de l'isolation Supabase et du garde de chemin : **réussie** (run `49283209990`).
 - Vérification Edge Functions : origine GitHub Pages acceptée, ancienne origine Vercel refusée en 403, limites de taille et CORS vérifiés.
