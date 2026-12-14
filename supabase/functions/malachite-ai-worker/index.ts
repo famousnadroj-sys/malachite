@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { readBodyLimited } from "../_shared/request-body.ts";
 
 const CONFIGURED_MODEL = Deno.env.get("MALACHITE_AI_MODEL") || "";
 const MODEL = CONFIGURED_MODEL.startsWith("gemini-2.5-") ? "gemini-3.5-flash-lite" : (CONFIGURED_MODEL || "gemini-3.5-flash-lite");
@@ -191,7 +192,8 @@ Deno.serve(async (req: Request) => {
   // function or placed in pg_net's request queue.
   const timestamp = req.headers.get("x-mal-timestamp") || "";
   const signature = req.headers.get("x-mal-signature") || "";
-  const bodyText = await req.text();
+  const bodyText = await readBodyLimited(req, 8192);
+  if (bodyText === null) return json(413, { error: "request_too_large" });
   const admin = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
