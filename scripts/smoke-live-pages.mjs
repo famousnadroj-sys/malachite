@@ -45,7 +45,7 @@ if (isPullRequest) {
       !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
     throw new Error("PR candidate navigation must use one persistent delegated listener and preserve restored-tab behavior.");
   }
-  if (!html.includes("malachite-user-experience.js?v=20261214-payment-offer-guard-v2") ||
+  if (!html.includes("malachite-user-experience.js?v=20261214-settings-chat-polish-v3") ||
       !ux.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
       ux.includes("padding-right:112px!important") ||
       !html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
@@ -161,7 +161,7 @@ if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
 const worker = await get("sw.js", staticCacheMarker);
 if (!isPullRequest && (!worker.includes("client.postMessage({") || !worker.includes("malachite-call-notification-action"))) throw new Error("Live service worker is not preserving active call pages for notification actions.");
 if (!isPullRequest) {
-  const ux = await get("malachite-user-experience.js?v=20261214-payment-offer-guard-v2", "display:flex!important;align-items:center!important;justify-content:space-between!important");
+  const ux = await get("malachite-user-experience.js?v=20261214-settings-chat-polish-v3", "display:flex!important;align-items:center!important;justify-content:space-between!important");
   if (ux.includes("padding-right:112px!important") || ux.includes("right:62px!important")) {
     throw new Error("Public mobile header still uses overlapping absolute-position controls.");
   }
