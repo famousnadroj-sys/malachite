@@ -33,10 +33,7 @@ async function sha256(value: string): Promise<string> {
 }
 // In ILIKE, "_" and "%" are wildcards. Usernames may contain "_", so escape it.
 function exactIlike(value: string): string {
-  return value.replace(/[\\_%]/g, "\\function exactIlike(value: string): string {
   return value.replace(/[\\_%]/g, "\\$&");
-}
-Deno.serve");
 }
 async function readBodyLimited(req: Request, maxBytes: number): Promise<string | null> {
   const reader = req.body?.getReader();
@@ -74,7 +71,6 @@ Deno.serve(async (req: Request) => {
     return new Response(null, { status: 204, headers: corsHeaders(origin) });
   }
   if (req.method !== "POST") return reply(405, { error: "Méthode non autorisée." }, origin);
-
   const contentLength = Number(req.headers.get("content-length") || "0");
   if (contentLength > 8192) return reply(413, { error: "Requête trop volumineuse." }, origin);
   const url = Deno.env.get("SUPABASE_URL") ?? "";
