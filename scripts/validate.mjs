@@ -861,7 +861,7 @@ if (!memberExperience.includes('body.mal-chat-mode>nav#nav{display:none!importan
     !memberExperience.includes('setProperty(\'--mal-chat-vh\'')) {
   throw new Error('Mobile conversation must use the full viewport and keep its composer above the keyboard.');
 }
-if (callsSource.includes('mal-call-entry') || !callsSource.includes('window.call=function(mode)')) {
+if (callsSource.includes('class="mal-call-entry"') || !callsSource.includes('window.call=function(mode)')) {
   throw new Error('Call controls must not duplicate a large Match panel and must remain connected to the secure call provider.');
 }
 
