@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
 import { readBodyLimited } from "../_shared/request-body.ts";
+import { isAllowedWebPushEndpoint } from "../_shared/push-endpoint.ts";
 
 const ALLOWED_ORIGIN = "https://famousnadroj-sys.github.io";
 const json = (status: number, body: Record<string, unknown>, origin?: string | null) => {
@@ -70,6 +71,11 @@ Deno.serve(async (req: Request) => {
       });
       let sent = 0, removed = 0, failed = 0;
       await Promise.all(subscriptions.map(async (sub: any) => {
+        if (!isAllowedWebPushEndpoint(sub.endpoint)) {
+          const { error: deleteError } = await adminClient.from("admin_push_subscriptions").delete().eq("id", sub.id);
+          if (!deleteError) removed++;
+          return;
+        }
         try {
           await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_key } }, payload, { TTL: 180, urgency: "high" });
           sent++;
@@ -112,6 +118,11 @@ Deno.serve(async (req: Request) => {
     });
     let sent = 0, removed = 0, failed = 0;
     await Promise.all(subscriptions.map(async (sub: any) => {
+      if (!isAllowedWebPushEndpoint(sub.endpoint)) {
+        const { error: deleteError } = await adminClient.from("admin_push_subscriptions").delete().eq("id", sub.id);
+        if (!deleteError) removed++;
+        return;
+      }
       try {
         await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_key } }, payload, { TTL: 180, urgency: "high" });
         sent++;
@@ -155,8 +166,13 @@ Deno.serve(async (req: Request) => {
     if (!devices?.length) return json(409, { error: "no_registered_devices" }, origin);
     webpush.setVapidDetails("mailto:admin@malachite.app", String(secrets.malachite_vapid_public), String(secrets.malachite_vapid_private));
     const payload = JSON.stringify({ title: "Test Malachite réussi", body: "Les alertes de paiement sont actives sur cet appareil.", tag: "malachite-push-test-" + Date.now(), url: "./" });
-    let sent = 0, failed = 0;
+    let sent = 0, removed = 0, failed = 0;
     await Promise.all(devices.map(async (device: any) => {
+      if (!isAllowedWebPushEndpoint(device.endpoint)) {
+        const { error: deleteError } = await adminClient.from("admin_push_subscriptions").delete().eq("id", device.id);
+        if (!deleteError) removed++;
+        return;
+      }
       try { await webpush.sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth_key } }, payload, { TTL: 60, urgency: "normal" }); sent++; }
       catch (error: any) {
         const status = Number(error?.statusCode || 0);
@@ -164,7 +180,7 @@ Deno.serve(async (req: Request) => {
         else { failed++; console.error("Push test delivery failed", status || "unknown"); }
       }
     }));
-    return json(200, { ok: true, sent, failed }, origin);
+    return json(200, { ok: true, sent, removed, failed }, origin);
   }
 
   const action = body.action;
@@ -174,8 +190,8 @@ Deno.serve(async (req: Request) => {
     const ep = typeof subscription?.endpoint === "string" ? subscription.endpoint : "";
     const p256dh = typeof subscription?.keys?.p256dh === "string" ? subscription.keys.p256dh : "";
     const authKey = typeof subscription?.keys?.auth === "string" ? subscription.keys.auth : "";
-    try { if (new URL(ep).protocol !== "https:") throw new Error("https_required"); } catch { return json(400, { error: "invalid_endpoint" }, origin); }
-    if (!p256dh || !authKey || ep.length > 2048) return json(400, { error: "invalid_subscription" }, origin);
+    if (!isAllowedWebPushEndpoint(ep)) return json(400, { error: "unsupported_push_provider" }, origin);
+    if (!p256dh || !authKey) return json(400, { error: "invalid_subscription" }, origin);
     const label = typeof body.device_label === "string" ? body.device_label.slice(0, 80) : "Appareil";
     const { error } = await adminClient.from("admin_push_subscriptions").upsert({
       admin_user_id: auth.user.id, endpoint: ep, p256dh, auth_key: authKey,
