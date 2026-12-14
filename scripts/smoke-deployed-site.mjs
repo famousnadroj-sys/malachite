@@ -77,8 +77,8 @@ if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.in
   throw new Error("The deployed app core must include v170 auth-session retry and explicit recovery.");
 }
 if (!appCore.includes("function malFailStartup(message)") || !appCore.includes("window.malShowStartupRecovery(malStartupMessage,true);") || !productionHtml.includes("function showRecovery(message,force)")) throw new Error("Deployed startup must recover independently when session verification stalls.");
-if (!appCore.includes("malUpdateProgressComplete") || !appCore.includes("function malUpdateProgressUI(")) throw new Error("The deployed app core must provide persistent refresh progress.");
- if (!appCore.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !appCore.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}")) throw new Error("The deployed app core must paint progress completion before the synchronous interface render.");
+if (!appCore.includes("malUpdateProgressComplete") || !appCore.includes("function malUpdateProgressUI(") || !appCore.includes("var malUpdateState=null;") || appCore.includes("MAL_UPDATE_PROGRESS_KEY")) throw new Error("The deployed app core must provide isolated service-worker update progress.");
+ if (!appCore.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}") || /malUpdateProgress(?:Step|Complete)\((?:45|58|68|76)|malUpdateProgressComplete\('Session vérifiée/.test(appCore)) throw new Error("The deployed session restoration must remain independent from service-worker update progress.");
 const calls = await get("calls.js", "JitsiMeetExternalAPI");
 if (!calls.includes("function expireIncoming(id)") || !calls.includes("function bindNotificationMessages()") ||
     !calls.includes("state.joinTimeout=setTimeout") || !calls.includes("state.remoteJoinTimeout=setTimeout")) {
