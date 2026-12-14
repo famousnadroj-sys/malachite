@@ -1115,7 +1115,7 @@ function initSW(){
  }).catch(function(error){console.warn('Mise à jour Malachite indisponible',error)});
 }
 initSW();
-malUpdateProgressStep(45,'Chargement de la nouvelle interface…');
+
 function askNotif(){if(!('Notification' in window)){alert('Ton navigateur ne gère pas les notifications.');return}Notification.requestPermission().then(function(){draw(true)})}
 function rdvEvents(){var cur={},now=Date.now();rdvs.forEach(function(x){cur[x.id]=x.statut});if(rseen)rdvs.forEach(function(x){if(rseen[x.id]===undefined&&x.a==me.id)notify('📅 Invitation à un rendez-vous',((prof(x.de)||{}).prenom||'Quelqu’un')+' · '+x.lieu,'rdv','rdv-'+x.id);else if(rseen[x.id]==='attente'&&x.statut=='confirme'&&x.de==me.id)notify('✅ Rendez-vous confirmé',((prof(x.a)||{}).prenom||'Ton match')+' a confirmé','rdv','rdv-'+x.id)});rseen=cur;rdvs.forEach(function(x){var t=new Date(x.quand)-now;if(x.statut=='confirme'&&t>0&&t<3*36e5&&!notified['r'+x.id]){notified['r'+x.id]=1;notify('🔔 Rappel : rendez-vous bientôt','Dans '+Math.round(t/6e4)+' min · '+x.lieu,'rdv','reminder-rdv-'+x.id)}})}
 var pollBusy=false,rdvPolledAt=0;
@@ -1638,8 +1638,8 @@ function malRecoverInitialSession(session){
  // Defer rendering and all Supabase queries until this callback has returned.
  me=session&&session.user?session.user:null;
  malStartupPending=false;malStartupMessage='';malAuthBooted=true;
- malUpdateProgressStep(68,'Session vérifiée…');
- malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…');
+ 
+ 
  window.setTimeout(function(){
   if(!me){mode='landing';draw();return}
   restoreMalView();malRenderNavigation();draw(true);
@@ -1659,7 +1659,7 @@ function malFailStartup(message){
  malStartupPending=true;malStartupMessage=message||'Connexion non vérifiée. Vérifie Internet puis réessaie.';malAuthBooted=false;
  if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}
  // Dismiss the update overlay before touching the app root: rendering can be the blocked step.
- malUpdateProgressComplete('Connexion à vérifier · réessaie');
+ 
  if(typeof window.malShowStartupRecovery==='function'){
   window.malShowStartupRecovery(malStartupMessage,true);
   return;
@@ -1701,7 +1701,7 @@ var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-malResumeAt<1500)return;malResumeBusy=true;malResumeAt=Date.now();try{var r=await malReadSessionWithRetry();if(r.error)throw r.error;var next=r.data&&r.data.session?r.data.session.user:null;var sameWarmUser=!!(next&&me&&next.id===me.id&&loadedUid===next.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<60000);me=next;if(me){restoreMalView();if(sameWarmUser){draw(true);if(tab==='chat'&&open)loadChat();return}await load();if(tab==='chat'&&open)await loadChat()}else{open=null;msgs=[]}draw(true)}catch(e){console.warn('Malachite session refresh failed',e);draw(true)}finally{malResumeBusy=false}}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)malResumeSession()});
 window.addEventListener('pageshow',function(e){if(e.persisted)malResumeSession()});
-draw();malUpdateProgressStep(58,'Vérification de ta session…');
+draw();
 window.__malStartupWatchdogTimer=window.setTimeout(function(){
  if(!malStartupPending)return;
  malFailStartup('La vérification de ta session prend trop de temps. Vérifie ta connexion puis réessaie.');
@@ -1709,11 +1709,11 @@ window.__malStartupWatchdogTimer=window.setTimeout(function(){
 malReadSessionWithRetry().then(function(r){
  if(!malStartupPending)return;
  if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}
- if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;malRenderNavigation();malUpdateProgressStep(68,'Session vérifiée…');
- if(me){malUpdateProgressStep(76,'Restauration de ton interface…');restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}
+ if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;malRenderNavigation();
+ if(me){restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}
   // Paint completion before synchronous draw(): a blocked main thread prevents
   // timers scheduled after draw() from ever clearing the visible 76% overlay.
-  malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…');
+  
   var initialProfileLoad;
   try{initialProfileLoad=load()}catch(startError){initialProfileLoad=Promise.reject(startError)}
   window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}catch(renderError){console.warn('Restauration visuelle Malachite différée',renderError)}},0)});
@@ -1727,5 +1727,5 @@ malReadSessionWithRetry().then(function(r){
    console.warn('Malachite profile load failed',error);
    try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}
   });
- }else{draw();malUpdateProgressComplete('Version installée')}
+ }else{draw();}
 }).catch(function(error){if(!malStartupPending)return;if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}console.warn('Malachite session restore failed',error);malFailStartup('Connexion non vérifiée. Vérifie Internet puis réessaie.');});
