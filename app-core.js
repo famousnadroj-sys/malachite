@@ -353,7 +353,7 @@ async function loadInternal(force){
    sb.rpc('blocked_user_ids'),
    sb.rpc('my_blocked_profiles'),
    sb.rpc('public_status_badges'),
-   sb.from('config').select('cle,valeur').in('cle',['airtel','orange'])
+   window.MAL_PAYMENTS_ENABLED===true?sb.from('config').select('cle,valeur').in('cle',['airtel','orange']):Promise.resolve({data:[],error:null})
   ]);
   if(seq!==loadSeq||!me||me.id!==uid)return;
   var tasks=taskResults.map(function(result){return result.status==='fulfilled'?result.value:{data:null,error:result.reason||new Error('Requête secondaire indisponible')}});
