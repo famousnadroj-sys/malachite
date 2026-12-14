@@ -146,7 +146,26 @@
         if (button.disabled) return;
         button.disabled = true;
         button.classList.add('is-refreshing');
-        if (!currentUser() || typeof window.go !== 'function') {
+                // Check the web app's service worker before refreshing data.
+        try {
+          if (typeof window.malCheckForServiceWorkerUpdate === 'function') {
+            window.malCheckForServiceWorkerUpdate();
+          }
+        } catch (webUpdateError) {
+          console.warn('Vérification de la mise à jour web indisponible', webUpdateError);
+        }
+        // In the native Android app, also request a signed APK update check.
+        try {
+          if (window.MalachiteAudio && typeof window.MalachiteAudio.postMessage === 'function') {
+            window.MalachiteAudio.postMessage(JSON.stringify({
+              id: 'mal-manual-update-' + Date.now(),
+              action: 'checkForUpdates'
+            }));
+          }
+        } catch (nativeUpdateError) {
+          console.warn('Vérification de la mise à jour Android indisponible', nativeUpdateError);
+        }
+if (!currentUser() || typeof window.go !== 'function') {
           window.location.reload();
           return;
         }

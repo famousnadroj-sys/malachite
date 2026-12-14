@@ -61,6 +61,9 @@ class MainActivity : Activity() {
     private var pendingInstallUri: Uri? = null
     private var installerPermissionRequested = false
     private var updateProgressDialog: ProgressDialog? = null
+    private var lastDownloadBytes = -1L
+    private var lastDownloadProgressAt = 0L
+    private val downloadStallTimeoutMs = 120_000L
 
     private val downloadProgressTask = object : Runnable {
         override fun run() {
@@ -74,6 +77,7 @@ class MainActivity : Activity() {
                     DownloadManager.STATUS_SUCCESSFUL -> {
                         val uri = manager.getUriForDownloadedFile(activeDownloadId)
                         activeDownloadId = -1L
+                        lastDownloadBytes = -1L; lastDownloadProgressAt = 0L
                         updateProgressDialog?.dismiss()
                         updateProgressDialog = null
                         if (uri == null) showUpdateError("Le fichier téléchargé est introuvable.")
@@ -83,12 +87,30 @@ class MainActivity : Activity() {
                     else -> {
                         val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
                         val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-                        if (total > 0) {
-                            val percent = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
-                            updateProgressDialog?.progress = percent
-                            updateProgressDialog?.setMessage("Téléchargement de Malachite… $percent %")
-                        } else updateProgressDialog?.setMessage("Connexion au serveur de mise à jour…")
-                        mainHandler.postDelayed(this, 350)
+                        val now = System.currentTimeMillis()
+                        if (downloaded > lastDownloadBytes) {
+                            lastDownloadBytes = downloaded
+                            lastDownloadProgressAt = now
+                        }
+                        val percent = if (total > 0) ((downloaded * 100L) / total).toInt().coerceIn(0, 100) else 0
+                        updateProgressDialog?.progress = percent
+                        if (now - lastDownloadProgressAt >= downloadStallTimeoutMs) {
+                            failUpdateDownload("Le téléchargement est bloqué à $percent %. Vérifie ta connexion puis relance la mise à jour.")
+                            return
+                        }
+                        val pauseMessage = when (it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))) {
+                            DownloadManager.PAUSED_WAITING_FOR_NETWORK -> "En attente d’une connexion Internet…"
+                            DownloadManager.PAUSED_WAITING_TO_RETRY -> "Reprise du téléchargement…"
+                            DownloadManager.PAUSED_QUEUED_FOR_WIFI -> "En attente du Wi-Fi…"
+                            else -> "Téléchargement en pause…"
+                        }
+                        val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                        updateProgressDialog?.setMessage(
+                            if (status == DownloadManager.STATUS_PAUSED) "$pauseMessage $percent %"
+                            else if (total > 0) "Téléchargement de Malachite… $percent %"
+                            else "Connexion au serveur de mise à jour…"
+                        )
+                        mainHandler.postDelayed(this, 1000)
                     }
                 }
             }
@@ -256,8 +278,9 @@ class MainActivity : Activity() {
                 val remoteName = manifest.optString("versionName", "nouvelle version")
                 val apkUrl = manifest.optString("apkUrl", "")
                 val notes = manifest.optString("notes", "Améliorations et corrections.")
-                if (remoteVersion > BuildConfig.VERSION_CODE && apkUrl.startsWith("https://github.com/")) {
-                    runOnUiThread { showUpdatePrompt(remoteName, apkUrl, notes) }
+                if (remoteVersion > BuildConfig.VERSION_CODE) {
+                    if (isAllowedUpdateUrl(apkUrl)) runOnUiThread { showUpdatePrompt(remoteName, apkUrl, notes) }
+                    else if (manual) runOnUiThread { showUpdateError("Adresse de mise à jour non autorisée.") }
                 } else if (manual) runOnUiThread {
                     AlertDialog.Builder(this).setTitle("Malachite est à jour")
                         .setMessage("Tu utilises déjà la version " + BuildConfig.VERSION_NAME + ".")
@@ -277,10 +300,17 @@ class MainActivity : Activity() {
             .setPositiveButton("Actualiser") { _, _ -> downloadAndroidUpdate(apkUrl) }.show()
     }
 
+    private fun isAllowedUpdateUrl(raw: String): Boolean = try {
+        val uri = Uri.parse(raw)
+        uri.scheme == "https" && uri.host == "github.com" &&
+            uri.path?.startsWith("/famousnadroj-sys/malachite/releases/") == true &&
+            uri.path?.endsWith("/Malachite.apk") == true
+    } catch (_: Exception) { false }
+
     private fun downloadAndroidUpdate(apkUrl: String) {
         try {
             val uri = Uri.parse(apkUrl)
-            if (uri.scheme != "https" || uri.host != "github.com") {
+            if (!isAllowedUpdateUrl(apkUrl)) {
                 showUpdateError("Adresse de mise à jour non autorisée."); return
             }
             val request = DownloadManager.Request(uri)
@@ -291,12 +321,17 @@ class MainActivity : Activity() {
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "Malachite-update.apk")
             val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            if (activeDownloadId >= 0) manager.remove(activeDownloadId)
             activeDownloadId = manager.enqueue(request)
+            lastDownloadBytes = 0L
+            lastDownloadProgressAt = System.currentTimeMillis()
             @Suppress("DEPRECATION")
             updateProgressDialog = ProgressDialog(this).apply {
                 setTitle("Actualisation de Malachite"); setMessage("Préparation du téléchargement…")
                 setProgressStyle(ProgressDialog.STYLE_HORIZONTAL); max = 100; progress = 0
-                setCancelable(false); show()
+                setCancelable(false)
+                setButton(android.content.DialogInterface.BUTTON_NEGATIVE, "Annuler") { _, _ -> cancelUpdateDownload() }
+                show()
             }
             mainHandler.post(downloadProgressTask)
         } catch (_: Exception) {
@@ -304,10 +339,24 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun failUpdateDownload() {
-        activeDownloadId = -1L; mainHandler.removeCallbacks(downloadProgressTask)
+    private fun cancelUpdateDownload() {
+        val id = activeDownloadId
+        if (id >= 0) runCatching { (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(id) }
+        activeDownloadId = -1L
+        lastDownloadBytes = -1L; lastDownloadProgressAt = 0L
+        mainHandler.removeCallbacks(downloadProgressTask)
         updateProgressDialog?.dismiss(); updateProgressDialog = null
-        showUpdateError("Le téléchargement a échoué. Tu peux réessayer sans désinstaller Malachite.")
+        showUpdateError("Téléchargement annulé. Tu peux relancer la vérification quand tu veux.")
+    }
+
+    private fun failUpdateDownload(message: String = "Le téléchargement a échoué. Tu peux réessayer sans désinstaller Malachite.") {
+        val id = activeDownloadId
+        if (id >= 0) runCatching { (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(id) }
+        activeDownloadId = -1L
+        lastDownloadBytes = -1L; lastDownloadProgressAt = 0L
+        mainHandler.removeCallbacks(downloadProgressTask)
+        updateProgressDialog?.dismiss(); updateProgressDialog = null
+        showUpdateError(message)
     }
 
     private fun installDownloadedApk() {
