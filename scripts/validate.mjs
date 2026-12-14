@@ -25,7 +25,7 @@ if (!coreSource.includes("payment:offres") || !coreSource.includes('class="mal-i
     !coreSource.includes('window.malShareOpen')) {
   throw new Error('Payment access must remain connected to the offers/payment page and member invitations must remain available.');
 }
-if (!coreSource.includes("function hearts(){for(var i=0;i<18;i++)") ||
+if (!coreSource.includes("function hearts(){/* Celebration stays in the dialog; no floating DOM particles. */}") ||
     !coreSource.includes("className='wel'") ||
     !coreSource.includes('MALACHITE · HAUT-KATANGA') ||
     !coreSource.includes('mal-discover-photo-strip')) {
