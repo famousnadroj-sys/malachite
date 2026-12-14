@@ -28,6 +28,11 @@ if (!html.includes('id="malachite-professional-experience-v193"') ||
     !html.includes('.mal-discover-photo-strip{display:none!important}')) {
   throw new Error('Professional visual system and reduced-distraction discovery layout must be present.');
 }
+if (!html.includes('id="malachite-professional-public-auth-v1"') ||
+    !html.includes('#malachite-companion,.ml-public-art,.ml-portrait-scene,.mal-signup-photos{display:none!important}') ||
+    !html.includes('content="#17634c"')) {
+  throw new Error('Public, sign-in and registration screens must use the professional Malachite identity without decorative mascot/stock portrait clutter.');
+}
 
 const supabaseCdnUrls = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
