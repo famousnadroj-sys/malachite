@@ -44,3 +44,10 @@ const retentionMigration = readFileSync(new URL("../supabase/migrations/20261214
 test("login attempt cleanup uses an indexed retention timestamp", () => {
   assert.match(retentionMigration, /create index if not exists username_login_attempts_attempted_at_idx\s+on public\.username_login_attempts \(attempted_at\)/i);
 });
+
+test("username login trusts only the Cloudflare edge client IP and fails closed when absent", () => {
+  assert.match(source, /req\.headers\.get\("cf-connecting-ip"\)\?\.trim\(\)/);
+  assert.match(source, /if \(!ip \|\| ip\.length > 256\)/);
+  assert.match(source, /sha256\(ip\)/);
+  assert.doesNotMatch(source, /x-real-ip|x-forwarded-for/);
+});
