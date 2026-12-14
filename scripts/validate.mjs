@@ -1253,6 +1253,14 @@ if (callRuntimeTests.status !== 0) {
   throw new Error('Call runtime unit tests failed.');
 }
 process.stdout.write(callRuntimeTests.stdout || '');
+const jaasEdgeTests = spawnSync(process.execPath, ['--test', 'scripts/jaas-edge-security.test.mjs'], { encoding: 'utf8' });
+if (jaasEdgeTests.status !== 0) {
+  process.stderr.write(jaasEdgeTests.stdout || '');
+  process.stderr.write(jaasEdgeTests.stderr || '');
+  throw new Error('JaaS Edge Function security regression tests failed.');
+}
+process.stdout.write(jaasEdgeTests.stdout || '');
+
 
 const authLockTests = spawnSync(process.execPath, ['--test', 'scripts/auth-lock-deferral.test.mjs'], { encoding: 'utf8' });
 if (authLockTests.status !== 0) {
