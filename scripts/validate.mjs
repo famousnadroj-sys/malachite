@@ -845,6 +845,20 @@ for (const item of ['private.is_blocked_with(p_callee_id)', "raise exception 'ca
 }
 
 const memberExperience = fs.readFileSync('malachite-user-experience.js', 'utf8');
+
+const appSettingsMigration = fs.readFileSync('supabase/migrations/20261214121500_malachite_user_app_settings_sync.sql', 'utf8').toLowerCase();
+for (const item of ['get_my_app_settings', 'update_my_app_settings', 'auth.uid()', 'security invoker', 'revoke all on function', 'grant execute on function']) {
+  if (!appSettingsMigration.includes(item)) throw new Error('Secure account settings migration requirement missing: ' + item);
+}
+for (const item of ['function persistAppSettings()', 'function loadRemoteAppSettings()', 'update_my_app_settings', 'get_my_app_settings', 'malSettingsSyncStatus', 'data_saver', 'reduced_effects']) {
+  if (!memberExperience.includes(item)) throw new Error('Account-synced settings UI requirement missing: ' + item);
+}
+if (!html.includes('malachite-user-experience.js?v=20261214-settings-sync-v6') ||
+    !sw.includes('./malachite-user-experience.js?v=20261214-settings-sync-v6') ||
+    !sw.includes('malachite-static-v202')) {
+  throw new Error('Account-synced settings must ship under the current PWA cache version.');
+}
+
 if (!appCore.includes('class="mal-chat-more"') ||
     !appCore.includes('mal-chat-details') ||
     !appCore.includes('chatDetailsOpen') ||

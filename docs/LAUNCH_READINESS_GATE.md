@@ -7,6 +7,17 @@ Ce document définit les contrôles humains obligatoires avant d'autoriser la pu
 - `MALACHITE_DB_SECURITY_READY=true` : uniquement après application et vérification des migrations de sécurité de profil, de pause des paiements et de verrouillage des mutations de sessions d'appel sur la base de production.
 - `MALACHITE_LAUNCH_APPROVED=true` : uniquement après validation de tous les points produit, juridique, opérationnels et de récupération ci-dessous.
 
+
+
+## Mise à jour technique — 14 décembre 2026
+
+- Les correctifs de profils, de récupération au démarrage et de messagerie mobile ont été fusionnés dans `main` (PR #323).
+- La présentation de l'accueil et de l'inscription a été allégée, avec une hiérarchie typographique plus discrète et des images moins imposantes (PR #326).
+- Le centre Réglages utilise désormais des préférences persistantes et synchronisées via `get_my_app_settings` et `update_my_app_settings`. La migration `20261214121500_malachite_user_app_settings_sync` a été appliquée en production et vérifiée : SECURITY INVOKER, exécution refusée à anon et accordée à authenticated (PR #325).
+- La validation automatisée locale du commit `d81aa25064a40b866683549bd0d1ef16e33d8f54` a réussi dans un environnement isolé. Cette validation ne remplace pas le test réel sur deux téléphones.
+- La publication Vercel du commit courant est bloquée par le quota Hobby quotidien (`api-deployments-free-per-day`). Aucun déploiement de production n'a été forcé. Réessayer après expiration du délai ou lorsque le propriétaire aura résolu la limite de déploiement.
+- Le statut global reste **NO-GO** tant que les contrôles juridiques, la restauration réelle, la protection contre les mots de passe compromis et les tests physiques requis ne sont pas documentés.
+
 ## 1. Base de données et sécurité
 
 - [x] Migrations de profil et sécurité vérifiées en production : `save_my_profile` est SECURITY DEFINER avec `search_path` vide ; l'exécution anon est refusée et authenticated autorisée. Le contrôle CI et l'audit des ACL/RLS confirment les protections de profil et les écritures contrôlées.
