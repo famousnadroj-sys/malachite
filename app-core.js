@@ -1530,17 +1530,13 @@ function malSaveFastHome(html){if(!me||tab!=='home'||!html||html.length>350000)r
 function malStartupNav(){return ''}
 function malRenderNavigation(){
  var nav=$('nav');if(!nav)return;
- var previousScroll=nav.scrollLeft;
  nav.setAttribute('aria-label','Navigation principale');
  if(malStartupPending||!me){nav.innerHTML='';return}
- var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['payment','Paiement'],['offres','Offres'],['me','Moi']];
+ var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['offres','Offres'],['me','Moi']];
   var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id));
   if(malAdminAuthorized||malAdminPending)items.push(['adm','Administration']);
   nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized;return '<button type="button" data-k="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0]==='payment'?'offres':x[0])+bdg(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('');
   Array.from(nav.querySelectorAll('button[data-k]')).forEach(malBindNavigationButton);
-  nav.scrollLeft=previousScroll;
-  var activeButton=nav.querySelector('button.on');
-  if(activeButton){var activeLeft=activeButton.offsetLeft,activeRight=activeLeft+activeButton.offsetWidth;if(activeLeft<nav.scrollLeft)nav.scrollLeft=activeLeft;else if(activeRight>nav.scrollLeft+nav.clientWidth)nav.scrollLeft=activeRight-nav.clientWidth;}
   malBindStableNavigation();
 }
 var MAL_VIEW_STATE_KEY='malachite:view:v1';
