@@ -38,3 +38,9 @@ const suspensionMigration = readFileSync(new URL("../supabase/migrations/2026121
 test("private suspension state cannot be probed directly by public roles", () => {
   assert.match(suspensionMigration, /revoke execute on function private\.is_suspended\(uuid\) from public, anon, authenticated/i);
 });
+
+const retentionMigration = readFileSync(new URL("../supabase/migrations/20261214120000_index_username_login_attempt_cleanup.sql", import.meta.url), "utf8");
+
+test("login attempt cleanup uses an indexed retention timestamp", () => {
+  assert.match(retentionMigration, /create index if not exists username_login_attempts_attempted_at_idx\s+on public\.username_login_attempts \(attempted_at\)/i);
+});
