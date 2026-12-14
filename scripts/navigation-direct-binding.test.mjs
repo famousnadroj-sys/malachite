@@ -158,10 +158,10 @@ test('navigation buttons are reused when switching tabs and rerendering pages', 
       buttons.splice(0, buttons.length);
       for (const match of html.matchAll(/<button[^>]*data-k="([^"]+)"([^>]*)>/g)) {
         const attrs = match[2] || '';
-        const classes = new Set(/class="([^"]*)"/.exec(match[0])?.[1].split(/\\s+/).filter(Boolean) || []);
+        const classes = new Set(/class="([^"]*)"/.exec(match[0])?.[1].split(/\s+/).filter(Boolean) || []);
         const attributes = { 'data-k': match[1] };
         buttons.push({
-          disabled: /\\bdisabled(?:\\s|=|$)/.test(attrs),
+          disabled: /\bdisabled(?:\\s|=|$)/.test(attrs),
           getAttribute(name) { return attributes[name] ?? null; },
           setAttribute(name, value) { attributes[name] = value; },
           classList: {
