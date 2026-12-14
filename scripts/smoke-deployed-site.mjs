@@ -76,7 +76,7 @@ const appCore = await get("app-core.js?v=20261214-startup-recovery-v198", "rpc('
 if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.includes("function malRetrySession()")) {
   throw new Error("The deployed app core must include v170 auth-session retry and explicit recovery.");
 }
-if (!appCore.includes("function malFailStartup(message)") || !appCore.includes("window.malShowStartupRecovery(malStartupMessage,true);") || !html.includes("function showRecovery(message,force)")) throw new Error("Deployed startup must recover independently when session verification stalls.");
+if (!appCore.includes("function malFailStartup(message)") || !appCore.includes("window.malShowStartupRecovery(malStartupMessage,true);") || !productionHtml.includes("function showRecovery(message,force)")) throw new Error("Deployed startup must recover independently when session verification stalls.");
 if (!appCore.includes("malUpdateProgressComplete") || !appCore.includes("function malUpdateProgressUI(")) throw new Error("The deployed app core must provide persistent refresh progress.");
  if (!appCore.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !appCore.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}")) throw new Error("The deployed app core must paint progress completion before the synchronous interface render.");
 const calls = await get("calls.js", "JitsiMeetExternalAPI");
