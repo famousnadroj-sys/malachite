@@ -1075,7 +1075,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('secondaryResults=await Promise.allSettled') || !fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('A secondary request failure must not abort the remaining profile, discovery, appointment and Match loading tasks.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261214-lazy-jaas-sdk-v188"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261213-auth-lock-release-v187"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
 
