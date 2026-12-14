@@ -115,6 +115,9 @@ if (!callsSource.includes('function dismissIncoming(id)') ||
 if (!html.includes('href="https://8x8.vc"') || !callsSource.includes('JAAS_PUBLIC_APP_ID=result.data.app_id') || !callsSource.includes('function preloadJitsiSdk()') || !callsSource.includes('startRingtone();preloadJitsiSdk();') || !callsSource.includes('callBusy=true;preloadJitsiSdk();') || callsSource.includes("JAAS_PUBLIC_APP_ID='vpaas-magic-cookie-")) {
   throw new Error('JaaS SDK must be preconnected and prewarmed only after an authenticated provider status returns its AppID and a call is offered.');
 }
+if (!callsSource.includes('state.joinTimeout=setTimeout') || !callsSource.includes('},45000)') || !callsSource.includes('state.remoteJoinTimeout=setTimeout') || !callsSource.includes('},60000)') || !callsSource.includes('clearTimeout(s.joinTimeout)') || !callsSource.includes('clearTimeout(s.remoteJoinTimeout)')) {
+  throw new Error('JaaS connection and remote-participant waits must have bounded timeouts and deterministic teardown.');
+}
 if (!callsSource.includes("resolution:480,p2p:{enabled:false}") || !callsSource.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !callsSource.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !callsSource.includes('ensureMediaUnmuted') || !callsSource.includes("callDiag('microphone-auto-unmute-result'")) throw new Error('Call startup must bypass P2P fallback and confirm automatic microphone intent for every new session.');
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
