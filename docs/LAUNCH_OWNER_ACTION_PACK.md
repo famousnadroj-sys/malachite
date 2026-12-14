@@ -116,3 +116,10 @@ Après approbation : construire une procédure transactionnelle idempotente, une
 - Code du numérique RDC : voir les références et copies de travail consignées dans `docs/PRIVACY_TERMS_DRAFT_REVIEW.md` et `docs/ACCOUNT_DELETION_RETENTION_POLICY_DRAFT.md`.
 
 **Décision :** ce dossier prépare les actions du propriétaire et des tiers. Il ne transforme aucun point externe en validation acquise.
+
+
+## 8. Inventaire vérifié des données et flux
+
+Consulter `docs/PROCESSING_DATA_INVENTORY_2026-12-14.md` avant tout avis juridique. Il liste les catégories réellement présentes dans le schéma (Auth, profils, coordonnées privées, conversations, rendez-vous, appels, paiements, support, modération, notifications, logs et comptabilité), les six buckets privés, ainsi que les prestataires techniques.
+
+Point important : Google Gemini reçoit encore des prompts d'administration et des métriques agrégées via l'AI Manager/Worker. Le transfert d'images de reçus de paiement vers Gemini est désormais hard-désactivé dans la fonction Edge `malachite-ai-manager` v31 ; l'appel automatique a été retiré de l'interface d'administration. Ne pas réactiver l'OCR sans avis juridique écrit, DPA/garanties de transfert, notice claire et décision expresse du responsable du traitement. Ne pas saisir de données nominatives de membres dans les prompts administrateur.
