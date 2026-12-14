@@ -125,7 +125,7 @@ if (!app.includes("async function malReadSessionWithRetry()") || !app.includes("
 if (!app.includes("profileListStatus") || !app.includes("profils affichés") || !app.includes("profileCards")) throw new Error("Live app core is missing the discovery count loading/error state fix.");
 const stagingProjectRef = "sbawknyxcjslvhknomkd";
 const stagingPublishableKey = "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5";
-const previewHostGuard = "var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';";
+const previewHostGuard = "var malCallPreviewHost=window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/');";
 const isolatedPreviewClient = "var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0'";
 if (app.includes(stagingProjectRef) || app.includes(stagingPublishableKey)) {
   if (!app.includes(previewHostGuard) || !app.includes(isolatedPreviewClient) ||
@@ -200,11 +200,11 @@ await get("manifest.webmanifest", '"display"');
 await get("icons/malachite.svg", "<svg");
 await get("robots.txt", "Sitemap:");
 await get("sitemap.xml", "<urlset");
-const previewBase = "https://malachite-call-preview.vercel.app/";
+const previewBase = "https://famousnadroj-sys.github.io/malachite/match-preview/";
 const previewResponse = await fetch(previewBase, { cache: "no-store", signal: AbortSignal.timeout(15000) });
 const previewHtml = await previewResponse.text();
 if (!previewResponse.ok || !previewResponse.headers.get("x-robots-tag")?.match(/noindex\s*,\s*nofollow/i) ||
-    !previewHtml.includes("location.hostname!=='malachite-call-preview.vercel.app'") ||
+    !previewHtml.includes("!(location.hostname==='famousnadroj-sys.github.io'&&location.pathname.startsWith('/malachite/match-preview/'))") ||
     !previewHtml.includes("MALACHITE · ENVIRONNEMENT DE ")) {
   throw new Error("Dedicated Match preview must be reachable, visibly host-gated and excluded from search indexing.");
 }
@@ -212,7 +212,7 @@ const previewCore = await get(new URL("app-core.js", previewBase).href, "sbawkny
 if (!previewCore.includes("function matchExperience") ||
     !previewCore.includes(previewHostGuard) ||
     !previewCore.includes(isolatedPreviewClient)) {
-  throw new Error("The isolated Match preview must select the staging Supabase project only when served on its dedicated Vercel hostname.");
+  throw new Error("The isolated Match preview must select the staging Supabase project only when served on its dedicated GitHub Pages preview path.");
 }
 await get(new URL("sw.js", previewBase).href, "self.addEventListener(\"install\"");
 await get(new URL("manifest.webmanifest", previewBase).href, '"display"');
