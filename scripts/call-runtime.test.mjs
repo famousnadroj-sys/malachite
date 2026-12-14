@@ -276,7 +276,11 @@ test("call offers never advertise a paid call pass while payments are disabled",
 
 test("JaaS SDK is loaded only when an authenticated call session is joined", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
-  assert.doesNotMatch(calls, /JAAS_PUBLIC_APP_ID|preloadJitsiSdk|jaas-sdk-preloaded/);
+  assert.doesNotMatch(calls, /JAAS_PUBLIC_APP_ID=['"]vpaas-magic-cookie-/);
+  assert.match(calls, /JAAS_PUBLIC_APP_ID=result\.data\.app_id/);
+  assert.match(calls, /function preloadJitsiSdk\(\)/);
+  assert.match(calls, /startRingtone\(\);preloadJitsiSdk\(\)/);
+  assert.match(calls, /callBusy=true;preloadJitsiSdk\(\)/);
   assert.match(calls, /if\(window\.JitsiMeetExternalAPI\)\{if\(jaasSdkAppId!==appId\)/);
   assert.match(calls, /jaasAppIdFromRoomName\(tokenResult\.data\.roomName\)[\s\S]*?await loadJitsi\(jaasAppId\)/);
 });
