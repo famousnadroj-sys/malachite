@@ -20,12 +20,12 @@ for (const url of supabaseCdnUrls) {
 if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
   throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
 }
-for (const asset of ['./app-core.js?v=20261214-lazy-jaas-sdk-v188', './calls.js?v=20261214-lazy-jaas-sdk-v188']) {
+for (const asset of ['./app-core.js?v=20261213-auth-lock-release-v187', './calls.js?v=20261214-lazy-jaas-sdk-v188']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261214-lazy-jaas-sdk-v188" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261213-auth-lock-release-v187" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261214-lazy-jaas-sdk-v188" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
