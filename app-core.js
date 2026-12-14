@@ -1574,10 +1574,9 @@ async function malReadSessionWithRetry(){
  malSessionReadPromise=task;
  try{return await task}finally{if(malSessionReadPromise===task)malSessionReadPromise=null}
 }
-var malStartupWatchdogTimer=null;
 function malRecoverInitialSession(session){
  if(!malStartupPending)return false;
- if(malStartupWatchdogTimer!==null){window.clearTimeout(malStartupWatchdogTimer);malStartupWatchdogTimer=null;}
+ if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}
  // Supabase invokes auth-state listeners while its internal auth lock is held.
  // Defer rendering and all Supabase queries until this callback has returned.
  me=session&&session.user?session.user:null;
@@ -1631,14 +1630,14 @@ async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-m
 document.addEventListener('visibilitychange',function(){if(!document.hidden)malResumeSession()});
 window.addEventListener('pageshow',function(e){if(e.persisted)malResumeSession()});
 draw();malUpdateProgressStep(58,'Vérification de ta session…');
-malStartupWatchdogTimer=window.setTimeout(function(){
+window.__malStartupWatchdogTimer=window.setTimeout(function(){
  if(!malStartupPending)return;
  malStartupPending=false;malStartupMessage='La vérification de la session prend trop de temps.';malAuthBooted=false;
  draw();malUpdateProgressComplete('Connexion à vérifier · réessaie');
 },12000);
 malReadSessionWithRetry().then(function(r){
  if(!malStartupPending)return;
- if(malStartupWatchdogTimer!==null){window.clearTimeout(malStartupWatchdogTimer);malStartupWatchdogTimer=null;}
+ if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}
  if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;malStartupPending=false;malStartupMessage='';malAuthBooted=true;malRenderNavigation();malUpdateProgressStep(68,'Session vérifiée…');
  if(me){malUpdateProgressStep(76,'Restauration de ton interface…');restoreMalView();var fastHome=malReadFastHome();if(tab==='home'&&fastHome&&fastHome.uid===me.id){malFastHomeSnapshot=fastHome;malFastHomePending=true}
   // Paint completion before synchronous draw(): a blocked main thread prevents
@@ -1658,4 +1657,4 @@ malReadSessionWithRetry().then(function(r){
    try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}
   });
  }else{draw();malUpdateProgressComplete('Version installée')}
-}).catch(function(error){if(!malStartupPending)return;if(malStartupWatchdogTimer!==null){window.clearTimeout(malStartupWatchdogTimer);malStartupWatchdogTimer=null;}console.warn('Malachite session restore failed',error);malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.';malAuthBooted=false;draw();malUpdateProgressComplete('Connexion à vérifier · réessaie')});
+}).catch(function(error){if(!malStartupPending)return;if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}console.warn('Malachite session restore failed',error);malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.';malAuthBooted=false;draw();malUpdateProgressComplete('Connexion à vérifier · réessaie')});
