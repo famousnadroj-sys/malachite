@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261214-call-accept-cleanup-v195";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v206";
+const staticCacheMarker = "malachite-static-v204";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -25,7 +25,7 @@ if (isPullRequest) {
   }
   const app = readFileSync("app-core.js", "utf8");
   const ux = readFileSync("malachite-user-experience.js", "utf8");
-  if (!html.includes("./app-core.js?v=20261214-original-experience-v194") ||
+  if (!html.includes("./app-core.js?v=20261214-manual-update-check-v192") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -99,7 +99,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261214-original-experience-v194";
+const appCoreAsset = "app-core.js?v=20261214-manual-update-check-v192";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
@@ -122,7 +122,7 @@ const app = await get(appCoreAsset, "https://tscsmemsvgacqioncash.supabase.co");
 if (!app.includes("async function malReadSessionWithRetry()") || !app.includes("function malRetrySession()")) {
   throw new Error("Live app core is missing the v170 auth-session retry and explicit recovery action.");
 }
-if (!app.includes("profileListStatus") || !app.includes("membres visibles") || !app.includes("profileCards")) throw new Error("Live app core is missing the discovery count loading/error state fix.");
+if (!app.includes("profileListStatus") || !app.includes("profils affichés") || !app.includes("profileCards")) throw new Error("Live app core is missing the discovery count loading/error state fix.");
 const stagingProjectRef = "sbawknyxcjslvhknomkd";
 const stagingPublishableKey = "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5";
 const previewHostGuard = "var malCallPreviewHost=window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/');";
@@ -152,7 +152,7 @@ if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malA
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261214-original-experience-v194")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261214-manual-update-check-v192")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
