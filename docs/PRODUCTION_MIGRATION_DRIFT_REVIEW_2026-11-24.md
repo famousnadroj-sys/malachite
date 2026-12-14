@@ -39,3 +39,30 @@ These names and versions do not line up one-to-one. In particular, production re
 ## Conclusion
 
 The live campaign feature is retired and empty, but migration filenames/history have drifted. The correct next step is a controlled reconciliation, not a blind migration push. This is an operational consistency issue, not proof that the production schema is currently broken.
+
+
+## Extended ledger comparison — 2026-12-14
+
+A further read-only comparison was performed against the complete production migration ledger and every SQL migration filename on `main`. This comparison uses exact version + normalized migration-name pairs, then separately checks normalized names only.
+
+Observed counts at this check:
+- Production ledger: **98** entries.
+- Repository: **96** SQL migration files.
+- Exact version + name matches: **23**.
+- Production entries whose normalized name does not appear in the repository: **38**.
+- Repository migration names that do not appear in the production ledger: **34**.
+- Repository contains two duplicated normalized migration names under different timestamps: `restrict_direct_config_and_status_mutations` and `limit_public_config_reads_to_payment_operators`.
+- A further set of same-name entries have different timestamps between production and repository. The latest three security migrations have been aligned to their recorded production versions; this does not reconcile the historical drift.
+
+This is broader than the two advertising/account-deletion examples in the original review. It indicates substantial historical version/name divergence, and the simple totals (98 versus 96) materially understate the mismatch. It does **not** prove the live schema is missing or incorrectly applying any particular change: the production ledger stores names/versions, not a cryptographic record of the SQL text, and several historical files appear to have been renamed/re-timestamped or consolidated.
+
+### Required handling
+
+- Treat the repository migration directory as **not yet a trustworthy replay of the production migration history**.
+- Do not run `supabase db push`, `migration repair`, `db reset`, bulk replay, or manually alter `supabase_migrations.schema_migrations`.
+- Do not rename or delete old migration files simply to make the counts look equal.
+- For a fresh environment, build a reviewed baseline from a schema-only dump of production plus explicitly documented forward migrations, or reconstruct the historical migration artifacts from trusted backups/CI artifacts. Verify all objects, grants, RLS policies, functions, triggers, buckets and extensions before calling it equivalent.
+- Maintain a separate manifest mapping each production ledger version to its repository artifact (or documented missing artifact) and the evidence used to prove equivalence. Resolve one migration at a time; where equivalence cannot be proven, use a reviewed forward-only migration for the intended state, not a fabricated history entry.
+- This issue remains an operational release blocker for repeatable disaster recovery and clean environment provisioning.
+
+No production schema, data, or migration ledger was changed during this comparison.
