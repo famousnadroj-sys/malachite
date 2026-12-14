@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
+import { readBodyLimited } from "../_shared/request-body.ts";
 
 const ORIGIN = "https://famousnadroj-sys.github.io";
 const headers = {
@@ -36,7 +37,11 @@ Deno.serve(async (req: Request) => {
   if (authError || !auth.user) return json({ error: "invalid_session" }, 401);
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
+  try {
+    const raw = await readBodyLimited(req, 8192);
+    if (raw === null) return json({ error: "request_too_large" }, 413);
+    body = JSON.parse(raw || "{}");
+  } catch { return json({ error: "invalid_json" }, 400); }
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 
   if (body.action === "public-key") {
