@@ -54,18 +54,18 @@ const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["calls.js?v=20261214-payment-offer-guard-v191", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["sw.js", "malachite-static-v191"],
+  ["sw.js", "malachite-static-v192"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
   ["malachite-ai.js", "malAiLoadDashboard"],
   ["malachite-performance.js", "mal-low-power"],
   ["malachite-chat-ui.js", "function matchBox()"],
-  ["malachite-avatar-ui.js", "function malAvatarSvg"],
+  ["malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1", "function malAvatarSvg"],
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v191");
+const deployedWorker = await get("sw.js", "malachite-static-v192");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
