@@ -1159,8 +1159,10 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
     !fastRefreshSource.includes('Actualisation rapide') || !fastRefreshSource.includes('malUpdateProgressBegin') || !fastRefreshSource.includes('malUpdateProgressComplete')) {
   throw new Error('PWA refresh must restore the public discovery view and navigation before data refresh.');
 }
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261214-nav-offers-icons-v196"')) {
-  throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
+if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
+    !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
+    !fastRefreshWorker.includes('malachite-static-v207') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+  throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
 const installShellEnd = fastRefreshWorker.indexOf('];', installShellStart);
@@ -1169,6 +1171,7 @@ if (!installShellSource.includes('"./app-core.js?v=20261214-nav-offers-icons-v19
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
+
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
 if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id))") ||
     !appCoreSource.includes('function malHasAdminHint(uid)') ||
@@ -1199,8 +1202,8 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('secondaryResults=await Promise.allSettled') || !fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('A secondary request failure must not abort the remaining profile, discovery, appointment and Match loading tasks.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
-  throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261214-nav-offers-icons-v196"')) {
+  throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
 }
 
 const navigationTests = spawnSync(process.execPath, ['--test', 'scripts/navigation-direct-binding.test.mjs'], { encoding: 'utf8' });
