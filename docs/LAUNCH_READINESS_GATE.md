@@ -220,3 +220,10 @@ Les corps des RPC signalées ont été relus : les opérations de profil, matchi
 Rapport : `docs/PRODUCTION_SECURITY_DEFINER_AUDIT_2026-12-14.md`.
 
 La protection des mots de passe compromis reste désactivée et empêche la clôture du gate Auth. Verdict global : **NO-GO**.
+
+
+## Addendum — revalidation du cycle de suppression des comptes — 14 décembre 2026
+
+PR #338 fusionnée après validation : les catalogues de production ont été relus sans consulter de lignes membres. La cartographie confirme 23 clés étrangères publiques vers `auth.users` (17 CASCADE, 6 SET NULL), les colonnes UUID métier, 11 triggers publics non internes et les six buckets Storage privés. Aucun endpoint de suppression ni DDL/DML de production n'a été activé.
+
+Le rapport technique est dans `docs/ACCOUNT_DELETION_RETENTION_POLICY_DRAFT.md`. Le statut du parcours de suppression reste **non implémenté / NO-GO** jusqu'à approbation des durées de conservation et du sort des conversations, rendez-vous, signalements, pièces comptables et sauvegardes.
