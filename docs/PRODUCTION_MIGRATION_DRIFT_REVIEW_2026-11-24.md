@@ -66,3 +66,10 @@ This is broader than the two advertising/account-deletion examples in the origin
 - This issue remains an operational release blocker for repeatable disaster recovery and clean environment provisioning.
 
 No production schema, data, or migration ledger was changed during this comparison.
+
+
+## Addendum — settings migration version mismatch found 2026-12-14
+
+The current production ledger records `20261214112745_malachite_user_app_settings_sync`, while the repository file is named `20261214121500_malachite_user_app_settings_sync.sql`. The live catalog confirms both settings RPCs exist and are SECURITY INVOKER, with empty `search_path`, execution denied to `anon` and allowed to `authenticated`. This confirms the intended live object/ACL state, but does not prove the exact historical SQL artifact is byte-for-byte equivalent to the production-applied migration.
+
+Do not rename the migration, edit the ledger, run `db push`, or replay it as a shortcut. Add this pair to the controlled version-to-artifact manifest and reconcile from trusted SQL/CI artifacts. Until then, the migration history remains a repeatable-provisioning and disaster-recovery blocker, even though the live settings functions are currently present and verified.
