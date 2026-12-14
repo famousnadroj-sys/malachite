@@ -1159,7 +1159,7 @@ if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefresh
 if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id))") ||
     !appCoreSource.includes('function malHasAdminHint(uid)') ||
     !appCoreSource.includes('malSetAdminHint(uid,allowed);') ||
-    !appCoreSource.includes("if(malAdminAuthorized||malAdminPending)items.push(['adm','🛠','Admin'])") ||
+    !appCoreSource.includes("if(malAdminAuthorized||malAdminPending)items.push(['adm','Administration'])") ||
     !appCoreSource.includes('disabled aria-disabled="true" title="Vérification des droits en cours"') ||
     !appCoreSource.includes("if(!allowed&&(tab==='adm'||tab==='founder'))tab='home';") ||
     appCoreSource.includes("if(!malAdminAuthorized&&(tab==='adm'||tab==='founder'))tab='home';")) {
