@@ -1195,7 +1195,8 @@ async function openLinkedMessage(userId,messageId){
 window.openLinkedMessage=openLinkedMessage;
 
 function closeConv(){closeTypingChannel();chatDetailsOpen=false;open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig='';go('chat')}
-function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k)}
+function malSyncNavigationState(){var nav=$('nav');if(!nav)return;Array.from(nav.querySelectorAll('button[data-k]')).forEach(function(button){var active=button.getAttribute('data-k')===tab;button.classList.toggle('on',active);button.setAttribute('aria-current',active?'page':'false');button.setAttribute('aria-pressed',active?'true':'false')})}
+function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k);malSyncNavigationState()}
 // Delegate navigation input at document level. This listener is installed
 // once even if the PWA builds the page before the bottom nav exists, and it
 // survives replacement of the nav element or any of its buttons.
@@ -1533,9 +1534,10 @@ function malRenderNavigation(){
  var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['offres','Offres'],['me','Moi']];
   var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id));
   if(malAdminAuthorized||malAdminPending)items.push(['adm','Administration']);
-  nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized;return '<button type="button" data-k="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0]==='payment'?'offres':x[0])+bdg(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('');
+  nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized,active=tab===x[0];return '<button type="button" data-k="'+x[0]+'" class="'+(active?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(active?'page':'false')+'" aria-pressed="'+(active?'true':'false')+'"><span aria-hidden="true">'+ico(x[0]==='payment'?'offres':x[0])+bdg(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('');
   Array.from(nav.querySelectorAll('button[data-k]')).forEach(malBindNavigationButton);
   malBindStableNavigation();
+  malSyncNavigationState();
 }
 var MAL_VIEW_STATE_KEY='malachite:view:v1';
 function persistMalView(){

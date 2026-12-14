@@ -199,6 +199,8 @@ if (!currentUser() || typeof window.go !== 'function') {
         });
       });
       header.appendChild(button);
+    } else if (button.parentNode !== header) {
+      header.appendChild(button);
     }
   }
 
@@ -221,6 +223,12 @@ if (!currentUser() || typeof window.go !== 'function') {
       button.innerHTML = '<span class="mal-user-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.9.1l-.2.1-3.3-1.1-.1-.2a1.7 1.7 0 0 0-1.5-1h-.2l-3.3 1.1-.1-.2a1.7 1.7 0 0 0-1.9-.1l-.2.1-1.7-2.9.1-.1A1.7 1.7 0 0 0 4 15l-.1-.2v-3.4L4 11.2a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.7-2.9.2.1a1.7 1.7 0 0 0 1.9-.1l.2-.1 3.3 1.1.1.2a1.7 1.7 0 0 0 1.5 1h.2l3.3-1.1.1.2a1.7 1.7 0 0 0 1.9.1l.2-.1 1.7 2.9-.1.1A1.7 1.7 0 0 0 19.4 11l.1.2v3.4z"/></svg></span><span class="mal-user-menu-label">Réglages</span><span class="mal-notif-badge" hidden>0</span>';
       button.addEventListener('click', function () { openInbox('settings'); });
       header.appendChild(button);
+    } else if (button.parentNode !== header) {
+      // Keep the settings control attached to the live header after a refresh or shell rebuild.
+      header.appendChild(button);
+    }
+    if (!button.querySelector('.mal-user-menu-icon svg')) {
+      button.innerHTML = '<span class="mal-user-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.9.1l-.2.1-3.3-1.1-.1-.2a1.7 1.7 0 0 0-1.5-1h-.2l-3.3 1.1-.1-.2a1.7 1.7 0 0 0-1.9-.1l-.2.1-1.7-2.9.1-.1A1.7 1.7 0 0 0 4 15l-.1-.2v-3.4L4 11.2a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.7-2.9.2.1a1.7 1.7 0 0 0 1.9-.1l.2-.1 3.3 1.1.1.2a1.7 1.7 0 0 0 1.5 1h.2l3.3-1.1.1.2a1.7 1.7 0 0 0 1.9.1l.2-.1 1.7 2.9-.1.1A1.7 1.7 0 0 0 19.4 11l.1.2v3.4z"/></svg></span><span class="mal-user-menu-label">Réglages</span><span class="mal-notif-badge" hidden>0</span>';
     }
     updateBell();
   }
@@ -1066,6 +1074,7 @@ if (!currentUser() || typeof window.go !== 'function') {
   }
   if (currentUser()) refreshInbox(true);
   window.setInterval(function () { if (!document.hidden && currentUser()) refreshInbox(true); }, 30000);
+  window.addEventListener('pageshow', function () { if (currentUser()) ensureBell(); });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && currentUser()) { ensureBell(); refreshInbox(true); }
   });
