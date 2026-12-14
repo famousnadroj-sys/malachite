@@ -92,7 +92,7 @@ Après approbation : construire une procédure transactionnelle idempotente, une
 - [ ] Confirmer les procédures de récupération de compte, changement d'e-mail/téléphone et révocation de sessions.
 - [ ] Nommer le responsable support, le responsable incident et le suppléant ; fournir des coordonnées réelles et des horaires soutenables.
 - [ ] Approuver les règles de signalement, blocage, suspension, recours et accès administrateur.
-- [ ] Fixer des plafonds de coûts et quotas pour Supabase, GitHub Pages et JaaS ; définir les alertes et le seuil de désactivation. Vérifier séparément que l'ancien projet Vercel de prévisualisation ne génère plus de déploiements ni de facturation.
+- [ ] Fixer des plafonds de coûts et quotas pour Supabase, GitHub Pages et JaaS ; définir les alertes et le seuil de désactivation. Vérifier que l'ancien projet Vercel de prévisualisation, mis en pause le 14 décembre 2026, ne génère plus de déploiements ni de facturation ; déconnecter l'application Vercel du dépôt GitHub si le retrait doit être total.
 - [ ] Documenter le retour arrière du frontend, des Edge Functions et des migrations.
 - [ ] Garder les paiements fermés tant que le numéro marchand, les prix, les remboursements et la vérification réelle ne sont pas approuvés. Aucun paiement ne doit être demandé aux membres pendant cette phase.
 - [ ] Garder les fonctions publicitaires désactivées ; aucun revenu publicitaire ou sponsoring n'est proposé.
