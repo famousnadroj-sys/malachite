@@ -113,3 +113,6 @@ Verdict au 14 décembre 2026 : NO-GO pour l'ouverture générale. Les améliorat
 - Les alertes d'index inutilisés sont informatives : aucun index n'a été supprimé sans preuve de charge et d'usage suffisante.
 
 Ces corrections techniques ne lèvent pas les blocages juridiques, de sauvegarde/restauration, de suppression/conservation, de configuration Auth ni les essais physiques. Verdict : NO-GO tant que ces preuves ne sont pas fournies.
+
+- Les tentatives de connexion par nom d'utilisateur ont maintenant un index dédié au nettoyage temporel (24 h), vérifié dans le catalogue de production.
+- Les fonctions Edge authentifiées et internes reçoivent désormais un plafond de corps HTTP lu en streaming ; la validation statique et le déploiement doivent rester verts après chaque changement.
