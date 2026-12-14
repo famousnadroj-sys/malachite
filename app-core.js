@@ -486,10 +486,10 @@ function discoverCard(p){
 }
 function home(){
  var o=others(),count=profileListStatus==='ready'?o.length:'—';
- var profileCards=profileListStatus==='error'?'<div class="box mal-empty-state"><b>Profils momentanément indisponibles</b><p class="note">Vérifie ta connexion puis réessaie.</p><button class="b1" type="button" onclick="load().then(function(){draw(true)})">Réessayer</button></div>':profileListStatus==='ready'?(o.length?o.map(discoverCard).join(''):'<div class="box mal-empty-state"><b>La communauté se développe.</b><p class="note">Il n’y a pas encore de profil disponible. Reviens bientôt ou élargis ta recherche.</p><button type="button" onclick="go(\'search\')">Ouvrir la recherche</button></div>'):'<div class="box mal-empty-state"><b>Chargement des profils…</b><p class="note">Les membres disponibles apparaîtront ici.</p></div>';
- return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · COMMUNAUTÉ</span><h1>Découvrir</h1><p>Explore les profils, fais connaissance et échange à ton rythme.</p></div><div class="mal-discover-count"><b>'+count+'</b><small>'+(profileListStatus==='ready'?'membres visibles':profileListStatus==='error'?'à recharger':'chargement')+'</small></div></section><section class="mal-quick-links" aria-label="Accès rapides"><button type="button" onclick="go(\'match\')"><span>'+ico('match')+'</span><b>Match</b><small>Découvrir les affinités</small></button><button type="button" onclick="go(\'search\')"><span>'+ico('search')+'</span><b>Recherche</b><small>Trouver un membre</small></button><button type="button" onclick="go(\'rdv\')"><span>'+ico('rdv')+'</span><b>Rendez-vous</b><small>Gérer les invitations</small></button><button type="button" onclick="go(\'offres\')"><span>'+ico('offres')+'</span><b>Offres</b><small>Voir les services</small></button></section><div class="mal-invite-row"><div><b>Fais grandir la communauté</b><small>Invite une personne de confiance à découvrir Malachite.</small></div><button type="button" onclick="if(window.malShareOpen)window.malShareOpen()">Inviter un proche</button></div><div class="mal-discover-section-head"><div><span class="ml-auth-kicker">LA COMMUNAUTÉ</span><h2>Profils à découvrir</h2><p>Consulte les membres actuellement disponibles.</p></div><button type="button" onclick="go(\'search\')">Recherche avancée</button></div><div class="mal-discover-carousel" aria-label="Profils des membres">'+profileCards+'</div><div class="mal-discover-footer"><span>Malachite · Lubumbashi</span><span>Les profils affichés proviennent des membres inscrits.</span></div>';
+ var profileCards=profileListStatus==='error'?'<div class="box" style="min-width:100%;text-align:center"><b>Profils momentanément indisponibles.</b><p class="note">Vérifie ta connexion puis réessaie.</p><button class="b1" type="button" onclick="load().then(function(){draw(true)})">Réessayer</button></div>':profileListStatus==='ready'?(o.length?o.map(discoverCard).join(''):'<div class="box" style="min-width:100%;text-align:center"><b>Les premières rencontres arrivent bientôt.</b><p class="note">Aucun profil n’est disponible pour le moment.</p></div>'):'<div class="box" style="min-width:100%;text-align:center"><b>Chargement des profils…</b><p class="note">Les rencontres disponibles arrivent.</p></div>';
+ return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · HAUT-KATANGA</span><h1>Les rencontres commencent <i>ici.</i></h1><p>Découvre les membres de Malachite à Lubumbashi.</p></div><div class="mal-discover-count"><b>'+count+'</b><small>'+(profileListStatus==='ready'?'profils affichés':profileListStatus==='error'?'à recharger':'chargement')+'</small></div></section><div class="mal-discover-photo-strip"><img src="https://images.pexels.com/photos/32103487/pexels-photo-32103487/free-photo-of-happy-african-couple-enjoying-time-together-outdoors.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Couple africain partageant un moment complice dans un café" loading="eager"><img src="https://images.pexels.com/photos/9705741/pexels-photo-9705741.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Couple africain riant ensemble" loading="lazy"><img src="https://images.pexels.com/photos/35752214/pexels-photo-35752214/free-photo-of-group-of-happy-african-people-outdoors.png?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Amis africains réunis et souriants en plein air" loading="lazy"><img src="https://images.pexels.com/photos/9705732/pexels-photo-9705732.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Famille africaine partageant un moment chaleureux" loading="lazy"></div><div class="mal-invite-row"><div><b>Fais grandir la communauté</b><small>Invite une personne de confiance à découvrir Malachite.</small></div><button type="button" onclick="if(window.malShareOpen)window.malShareOpen()">Inviter un proche</button></div><div class="mal-discover-section-head"><div><span class="ml-auth-kicker">À RENCONTRER</span><h2>Les membres</h2><p>Fais défiler les profils de gauche à droite.</p></div><button class="b1" onclick="qreset()">Tout découvrir →</button></div><div class="mal-discover-carousel" aria-label="Profils des membres">'+profileCards+'</div><div class="mal-discover-footer"><span>Lubumbashi · Haut-Katanga</span><span>Les portraits du bandeau sont des images d’illustration.</span></div>';
 }
-function matchPage(){return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · RENCONTRES</span><h1>Match</h1><p>Découvre les profils compatibles et fais connaissance en toute simplicité.</p></div></section>'+matchExperience()+'<div class="note" style="text-align:center;margin:12px 0">Tes préférences et tes choix restent liés à ton compte.</div>';}
+function matchPage(){return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · RENCONTRES</span><h1>MALACHITE <i>Match.</i> 💗</h1><p>Découvre les profils compatibles, fais ton choix et trouve une vraie connexion.</p></div></section>'+matchExperience()+'<div class="note" style="text-align:center;margin:12px 0">Tes préférences et tes choix restent liés à ton compte.</div>';}
 function prof(id){return profs.filter(function(p){return p.id==id})[0]}
 async function loadChat(){
  var current=open,key=current||'__conversation_list__';
@@ -650,14 +650,14 @@ function gps(){navigator.geolocation.getCurrentPosition(function(p){pos='https:/
 async function mkRdv(){var a=$('ra').value,q=$('rd').value,l=$('rl').value.trim();if(!a||!q||!l){msg='Choisis la personne, la date et le lieu.';return draw()}var r=await sb.from('rendez_vous').insert({a:a,quand:new Date(q).toISOString(),lieu:l,message:$('rm').value.trim(),lien_carte:pos||null});msg=r.error?(/limite_rdv/.test(r.error.message)?'Les membres gratuits ont 1 rendez-vous par semaine. Passe en Premium (onglet Offres).':'Rendez-vous non créé.'):'Invitation envoyée ✔';pos='';await loadRdv();draw()}
 async function repRdv(id,s){await sb.from('rendez_vous').update({statut:s}).eq('id',id);await loadRdv();draw()}
 var PRIX={'Premium':'Indisponible temporairement','Boost':'Indisponible temporairement'};
-function hearts(){/* Les effets flottants sont volontairement désactivés pour une expérience sobre. */}
-function welcome(){var d=document.createElement('div');d.className='wel mal-welcome-professional';d.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="malWelcomeTitle"><span class="mal-welcome-mark" aria-hidden="true">M</span><h2 id="malWelcomeTitle">Bienvenue sur Malachite</h2><p>Ton compte est prêt. Complète ton profil pour commencer à découvrir la communauté.</p><button type="button" class="b1">Configurer mon profil</button></section>';d.querySelector('button').addEventListener('click',function(){d.remove();go('me')});document.body.appendChild(d)}
+function hearts(){for(var i=0;i<18;i++){var h=document.createElement('span');h.className='hrt';h.textContent=['💗','❤️','💖','💕'][i%4];h.style.left=Math.random()*95+'vw';h.style.animationDelay=Math.random()*.8+'s';h.style.fontSize=(18+Math.random()*22)+'px';document.body.appendChild(h);(function(x){setTimeout(function(){x.remove()},3600)})(h)}}
+function welcome(){var d=document.createElement('div');d.className='wel';d.innerHTML='<div><div class="cup" style="font-size:54px"><span class="cb">😇🏹</span><span class="ar">➳</span><span class="ht">💗</span></div><h2>Bienvenue sur Malachite !</h2><p>Ton compte est créé. Crée ton profil et trouve ta moitié.</p><button class="b1" style="width:100%">C’est parti 💕</button></div>';d.onclick=function(){d.remove();go('me')};document.body.appendChild(d);hearts()}
 function matchBox(){
- if(blockedCurrent)return '<div class="mrow">Cette conversation est bloquée.</div>';
- if(av2===null)return '<div class="mrow pop"><span>Souhaites-tu faire connaissance avec cette personne ?</span><button class="b1" onclick="avis(true)">Envoyer mon intérêt</button><button onclick="avis(false)">Pas intéressé</button></div>';
- if(av2===false)return '<div class="mrow"><span class="note">Tu as indiqué ne pas être intéressé.</span><button onclick="avis(true)">Changer d’avis</button></div>';
- if(!mutual)return '<div class="mrow pop"><span>Ton intérêt a été envoyé. En attente de la réponse de l’autre personne.</span></div>';
- var h='<div class="mrow pop"><b>Match confirmé</b><button class="b1" onclick="rdvFor=\''+open+'\';go(\'rdv\')">Proposer un rendez-vous</button><span class="note">Continuez à discuter ici en toute simplicité.</span></div>';
+ if(blockedCurrent)return '<div class="mrow">🚫 Cette conversation est bloquée.</div>';
+ if(av2===null)return '<div class="mrow pop"><span>Vous avez bien discuté ?</span><button class="b1" onclick="avis(true)">💗 Ça match</button><button onclick="avis(false)">Pas pour moi</button></div>';
+ if(av2===false)return '<div class="mrow"><span class="note">Tu as répondu « Pas pour moi ».</span><button onclick="avis(true)">Changer d’avis</button></div>';
+ if(!mutual)return '<div class="mrow pop"><span>💗 Ton « Ça match » est envoyé. On attend l’autre personne.</span></div>';
+ var h='<div class="mrow pop"><b>🎉 Match !</b><button class="b1" onclick="rdvFor=\''+open+'\';go(\'rdv\')">📅 Rendez-vous</button><span class="note">Continuez à discuter ici en toute simplicité.</span></div>';
  if(ct)h+='<div class="mrow">📞 <b>'+esc(ct.nom||'')+'</b> · <a href="tel:'+esc(ct.tel||'')+'">'+esc(ct.tel||'pas de numéro')+'</a></div>';
  return h
 }
@@ -1531,19 +1531,17 @@ function malStartupNav(){return ''}
 function malRenderNavigation(){
  var nav=$('nav');if(!nav)return;
  if(malStartupPending||!me){nav.innerHTML='';return}
- var items=[['home','Découvrir'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['me','Profil']];
-  var secondaryTabs=['match','rdv','offres'];
-  var activeTab=secondaryTabs.indexOf(tab)>=0?'home':tab;
+ var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['payment','Paiement'],['offres','Offres'],['me','Moi']];
   var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id));
-  if(malAdminAuthorized||malAdminPending)items.push(['adm','Administration']);
-  nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized;return '<button type="button" data-k="'+x[0]+'" class="'+(activeTab===x[0]?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(activeTab===x[0]?'page':'false')+'"><span>'+ico(x[0])+bdg(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('');
+  if(malAdminAuthorized||malAdminPending)items.push(['adm','🛠','Admin']);
+  nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized;return '<button type="button" data-k="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0]==='payment'?'offres':x[0])+bdg(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('');
   Array.from(nav.querySelectorAll('button[data-k]')).forEach(malBindNavigationButton);
   malBindStableNavigation();
 }
 var MAL_VIEW_STATE_KEY='malachite:view:v1';
 function persistMalView(){
  if(!me)return;
- var allowed=['home','match','search','chat','calls','rdv','offres','me','adm'];
+ var allowed=['home','match','search','chat','calls','rdv','payment','offres','me','adm'];
  var savedTab=allowed.indexOf(tab)>=0?tab:'home';
  var savedOpen=savedTab==='chat'&&open&&open!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(open))?String(open):null;
  try{sessionStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify({uid:me.id,tab:savedTab,open:savedOpen,at:Date.now()}))}catch(e){}
@@ -1629,7 +1627,7 @@ var malPageHTML;
 if(!me)malPageHTML=authView();
 else if(malFastHomeUse)malPageHTML=banner()+malFastHomeSnapshot.html;
 else{
- var malPageFn={home:home,match:matchPage,search:search,chat:chat,calls:function(){return window.malRenderCallCenter?window.malRenderCallCenter():'<section class="card"><h2>Appels</h2><p>Le centre d’appels se charge…</p></section>'},rdv:rdv,offres:offres,me:moi,adm:admin,founder:founderDashboard}[tab];
+ var malPageFn={home:home,match:matchPage,search:search,chat:chat,calls:function(){return window.malRenderCallCenter?window.malRenderCallCenter():'<section class="card"><h2>Appels</h2><p>Le centre d’appels se charge…</p></section>'},rdv:rdv,payment:offres,offres:offres,me:moi,adm:admin,founder:founderDashboard}[tab];
  var malPageContent=malPageFn();
  malPageHTML=((tab==='chat'&&open)?'':banner())+malPageContent;
  if(tab==='home')malSaveFastHome(malPageContent);
