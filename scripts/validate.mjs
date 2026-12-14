@@ -131,7 +131,10 @@ if (!runtimeSource.includes('function withTimeout') || !callsSource.includes('Ma
   throw new Error('Microphone and camera controls must wait for confirmed Jitsi mute state with a bounded timeout.');
 }
 const mediaStateContract = [
-  'Promise.all([api.isAudioMuted(),api.isAudioAvailable(),api.getRoomsInfo(),api.isVideoMuted(),api.isVideoAvailable()])',
+  "var queries=[function(){return api.isAudioMuted()},function(){return api.isAudioAvailable()},function(){return api.getRoomsInfo()},function(){return api.isVideoMuted()},function(){return api.isVideoAvailable()}]",
+  ".map(function(query){return Promise.resolve().then(query).catch(function(){return undefined})})",
+  "audioStateKnown=typeof values[0]==='boolean'&&typeof values[1]==='boolean'",
+  "videoStateKnown=typeof values[3]==='boolean'&&typeof values[4]==='boolean'",
   "jitsiApi.addListener('audioMuteStatusChanged'",
   "jitsiApi.addListener('videoMuteStatusChanged'",
   'api.getConnectionStats()',
