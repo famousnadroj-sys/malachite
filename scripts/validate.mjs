@@ -67,7 +67,7 @@ if (!updateAppCore.includes('window.malCheckForServiceWorkerUpdate=function()') 
   throw new Error('Manual refresh must be able to request a fresh Service Worker update check.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v207') ||
+if (!startupWorker.includes('malachite-static-v208') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -920,7 +920,7 @@ for (const item of ['function persistAppSettings()', 'function loadRemoteAppSett
 }
 if (!html.includes('malachite-user-experience.js?v=20261214-global-settings-icons-v2') ||
     !sw.includes('./malachite-user-experience.js?v=20261214-global-settings-icons-v2') ||
-    !sw.includes('malachite-static-v207')) {
+    !sw.includes('malachite-static-v208')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1165,7 +1165,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v207') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v208') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
@@ -1289,7 +1289,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v207')) {
+    !sw.includes('malachite-static-v208')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 
@@ -1309,4 +1309,17 @@ if (!callsSource.includes("function warmJaasTokenFunction()") ||
     !callsSource.includes("loadDurationMs") ||
     !callsSource.includes("first-audio-rtp")) {
   throw new Error('JaaS edge warmup and call startup latency diagnostics are required.');
+}
+
+
+const livingEngine = fs.readFileSync('malachite-living-engine.js', 'utf8');
+if (!livingEngine.includes('ml-stability-overrides') ||
+    !livingEngine.includes('html{scroll-behavior:auto!important}') ||
+    !livingEngine.includes('body.mal-chat-mode #ml-mascot') ||
+    livingEngine.includes('new MutationObserver') ||
+    livingEngine.includes('new IntersectionObserver') ||
+    livingEngine.includes('classList.add("ml-reveal")') ||
+    livingEngine.includes('popHearts') ||
+    livingEngine.includes('id: "ml-sparkles"') || livingEngine.includes('class: "ml-spark"')) {
+  throw new Error('The living interface must keep its helper optional and static, avoid content-hiding observers, and disable decorative motion that causes visual instability.');
 }
