@@ -1,56 +1,106 @@
+/* Malachite calm-motion layer: keep the interface lively without constant movement. */
+(function () {
+  "use strict";
+  if (window.__mlLivingStarted) return;
+  window.__mlLivingStarted = true;
 
-(function(){
- if(window.__mlLivingStarted)return;window.__mlLivingStarted=true;
- var phrases=[
-  "Bienvenue dans Malachite 💗 Ici, les belles rencontres commencent par une vraie conversation.",
-  "Prends ton temps. Une rencontre sincère vaut mieux que mille likes ✨",
-  "Un profil complet donne plus envie de faire connaissance 🌸",
-  "Petit conseil : reste respectueux, authentique et toi-même.",
-  "Tu peux découvrir, discuter et organiser tes rendez-vous en toute tranquillité."
- ];
- var faces=["🥰","🐻","🐰","🦊","🐼","🐱","🦋","💗"],phrase=0,face=0;
- function el(tag,attrs,html){var n=document.createElement(tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k])});if(html!==undefined)n.innerHTML=html;return n}
- function setup(){
-  if(!document.getElementById("ml-progress"))document.body.appendChild(el("div",{id:"ml-progress","aria-hidden":"true"}));
-  if(!document.getElementById("ml-sparkles")){
-   var layer=el("div",{id:"ml-sparkles","aria-hidden":"true"});
-   ["✦","♡","✧","·","🌸","✦","♡","✧"].forEach(function(v,i){var n=el("i",{class:"ml-spark"});n.textContent=v;n.style.left=(6+i*12)+"%";n.style.setProperty("--dur",(12+(i%4)*3)+"s");n.style.setProperty("--delay",(-i*2)+"s");n.style.fontSize=(12+(i%3)*6)+"px";layer.appendChild(n)});
-   document.body.appendChild(layer);
+  var phrases = [
+    "Bienvenue dans Malachite 💗 Ici, les belles rencontres commencent par une vraie conversation.",
+    "Prends ton temps. Une rencontre sincère vaut mieux que mille likes ✨",
+    "Un profil complet donne plus envie de faire connaissance 🌸",
+    "Reste respectueux, authentique et toi-même.",
+    "Tu peux découvrir et discuter tranquillement."
+  ];
+  var phraseIndex = -1;
+  var faces = ["🥰", "🐻", "🐰", "🦊", "🐼", "🐱", "🦋", "💗"];
+  var faceIndex = 0;
+
+  function create(tag, attrs, content) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (key) {
+      node.setAttribute(key, attrs[key]);
+    });
+    if (content !== undefined) node.textContent = content;
+    return node;
   }
-  if(!document.getElementById("ml-mascot")){
-   var m=el("button",{id:"ml-mascot","type":"button","aria-label":"Parler avec le compagnon Malachite"},'<span class="ml-face">🥰</span><span class="ml-count">✦</span><span class="ml-speech"><small>Ton compagnon Malachite</small><span class="ml-words"></span></span>');
-   m.addEventListener("click",function(){
-    phrase=(phrase+1)%phrases.length;face=(face+1)%faces.length;
-    m.querySelector(".ml-face").textContent=faces[face];m.querySelector(".ml-words").textContent=phrases[phrase];
-    m.classList.add("speaking");popHearts(m);
-    clearTimeout(m._hide);m._hide=setTimeout(function(){m.classList.remove("speaking")},4200);
-   });
-   document.body.appendChild(m);
-   setTimeout(function(){m.querySelector(".ml-words").textContent=phrases[0];m.classList.add("speaking");setTimeout(function(){m.classList.remove("speaking")},4200)},1800);
+
+  function installCalmMotionStyles() {
+    if (document.getElementById("ml-stability-overrides")) return;
+    var style = document.createElement("style");
+    style.id = "ml-stability-overrides";
+    style.textContent = [
+      "html{scroll-behavior:auto!important}",
+      "#ml-sparkles{display:none!important}",
+      "#ml-mascot{width:52px!important;height:52px!important;right:12px!important;animation:none!important;transform:none!important;box-shadow:0 5px 16px rgba(139,28,72,.16)!important}",
+      "#ml-mascot:after{display:none!important;animation:none!important}",
+      "#ml-mascot .ml-face{font-size:28px!important}",
+      ".ml-reveal{opacity:1!important;transform:none!important;transition:none!important}",
+      ".ml-ripple,.ml-heart-pop{display:none!important}",
+      ".card,.plan,.pop,.wel,header,.beat,.cup,.bgh,.hrt,.mal-startup-mark,body:before,body:after{animation:none!important}",
+      "#ml-progress{height:2px!important;box-shadow:none!important;transition:width .08s linear!important}",
+      "body.mal-chat-mode #ml-mascot,body.mal-chat-mode #ml-progress{display:none!important}",
+      "@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}"
+    ].join("");
+    document.head.appendChild(style);
   }
-  reveal();
- }
- function popHearts(target){
-  var r=target.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-  for(var i=0;i<8;i++){var h=el("i",{class:"ml-heart-pop"});h.textContent=["💗","✨","🌸","💕"][i%4];h.style.left=cx+"px";h.style.top=cy+"px";h.style.setProperty("--dx",(Math.random()*110-55)+"px");h.style.setProperty("--rot",(Math.random()*80-40)+"deg");document.body.appendChild(h);setTimeout(function(n){n.remove()},1200,h)}
- }
- function reveal(){
-  var root=document.getElementById("v");if(!root)return;
-  var nodes=root.querySelectorAll(".card,.plan,.box,.row,.hero,.dcard,.wall");
-  if(!("IntersectionObserver" in window)){nodes.forEach(function(n){n.classList.add("ml-visible")});return}
-  if(!window.__mlRevealObserver)window.__mlRevealObserver=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){e.target.classList.add("ml-visible");window.__mlRevealObserver.unobserve(e.target)}})},{threshold:.08,rootMargin:"0px 0px -25px 0px"});
-  nodes.forEach(function(n){if(!n.classList.contains("ml-reveal")){n.classList.add("ml-reveal");window.__mlRevealObserver.observe(n)}});
- }
- var scrollPending=false;
- window.addEventListener("scroll",function(){
-  if(scrollPending)return;scrollPending=true;
-  requestAnimationFrame(function(){var d=document.documentElement,range=d.scrollHeight-d.clientHeight,p=range>0?d.scrollTop/range*100:0;var bar=document.getElementById("ml-progress");if(bar)bar.style.width=p+"%";scrollPending=false});
- },{passive:true});
- document.addEventListener("click",function(e){
-  var b=e.target.closest("button,.btn");if(!b||b.id==="ml-mascot"||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  var rect=b.getBoundingClientRect(),size=Math.max(rect.width,rect.height)*.65,r=el("span",{class:"ml-ripple"});r.style.width=r.style.height=size+"px";r.style.left=(e.clientX-rect.left-size/2)+"px";r.style.top=(e.clientY-rect.top-size/2)+"px";b.appendChild(r);setTimeout(function(){r.remove()},600);
- },true);
- var observer=new MutationObserver(function(){reveal()});
- document.addEventListener("DOMContentLoaded",function(){setup();var v=document.getElementById("v");if(v)observer.observe(v,{childList:true,subtree:true});});
- if(document.readyState!=="loading"){setup();var v=document.getElementById("v");if(v)observer.observe(v,{childList:true,subtree:true})}
+
+  function setup() {
+    if (!document.body) return;
+    installCalmMotionStyles();
+
+    if (!document.getElementById("ml-progress")) {
+      document.body.appendChild(create("div", { id: "ml-progress", "aria-hidden": "true" }));
+    }
+
+    if (!document.getElementById("ml-mascot")) {
+      var mascot = create("button", {
+        id: "ml-mascot",
+        type: "button",
+        "aria-label": "Afficher un conseil Malachite",
+        "aria-expanded": "false"
+      });
+      mascot.innerHTML = '<span class="ml-face" aria-hidden="true">🥰</span><span class="ml-count" aria-hidden="true">✦</span><span class="ml-speech" role="status" aria-live="polite"><small>Un petit mot de Malachite</small><span class="ml-words"></span></span>';
+      mascot.addEventListener("click", function () {
+        phraseIndex = (phraseIndex + 1) % phrases.length;
+        faceIndex = (faceIndex + 1) % faces.length;
+        mascot.querySelector(".ml-face").textContent = faces[faceIndex];
+        mascot.querySelector(".ml-words").textContent = phrases[phraseIndex];
+        var expanded = mascot.classList.toggle("speaking");
+        mascot.setAttribute("aria-expanded", expanded ? "true" : "false");
+        window.clearTimeout(mascot._hide);
+        if (expanded) {
+          mascot._hide = window.setTimeout(function () {
+            mascot.classList.remove("speaking");
+            mascot.setAttribute("aria-expanded", "false");
+          }, 5000);
+        }
+      });
+      document.body.appendChild(mascot);
+    }
+    updateProgress();
+  }
+
+  var progressFrame = 0;
+  function updateProgress() {
+    var root = document.documentElement;
+    var range = root.scrollHeight - root.clientHeight;
+    var percent = range > 0 ? Math.max(0, Math.min(100, root.scrollTop / range * 100)) : 0;
+    var bar = document.getElementById("ml-progress");
+    if (bar) bar.style.width = percent.toFixed(2) + "%";
+  }
+
+  window.addEventListener("scroll", function () {
+    if (progressFrame) return;
+    var schedule = window.requestAnimationFrame || function (callback) { return window.setTimeout(callback, 16); };
+    progressFrame = schedule(function () {
+      progressFrame = 0;
+      updateProgress();
+    });
+  }, { passive: true });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup, { once: true });
+  } else {
+    setup();
+  }
 })();
