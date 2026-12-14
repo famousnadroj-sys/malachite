@@ -33,7 +33,33 @@ async function sha256(value: string): Promise<string> {
 }
 // In ILIKE, "_" and "%" are wildcards. Usernames may contain "_", so escape it.
 function exactIlike(value: string): string {
+  return value.replace(/[\\_%]/g, "\\function exactIlike(value: string): string {
   return value.replace(/[\\_%]/g, "\\$&");
+}
+Deno.serve");
+}
+async function readBodyLimited(req: Request, maxBytes: number): Promise<string | null> {
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
 }
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
@@ -58,8 +84,8 @@ Deno.serve(async (req: Request) => {
 
   let body: { username?: string; password?: string; action?: string };
   try {
-    const raw = await req.text();
-    if (new TextEncoder().encode(raw).byteLength > 8192) return reply(413, { error: "Requête trop volumineuse." }, origin);
+    const raw = await readBodyLimited(req, 8192);
+    if (raw === null) return reply(413, { error: "Requête trop volumineuse." }, origin);
     body = JSON.parse(raw);
   } catch {
     return reply(400, { error: "Requête invalide." }, origin);
