@@ -1154,3 +1154,13 @@ if (!offerUxSource.includes('var paymentsEnabled = window.MAL_PAYMENTS_ENABLED =
     globalPriceSource.includes("var PRIX={'Premium':'2 $','Boost':'0,50 $'};")) {
   throw new Error('The active offer wizard and global price labels must not expose purchase prices or checkout while payment intake is disabled.');
 }
+
+
+const receiptOcrSource = fs.readFileSync('supabase/functions/malachite-ai-manager/index.ts', 'utf8');
+const adminPaymentUiSource = fs.readFileSync('malachite-avatar-ui.js', 'utf8');
+if (!receiptOcrSource.includes('Deno.env.get("MALACHITE_AI_RECEIPT_OCR_ENABLED") !== "true"') ||
+    !receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
+    adminPaymentUiSource.includes('malAiAutoAnalyzePayments') ||
+    adminPaymentUiSource.includes('malAiAnalyzePayment')) {
+  throw new Error('Payment receipt images must not be sent automatically to Gemini; OCR stays disabled until privacy and transfer approval.');
+}
