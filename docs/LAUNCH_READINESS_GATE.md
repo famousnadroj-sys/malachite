@@ -116,3 +116,6 @@ Ces corrections techniques ne lèvent pas les blocages juridiques, de sauvegarde
 
 - Les tentatives de connexion par nom d'utilisateur ont maintenant un index dédié au nettoyage temporel (24 h), vérifié dans le catalogue de production.
 - Les fonctions Edge authentifiées et internes reçoivent désormais un plafond de corps HTTP lu en streaming ; la validation statique et le déploiement doivent rester verts après chaque changement.
+
+- Vérification finale du 14 décembre : déploiement Pages et aperçu isolé réussis ; 13/13 jobs de validation réussis ; contrôle HTTPS du site et smoke test CORS/limites HTTP des Edge Functions réussis. Fonctions Edge relues après déploiement : JAAS v16, push appels v8, modération v10, push admin v11, gestionnaire IA v29, worker IA v19 et username-login v14.
+- La protection contre les mots de passe compromis reste désactivée dans Supabase Auth et doit être activée par le propriétaire dans le tableau de bord ; les outils de déploiement disponibles ne permettent pas de modifier ce paramètre Auth.
