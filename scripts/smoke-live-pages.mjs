@@ -148,7 +148,7 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
 }
 if (!isPullRequest && (!app.includes("function malFailStartup(message)") || !app.includes("window.malShowStartupRecovery(malStartupMessage,true);") || !readFileSync("index.html", "utf8").includes("function showRecovery(message,force)"))) throw new Error("Live startup must force the recovery screen and clear progress when session verification stalls.");
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI(") || !app.includes("var malUpdateState=null;") || app.includes("MAL_UPDATE_PROGRESS_KEY") || !app.includes("MAL_UPDATE_PROGRESS") || !app.includes("MAL_UPDATE_FAILED"))) throw new Error("Live app core is missing isolated service-worker update progress.");
- if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
+ if (!isPullRequest && (!app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}") || /malUpdateProgress(?:Step|Complete)\((?:45|58|68|76)|malUpdateProgressComplete\('Session vérifiée/.test(app))) throw new Error("Live session restoration must remain independent from service-worker update progress.");
 
 if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
     !app.includes("target.closest('nav#nav button[data-k]')") ||
