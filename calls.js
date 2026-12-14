@@ -431,22 +431,75 @@ function dismissIncoming(id){
  function mediaRateText(value){return typeof value==='number'&&isFinite(value)?(value/1000).toFixed(1)+' kb/s':'indisponible'}
  function renderMediaDiagnostics(values){
   var node=document.getElementById('malMediaDiagnosticText');if(!node)return;
+  var audioStateKnown=typeof values[0]==='boolean'&&typeof values[1]==='boolean';
+  var videoStateKnown=typeof values[3]==='boolean'&&typeof values[4]==='boolean';
   var audioMuted=values[0]===true,audioAvailable=values[1]===true,videoMuted=values[3]===true,videoAvailable=values[4]===true;
   var audioPermission=callMicPermissionState+(callMicPermissionReason?' ('+callMicPermissionReason+')':'');
   var videoPermission=callCameraPermissionState+(callCameraPermissionReason?' ('+callCameraPermissionReason+')':'');
-  var audioLocal=audioPermission.indexOf('denied')===0?'permission refusée':audioAvailable?'permission/disponibilité OK':'capture non disponible';
-  var videoLocal=videoPermission.indexOf('denied')===0?'permission refusée':videoAvailable?'permission/disponibilité OK':'capture non disponible';
+  var audioLocal=!audioStateKnown?'état Jitsi indisponible':audioAvailable?'permission/disponibilité OK':'capture non disponible';
+  var videoLocal=!videoStateKnown?'état Jitsi indisponible':videoAvailable?'permission/disponibilité OK':'capture non disponible';
   var statsFresh=window.MalCallRuntime.isMediaStatsFresh(callMediaStats.updatedAt,Date.now(),7000);
   var audioOut=statsFresh?(callMediaStats.audioUpload>0?'RTP sortant détecté · '+mediaRateText(callMediaStats.audioUpload):'aucun RTP sortant détecté'):'statistiques RTP absentes ou obsolètes';
   var audioIn=statsFresh?(callMediaStats.audioDownload>0?'RTP entrant détecté · '+mediaRateText(callMediaStats.audioDownload):'aucun RTP audio entrant détecté'):'statistiques RTP absentes ou obsolètes';
   var videoOut=statsFresh?(callMediaStats.videoUpload>0?'RTP vidéo sortant détecté · '+mediaRateText(callMediaStats.videoUpload):'aucun RTP vidéo sortant détecté'):'statistiques RTP absentes ou obsolètes';
   var videoIn=statsFresh?(callMediaStats.videoDownload>0||callMediaStats.videoFramesDecoded>0?'vidéo distante reçue · '+mediaRateText(callMediaStats.videoDownload)+' · images décodées '+callMediaStats.videoFramesDecoded:'aucun RTP vidéo entrant / aucune image décodée'):'statistiques vidéo absentes ou obsolètes';
-  var lines=['Micro : '+audioPermission+' · '+audioLocal+' · '+(audioMuted?'coupé':'non coupé'),audioOut,audioIn];
-  if(callState&&callState.mode==='video')lines.push('Caméra : '+videoPermission+' · '+videoLocal+' · '+(videoMuted?'coupée':'non coupée'),videoOut,videoIn);
+  var audioStatus=!audioStateKnown?'état inconnu':audioMuted?'coupé':'non coupé';
+  var videoStatus=!videoStateKnown?'état inconnu':videoMuted?'coupée':'non coupée';
+  var lines=['Micro : '+audioPermission+' · '+audioLocal+' · '+audioStatus,audioOut,audioIn];
+  if(callState&&callState.mode==='video')lines.push('Caméra : '+videoPermission+' · '+videoLocal+' · '+videoStatus,videoOut,videoIn);
   lines.push('ICE : '+(statsFresh?callMediaStats.iceState:'statistiques absentes ou obsolètes'));
   lines.push('Fraîcheur des statistiques : '+(statsFresh?'à jour':'non confirmée'));
   lines.push('Note : l’API iframe ne donne pas accès directement à l’objet MediaStreamTrack local. Le RTP montant confirme l’émission; les statistiques entrantes confirment la réception, pas l’audibilité sur le haut-parleur.');
-  node.textContent=lines.join('\n');
+  node.textContent=lines.join('\\n');
+ }
+ async function updateCallAudioStatus(){
+  var api=jitsiApi,callId=callState&&callState.id;
+  function isCurrentCall(){return jitsiApi===api&&!!callState&&callState.id===callId}
+  if(!api||!callId)return;
+  try{
+   var queries=[function(){return api.isAudioMuted()},function(){return api.isAudioAvailable()},function(){return api.getRoomsInfo()},function(){return api.isVideoMuted()},function(){return api.isVideoAvailable()}];
+   var values=await Promise.all(queries.map(function(query){return Promise.resolve().then(query).catch(function(){return undefined})}));
+   if(!isCurrentCall())return;
+   var audioStateKnown=typeof values[0]==='boolean'&&typeof values[1]==='boolean',videoStateKnown=typeof values[3]==='boolean'&&typeof values[4]==='boolean';
+   var audioMuted=values[0]===true,audioAvailable=values[1]===true,videoMuted=values[3]===true,videoAvailable=values[4]===true;
+   var micState=audioStateKnown?window.MalCallRuntime.classifyMediaState(callMicPermissionState,values[1],values[0]):'unknown';
+   var cameraState=videoStateKnown?window.MalCallRuntime.classifyMediaState(callCameraPermissionState,values[4],values[3]):'unknown';
+   var node=document.getElementById('malCallStatus'),micBtn=document.getElementById('malMicBtn'),camBtn=document.getElementById('malCameraBtn'),flipBtn=document.getElementById('malFlipCameraBtn');
+   var statsFresh=window.MalCallRuntime.isMediaStatsFresh(callMediaStats.updatedAt,Date.now(),7000);
+   var audioSending=audioStateKnown&&statsFresh&&window.MalCallRuntime.classifyLocalTransport(audioMuted,audioAvailable,callMediaStats.audioUpload)==='sending';
+   var videoSending=videoStateKnown&&statsFresh&&window.MalCallRuntime.classifyLocalTransport(videoMuted,videoAvailable,callMediaStats.videoUpload)==='sending';
+   if(micBtn){
+    micBtn.classList.toggle('is-on',audioSending);micBtn.classList.toggle('is-muted',!audioStateKnown||audioMuted||!audioAvailable);micBtn.classList.toggle('is-pending',audioStateKnown&&!audioMuted&&audioAvailable&&!audioSending);
+    micBtn.setAttribute('aria-pressed',String(audioStateKnown&&!audioMuted&&audioAvailable));micBtn.setAttribute('aria-label',audioSending?'Couper le micro':(!audioStateKnown?'État du micro indisponible':(!audioMuted&&audioAvailable?'Micro ouvert · émission non confirmée':'Activer le micro')));
+    micBtn.title=audioSending?'Micro actif · RTP audio sortant détecté':(!audioStateKnown?'État du micro indisponible':(!audioMuted&&audioAvailable?'Micro ouvert · en attente du premier RTP audio':'Activer le micro'));
+   }
+   if(camBtn){
+    camBtn.classList.toggle('is-on',videoSending);camBtn.classList.toggle('is-muted',!videoStateKnown||videoMuted||!videoAvailable);camBtn.classList.toggle('is-pending',videoStateKnown&&!videoMuted&&videoAvailable&&!videoSending);
+    camBtn.setAttribute('aria-pressed',String(videoStateKnown&&!videoMuted&&videoAvailable));camBtn.setAttribute('aria-label',videoSending?'Désactiver la caméra':(!videoStateKnown?'État de la caméra indisponible':(!videoMuted&&videoAvailable?'Caméra ouverte · émission non confirmée':'Activer la caméra')));
+    camBtn.title=videoSending?'Caméra active · RTP vidéo sortant détecté':(!videoStateKnown?'État de la caméra indisponible':(!videoMuted&&videoAvailable?'Caméra ouverte · en attente du RTP vidéo':'Activer la caméra'));
+   }
+   if(flipBtn)flipBtn.disabled=!videoStateKnown||!videoAvailable||videoMuted;
+   var rooms=values[2]&&values[2].rooms||[],participants=[];
+   rooms.forEach(function(room){(room.participants||[]).forEach(function(person){participants.push(person)})});
+   renderMediaDiagnostics(values);
+   if(!node)return;
+   if(callMicProblem)node.textContent=callMicProblem;
+   else if(!audioStateKnown)node.textContent='État du micro indisponible · vérifie la connexion à l’appel';
+   else if(micState==='permission-denied')node.textContent='Micro refusé · vérifie les permissions Android/Chrome et de l’appel';
+   else if(micState==='permission-pending-or-initializing')node.textContent='Micro en attente · autorise le micro puis patiente';
+   else if(micState==='device-unavailable')node.textContent='Micro autorisé mais entrée audio indisponible';
+   else if(audioMuted)node.textContent='Micro coupé';
+   else if(audioSending)node.textContent='Micro actif · RTP audio sortant confirmé';
+   else node.textContent='Micro ouvert · aucun RTP audio sortant confirmé';
+   if(callState&&callState.mode==='video'&&callCameraProblem)node.textContent=callCameraProblem;
+   else if(callState&&callState.mode==='video'&&!videoStateKnown)node.textContent='État de la caméra indisponible · vérifie la connexion à l’appel';
+   else if(callState&&callState.mode==='video'&&cameraState==='permission-denied')node.textContent='Caméra refusée · vérifie les permissions Android/Chrome et de l’appel';
+   else if(callState&&callState.mode==='video'&&cameraState==='permission-pending-or-initializing')node.textContent='Caméra en attente · autorise la caméra puis patiente';
+   else if(callState&&callState.mode==='video'&&cameraState==='device-unavailable')node.textContent='Caméra autorisée mais indisponible';
+   else if(callState&&callState.mode==='video'&&videoSending)node.textContent='Micro et vidéo : émission RTP confirmée';
+   var remote=participants.filter(function(person){return person.role!=='moderator'}),others=remote.filter(function(person){return person.userContext&&person.userContext.id!==me.id});
+   if(others.length&&others.every(function(person){return person.audioMuted===true})&&audioSending)node.textContent='Ton correspondant a coupé son micro';
+  }catch(error){if(!isCurrentCall())return;callDiag('media-status-check-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'})}
  }
  function startCallMediaStatsPolling(){
   if(callMediaStatsTimer)clearInterval(callMediaStatsTimer);
