@@ -353,11 +353,12 @@ test("call notification actions retain a deep-link fallback when no app window i
 
 test("incoming calls expire and remote status changes stop the ringing screen", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
-  assert.match(calls, /function dismissIncoming\(id\)/);\n  assert.match(calls, /function expireIncoming\(id\)\{[\s\S]*?if\(callBusy\|\|callState\)\{incomingExpiryTimer=setTimeout\(function\(\)\{expireIncoming\(id\)\},1000\)/);
+  assert.match(calls, /function dismissIncoming\(id\)/);
+  assert.match(calls, /function expireIncoming\(id\)\{[\s\S]*?if\(callBusy\|\|callState\)\{incomingExpiryTimer=setTimeout\(function\(\)\{expireIncoming\(id\)\},1000\)/);
   assert.match(calls, /incomingExpiryTimer=setTimeout\(function\(\)\{expireIncoming\(row\.id\)\}/);
   assert.match(calls, /notificationBridge\.show=showIncomingCall/);
   assert.match(calls, /function bindNotificationMessages\(\)/);
   assert.match(calls, /malachite-call-notification-action/);
   assert.match(calls, /eq\('callee_id',me\.id\)\.eq\('status','pending'\)/);
-  assert.match(calls, /\\['accepted','ended','rejected','expired'\\]\.indexOf\(row\.status\)>=0\)dismissIncoming\(row\.id\)/);
+  assert.ok(calls.includes("['accepted','ended','rejected','expired'].indexOf(row.status)>=0)dismissIncoming(row.id)"));
 });
