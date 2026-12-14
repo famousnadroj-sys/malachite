@@ -56,4 +56,36 @@ for (const [slug, size] of [
   assert.equal(response.status, 413, slug + " must reject an oversized request before processing it");
 }
 
-console.log("Edge security smoke tests passed: production CORS allow-list and oversized-body rejection.");
+
+const stagingUrl = process.env.STAGING_SUPABASE_URL;
+const stagingPublishableKey = process.env.STAGING_SUPABASE_PUBLISHABLE_KEY;
+if (Boolean(stagingUrl) !== Boolean(stagingPublishableKey)) {
+  throw new Error("Both staging Supabase URL and publishable key must be supplied together.");
+}
+if (stagingUrl && stagingPublishableKey) {
+  async function callStaging(method, { origin = allowedOrigin, body } = {}) {
+    return fetch(new URL("/functions/v1/username-login", stagingUrl), {
+      method,
+      headers: {
+        apikey: stagingPublishableKey,
+        ...(origin ? { Origin: origin } : {}),
+        ...(method === "OPTIONS" ? {
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "authorization, apikey, content-type, x-client-info",
+        } : {}),
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(body !== undefined ? { body } : {}),
+      signal: AbortSignal.timeout(15000),
+    });
+  }
+  const stagingPreflight = await callStaging("OPTIONS");
+  assert.ok(stagingPreflight.status === 200 || stagingPreflight.status === 204, "staging username-login must accept the production CORS preflight");
+  assert.equal(stagingPreflight.headers.get("access-control-allow-origin"), allowedOrigin, "staging username-login must return the exact production origin");
+  const stagingRejected = await callStaging("OPTIONS", { origin: "https://untrusted.example" });
+  assert.equal(stagingRejected.status, 403, "staging username-login must reject unapproved browser origins");
+  const stagingOversized = await callStaging("POST", { body: "x".repeat(9000) });
+  assert.equal(stagingOversized.status, 413, "staging username-login must reject oversized request bodies");
+}
+
+console.log("Edge security smoke tests passed: production functions and staging username-login CORS/body limits.");

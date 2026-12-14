@@ -95,12 +95,11 @@ Deno.serve(async (req: Request) => {
   }
 
   const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
-  const ip = (
-    req.headers.get("cf-connecting-ip") ??
-    req.headers.get("x-real-ip") ??
-    (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim()
-  ).slice(0, 256);
-  const [ipHash, usernameHash] = await Promise.all([sha256(ip || "unknown"), sha256(username)]);
+  // Trust only the edge-provided client IP. Caller-controlled forwarding headers
+  // must never become a rate-limit identity; fail closed if Cloudflare omits it.
+  const ip = req.headers.get("cf-connecting-ip")?.trim();
+  if (!ip || ip.length > 256) return reply(503, { error: "Protection anti-abus indisponible." }, origin);
+  const [ipHash, usernameHash] = await Promise.all([sha256(ip), sha256(username)]);
   const { data: allowed, error: rateError } = await admin.rpc("consume_username_login_attempt", {
     p_ip_hash: ipHash,
     p_username_hash: usernameHash,

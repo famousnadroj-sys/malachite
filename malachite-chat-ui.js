@@ -5,7 +5,7 @@ function matchBox(){
  if(av2===false)return '<div class="mrow"><span class="note">Tu as répondu « Pas pour moi ».</span><button onclick="avis(true)">Changer d’avis</button></div>';
  if(!mutual)return '<div class="mrow pop"><span>💗 Ton « Ça match » est envoyé. On attend l’autre personne.</span></div>';
  var h='<div class="mrow pop"><b>🎉 Match !</b><button class="b1" onclick="rdvFor=\''+open+'\';go(\'rdv\')">📅 Rendez-vous</button><span class="note">Continuez à discuter ici en toute simplicité.</span></div>';
- h+='<div class="mrow pop" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>📞 Appeler ce match</b><button type="button" class="b1" onclick="call(\'audio\')">📞 Appel audio</button><button type="button" class="b1" onclick="call(\'video\')">🎥 Appel vidéo</button><span class="note">Appels réservés aux comptes Premium ou avec un Pass Appels valide.</span></div>';
+ h+='<div class="mrow pop" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b><svg class=\"mal-call-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z\"/></svg> Appeler ce match</b><button type="button" class="b1" onclick="call(\'audio\')" ><svg class=\"mal-call-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z\"/></svg> Appel audio</button><button type="button" class="b1" onclick="call(\'video\')" ><svg class=\"mal-call-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"13\" height=\"14\" rx=\"2\"/><path d=\"m16 10 5-3v10l-5-3z\"/></svg> Appel vidéo</button><span class="note">Appels réservés aux comptes Premium ou avec un Pass Appels valide.</span></div>';
  if(ct)h+='<div class="mrow">📞 <b>'+esc(ct.nom||'')+'</b> · <a href="tel:'+esc(ct.tel||'')+'">'+esc(ct.tel||'pas de numéro')+'</a></div>';
  return h
 }
@@ -14,7 +14,7 @@ var malOriginalChatMatchBox=window.matchBox;
 if(typeof malOriginalChatMatchBox==='function')window.matchBox=function(){
  var html=malOriginalChatMatchBox.apply(this,arguments);
  if(!me||!open||blockedCurrent||mutual)return html;
- return html+'<div class="mrow mal-call-entry"><b>📞 Appels audio et vidéo</b><span class="note">Disponibles après un match réciproque.</span><button type="button" disabled>🎙️ Appel audio</button><button type="button" disabled>📹 Appel vidéo</button></div>';
+ return html+'<div class="mrow mal-call-entry"><b>📞 Appels audio et vidéo</b><span class="note">Disponibles après un match réciproque.</span><button type="button" disabled ><svg class=\"mal-call-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"9\" y=\"2\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8\"/></svg> Appel audio</button><button type="button" disabled ><svg class=\"mal-call-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"13\" height=\"14\" rx=\"2\"/><path d=\"m16 10 5-3v10l-5-3z\"/></svg> Appel vidéo</button></div>';
 };
 function admin0(){
  var pages=Math.max(1,Math.ceil(admTotal/50));
