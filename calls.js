@@ -3,7 +3,7 @@
 (function(){
  'use strict';
  var CALL_PROVIDER_ENABLED=false,callMicProblem='',callCameraProblem='',callMicPermissionState='unknown',callCameraPermissionState='unknown',callMicPermissionReason='',callCameraPermissionReason='',callMediaStatsTimer=null,callMediaStatsBusy=false,callMediaStats={audioUpload:0,audioDownload:0,videoUpload:0,videoDownload:0,videoFramesDecoded:0,updatedAt:0,iceState:'unknown'},photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,remoteParticipantConnected=false,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false,ringTimer=null,ringContext=null,callStatusPollTimer=null,remoteLeaveTimer=null,incomingExpiryTimer=null,notificationBridge={show:null},notificationMessageBound=false,callAcceptStartedAt=0,callMicManuallyChanged=false,callMicAutoUnmuteBusyId=null,callMicAutoUnmuteRetryId=null,callMicToggleBusy=false,callCameraToggleBusy=false;
- var JAAS_PUBLIC_APP_ID='',jaasSdkPromise=null,jaasSdkAppId=null;
+ var JAAS_PUBLIC_APP_ID='',jaasSdkPromise=null,jaasSdkAppId=null,jaasEdgeWarmPromise=null,jaasEdgeWarmAt=0,callFirstAudioRtpLogged=false;
  function callDiag(stage,details){var base={stage:stage,callElapsedMs:callAcceptStartedAt?Math.round(performance.now()-callAcceptStartedAt):null,secureContext:!!window.isSecureContext,mediaDevicesAvailable:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),jitsiApiReady:!!window.JitsiMeetExternalAPI};if(details&&typeof details==='object')Object.keys(details).forEach(function(k){base[k]=details[k]});console.info('[Malachite call diagnostic]',base)}
  if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
  window.CALL_PROVIDER_ENABLED=false;
@@ -194,7 +194,7 @@ function dismissIncoming(id){
    if(!row||row.status!=='pending'||new Date(row.expires_at)<=new Date()||!me||me.id!==uid)return;
    if(callState||callBusy||incoming)return;
    incoming=row;if(incomingExpiryTimer)clearTimeout(incomingExpiryTimer);incomingExpiryTimer=setTimeout(function(){expireIncoming(row.id)},Math.max(1000,new Date(row.expires_at).getTime()-Date.now()+800));var p=prof(row.caller_id)||{},name=p.prenom||'Un membre',photo=(p.photoUrls&&p.photoUrls[0])||(p.photos&&String(p.photos[0]||'').indexOf('https://')===0?p.photos[0]:'');
-   startRingtone();preloadJitsiSdk();
+   startRingtone();preloadJitsiSdk();warmJaasTokenFunction();
    var avatar=photo?'<div id="malIncomingAvatar" class="mal-caller-avatar"><img src="'+esc(photo)+'" alt=""></div>':'<div id="malIncomingAvatar" class="mal-caller-avatar">'+esc(name.slice(0,1).toUpperCase())+'</div>';
    overlay('Appel entrant',avatar+'<div class="mal-call-person"><h2 class="mal-caller-name">'+esc(name)+'</h2><div class="mal-call-subtitle">Malachite · Appel '+(row.mode==='video'?'vidéo':'audio')+' entrant</div><div class="mal-call-statusline"><span>Appel entrant</span></div></div>','<button class="reject" onclick="malRejectCall()">Refuser</button><button class="accept" onclick="malAcceptCall()">Accepter</button>',false);hydrateCallAvatar('malIncomingAvatar',p);var incomingOverlay=document.getElementById('malCallOverlay');if(incomingOverlay)incomingOverlay.classList.add('mal-audio-mode');
   }
@@ -241,7 +241,7 @@ function dismissIncoming(id){
   };
   check();timer=setInterval(check,3500);callStatusPollTimer=timer;
  }
- async function watchAcceptedCall(state){if(!state||!state.id)return;if(sessionChannel){try{sb.removeChannel(sessionChannel)}catch(e){}sessionChannel=null}var id=state.id,ch=sb.channel('malachite-call-session-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'call_sessions',filter:'id=eq.'+id},function(ev){var row=ev&&ev.new;if(!row||!callState||callState.id!==id)return;callState.status=row.status;if(row.status==='ended'||row.status==='rejected'||row.status==='expired')finishCall(false)});sessionChannel=ch;try{await subscribeReady(ch);var current=await sb.from('call_sessions').select('status').eq('id',id).maybeSingle();if(current.error)throw current.error;if(callState&&callState.id===id&&current.data&&['ended','rejected','expired'].indexOf(current.data.status)>=0){callState.status=current.data.status;await finishCall(false)}}catch(error){console.warn('Realtime de l’appel indisponible, contrôle de secours activé',error)}finally{if(callState&&callState.id===id)startCallStatusPolling(id)}} async function acceptIncoming(){var row=incoming;if(!row||!me||callBusy)return;callAcceptStartedAt=performance.now();callMicManuallyChanged=false;callDiag('accept-click',{mode:row.mode});callBusy=true;var acceptButton=document.querySelector('#malCallOverlay .accept');if(acceptButton){acceptButton.disabled=true;acceptButton.textContent='Connexion…'}stopRingtone();unlockCallAudio();try{var r=await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'accepted'});var accepted=Array.isArray(r.data)?r.data[0]:r.data;if(r.error)throw r.error;if(!accepted||accepted.status!=='accepted'||new Date(accepted.expires_at).getTime()<=Date.now())throw new Error('Cet appel n’est plus en attente ou a expiré.');clearCallNotification(row.id);if(incomingExpiryTimer){clearTimeout(incomingExpiryTimer);incomingExpiryTimer=null}callState={id:accepted.id,caller:false,caller_id:accepted.caller_id,callee_id:accepted.callee_id,mode:accepted.mode,room:accepted.room,status:accepted.status};incoming=null;watchAcceptedCall(callState);await joinJitsi(callState)}catch(error){console.error('Acceptation de l’appel Malachite',error);if(callState&&callState.id===row.id)await finishCall(true);else{incoming=null;closeUI()}alert('Impossible de rejoindre l’appel : '+(error&&error.message?error.message:'vérifie ta connexion puis réessaie.'))}finally{callBusy=false}}
+ async function watchAcceptedCall(state){if(!state||!state.id)return;if(sessionChannel){try{sb.removeChannel(sessionChannel)}catch(e){}sessionChannel=null}var id=state.id,ch=sb.channel('malachite-call-session-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'call_sessions',filter:'id=eq.'+id},function(ev){var row=ev&&ev.new;if(!row||!callState||callState.id!==id)return;callState.status=row.status;if(row.status==='ended'||row.status==='rejected'||row.status==='expired')finishCall(false)});sessionChannel=ch;try{await subscribeReady(ch);var current=await sb.from('call_sessions').select('status').eq('id',id).maybeSingle();if(current.error)throw current.error;if(callState&&callState.id===id&&current.data&&['ended','rejected','expired'].indexOf(current.data.status)>=0){callState.status=current.data.status;await finishCall(false)}}catch(error){console.warn('Realtime de l’appel indisponible, contrôle de secours activé',error)}finally{if(callState&&callState.id===id)startCallStatusPolling(id)}} async function acceptIncoming(){var row=incoming;if(!row||!me||callBusy)return;callAcceptStartedAt=performance.now();callFirstAudioRtpLogged=false;callMicManuallyChanged=false;callDiag('accept-click',{mode:row.mode});callBusy=true;var acceptButton=document.querySelector('#malCallOverlay .accept');if(acceptButton){acceptButton.disabled=true;acceptButton.textContent='Connexion…'}stopRingtone();unlockCallAudio();try{var r=await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'accepted'});var accepted=Array.isArray(r.data)?r.data[0]:r.data;if(r.error)throw r.error;if(!accepted||accepted.status!=='accepted'||new Date(accepted.expires_at).getTime()<=Date.now())throw new Error('Cet appel n’est plus en attente ou a expiré.');clearCallNotification(row.id);if(incomingExpiryTimer){clearTimeout(incomingExpiryTimer);incomingExpiryTimer=null}callState={id:accepted.id,caller:false,caller_id:accepted.caller_id,callee_id:accepted.callee_id,mode:accepted.mode,room:accepted.room,status:accepted.status};incoming=null;watchAcceptedCall(callState);await joinJitsi(callState)}catch(error){console.error('Acceptation de l’appel Malachite',error);if(callState&&callState.id===row.id)await finishCall(true);else{incoming=null;closeUI()}alert('Impossible de rejoindre l’appel : '+(error&&error.message?error.message:'vérifie ta connexion puis réessaie.'))}finally{callBusy=false}}
  async function rejectIncoming(){var row=incoming;if(!row||!me||callBusy)return;callBusy=true;var rejectButton=document.querySelector('#malCallOverlay .reject'),acceptButton=document.querySelector('#malCallOverlay .accept'),statusNode=document.getElementById('malCallStatus');if(rejectButton){rejectButton.disabled=true;rejectButton.textContent='Refus…'}if(acceptButton)acceptButton.disabled=true;stopRingtone();try{var result=await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'});if(result.error)throw result.error;clearCallNotification(row.id);if(incomingExpiryTimer){clearTimeout(incomingExpiryTimer);incomingExpiryTimer=null}incoming=null;closeUI()}catch(error){console.error('Refus de l’appel Malachite',error);if(statusNode)statusNode.textContent='Refus non confirmé · vérifie la connexion et réessaie';if(rejectButton){rejectButton.disabled=false;rejectButton.textContent='Réessayer'}if(acceptButton)acceptButton.disabled=false;startRingtone()}finally{callBusy=false}}
  window.malAcceptCall=acceptIncoming;window.malRejectCall=rejectIncoming;
  async function hasPass(){
@@ -260,9 +260,10 @@ function dismissIncoming(id){
   if(!mutual){alert('Appel impossible : un match réciproque est nécessaire.');return}
   if(callBusy||callState){alert('Un appel est déjà en cours.');return}
   var target=open,targetProfile=prof(target)||{};
-  callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();
+  callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();warmJaasTokenFunction();
   try{
    if(!(await hasPass())){alert('Accès aux appels non actif : Premium ou Pass Appels validé (1 USD / 7 jours) requis.');go('offres');return}
+   callAcceptStartedAt=performance.now();callFirstAudioRtpLogged=false;callDiag('outgoing-call-started',{mode:mode});
    if(!me||open!==target)throw new Error('La conversation a changé. Relance l’appel depuis la bonne conversation.');
    var id=crypto.randomUUID(),room='Malachite-'+id.replace(/-/g,'');
    var ch=sb.channel('malachite-call-session-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'call_sessions',filter:'id=eq.'+id},function(ev){
@@ -302,7 +303,7 @@ function dismissIncoming(id){
     }
    };
    callState.timeout=setTimeout(expirePendingCall,90000);
-  }catch(e){console.error('Appel Malachite',e);var em=e&&e.message?e.message:'erreur inconnue';if(em.indexOf('call_entitlement_required')>=0)em='Les appels nécessitent Premium actif ou un Pass Appels validé.';else if(em.indexOf('mutual_match_required')>=0)em='Appel impossible : ce membre ne figure pas comme match réciproque dans la base. Ouvre un match confirmé.';else if(em.indexOf('call_already_active')>=0)em='Un appel est déjà en cours pour toi ou ce membre. Termine-le avant de recommencer.';else if(em.indexOf('row-level security')>=0||em.indexOf('42501')>=0)em='La base a refusé la création de l’appel. Réessaie après reconnexion.';alert('Appel impossible : '+em);if(sessionChannel){sb.removeChannel(sessionChannel);sessionChannel=null}callState=null}
+  }catch(e){console.error('Appel Malachite',e);var em=e&&e.message?e.message:'erreur inconnue';if(em.indexOf('call_entitlement_required')>=0)em='Les appels nécessitent Premium actif ou un Pass Appels validé.';else if(em.indexOf('mutual_match_required')>=0)em='Appel impossible : ce membre ne figure pas comme match réciproque dans la base. Ouvre un match confirmé.';else if(em.indexOf('call_already_active')>=0)em='Un appel est déjà en cours pour toi ou ce membre. Termine-le avant de recommencer.';else if(em.indexOf('row-level security')>=0||em.indexOf('42501')>=0)em='La base a refusé la création de l’appel. Réessaie après reconnexion.';alert('Appel impossible : '+em);if(sessionChannel){sb.removeChannel(sessionChannel);sessionChannel=null}callState=null;callAcceptStartedAt=0;callFirstAudioRtpLogged=false}
   finally{callBusy=false}
  }
  async function loadJitsi(appId){
@@ -332,6 +333,16 @@ function dismissIncoming(id){
   });
   return jaasSdkPromise;
  }
+ function warmJaasTokenFunction(){
+  if(!sb||!sb.functions||typeof sb.functions.invoke!=='function'||jaasEdgeWarmPromise)return jaasEdgeWarmPromise;
+  var now=Date.now();if(now-jaasEdgeWarmAt<30000)return null;jaasEdgeWarmAt=now;
+  jaasEdgeWarmPromise=sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}}).then(function(result){
+   if(result.error||!result.data||result.data.enabled!==true||result.data.configured!==true||typeof result.data.app_id!=='string'||!/^vpaas-magic-cookie-[a-f0-9]{32}$/i.test(result.data.app_id))throw result.error||new Error('JaaS status unavailable');
+   CALL_PROVIDER_ENABLED=true;window.CALL_PROVIDER_ENABLED=true;JAAS_PUBLIC_APP_ID=result.data.app_id;
+   callDiag('jaas-edge-prewarmed');preloadJitsiSdk();
+  }).catch(function(error){callDiag('jaas-edge-prewarm-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'})}).finally(function(){jaasEdgeWarmPromise=null});
+  return jaasEdgeWarmPromise;
+ }
  function startCallClock(){if(callStartedAt)return;callStartedAt=Date.now();clearInterval(callClockTimer);callClockTimer=setInterval(function(){var node=document.getElementById('malCallTimer');if(node&&callStartedAt){var n=Math.floor((Date.now()-callStartedAt)/1000);node.textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}},1000)}
  function preloadJitsiSdk(){
   if(!CALL_PROVIDER_ENABLED||!JAAS_PUBLIC_APP_ID||window.JitsiMeetExternalAPI)return;
@@ -348,12 +359,12 @@ function dismissIncoming(id){
    finishCall(true).then(function(){alert('Impossible de rejoindre la salle d’appel. La session a été terminée automatiquement. Réessaie.')});
   },45000);
   try{
-   callDiag('call-token-request-start',{mode:state.mode});
+   var tokenStartedAt=performance.now();callDiag('call-token-request-start',{mode:state.mode});
    var tokenResult=await sb.functions.invoke('malachite-jaas-token',{body:{action:'token',session_id:state.id}});
-   callDiag('call-token-ready',{mode:state.mode,ok:!tokenResult.error&&!!(tokenResult.data&&tokenResult.data.jwt)});
+   callDiag('call-token-ready',{mode:state.mode,ok:!tokenResult.error&&!!(tokenResult.data&&tokenResult.data.jwt),requestDurationMs:Math.round(performance.now()-tokenStartedAt)});
    if(tokenResult.error||!tokenResult.data||typeof tokenResult.data.jwt!=='string'||tokenResult.data.domain!=='8x8.vc'||typeof tokenResult.data.roomName!=='string')throw tokenResult.error||new Error('Jeton JaaS invalide ou absent');
    var jaasAppId=window.MalCallRuntime.jaasAppIdFromRoomName(tokenResult.data.roomName);callDiag('jaas-token-validated',{domain:tokenResult.data.domain,appIdFormatValid:true,roomFormatValid:true});
-   await loadJitsi(jaasAppId);
+   var sdkStartedAt=performance.now();await loadJitsi(jaasAppId);callDiag('jaas-sdk-ready',{loadDurationMs:Math.round(performance.now()-sdkStartedAt)});
    if(!callState||callState.id!==state.id)return;
    var p=prof(state.caller?state.callee_id:state.caller_id)||{},name=(mine&&mine.prenom)||'Membre Malachite';
    var callTitle=state.mode==='video'?'Appel vidéo':'Appel audio';
@@ -391,7 +402,7 @@ function dismissIncoming(id){
    jitsiApi.addListener('deviceListChanged',function(){if(!isCurrentConference())return;loadAudioOutputDevices()});
    jitsiApi.addListener('participantJoined',function(){if(!isCurrentConference())return;if(state.joinTimeout){clearTimeout(state.joinTimeout);state.joinTimeout=null}if(state.remoteJoinTimeout){clearTimeout(state.remoteJoinTimeout);state.remoteJoinTimeout=null}callDiag('remote-participant-joined',{participantCount:typeof jitsiApi.getNumberOfParticipants==='function'?jitsiApi.getNumberOfParticipants():null});if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}remoteParticipantConnected=true;stopRingtone();startCallClock();var status=document.getElementById('malCallStatus');if(status)status.textContent='Appel connecté';updateCallAudioStatus()});
    jitsiApi.addListener('participantLeft',function(){if(!isCurrentConference())return;remoteParticipantConnected=false;var status=document.getElementById('malCallStatus');if(status)status.textContent='Correspondant déconnecté · tentative de reconnexion…';updateCallAudioStatus();if(remoteLeaveTimer)clearTimeout(remoteLeaveTimer);remoteLeaveTimer=setTimeout(function(){if(!isCurrentConference())return;remoteLeaveTimer=null;if(typeof callApi.getNumberOfParticipants==='function'&&callApi.getNumberOfParticipants()<=1)finishCall(true)},15000)});
-   jitsiApi.addListener('audioAvailabilityChanged',function(event){if(!isCurrentConference())return;callDiag('audio-availability',{available:event&&typeof event.available==='boolean'?event.available:null,permissionState:callMicPermissionState});if(event&&event.available===true)requestCallMicAutoUnmute(jitsiApi,state.id);updateCallAudioStatus()});
+   jitsiApi.addListener('audioAvailabilityChanged',function(event){if(!isCurrentConference())return;callDiag(event&&event.available===true?'microphone-available':'audio-availability',{available:event&&typeof event.available==='boolean'?event.available:null,permissionState:callMicPermissionState});if(event&&event.available===true)requestCallMicAutoUnmute(jitsiApi,state.id);updateCallAudioStatus()});
     jitsiApi.addListener('videoAvailabilityChanged',function(event){if(!isCurrentConference())return;callDiag('video-availability',{available:event&&typeof event.available==='boolean'?event.available:null,permissionState:callCameraPermissionState});updateCallAudioStatus()});
    jitsiApi.addListener('devicePermissionsChanged',function(event){if(!isCurrentConference())return;var permissions=event&&event.permissions||{},audio=permissions.audio,video=permissions.video;if(audio&&typeof audio.state==='string'){callMicPermissionState=audio.state;callMicPermissionReason=typeof audio.reason==='string'&&/^(user|browser|os|policy)$/.test(audio.reason)?audio.reason:'';if(audio.state==='denied')callMicProblem='Micro refusé ('+(callMicPermissionReason||'cause non précisée')+') · vérifie les permissions Android/Chrome et du site';else if(audio.state==='granted')callMicProblem=''}if(video&&typeof video.state==='string'){callCameraPermissionState=video.state;callCameraPermissionReason=typeof video.reason==='string'&&/^(user|browser|os|policy)$/.test(video.reason)?video.reason:'';if(video.state==='denied')callCameraProblem='Caméra refusée ('+(callCameraPermissionReason||'cause non précisée')+') · vérifie les permissions Android/Chrome et du site';else if(video.state==='granted')callCameraProblem=''}callDiag('device-permissions',{microphone:callMicPermissionState,microphoneReason:callMicPermissionReason,camera:callCameraPermissionState,cameraReason:callCameraPermissionReason});updateCallAudioStatus()});
    jitsiApi.addListener('cameraError',function(event){if(!isCurrentConference())return;var errorType=event&&typeof event.type==='string'?event.type:'unknown';callDiag('camera-error',{errorType:errorType});callCameraProblem='Erreur caméra : '+errorType+' · vérifie la permission et l’entrée vidéo';updateCallAudioStatus()});
@@ -456,6 +467,7 @@ function dismissIncoming(id){
     callMediaStats.videoFramesDecoded=sumDecodedFrames(stats&&stats.framesDecoded);
     callMediaStats.iceState=stats&&typeof stats.iceConnectionState==='string'?stats.iceConnectionState:(stats&&stats.iceConnected===true?'connected':stats&&stats.iceConnected===false?'not-connected':'unknown');
     callMediaStats.updatedAt=Date.now();
+    if(callMediaStats.audioUpload>0&&!callFirstAudioRtpLogged){callFirstAudioRtpLogged=true;callDiag('first-audio-rtp',{audioUploadBps:callMediaStats.audioUpload})}
     callDiag('media-transport-stats',{audioUploadBps:callMediaStats.audioUpload,audioDownloadBps:callMediaStats.audioDownload,videoUploadBps:callMediaStats.videoUpload,videoDownloadBps:callMediaStats.videoDownload,videoFramesDecoded:callMediaStats.videoFramesDecoded,iceState:callMediaStats.iceState});
    }catch(error){
     if(!isCurrentCall())return;
@@ -668,11 +680,11 @@ function dismissIncoming(id){
   }
  };
  async function finishCall(updateServer){
-  var s=callState;if(!s){stopRingtone();clearInterval(callClockTimer);callClockTimer=null;return}
+  var s=callState;if(!s){callAcceptStartedAt=0;callFirstAudioRtpLogged=false;stopRingtone();clearInterval(callClockTimer);callClockTimer=null;return}
   if(s.finishing)return;
   s.finishing=true;
   stopRingtone();if(s.timeout)clearTimeout(s.timeout);if(s.joinTimeout){clearTimeout(s.joinTimeout);s.joinTimeout=null}if(s.remoteJoinTimeout){clearTimeout(s.remoteJoinTimeout);s.remoteJoinTimeout=null}
-  clearInterval(callClockTimer);callClockTimer=null;remoteParticipantConnected=false;if(callStatusPollTimer){clearInterval(callStatusPollTimer);callStatusPollTimer=null}if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}callStartedAt=0;callAcceptStartedAt=0;callMicManuallyChanged=false;callMicToggleBusy=false;callCameraToggleBusy=false;joiningCallId=null;audioOutputDevices=[];callMicProblem='';callCameraProblem='';callMicPermissionReason='';callCameraPermissionReason='';if(callMediaStatsTimer){clearInterval(callMediaStatsTimer);callMediaStatsTimer=null}callMediaStatsBusy=false;
+  clearInterval(callClockTimer);callClockTimer=null;remoteParticipantConnected=false;if(callStatusPollTimer){clearInterval(callStatusPollTimer);callStatusPollTimer=null}if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}callStartedAt=0;callAcceptStartedAt=0;callFirstAudioRtpLogged=false;callMicManuallyChanged=false;callMicToggleBusy=false;callCameraToggleBusy=false;joiningCallId=null;audioOutputDevices=[];callMicProblem='';callCameraProblem='';callMicPermissionReason='';callCameraPermissionReason='';if(callMediaStatsTimer){clearInterval(callMediaStatsTimer);callMediaStatsTimer=null}callMediaStatsBusy=false;
   if(sessionChannel){var ch=sessionChannel;sessionChannel=null;try{sb.removeChannel(ch)}catch(e){}}
   var api=jitsiApi;jitsiApi=null;if(api){try{api.dispose()}catch(e){}}
   closeUI();callState=null;callBusy=false;
