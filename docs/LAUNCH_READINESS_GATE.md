@@ -127,7 +127,7 @@ Le dossier `docs/LAUNCH_OWNER_ACTION_PACK.md` a été ajouté à `main`. Il tran
 
 ### Cohérence du registre de migrations
 
-Une nouvelle comparaison en lecture seule du registre Supabase avec les noms des fichiers présents dans `main` montre que les deux listes ne sont pas strictement identiques (97 entrées enregistrées en production et 95 fichiers de migration dans le dépôt, avec des noms/versions historiques différents). Cela ne prouve pas à lui seul une divergence de schéma, mais interdit un `db push`, une réinitialisation ou une réparation de l'historique à l'aveugle. Toute réconciliation doit comparer les effets SQL réels et préserver l'historique de production. Aucun changement de schéma n'a été effectué à la suite de ce constat.
+Une nouvelle comparaison en lecture seule du registre Supabase avec les noms des fichiers présents dans `main` montre que les deux listes ne sont pas strictement identiques (98 entrées enregistrées en production et 96 fichiers de migration dans le dépôt, avec des noms/versions historiques différents). Les trois migrations de sécurité récentes ont été renommées pour correspondre exactement aux versions de production (20261214081813, 20261214082218 et 20261214090009). Les autres différences historiques restent non réconciliées. Cela ne prouve pas à lui seul une divergence de schéma, mais interdit un `db push`, une réinitialisation ou une réparation de l'historique à l'aveugle. Toute réconciliation doit comparer les effets SQL réels et préserver l'historique de production. Aucun changement de schéma n'a été effectué à la suite de ce constat.
 
 ### Dernier déploiement vérifié
 
