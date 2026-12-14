@@ -393,19 +393,29 @@
   }
 
   function renderSettings() {
-    var html = '<section class="mal-notification-settings"><h3>Préférences</h3>' +
+    var themes = Array.isArray(window.TH) ? window.TH : [];
+    var selectedTheme = Number(window.cth) || 0;
+    var themeOptions = themes.map(function (theme, index) {
+      return '<option value="' + index + '"' + (index === selectedTheme ? ' selected' : '') + '>' + esc(theme[0]) + '</option>';
+    }).join('');
+    var html = '<section class="mal-settings-intro"><span class="ml-auth-kicker">MALACHITE · PERSONNALISATION</span><h3>Réglages</h3><p>Organise ton compte et adapte Malachite à ta façon d’utiliser l’application.</p></section>' +
+      '<section class="mal-settings-group"><h3>Compte</h3><p>Modifie les informations de ton profil et retrouve tes réglages de compte.</p><button type="button" data-action="open-profile">Ouvrir mon profil <span>›</span></button></section>' +
+      '<section class="mal-settings-group"><h3>Confidentialité</h3><p>Gère la visibilité de ton profil et les membres que tu as bloqués.</p><button type="button" data-action="open-privacy">Confidentialité du profil <span>›</span></button><button type="button" data-action="open-blocked">Membres bloqués <span>›</span></button></section>' +
+      '<section class="mal-settings-group"><h3>Discussions</h3><label for="malChatTheme">Fond des conversations</label><select id="malChatTheme">' + themeOptions + '</select><p class="note">Le fond choisi est conservé sur cet appareil.</p></section>' +
+      '<section class="mal-notification-settings mal-settings-group"><h3>Notifications</h3>' +
       '<label><input id="malNotifSound" type="checkbox"' + (soundEnabled ? ' checked' : '') + '> Son des notifications</label>' +
       '<label><input id="malNotifVibration" type="checkbox"' + (vibrationEnabled ? ' checked' : '') + '> Vibration sur cet appareil</label>' +
       '<p class="note">Les notifications restent dans ton historique jusqu’à ce que tu les consultes.</p></section>' +
-      '<section class="mal-display-settings"><h3>Affichage et confort</h3>' +
+      '<section class="mal-display-settings mal-settings-group"><h3>Apparence et accessibilité</h3>' +
       '<label for="malDisplayText">Taille des textes et messages <b id="malDisplayTextValue">' + displaySettings.text + '%</b></label>' +
       '<input id="malDisplayText" type="range" min="85" max="120" step="5" value="' + displaySettings.text + '">' +
       '<label for="malDisplayPhotos">Taille des photos de profils <b id="malDisplayPhotosValue">' + displaySettings.photos + '%</b></label>' +
       '<input id="malDisplayPhotos" type="range" min="65" max="100" step="5" value="' + displaySettings.photos + '">' +
-      '<label for="malDisplayDensity">Taille des éléments de l’interface <b id="malDisplayDensityValue">' + displaySettings.density + '%</b></label>' +
+      '<label for="malDisplayDensity">Densité des éléments de l’interface <b id="malDisplayDensityValue">' + displaySettings.density + '%</b></label>' +
       '<input id="malDisplayDensity" type="range" min="80" max="110" step="5" value="' + displaySettings.density + '">' +
       '<p class="note">Ces réglages s’appliquent à cet appareil uniquement. Tu peux les modifier à tout moment.</p>' +
-      '<button type="button" data-action="reset-display">Réinitialiser l’affichage</button></section>';
+      '<button type="button" data-action="reset-display">Réinitialiser l’affichage</button></section>' +
+      '<section class="mal-settings-group"><h3>Aide et informations</h3><p>Consulte les conditions d’utilisation et les informations de confidentialité de Malachite.</p><button type="button" data-action="open-legal">Conditions et confidentialité <span>›</span></button></section>';
     if (isAdmin()) {
       html += '<section class="mal-announcement-composer"><h3>Publier une annonce</h3>' +
         '<label>Type<select id="malAnnouncementCategory"><option value="news">Actualité</option><option value="alert">Alerte importante</option><option value="system">Information générale</option></select></label>' +
@@ -477,6 +487,19 @@
           if (action.dataset.action === 'mark-all') markAllRead();
           if (action.dataset.action === 'retry-notifications') refreshInbox(true);
           if (action.dataset.action === 'publish') publishAnnouncement();
+          if (action.dataset.action === 'open-profile' || action.dataset.action === 'open-privacy' || action.dataset.action === 'open-blocked') {
+            var destination = action.dataset.action === 'open-blocked' ? '.mal-profile-overlay' : '.mal-privacy-box';
+            closeInbox();
+            if (typeof window.go === 'function') window.go('me');
+            window.setTimeout(function () {
+              var target = document.querySelector(destination) || document.querySelector('.mal-profile-editor') || document.getElementById('v');
+              if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 180);
+          }
+          if (action.dataset.action === 'open-legal') {
+            closeInbox();
+            if (typeof window.malShowLegal === 'function') window.malShowLegal();
+          }
           if (action.dataset.action === 'reset-display') {
             displaySettings = { text: 100, photos: 80, density: 90 };
             localStorage.removeItem('mal-display-text');
@@ -491,6 +514,10 @@
         if (item) openNotification(item.dataset.notificationId);
       });
       backdrop.addEventListener('change', function (event) {
+        if (event.target.id === 'malChatTheme' && typeof window.setTh === 'function') {
+          window.setTh(Number(event.target.value) || 0);
+          return;
+        }
         if (event.target.id === 'malNotifSound') {
           soundEnabled = !!event.target.checked;
           localStorage.setItem('mal-notif-sound', soundEnabled ? 'on' : 'off');
@@ -748,6 +775,27 @@
       'body.mal-chat-mode .chat .m{font-size:var(--mal-chat-font-size,14px)!important}body.mal-chat-mode .chat .m .tm{font-size:var(--mal-chat-meta-font-size,10px)!important}body.mal-chat-mode .sendbar .send>input{font-size:var(--mal-chat-font-size,14px)!important}body:not(.mal-chat-mode)>header #malRefreshTrigger,body:not(.mal-chat-mode)>header #malUserMenuTrigger{position:static!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important;margin:0!important}.mal-card-cover{height:var(--mal-profile-photo-height,288px)!important}.dph{height:var(--mal-discovery-photo-height,312px)!important}',
 ].join('');
     document.head.appendChild(style);
+    var chatStyle = document.createElement('style');
+    chatStyle.textContent = [
+      '.mal-chat-list-page{display:grid;gap:14px;padding:4px 0 18px}',
+      '.mal-chat-list-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 2px 2px}',
+      '.mal-chat-list-head h1{margin:3px 0 4px;font-size:clamp(25px,7vw,32px);letter-spacing:-.045em;color:#351d2a}',
+      '.mal-chat-list-head p{margin:0;color:#907b86;font-size:13px}',
+      '.mal-chat-new{width:44px;height:44px;border:0;border-radius:15px;background:linear-gradient(145deg,#d81b60,#ef5b91);color:#fff;font-size:28px;box-shadow:0 7px 18px #d81b6030}',
+      '.mal-chat-search{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 13px;border:1px solid #eee0e7;border-radius:16px;background:#fff;color:#9c8491}',
+      '.mal-chat-search>span{font-size:22px}.mal-chat-search input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:#382a32!important;font-size:14px!important}.mal-chat-search button{border:0;background:transparent;color:#a58d99;font-size:20px}',
+      '.mal-chat-list-filters{display:flex;gap:8px}.mal-chat-list-filter{padding:8px 15px;border:1px solid #eadbe3;border-radius:99px;background:#fff;color:#826b78;font-size:12px;font-weight:700}.mal-chat-list-filter.active{background:#f8e8ef;border-color:#e5bfd0;color:#96395f}',
+      '.mal-chat-conversations{display:grid;gap:0;margin:0!important;border-top:1px solid #f0e6eb}',
+      '.mal-conversation-row{display:flex!important;align-items:center;gap:12px;width:100%;min-height:78px;padding:12px 5px!important;border:0!important;border-bottom:1px solid #f0e6eb!important;border-radius:0!important;background:transparent!important;text-align:left;box-shadow:none!important;color:#362630!important}',
+      '.mal-conversation-row[hidden]{display:none!important}.mal-conversation-row .conv-avatar{flex:0 0 54px;width:54px;height:54px}.mal-conversation-row .av{width:54px;height:54px;border-radius:50%;overflow:hidden}',
+      '.mal-conversation-row .cb2{flex:1;min-width:0}.mal-conversation-row .cn{display:flex;align-items:center;justify-content:space-between;gap:10px}.mal-conversation-row .cn b{font-size:14px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mal-conversation-row .ct{flex:0 0 auto;color:#9b8791;font-size:11px}.mal-conversation-row .cm{display:flex;align-items:center;gap:7px;margin-top:5px;color:#8e7b85;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mal-conversation-row.un .cn b{color:#321b29}.mal-conversation-row.un .cm{color:#5e4854;font-weight:650}.mal-conversation-row .bd2{margin-left:auto;flex:0 0 auto}',
+      '.mal-conversation-chevron{color:#c3aab7;font-size:24px}.mal-chat-empty,.mal-chat-no-results{padding:38px 18px;text-align:center;color:#8f7a85}.mal-chat-empty>span{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border-radius:18px;background:#f8eaf0;color:#b64c79;font-size:30px}.mal-chat-empty b{display:block;color:#432c38;font-size:16px}.mal-chat-empty p{font-size:13px;line-height:1.5}.mal-chat-empty .b1{margin-top:8px}',
+      'body.mal-chat-mode .chat .m{position:relative;padding-right:38px!important}.msg-more{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#ffffffb8;color:#9a7b8b;font-size:20px;line-height:1;opacity:.82;cursor:pointer}.chat .m.out .msg-more{background:#f7e9ef;color:#8d4866}.msg-more:focus-visible{outline:2px solid #b64c79;outline-offset:2px}',
+      '.mal-settings-intro{padding:4px 2px 8px}.mal-settings-intro h3{margin:5px 0;font-size:22px;color:#382330}.mal-settings-intro p{margin:0;color:#8d7783;font-size:13px;line-height:1.5}.mal-settings-group{display:grid;gap:9px;padding:14px;margin:0 0 10px;border:1px solid #f0e2e9;border-radius:16px;background:#fff}.mal-settings-group h3{margin:0;color:#543445;font-size:14px}.mal-settings-group p{margin:0;color:#907b86;font-size:12px;line-height:1.5}.mal-settings-group>button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border:1px solid #f0e2e9;border-radius:12px;background:#fff9fc;color:#75485e;text-align:left;font-size:13px;font-weight:700}.mal-settings-group>button span{font-size:20px;color:#c18da6}.mal-settings-group select{width:100%;padding:11px 12px;border:1px solid #eadbe3;border-radius:12px;background:#fff;color:#543445;font-size:13px}',
+      '@media(max-width:420px){.mal-chat-list-head h1{font-size:27px}.mal-conversation-row{min-height:72px}.mal-conversation-row .conv-avatar,.mal-conversation-row .av{width:50px;height:50px;flex-basis:50px}}',
+      '@media(prefers-reduced-motion:reduce){.mal-chat-list-page *,.msg-more{transition:none!important;animation:none!important}}'
+    ].join('');
+    document.head.appendChild(chatStyle);
   }
 
   window.malSetPaymentNumber = function () {
