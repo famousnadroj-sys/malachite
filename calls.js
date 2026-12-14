@@ -337,8 +337,10 @@ function dismissIncoming(id){
   if(!sb||!sb.functions||typeof sb.functions.invoke!=='function'||jaasEdgeWarmPromise)return jaasEdgeWarmPromise;
   var now=Date.now();if(now-jaasEdgeWarmAt<30000)return null;jaasEdgeWarmAt=now;
   jaasEdgeWarmPromise=sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}}).then(function(result){
-   if(result.error||!result.data||result.data.enabled!==true||result.data.configured!==true||typeof result.data.app_id!=='string'||!/^vpaas-magic-cookie-[a-f0-9]{32}$/i.test(result.data.app_id))throw result.error||new Error('JaaS status unavailable');
-   CALL_PROVIDER_ENABLED=true;window.CALL_PROVIDER_ENABLED=true;JAAS_PUBLIC_APP_ID=result.data.app_id;
+   if(result.error)throw result.error;
+   var data=result.data||{},enabled=data.enabled===true&&data.configured===true&&typeof data.app_id==='string'&&/^vpaas-magic-cookie-[a-f0-9]{32}$/i.test(data.app_id);
+   CALL_PROVIDER_ENABLED=enabled;window.CALL_PROVIDER_ENABLED=enabled;JAAS_PUBLIC_APP_ID=enabled?data.app_id:'';
+   if(!enabled){callDiag('jaas-edge-prewarm-skipped',{enabled:data.enabled===true,configured:data.configured===true});return}
    callDiag('jaas-edge-prewarmed');preloadJitsiSdk();
   }).catch(function(error){callDiag('jaas-edge-prewarm-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'})}).finally(function(){jaasEdgeWarmPromise=null});
   return jaasEdgeWarmPromise;
