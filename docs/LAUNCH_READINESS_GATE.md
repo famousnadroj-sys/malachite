@@ -70,3 +70,34 @@ Effectuer le test sur deux téléphones distincts, avec deux comptes autorisés 
 - [ ] Noter navigateur/version, modèle, réseau, heure, résultat, délai Accept vers conference joined, état micro, audio RTP entrant/sortant, vidéo RTP et erreurs. Ne jamais copier de jeton ni de donnée privée.
 
 **Critère de réussite :** conversation bidirectionnelle audible et stable, états micro/caméra cohérents, vidéo bidirectionnelle si testée, commandes récupérables après reconnexion. CI et HTTP 200 ne remplacent pas ce test. Toute étape non effectuée doit être marquée « non testée ».
+
+## Addendum — contrôle technique du 14 décembre 2026
+
+Ce complément actualise les preuves techniques sans modifier les critères humains, juridiques ou physiques ci-dessus. Il ne transforme pas le verdict NO-GO en GO.
+
+### Preuves récentes vérifiées
+
+- Commit 8dce1039ccc35922c6b262b66ae698bbab7234e9 sur main : correction de l'affichage des offres d'appels et ajout d'un test empêchant de présenter le Pass Appels comme achetable pendant la fermeture des paiements.
+- Validation GitHub Actions du commit : les 13 jobs de contrôle ont terminé avec succès, y compris le contrôle d'âge 18+, l'ACL/RLS, l'accès aux profils privés, les sessions d'appel, les paiements et les suppressions de dépendances FK.
+- Déploiement de production et vérification HTTPS du site public : succès pour ce commit.
+- Supabase production : projet actif ; contrôle en lecture seule des 30 tables du schéma public : RLS activé partout ; aucun finding critique dans le Security Advisor.
+- Les paiements restent fermés. Ne pas réactiver les offres ni demander de transfert d'argent.
+
+### Avertissements Supabase encore visibles
+
+- La protection contre les mots de passe compromis reste désactivée. Elle doit être activée dans les paramètres Auth du Dashboard par une personne disposant des droits de configuration ; le connecteur disponible ici ne permet pas de modifier ce réglage.
+- Le conseiller de sécurité signale une fonction SECURITY DEFINER publique exécutable par anon : public.get_malachite_referrer_preview(uuid). La définition vérifiée renvoie uniquement prénom et nom d'utilisateur de profils explicitement publics (profile_private=false) et applique les contrôles de suspension/blocage. Ne pas révoquer arbitrairement cet accès qui est utilisé par l'aperçu public de parrainage ; conserver une revue ciblée et des tests de confidentialité.
+- Le conseiller signale aussi des fonctions SECURITY DEFINER exécutables par authenticated. Plusieurs sont des RPC métier qui doivent agir avec des contrôles côté serveur. Ne pas les convertir globalement en SECURITY INVOKER ni révoquer leurs droits sans audit fonction par fonction et tests négatifs.
+
+### Décisions et preuves toujours obligatoires
+
+- Aucun test de restauration réelle d'une sauvegarde de production n'a été exécuté. Les outils disponibles permettent d'inspecter le projet et la base, mais ne fournissent pas une procédure vérifiée d'export/restauration de sauvegarde de production ; aucune opération de restauration sur la base active ne doit être tentée.
+- La suppression de compte reste volontairement non activée : aucune procédure complète et validée ne couvre encore les messages sans FK Auth, les médias, signalements, rendez-vous, archives et sauvegardes. Le projet de politique de conservation reste non approuvé.
+- L'hébergement de production Supabase est toujours en Irlande (eu-west-1). Aucune migration vers la RDC n'a été commandée, financée, autorisée ou testée ; aucune donnée de production ne doit être exportée vers un nouvel hébergeur avant avis juridique et plan de reprise.
+- Les conditions d'utilisation et la politique de confidentialité restent des brouillons internes. Leur publication nécessite l'identité du responsable de traitement, les coordonnées de contact, les finalités/durées exactes, les sous-traitants et un avis juridique congolais.
+- Les choix de parcours d'inscription (notamment Google ou non), de contrôle d'âge et de révocation/récupération des sessions doivent être confirmés et testés.
+- Les procédures de signalement, modération, recours, suspension, incident et support doivent être approuvées et testées avec des comptes de test.
+- L'URL GitHub Pages est déployée et vérifiée techniquement, mais l'acceptation de cette URL comme adresse publique définitive reste une décision du propriétaire ; aucun domaine personnalisé n'est confirmé.
+- Les tests réels sur appareils, notamment l'appel audio bidirectionnel sur deux téléphones, restent à effectuer par le propriétaire. Les résultats CI ne les remplacent pas.
+
+Verdict au 14 décembre 2026 : NO-GO pour l'ouverture générale. Les améliorations techniques sûres sont publiées ; les preuves externes, les décisions du responsable et les tests physiques restent indispensables. Ne pas définir MALACHITE_LAUNCH_APPROVED=true sur la base du seul succès CI/déploiement.
