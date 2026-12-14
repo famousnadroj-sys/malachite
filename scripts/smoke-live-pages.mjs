@@ -204,7 +204,7 @@ const previewBase = "https://famousnadroj-sys.github.io/malachite/match-preview/
 const previewResponse = await fetch(previewBase, { cache: "no-store", signal: AbortSignal.timeout(15000) });
 const previewHtml = await previewResponse.text();
 if (!previewResponse.ok ||
-    !/<meta\\s+name=["']robots["']\\s+content=["']noindex,nofollow["']\\s*>/i.test(previewHtml) ||
+    !previewHtml.includes('<meta name="robots" content="noindex,nofollow">') ||
     !previewHtml.includes("MALACHITE · ENVIRONNEMENT DE ")) {
   throw new Error("Dedicated Match preview must be reachable, visibly marked as staging and excluded from search indexing.");
 }
