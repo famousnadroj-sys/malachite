@@ -1542,7 +1542,7 @@ function malRenderNavigation(){
 var MAL_VIEW_STATE_KEY='malachite:view:v1';
 function persistMalView(){
  if(!me)return;
- var allowed=['home','match','search','chat','calls','rdv','payment','offres','me','adm'];
+ var allowed=['home','match','search','chat','calls','rdv','offres','me','adm'];
  var savedTab=allowed.indexOf(tab)>=0?tab:'home';
  var savedOpen=savedTab==='chat'&&open&&open!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(open))?String(open):null;
  try{sessionStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify({uid:me.id,tab:savedTab,open:savedOpen,at:Date.now()}))}catch(e){}
