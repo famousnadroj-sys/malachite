@@ -14,7 +14,9 @@ test("username login rejects unapproved browser origins and does not emit wildca
 
 test("username login bounds request size before parsing credentials", () => {
   assert.match(source, /contentLength > 8192/);
-  assert.match(source, /readBodyLimited\(req, 8192\)/);\n  assert.match(source, /if \(total > maxBytes\)/);\n  assert.match(source, /await reader\.cancel\(\)/);
+  assert.match(source, /readBodyLimited\(req, 8192\)/);
+  assert.match(source, /if \(total > maxBytes\)/);
+  assert.match(source, /await reader\.cancel\(\)/);
 });
 
 test("username availability checks and password attempts share server-side rate limiting", () => {
