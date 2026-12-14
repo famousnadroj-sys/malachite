@@ -1160,11 +1160,14 @@ if (!offerUxSource.includes('var paymentsEnabled = window.MAL_PAYMENTS_ENABLED =
 
 const receiptOcrSource = fs.readFileSync('supabase/functions/malachite-ai-manager/index.ts', 'utf8');
 const adminPaymentUiSource = fs.readFileSync('malachite-avatar-ui.js', 'utf8');
-if (!receiptOcrSource.includes('Deno.env.get("MALACHITE_AI_RECEIPT_OCR_ENABLED") !== "true"') ||
-    !receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
+if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
+    !receiptOcrSource.includes('if (action === "analyze_payment_receipt")') ||
+    receiptOcrSource.includes('analyzePaymentReceipt') ||
+    receiptOcrSource.includes('imageToBase64') ||
+    receiptOcrSource.includes('storage.from("payment-receipts").download') ||
     adminPaymentUiSource.includes('malAiAutoAnalyzePayments') ||
     adminPaymentUiSource.includes('malAiAnalyzePayment')) {
-  throw new Error('Payment receipt images must not be sent automatically to Gemini; OCR stays disabled until privacy and transfer approval.');
+  throw new Error('Payment receipt OCR and receipt-image transfer to Gemini must remain removed until legal approval.');
 }
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
