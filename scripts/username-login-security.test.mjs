@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const source = readFileSync(new URL("../supabase/functions/username-login/index.ts", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261214100000_harden_username_login_edge_rate_limits.sql", import.meta.url), "utf8");
+
+test("username login rejects unapproved browser origins and does not emit wildcard CORS", () => {
+  assert.match(source, /ALLOWED_ORIGINS\s*=\s*new Set\(/);
+  assert.match(source, /if \(origin && !ALLOWED_ORIGINS\.has\(origin\)\)/);
+  assert.match(source, /Access-Control-Allow-Origin.*origin/);
+  assert.doesNotMatch(source, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/);
+});
+
+test("username login bounds request size before parsing credentials", () => {
+  assert.match(source, /contentLength > 8192/);
+  assert.match(source, /byteLength > 8192/);
+});
+
+test("username availability checks and password attempts share server-side rate limiting", () => {
+  assert.match(source, /consume_username_login_attempt/);
+  assert.match(source, /p_ip_hash:\s*ipHash/);
+  assert.match(source, /p_username_hash:\s*usernameHash/);
+  assert.match(source, /allowed !== true/);
+});
+
+test("rate limiting is atomic and unavailable to public database roles", () => {
+  assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /v_ip_count >= 40 or v_username_count >= 20/);
+  assert.match(migration, /revoke all on function public\.consume_username_login_attempt\(text, text\) from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\.consume_username_login_attempt\(text, text\) to service_role/i);
+});
