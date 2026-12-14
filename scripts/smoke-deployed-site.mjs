@@ -31,6 +31,9 @@ async function get(path, expectedText = null, maxAttempts = 5) {
 }
 
 const productionHtml = await get("", "MALACHITE");
+if (!productionHtml.includes('app-core.js?v=20261214-stable-navigation-v201') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+  throw new Error("Production HTML must load the verified v201 app core and stable navigation stylesheet.");
+}
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
   throw new Error("La page publique ne doit exposer aucun lien vers l'environnement de test Match.");
 }
@@ -72,7 +75,7 @@ if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes
 }
 
 
-const appCore = await get("app-core.js?v=20261214-stable-navigation-v200", "rpc('update_my_preferences'");
+const appCore = await get("app-core.js?v=20261214-stable-navigation-v201", "rpc('update_my_preferences'");
 if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.includes("function malRetrySession()")) {
   throw new Error("The deployed app core must include v170 auth-session retry and explicit recovery.");
 }
