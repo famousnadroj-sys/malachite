@@ -55,7 +55,7 @@ const productionAssets = [
   ["calls.js?v=20261214-call-accept-refined-icons-v196", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261214-global-settings-icons-v3", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v210"],
+  ["sw.js", "malachite-static-v211"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -66,16 +66,17 @@ const productionAssets = [
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v210");
+const deployedWorker = await get("sw.js", "malachite-static-v211");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
 
 
-const appCore = await get("app-core.js?v=20261214-nav-stable-icons-v197", "rpc('update_my_preferences'");
+const appCore = await get("app-core.js?v=20261214-startup-recovery-v198", "rpc('update_my_preferences'");
 if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.includes("function malRetrySession()")) {
   throw new Error("The deployed app core must include v170 auth-session retry and explicit recovery.");
 }
+if (!appCore.includes("function malFailStartup(message)") || !appCore.includes("window.malShowStartupRecovery(malStartupMessage,true);") || !productionHtml.includes("function showRecovery(message,force)")) throw new Error("Deployed startup must recover independently when session verification stalls.");
 if (!appCore.includes("malUpdateProgressComplete") || !appCore.includes("function malUpdateProgressUI(")) throw new Error("The deployed app core must provide persistent refresh progress.");
  if (!appCore.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !appCore.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}")) throw new Error("The deployed app core must paint progress completion before the synchronous interface render.");
 const calls = await get("calls.js", "JitsiMeetExternalAPI");

@@ -52,12 +52,12 @@ for (const url of supabaseCdnUrls) {
 if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
   throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
 }
-for (const asset of ['./app-core.js?v=20261214-nav-stable-icons-v197', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
+for (const asset of ['./app-core.js?v=20261214-startup-recovery-v198', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261214-nav-stable-icons-v197" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261214-startup-recovery-v198" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261214-call-accept-refined-icons-v196" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -67,7 +67,7 @@ if (!updateAppCore.includes('window.malCheckForServiceWorkerUpdate=function()') 
   throw new Error('Manual refresh must be able to request a fresh Service Worker update check.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v210') ||
+if (!startupWorker.includes('malachite-static-v211') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -77,14 +77,20 @@ if (startupWorker.includes('supabase.min.js') || !startupWorker.includes('dist/u
   throw new Error('The service worker must cache the valid Supabase UMD asset path.');
 }
 const startupAuthRecovery = fs.readFileSync('app-core.js', 'utf8');
+if (!startupAuthRecovery.includes('function malFailStartup(message)') ||
+    !startupAuthRecovery.includes("malUpdateProgressComplete('Connexion à vérifier · réessaie');") ||
+    !startupAuthRecovery.includes('window.malShowStartupRecovery(malStartupMessage,true);') ||
+    !fs.readFileSync('index.html', 'utf8').includes('function showRecovery(message,force)')) {
+  throw new Error('A blocked session check must dismiss progress before rendering and force the independent recovery screen.');
+}
 if (!startupAuthRecovery.includes('async function malReadSessionWithRetry()') ||
     !startupAuthRecovery.includes('if(malSessionReadPromise)return malSessionReadPromise') ||
     !startupAuthRecovery.includes('Promise.race([sessionPromise,timeoutPromise])') ||
     !startupAuthRecovery.includes("window.setTimeout(function(){reject(new Error('La vérification de la session Supabase dépasse le délai autorisé.'))},4500)") ||
-    !startupAuthRecovery.includes("malStartupPending=true;malStartupMessage='La vérification de la session prend trop de temps.';malAuthBooted=false;") ||
+    !startupAuthRecovery.includes("malFailStartup('La vérification de ta session prend trop de temps. Vérifie ta connexion puis réessaie.')") ||
     !startupAuthRecovery.includes('Connexion non vérifiée. Vérifie Internet puis réessaie.') ||
     !startupAuthRecovery.includes('onclick="window.location.reload()"') ||
-    !startupAuthRecovery.includes("malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.'")) {
+    !startupAuthRecovery.includes("malStartupPending=true;malStartupMessage=message||'Connexion non vérifiée. Vérifie Internet puis réessaie.';malAuthBooted=false;")) {
   throw new Error('Supabase session restoration must have a bounded timeout and a reload recovery instead of waiting forever or showing a false signed-out state.');
 }
 if (!startupAuthRecovery.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
@@ -932,7 +938,7 @@ if (!memberExperience.includes('button.parentNode !== header') ||
 
 if (!html.includes('malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
     !sw.includes('./malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
-    !sw.includes('malachite-static-v210')) {
+    !sw.includes('malachite-static-v211')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1177,13 +1183,13 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v210') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v211') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
 const installShellEnd = fastRefreshWorker.indexOf('];', installShellStart);
 const installShellSource = installShellStart >= 0 && installShellEnd > installShellStart ? fastRefreshWorker.slice(installShellStart, installShellEnd) : '';
-if (!installShellSource.includes('"./app-core.js?v=20261214-nav-stable-icons-v197"') ||
+if (!installShellSource.includes('"./app-core.js?v=20261214-startup-recovery-v198"') ||
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
@@ -1218,7 +1224,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('secondaryResults=await Promise.allSettled') || !fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('A secondary request failure must not abort the remaining profile, discovery, appointment and Match loading tasks.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261214-nav-stable-icons-v197"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261214-startup-recovery-v198"')) {
   throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
 }
 
@@ -1301,7 +1307,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v210')) {
+    !sw.includes('malachite-static-v211')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 

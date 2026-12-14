@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261214-call-accept-refined-icons-v196";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v210";
+const staticCacheMarker = "malachite-static-v211";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -34,7 +34,7 @@ if (isPullRequest) {
   if (!ux.includes("mal-user-menu-icon svg") || !ux.includes("mal-call-icon") || !ux.includes("--mal-text-scale")) {
     throw new Error("PR candidate must use refined vector icons and apply display preferences throughout conversations.");
   }
-  if (!html.includes("./app-core.js?v=20261214-nav-stable-icons-v197") ||
+  if (!html.includes("./app-core.js?v=20261214-startup-recovery-v198") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -108,7 +108,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261214-nav-stable-icons-v197";
+const appCoreAsset = "app-core.js?v=20261214-startup-recovery-v198";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
@@ -146,6 +146,7 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
     !app.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
   throw new Error("Production Supabase configuration is missing from the public application.");
 }
+if (!isPullRequest && (!app.includes("function malFailStartup(message)") || !app.includes("window.malShowStartupRecovery(malStartupMessage,true);") || !readFileSync("index.html", "utf8").includes("function showRecovery(message,force)"))) throw new Error("Live startup must force the recovery screen and clear progress when session verification stalls.");
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI("))) throw new Error("Live app core is missing the persistent refresh progress indicator.");
  if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
 
@@ -161,7 +162,7 @@ if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malA
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261214-nav-stable-icons-v197")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261214-startup-recovery-v198")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {

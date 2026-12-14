@@ -1608,6 +1608,21 @@ function malRecoverInitialSession(session){
  return true;
 }
 function malStartupView(){var failed=malStartupMessage==='Connexion non vérifiée. Vérifie Internet puis réessaie.'||malStartupMessage==='La vérification de la session prend trop de temps.';var snap=failed?null:malReadFastHome();if(snap&&snap.html)return '<div class="mal-fast-refresh-note" role="status" style="padding:8px 12px;text-align:center;font:12px system-ui;color:#8b6075;background:#fff4f8;border-bottom:1px solid #f1d2df">Actualisation rapide · restauration de ton interface…</div>'+snap.html;var status=malStartupMessage||'Restauration de ton interface…';return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt="Malachite"><p style="text-align:center;color:#8b6075;font-size:13px">'+status+'</p>'+(failed?'<button type="button" class="b1" onclick="window.location.reload()" style="margin:10px auto;min-width:150px">Réessayer</button>':'')+'</section>'}
+function malFailStartup(message){
+ if(!malStartupPending)return;
+ malStartupPending=true;malStartupMessage=message||'Connexion non vérifiée. Vérifie Internet puis réessaie.';malAuthBooted=false;
+ if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}
+ // Dismiss the update overlay before touching the app root: rendering can be the blocked step.
+ malUpdateProgressComplete('Connexion à vérifier · réessaie');
+ if(typeof window.malShowStartupRecovery==='function'){
+  window.malShowStartupRecovery(malStartupMessage,true);
+  return;
+ }
+ var root=$('v');
+ if(root){
+  root.innerHTML='<section role="alert" style="max-width:520px;margin:12vh auto;padding:26px 20px;text-align:center;font:15px/1.55 system-ui;color:#3A1224;background:#fff;border:1px solid #F3CCDA;border-radius:20px"><h2>MALACHITE ne démarre pas</h2><p style="color:#7A5566">'+esc(malStartupMessage)+'</p><button type="button" class="b1" onclick="window.location.reload()">Réessayer</button></section>';
+ }
+}
 async function malRetrySession(){malStartupMessage='Vérification de ta session…';draw();try{var r=await malReadSessionWithRetry();if(r.error)throw r.error;me=r.data&&r.data.session?r.data.session.user:null;if(!me){malStartupPending=false;malStartupMessage='';malAuthBooted=true;malRenderNavigation();draw();return}restoreMalView();malStartupPending=false;malStartupMessage='';malAuthBooted=true;malRenderNavigation();await load();if(tab==='chat')await loadChat();draw(true)}catch(e){malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.';draw()}}
 function founderDashboard(){
  if(!me||!malAdminAuthorized)return '<section class="card"><h2>Accès réservé</h2><p class="note">Cet espace est privé.</p></section>';
@@ -1643,8 +1658,7 @@ window.addEventListener('pageshow',function(e){if(e.persisted)malResumeSession()
 draw();malUpdateProgressStep(58,'Vérification de ta session…');
 window.__malStartupWatchdogTimer=window.setTimeout(function(){
  if(!malStartupPending)return;
- malStartupPending=true;malStartupMessage='La vérification de la session prend trop de temps.';malAuthBooted=false;
- draw();malUpdateProgressComplete('Connexion à vérifier · réessaie');
+ malFailStartup('La vérification de ta session prend trop de temps. Vérifie ta connexion puis réessaie.');
 },12000);
 malReadSessionWithRetry().then(function(r){
  if(!malStartupPending)return;
@@ -1668,4 +1682,4 @@ malReadSessionWithRetry().then(function(r){
    try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}
   });
  }else{draw();malUpdateProgressComplete('Version installée')}
-}).catch(function(error){if(!malStartupPending)return;if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}console.warn('Malachite session restore failed',error);malStartupPending=true;malStartupMessage='Connexion non vérifiée. Vérifie Internet puis réessaie.';malAuthBooted=false;draw();malUpdateProgressComplete('Connexion à vérifier · réessaie')});
+}).catch(function(error){if(!malStartupPending)return;if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}console.warn('Malachite session restore failed',error);malFailStartup('Connexion non vérifiée. Vérifie Internet puis réessaie.');});
