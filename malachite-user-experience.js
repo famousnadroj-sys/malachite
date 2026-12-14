@@ -760,12 +760,14 @@
   };
 
   window.malSetOfferPage = function (page) {
+    if (Number(page) === 3 && window.MAL_PAYMENTS_ENABLED !== true) page = 2;
     offerPage = Math.max(1, Math.min(3, Number(page) || 1));
     if (typeof window.draw === 'function') window.draw(true);
     if (offerPage === 3 && typeof window.loadMyPayments === 'function') window.setTimeout(window.loadMyPayments, 0);
   };
 
   function renderOffers() {
+    var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;
     if (typeof window.refreshOfferPremiumStatus === 'function') window.refreshOfferPremiumStatus();
     var user = currentUser();
     var status = window.st && user && window.st[user.id] ? window.st[user.id] : {};
@@ -774,19 +776,29 @@
     var orange = window.ORANGE || '';
     var steps = '<div class="mal-offer-steps">' +
       [1, 2, 3].map(function (page) {
-        var label = page === 1 ? 'Découvrir' : page === 2 ? 'Comparer' : 'Souscrire';
-        return '<button type="button" class="' + (offerPage === page ? 'active' : '') + '" onclick="malSetOfferPage(' + page + ')">' + page + '. ' + label + '</button>';
+        var label = page === 1 ? 'Découvrir' : page === 2 ? 'Comparer' : paymentsEnabled ? 'Souscrire' : 'Fermé';
+        var disabled = page === 3 && !paymentsEnabled;
+        return '<button type="button" ' + (disabled ? 'disabled ' : '') + 'class="' + (offerPage === page ? 'active' : '') + '" onclick="malSetOfferPage(' + page + ')">' + page + '. ' + label + '</button>';
       }).join('') + '</div>';
     var intro = '<div class="mal-offer-intro"><div><span class="ml-auth-kicker">MALACHITE · OFFRES</span><h2>' +
-      (offerPage === 1 ? 'Choisis ton expérience.' : offerPage === 2 ? 'Compare en un coup d’œil.' : 'Finalise ton paiement.') +
+      (offerPage === 1 ? 'Choisis ton expérience.' : offerPage === 2 ? 'Compare en un coup d’œil.' : paymentsEnabled ? 'Finalise ton paiement.' : 'Les paiements sont temporairement suspendus.') +
       '</h2><p>' + (offerPage === 1 ? 'Des avantages simples, sans texte inutile.' : offerPage === 2 ? 'Les différences essentielles entre les offres.' : 'Envoie ton paiement et conserve ta référence.') + '</p></div></div>';
     var body = '';
     if (offerPage === 1) {
+      var premiumPriceLabel = premiumActive ? 'Déjà actif' : paymentsEnabled ? '2 USD / 30 jours' : 'Souscription suspendue';
+      var premiumCopy = paymentsEnabled ? 'Messages sans quota, rendez-vous illimités et appels audio/vidéo inclus.' : 'Les nouvelles souscriptions et les renouvellements sont temporairement fermés. Les avantages déjà actifs restent valables jusqu’à leur expiration. Ne transfère aucun argent.';
+      var boostPriceLabel = paymentsEnabled ? '0,50 USD / 24 h' : 'Indisponible temporairement';
+      var boostCopy = paymentsEnabled ? 'Ton profil remonte en priorité dans Découvrir.' : 'Le Boost ne peut pas être acheté tant que les paiements sont désactivés. Ne transfère aucun argent.';
+      var callPassCard = premiumActive
+        ? '<article class="mal-offer-card"><h3>Appels audio et vidéo</h3><p>Déjà inclus dans ton Premium actif.</p></article>'
+        : paymentsEnabled
+          ? '<article class="mal-offer-card"><h3>Pass Appels <span class="price">1 USD / 7 jours</span></h3><p>Appels audio et vidéo avec tes matchs pendant 7 jours.</p></article>'
+          : '<article class="mal-offer-card"><h3>Pass Appels indisponible</h3><p>Les appels sont inclus dans Premium actif. Aucun Pass Appels ne peut être acheté pour le moment.</p></article>';
       body = '<div class="mal-offer-grid">' +
         '<article class="mal-offer-card"><h3>Gratuit <span class="price">0 USD</span></h3><p>Découvrir, aimer et discuter avec tes matchs.</p></article>' +
-        '<article class="mal-offer-card featured"><h3>Premium <span class="price">2 USD / 30 jours</span></h3><p>Messages sans quota, rendez-vous illimités et appels audio/vidéo inclus.</p></article>' +
-        '<article class="mal-offer-card"><h3>Boost <span class="price">0,50 USD / 24 h</span></h3><p>Ton profil remonte en priorité dans Découvrir.</p></article>' +
-        (premiumActive ? '<article class="mal-offer-card"><h3>Appels audio et vidéo</h3><p>Déjà inclus dans ton Premium actif.</p></article>' : '<article class="mal-offer-card"><h3>Pass Appels <span class="price">1 USD / 7 jours</span></h3><p>Appels audio et vidéo avec tes matchs pendant 7 jours.</p></article>') +
+        '<article class="mal-offer-card featured"><h3>Premium <span class="price">' + premiumPriceLabel + '</span></h3><p>' + premiumCopy + '</p></article>' +
+        '<article class="mal-offer-card"><h3>Boost <span class="price">' + boostPriceLabel + '</span></h3><p>' + boostCopy + '</p></article>' +
+        callPassCard +
         '</div><button type="button" class="mal-offer-next" onclick="malSetOfferPage(2)">Comparer les avantages →</button>';
     } else if (offerPage === 2) {
       body = '<div class="mal-offer-card"><table class="mal-offer-table"><thead><tr><th>Avantage</th><th>Gratuit</th><th>Premium</th></tr></thead><tbody>' +
@@ -795,12 +807,12 @@
         '<tr><td>Rendez-vous</td><td>1 / semaine</td><td class="yes">Illimités</td></tr>' +
         '<tr><td>Appels audio et vidéo</td><td class="no">Pass séparé</td><td class="yes">Inclus</td></tr>' +
         '<tr><td>Boost de visibilité</td><td>Option payante</td><td>Option payante</td></tr>' +
-        '</tbody></table></div><div class="mal-offer-card"><h3>Options à la carte</h3><p>Boost : 0,50 USD / 24 h · Les coordonnées des matchs sont incluses avec Premium. Pass Appels : 1 USD / 7 jours (inutile avec Premium actif).</p></div>' +
-        '<button type="button" class="mal-offer-next" onclick="malSetOfferPage(3)">Choisir et payer →</button>';
+        '</tbody></table></div><div class="mal-offer-card"><h3>Options à la carte</h3><p>' + (paymentsEnabled ? 'Boost : 0,50 USD / 24 h · Les coordonnées des matchs sont incluses avec Premium. Pass Appels : 1 USD / 7 jours (inutile avec Premium actif).' : 'Les options payantes sont temporairement indisponibles. Les coordonnées des matchs restent incluses avec un Premium déjà actif. Ne transfère aucun argent.') + '</p></div>' +
+        (paymentsEnabled ? '<button type="button" class="mal-offer-next" onclick="malSetOfferPage(3)">Choisir et payer →</button>' : '<button type="button" class="mal-offer-next" disabled>Paiements temporairement suspendus</button>');
     } else if (window.MAL_PAYMENTS_ENABLED !== true) {
       body = '<div class="mal-offer-card"><h3>Paiements temporairement désactivés</h3><p>Ne transfère aucun argent. Les numéros de réception et les modalités seront confirmés avant l’ouverture.</p></div>';
     } else {
-      var callOption = premiumActive ? '' : '<option value="Appels">Pass Appels — 1 USD / 7 jours</option>';
+      var callOption = premiumActive || !paymentsEnabled ? '' : '<option value="Appels">Pass Appels — 1 USD / 7 jours</option>';
       body = '<div class="mal-offer-pay"><div class="mal-offer-card"><h3>Numéro destinataire</h3>' +
         '<p id="malPayNumber">Airtel Money : ' + (airtel ? esc(airtel) : 'Numéro non configuré') + '</p>' +
         '<p class="note">Le numéro change selon le réseau choisi.</p>' +
