@@ -1194,7 +1194,7 @@ if (!installShellSource.includes('"./app-core.js?v=20261214-update-flow-v199"') 
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
 
-if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('var malUpdateState=null;') || fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY') || !fastRefreshSource.includes("data.type!=='MAL_UPDATE_PROGRESS'")) throw new Error('Update progress must be isolated from session restoration and driven by service-worker download events.');
+if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('var malUpdateState=null;') || fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY') || !fastRefreshSource.includes("data.type!=='MAL_UPDATE_PROGRESS'") || !fastRefreshSource.includes("data.type==='MAL_UPDATE_FAILED'")) throw new Error('Update progress must be isolated from session restoration and driven by service-worker download events.');
 if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id))") ||
     !appCoreSource.includes('function malHasAdminHint(uid)') ||
     !appCoreSource.includes('malSetAdminHint(uid,allowed);') ||
