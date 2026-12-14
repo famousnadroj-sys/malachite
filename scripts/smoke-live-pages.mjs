@@ -150,13 +150,13 @@ if (!isPullRequest && (!app.includes("function malFailStartup(message)") || !app
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI(") || !app.includes("var malUpdateState=null;") || app.includes("MAL_UPDATE_PROGRESS_KEY") || !app.includes("MAL_UPDATE_PROGRESS") || !app.includes("MAL_UPDATE_FAILED"))) throw new Error("Live app core is missing isolated service-worker update progress.");
  if (!isPullRequest && (!app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}") || /malUpdateProgress(?:Step|Complete)\((?:45|58|68|76)|malUpdateProgressComplete\('Session vérifiée/.test(app))) throw new Error("Live session restoration must remain independent from service-worker update progress.");
 
-if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
+if (!isPullRequest && (!app.includes("document.addEventListener('click',malActivateNavigation,true)") ||
     !app.includes("target.closest('nav#nav button[data-k]')") ||
     !app.includes("document.__malStableNavigationBound") ||
-    app.includes("button.addEventListener('touchend',malActivateNavigation") ||
-    app.includes("button.addEventListener('pointerup',malActivateNavigation") ||
+    app.includes("document.addEventListener('touchend',malActivateNavigation") ||
+    app.includes("document.addEventListener('pointerup',malActivateNavigation") ||
     !app.includes("malBindStableNavigation();") ||
-    !app.includes("function malBindNavigationButton(button)") ||
+    app.includes("function malBindNavigationButton(button)") ||
     !app.includes("function malHasAdminHint(uid)") ||
     app.includes('onclick="goTab(') || app.includes('malFounderLandingDone') ||
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
