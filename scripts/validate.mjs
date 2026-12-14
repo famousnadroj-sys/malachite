@@ -1102,3 +1102,11 @@ if (authLockTests.status !== 0) {
   throw new Error('Supabase auth-lock deferral regression tests failed.');
 }
 process.stdout.write(authLockTests.stdout || '');
+
+const usernameLoginTests = spawnSync(process.execPath, ['--test', 'scripts/username-login-security.test.mjs'], { encoding: 'utf8' });
+if (usernameLoginTests.status !== 0) {
+  process.stderr.write(usernameLoginTests.stdout || '');
+  process.stderr.write(usernameLoginTests.stderr || '');
+  throw new Error('Username login security regression tests failed.');
+}
+process.stdout.write(usernameLoginTests.stdout || '');
