@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync('app-core.js', 'utf8');
-const start = source.indexOf('// One delegated navigation click handler.');
+const start = source.indexOf('function malSyncNavigationState()');
 const end = source.indexOf('function online(', start);
 assert.ok(start >= 0 && end > start, 'document-level navigation delegate must exist');
 const navigationSource = source.slice(start, end);
