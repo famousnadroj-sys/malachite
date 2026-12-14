@@ -1780,5 +1780,33 @@ nav#nav button.on{color:#c51d59!important;background:#fff0f5!important;font-weig
 nav#nav button.on::before{content:"";position:absolute;top:2px;left:50%;transform:translateX(-50%);width:22px;height:3px;border-radius:99px;background:#d81b60}
 nav#nav button:focus-visible{outline:3px solid #d81b60!important;outline-offset:-3px!important}
 </style>
+
+<style id="malachite-quiet-premium-density">
+:root{--mal-ui-font:14px;--mal-ui-radius:16px}
+body{font-size:var(--mal-ui-font);line-height:1.55}
+body:not(.mal-chat-mode)>header{min-height:58px!important;padding:9px 14px!important}
+body:not(.mal-chat-mode)>header .brand{font-size:clamp(20px,4.5vw,24px)!important;letter-spacing:-.035em!important}
+main#v h1{font-size:clamp(25px,4vw,34px)!important;line-height:1.13!important;letter-spacing:-.025em!important}
+main#v h2{font-size:clamp(20px,3vw,27px)!important;line-height:1.18!important}
+main#v h3{font-size:16px!important;line-height:1.25!important}
+main#v p,main#v label,main#v input,main#v select,main#v textarea{font-size:14px}
+main#v .card,main#v .box,main#v .plan{border-radius:var(--mal-ui-radius)!important}
+main#v .card,main#v .box{padding:clamp(11px,2vw,16px)}
+main#v img:not(.av img):not(.conv-avatar img):not(.mal-chat-profile img):not(#msgs img):not(.logo img):not(nav img){max-height:var(--mal-profile-photo-height,280px);object-fit:cover}
+nav#nav button small{font-size:8px!important}
+nav#nav button span svg{width:18px!important;height:18px!important}
+button,input,select,textarea{font-family:inherit}
+button{touch-action:manipulation}
+@media(max-width:600px){
+ body:not(.mal-chat-mode)>header{min-height:54px!important;padding:7px 10px!important}
+ main#v{padding-left:12px!important;padding-right:12px!important}
+ main#v h1{font-size:clamp(23px,7vw,30px)!important}
+ main#v h2{font-size:clamp(19px,5.5vw,24px)!important}
+ main#v .card,main#v .box{padding:11px!important}
+ main#v img:not(.av img):not(.conv-avatar img):not(.mal-chat-profile img):not(#msgs img):not(.logo img):not(nav img){max-height:var(--mal-profile-photo-height,245px)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+
 </body>
 </html>
