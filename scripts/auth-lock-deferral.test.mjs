@@ -116,7 +116,7 @@ test("app INITIAL_SESSION runs the real recovery helper but defers rendering and
   const session = { user: { id: "next-user" } };
   h.callback("INITIAL_SESSION", session);
   assert.equal(h.context.me.id, "next-user");
-  assert.deepEqual(h.effects.map(x => x[0]), ["progress-step", "progress-complete"]);
+  assert.deepEqual(h.effects, [], "session restoration must not write to the service-worker update progress UI");
   assert.equal(h.queue.length, 1, "initial recovery must schedule its UI and profile work");
   assert.equal(h.effects.some(x => ["draw", "load", "restoreMalView", "malRenderNavigation"].includes(x[0])), false);
   assert.equal(h.supabase.length, 0, "no Supabase request may start inside INITIAL_SESSION recovery");

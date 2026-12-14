@@ -1,11 +1,18 @@
 // Mobile navigation pointer fallback ships with the v165 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
-const CACHE = "malachite-static-v211";
+const CACHE = "malachite-static-v212";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"];
-const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261214-call-accept-refined-icons-v196", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261214-global-settings-icons-v3", "./app-core.js?v=20261214-startup-recovery-v198", "./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1", "./malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
+const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261214-call-accept-refined-icons-v196", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-campaigns.js", "./malachite-performance.js", "./malachite-ad-studio.js", "./admin-push.js", "./malachite-user-experience.js?v=20261214-global-settings-icons-v3", "./app-core.js?v=20261214-update-flow-v199", "./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1", "./malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
+async function notifyUpdateProgress(percent,label){
+ try{
+  const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  clients.forEach((client)=>client.postMessage({type:'MAL_UPDATE_PROGRESS',percent,label}));
+ }catch(_){}
+}
+
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261214-call-accept-refined-icons-v196", "./i18n.js", "./app-core.js?v=20261214-startup-recovery-v198"];
+const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261214-call-accept-refined-icons-v196", "./i18n.js", "./app-core.js?v=20261214-update-flow-v199"];
 
 async function fetchRequiredAsset(path) {
   let lastError;
@@ -31,16 +38,25 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     try {
-      // Download the entire critical shell before writing any entry. A failed
-      // attempt leaves the previous active cache untouched and retries once.
-      const downloaded = await Promise.all(
-        INSTALL_SHELL.map(async (path) => [path, await fetchRequiredAsset(path)])
-      );
+      let completed = 0;
+      await notifyUpdateProgress(4, "Préparation du téléchargement…");
+      // Fetch the small critical shell concurrently; optional modules remain lazy-loaded.
+      const downloaded = await Promise.all(INSTALL_SHELL.map(async (path) => {
+        const response = await fetchRequiredAsset(path);
+        completed++;
+        const percent = 8 + Math.round((completed / INSTALL_SHELL.length) * 76);
+        await notifyUpdateProgress(percent, "Téléchargement des fichiers essentiels (" + completed + "/" + INSTALL_SHELL.length + ")…");
+        return [path, response];
+      }));
+      await notifyUpdateProgress(88, "Vérification des fichiers téléchargés…");
       await Promise.all(downloaded.map(([path, response]) => cache.put(path, response)));
-      // Activate a fully cached release immediately so installed PWAs do not remain on stale code.
+      await notifyUpdateProgress(96, "Installation de la nouvelle version…");
+      // Only activate after every required asset is fetched and committed to the new cache.
       await self.skipWaiting();
     } catch (error) {
       await caches.delete(CACHE);
+      await notifyUpdateProgress(0, "Téléchargement interrompu · ancienne version conservée.");
+      try { const clients = await self.clients.matchAll({type:'window',includeUncontrolled:true}); clients.forEach((client) => client.postMessage({type:'MAL_UPDATE_FAILED'})); } catch (_) {}
       throw error;
     }
   })());
