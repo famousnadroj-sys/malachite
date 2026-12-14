@@ -9,6 +9,7 @@
   var toastSeen = Object.create(null);
   var soundEnabled = localStorage.getItem('mal-notif-sound') !== 'off';
   var vibrationEnabled = localStorage.getItem('mal-notif-vibration') !== 'off';
+  var reducedEffects = localStorage.getItem('mal-reduced-effects') === 'on';
   var displaySettings = {
     text: Number(localStorage.getItem('mal-display-text')) || 100,
     photos: Number(localStorage.getItem('mal-display-photos')) || 80,
@@ -16,6 +17,7 @@
   };
   function applyDisplaySettings() {
     var root = document.documentElement;
+    root.classList.toggle('mal-settings-reduced-effects', reducedEffects);
     var textScale = Math.max(85, Math.min(120, displaySettings.text)) / 100;
     var photoScale = Math.max(65, Math.min(100, displaySettings.photos)) / 100;
     var densityScale = Math.max(80, Math.min(110, displaySettings.density)) / 100;
@@ -413,6 +415,7 @@
       '<input id="malDisplayPhotos" type="range" min="65" max="100" step="5" value="' + displaySettings.photos + '">' +
       '<label for="malDisplayDensity">Densité des éléments de l’interface <b id="malDisplayDensityValue">' + displaySettings.density + '%</b></label>' +
       '<input id="malDisplayDensity" type="range" min="80" max="110" step="5" value="' + displaySettings.density + '">' +
+      '<label class="mal-reduced-effects-toggle"><input id="malReducedEffects" type="checkbox"' + (reducedEffects ? ' checked' : '') + '> Mode léger : réduire les animations et effets visuels</label>' +
       '<p class="note">Ces réglages s’appliquent à cet appareil uniquement. Tu peux les modifier à tout moment.</p>' +
       '<button type="button" data-action="reset-display">Réinitialiser l’affichage</button></section>' +
       '<section class="mal-settings-group"><h3>Aide et informations</h3><p>Consulte les conditions d’utilisation et les informations de confidentialité de Malachite.</p><button type="button" data-action="open-legal">Conditions et confidentialité <span>›</span></button></section>';
@@ -502,6 +505,8 @@
           }
           if (action.dataset.action === 'reset-display') {
             displaySettings = { text: 100, photos: 80, density: 90 };
+            reducedEffects = false;
+            localStorage.removeItem('mal-reduced-effects');
             localStorage.removeItem('mal-display-text');
             localStorage.removeItem('mal-display-photos');
             localStorage.removeItem('mal-display-density');
@@ -514,6 +519,12 @@
         if (item) openNotification(item.dataset.notificationId);
       });
       backdrop.addEventListener('change', function (event) {
+        if (event.target.id === 'malReducedEffects') {
+          reducedEffects = !!event.target.checked;
+          localStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
+          applyDisplaySettings();
+          return;
+        }
         if (event.target.id === 'malChatTheme' && typeof window.setTh === 'function') {
           window.setTh(Number(event.target.value) || 0);
           return;
@@ -767,6 +778,7 @@
       'body.mal-chat-mode main#v{height:var(--mal-chat-vh,100dvh)!important;max-height:var(--mal-chat-vh,100dvh)!important;padding-bottom:0!important;min-height:0!important}',
       'body.mal-chat-mode .chat{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important}',
       'body.mal-chat-mode .sendbar{position:relative!important;bottom:auto!important;left:auto!important;right:auto!important;flex:0 0 auto!important;margin-top:0!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))!important;z-index:20!important}',
+      '.mal-reduced-effects-toggle{display:flex;align-items:center;gap:10px;color:#654b59;font-size:13px;font-weight:650}.mal-reduced-effects-toggle input{width:18px;height:18px;accent-color:#b64c79}html.mal-settings-reduced-effects *{animation:none!important;transition:none!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;scroll-behavior:auto!important}',
       '@media(max-width:420px){.mal-user-menu-trigger{right:10px;top:10px;padding:8px 10px}.mal-user-menu-label{display:none}.mal-notif-panel-head h2{font-size:22px}.mal-signup-photos-expanded img{height:68px}}',
       '@media(prefers-reduced-motion:reduce){.mal-portrait-motion,.mal-notif-panel,.mal-user-notice-toast{animation:none!important;transition:none!important}}',
       '.mal-display-settings{display:grid;gap:9px;padding:14px;border:1px solid #f0d9e2;border-radius:16px;margin-bottom:12px;background:#fff}.mal-display-settings h3{margin:0 0 3px;font-size:15px}.mal-display-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:#68495a}.mal-display-settings label b{color:#c2185b;font-size:12px}.mal-display-settings input[type=range]{width:100%;height:26px;accent-color:#d81b60}.mal-display-settings button{padding:9px 12px;border:1px solid #eed5df;border-radius:11px;background:#fff5f8;color:#9b315e;font-size:12px;font-weight:800}',
