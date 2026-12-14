@@ -207,3 +207,16 @@ La PR #337 est fusionnée. Le bouton d'actualisation déclenche désormais une v
 Le téléchargeur Android offre maintenant une annulation explicite, explique les pauses réseau/Wi-Fi, interrompt un téléchargement sans progression pendant 120 secondes et limite les APK aux assets GitHub Releases du dépôt officiel. Le build debug QA a réussi. Le workflow de publication signée est manuel et requiert `publish_release=true` ; aucune version de production n'a été publiée dans ce cycle.
 
 Le site principal et le sous-site Match restent entièrement vérifiés et publiés sur GitHub Pages. Le verdict global reste **NO-GO** tant que les tâches propriétaire, juridiques, de restauration, de conservation/suppression et d'essais physiques ne sont pas closes avec preuves.
+
+
+## Addendum — revue des avertissements SECURITY DEFINER — 14 décembre 2026
+
+Un contrôle Supabase complet en lecture seule a été refait. Il relève un avertissement anonyme pour `public.get_malachite_referrer_preview(uuid)`, 13 avertissements pour des RPC accessibles à `authenticated` (dont cette même fonction), ainsi que l'avertissement Auth distinct pour la protection des mots de passe compromis désactivée. Aucun finding critique n'a été renvoyé par le contrôle de sécurité.
+
+Les corps des RPC signalées ont été relus : les opérations de profil, matching, quota et appels sont liées à `auth.uid()` ; les RPC administratives vérifient `private.is_admin()`. La fonction d'aperçu de parrainage ne retourne que le prénom et le username d'un profil public non suspendu. Aucune révocation globale n'a été faite.
+
+**Vérification propriétaire encore nécessaire :** confirmer dans Data API → Exposed schemas que `private` n'est pas exposé. La lecture SQL a montré USAGE `authenticated` sur ce schéma mais n'a pas permis de lire le paramètre PostgREST d'exposition. Ne pas modifier les privilèges sans test de non-régression.
+
+Rapport : `docs/PRODUCTION_SECURITY_DEFINER_AUDIT_2026-12-14.md`.
+
+La protection des mots de passe compromis reste désactivée et empêche la clôture du gate Auth. Verdict global : **NO-GO**.
