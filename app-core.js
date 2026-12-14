@@ -1533,7 +1533,7 @@ function malRenderNavigation(){
  if(malStartupPending||!me){nav.innerHTML='';return}
  var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['payment','Paiement'],['offres','Offres'],['me','Moi']];
   var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id));
-  if(malAdminAuthorized||malAdminPending)items.push(['adm','🛠','Admin']);
+  if(malAdminAuthorized||malAdminPending)items.push(['adm','Administration']);
   nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized;return '<button type="button" data-k="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(tab===x[0]?'page':'false')+'"><span>'+ico(x[0]==='payment'?'offres':x[0])+bdg(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('');
   Array.from(nav.querySelectorAll('button[data-k]')).forEach(malBindNavigationButton);
   malBindStableNavigation();
