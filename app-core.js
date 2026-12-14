@@ -1706,7 +1706,7 @@ function go(t,forceRefresh){
  }else if(t==='rdv'){
   refreshTask=loadRdv().then(renderIfCurrent);
  }else if(t==='adm'){
-  refreshTask=loadAdm().then(renderIfCurrent);
+  refreshTask=Promise.resolve(loadAdm()).then(renderIfCurrent);
  }
  if(!coalesceRender)draw();
  if(coalesceRender){
