@@ -142,7 +142,11 @@ Une comparaison étendue en lecture seule (détails dans `docs/PRODUCTION_MIGRAT
 
 ### Dernier déploiement vérifié
 
-Le dernier `main` vérifié est `d08b0f9357709d9e75465f334f71a3cf644ef3c1`. La validation locale complète passe, mais la dernière publication Vercel n'a pas été créée : le quota quotidien Hobby (`api-deployments-free-per-day`) est atteint. La production visible reste sur le commit `2a77e04828bf29b65c545e572c67f2a645c5ac0f`. Le contrôle physique des appels entre deux téléphones reste explicitement réservé au propriétaire.
+Le dernier déploiement confirmé par le dossier de vérification reste celui du commit `4c4396c87636b69940ea6139d6c8e8ec241c94f3`. Le commit actuel `b7bf48e0c5d77821fbbed2fc4700b4172998a14b` n'a pas été publié : son workflow de déploiement s'est arrêté avant la construction de l'artefact, car la référence de l'audit SQL dans le workflow était devenue obsolète. La validation JavaScript, le typage Deno et l'analyse SQL ont réussi. La vérification Pages a échoué en cascade parce que le déploiement attendu n'a pas eu lieu.
+
+La cause et la revalidation SQL en lecture seule sont consignées dans `docs/production-db-security-verification-2026-12-14.md`. Une correction du point de référence CI est en cours ; ne pas déclarer le commit actuel publié avant réussite des workflows et du smoke test HTTPS.
+
+Le contrôle physique des appels entre deux téléphones reste explicitement réservé au propriétaire.
 
 - La base acceptait encore l'insertion de nouveaux anciens messages d'appel `meet.jit.si` via `messages.media_type='call'`, alors que l'application utilise désormais JaaS authentifié. Migration additive appliquée : les nouveaux messages de ce type sont refusés ; les deux lignes historiques restent conservées et le rendu actuel ne les rend pas cliquables. Un test PostgreSQL 17 isolé est ajouté dans CI.
 
@@ -163,3 +167,12 @@ Le dernier `main` vérifié est `d08b0f9357709d9e75465f334f71a3cf644ef3c1`. La v
 - La validation CI du commit `7b43ac14ff5dbc9ba6bb13111e15872e12879b7a` a terminé avec succès : 14/14 jobs, dont le test PostgreSQL isolé qui rejette les nouvelles lignes de messages d'appel Jitsi publics. Les changements ultérieurs (OCR retiré complètement, versions cache v193 et filtrage des destinations de paiement) doivent encore obtenir leur propre validation et smoke test avant d'être considérés comme finalement publiés.
 
 Ces mesures ne changent pas les blocages externes : avis juridique RDC, restauration réelle d'une sauvegarde, politique de suppression/conservation approuvée, protection des mots de passe compromis dans Auth, coordonnées/support et essais physiques entre deux téléphones. Verdict reste NO-GO.
+
+
+## Addendum — blocage CI de publication identifié — 14 décembre 2026
+
+- Le commit `b7bf48e0c5d77821fbbed2fc4700b4172998a14b` a passé la validation JavaScript, le typage des Edge Functions et l'analyse syntaxique des migrations SQL.
+- Le workflow de publication s'est arrêté au contrôle `Require verified production database security readiness` : le diff détectait des migrations ajoutées après l'ancien point d'audit, même si elles étaient déjà enregistrées en production.
+- Une vérification SQL en lecture seule a confirmé les fonctions de réglages, leurs privilèges, la protection de `private.is_suspended`, les 30 tables publiques avec RLS et l'absence de bucket public. La preuve détaillée et le nouvel ancrage d'audit sont dans `docs/production-db-security-verification-2026-12-14.md`.
+- Aucun contournement du contrôle de lancement complet n'est autorisé. `MALACHITE_LAUNCH_APPROVED` reste absent/faux ; les paiements restent fermés.
+- Le statut global reste **NO-GO** jusqu'à la réussite du déploiement contrôlé et la clôture des points externes, juridiques, de restauration, de suppression et d'essais physiques.
