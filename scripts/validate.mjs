@@ -23,6 +23,11 @@ if (!coreSource.includes('function hearts(){/* Les effets flottants sont volonta
     !coreSource.includes('className=\'wel mal-welcome-professional\'')) {
   throw new Error('Welcome and celebration UI must use the professional, non-childish presentation.');
 }
+const shareSource = fs.readFileSync('malachite-share.js', 'utf8');
+if (!coreSource.includes('class="mal-invite-row"') || !coreSource.includes('window.malShareOpen') ||
+    !shareSource.includes('#17634c') || shareSource.includes('#D81B60')) {
+  throw new Error('The discovery hub must provide an honest member invitation action using the professional Malachite share sheet.');
+}
 if (!html.includes('id="malachite-professional-experience-v193"') ||
     !html.includes('nav#nav button.on{background:var(--mal-pro-accent-soft)') ||
     !html.includes('.mal-discover-photo-strip{display:none!important}')) {
