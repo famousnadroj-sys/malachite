@@ -232,11 +232,6 @@ for (const item of [
 ]) {
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
 }
-if (!appCore.includes('class="mal-chat-call-action"') ||
-    !appCore.includes("(mutual&&!blockedCurrent?'':'disabled')") ||
-    !callsSource.includes("window.call=function(mode){return startCall(mode||'audio')}")) {
-  throw new Error('Conversation call buttons must use the secure call provider and stay disabled without a reciprocal match or when blocked.');
-}
 if (!callsSource.includes("if(typeof originalSub==='function')window.sub=function(){originalSub();startInbox();startPaymentRealtime();startUserNotifications();refreshCallProviderStatus()};")) throw new Error('JaaS provider status must refresh after authentication and profile loading.');
 if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
     !callsSource.includes("if(window.MAL_PAYMENTS_ENABLED!==true)") ||
@@ -542,6 +537,12 @@ if (frontend.includes("if(t==='me'&&mine&&me){var uid=me.id,target=mine;resolveP
   throw new Error('Moi tab must not start a duplicate profile-photo signing request.');
 }
 const appCore = frontendScripts[0];
+if (!appCore.includes('class="mal-chat-call-action"') ||
+    !appCore.includes("(mutual&&!blockedCurrent?'':'disabled')") ||
+    !callsSource.includes("window.call=function(mode){return startCall(mode||'audio')}")) {
+  throw new Error('Conversation call buttons must use the secure call provider and stay disabled without a reciprocal match or when blocked.');
+}
+
 if (!appCore.includes('window.malEnableCallNotifications&&window.malEnableCallNotifications()')) throw new Error('Call alert opt-in must be available from the compact conversation menu.');
 if (!appCore.includes("if(keepWarmCache){sub();return;}")) throw new Error('Warm profile cache must avoid repeat full profile reloads.');
 if (!appCore.includes("if(tab!=='chat'&&!msgRealtimeReady)")) throw new Error('Message polling must be fallback-only when realtime is unavailable.');
