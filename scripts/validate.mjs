@@ -10,6 +10,25 @@ for (const required of ['coalesce(p.profile_private, false) = false', 'not priva
 }
 if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPreviewDefinition)) throw new Error('Referral preview must not expose contact details or private profile fields.');
 const html = fs.readFileSync('index.html', 'utf8');
+const coreSource = fs.readFileSync('app-core.js', 'utf8');
+if (!coreSource.includes("var items=[['home','Découvrir'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['me','Profil']]")) {
+  throw new Error('Primary navigation must stay limited to five clear destinations.');
+}
+if (!coreSource.includes('var secondaryTabs=[\'match\',\'rdv\',\'offres\'];') ||
+    !coreSource.includes('class="mal-quick-links"') ||
+    !coreSource.includes('aria-label="Accès rapides"')) {
+  throw new Error('Secondary discovery destinations must remain reachable from the home hub.');
+}
+if (!coreSource.includes('function hearts(){/* Les effets flottants sont volontairement désactivés pour une expérience sobre. */}') ||
+    !coreSource.includes('className=\'wel mal-welcome-professional\'')) {
+  throw new Error('Welcome and celebration UI must use the professional, non-childish presentation.');
+}
+if (!html.includes('id="malachite-professional-experience-v193"') ||
+    !html.includes('nav#nav button.on{background:var(--mal-pro-accent-soft)') ||
+    !html.includes('.mal-discover-photo-strip{display:none!important}')) {
+  throw new Error('Professional visual system and reduced-distraction discovery layout must be present.');
+}
+
 const supabaseCdnUrls = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
   'https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
