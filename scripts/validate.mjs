@@ -1203,14 +1203,14 @@ if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&(tab==='ad
     appCoreSource.includes("if(!malAdminAuthorized&&(tab==='adm'||tab==='founder'))tab='home';")) {
   throw new Error('Admin must remain visibly locked during transient server checks and still disappear on an explicit server denial.');
 }
-if (!fastRefreshSource.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
+if (!fastRefreshSource.includes("document.addEventListener('click',malActivateNavigation,true)") ||
     !fastRefreshSource.includes("target.closest('nav#nav button[data-k]')") ||
     !fastRefreshSource.includes("document.__malStableNavigationBound") ||
     !fastRefreshSource.includes('malBindStableNavigation();') ||
-    !fastRefreshSource.includes('function malBindNavigationButton(button)') ||
-    !fastRefreshSource.includes('Array.from(nav.querySelectorAll(\'button[data-k]\')).forEach(malBindNavigationButton)') ||
-    fastRefreshSource.includes("button.addEventListener('touchend',malActivateNavigation") ||
-    fastRefreshSource.includes("button.addEventListener('pointerup',malActivateNavigation")) {
+    fastRefreshSource.includes('function malBindNavigationButton(button)') ||
+    fastRefreshSource.includes('Array.from(nav.querySelectorAll(\'button[data-k]\')).forEach(malBindNavigationButton)') ||
+    fastRefreshSource.includes("document.addEventListener('touchend',malActivateNavigation") ||
+    fastRefreshSource.includes("document.addEventListener('pointerup',malActivateNavigation")) {
   throw new Error('Mobile navigation must use one persistent delegated listener rather than per-render button handlers.');
 }
 const firstStartupRender = fastRefreshSource.indexOf('window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}');
