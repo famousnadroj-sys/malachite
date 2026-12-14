@@ -3,6 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+const settingsMigrationPath = 'supabase/migrations/20261214112745_malachite_user_app_settings_sync.sql';
+if (!fs.existsSync(settingsMigrationPath) || fs.existsSync('supabase/migrations/20261214121500_malachite_user_app_settings_sync.sql')) {
+  throw new Error('App settings migration filename must match the applied production migration version 20261214112745.');
+}
 const referralPreviewMigration = fs.readFileSync('supabase/migrations/20261124170000_harden_call_and_referrer_access.sql', 'utf8');
 const referralPreviewDefinition = referralPreviewMigration.split('create or replace function public.get_malachite_referrer_preview(p_referrer_id uuid)')[1]?.split('$function$;')[0] || '';
 for (const required of ['coalesce(p.profile_private, false) = false', 'not private.is_suspended(p.id)', 'not private.is_suspended(auth.uid())', 'not private.is_blocked_with(p.id)', 'p.prenom, p.username', 'limit 1']) {
