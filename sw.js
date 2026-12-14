@@ -56,6 +56,7 @@ self.addEventListener("install", (event) => {
     } catch (error) {
       await caches.delete(CACHE);
       await notifyUpdateProgress(0, "Téléchargement interrompu · ancienne version conservée.");
+      try { const clients = await self.clients.matchAll({type:'window',includeUncontrolled:true}); clients.forEach((client) => client.postMessage({type:'MAL_UPDATE_FAILED'})); } catch (_) {}
       throw error;
     }
   })());
