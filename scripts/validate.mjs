@@ -1166,3 +1166,9 @@ if (!receiptOcrSource.includes('Deno.env.get("MALACHITE_AI_RECEIPT_OCR_ENABLED")
     adminPaymentUiSource.includes('malAiAnalyzePayment')) {
   throw new Error('Payment receipt images must not be sent automatically to Gemini; OCR stays disabled until privacy and transfer approval.');
 }
+
+if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
+    !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
+    !sw.includes('malachite-static-v192')) {
+  throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
+}
