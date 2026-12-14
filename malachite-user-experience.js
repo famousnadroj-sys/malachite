@@ -13,10 +13,79 @@
   var dataSaverEnabled = localStorage.getItem('mal-data-saver') === 'on';
   window.MAL_DATA_SAVER = dataSaverEnabled;
   var displaySettings = {
-    text: Number(localStorage.getItem('mal-display-text')) || 100,
-    photos: Number(localStorage.getItem('mal-display-photos')) || 80,
+    text: Number(localStorage.getItem('mal-display-text')) || 95,
+    photos: Number(localStorage.getItem('mal-display-photos')) || 75,
     density: Number(localStorage.getItem('mal-display-density')) || 90
   };
+  var appSettingsSyncTimer = null;
+  var appSettingsLoading = false;
+  function collectAppSettings() {
+    return {
+      text_scale: displaySettings.text, photo_scale: displaySettings.photos,
+      density_scale: displaySettings.density,
+      theme_index: Math.max(0, Math.min(9, Number(localStorage.getItem('cth')) || 0)),
+      notif_sound: soundEnabled, notif_vibration: vibrationEnabled,
+      reduced_effects: reducedEffects, data_saver: dataSaverEnabled
+    };
+  }
+  function setSettingsSyncStatus(message) {
+    var node = document.getElementById('malSettingsSyncStatus');
+    if (node) node.textContent = message;
+  }
+  function persistAppSettings() {
+    var user = currentUser();
+    if (!user || !window.sb || appSettingsLoading) return;
+    if (appSettingsSyncTimer) window.clearTimeout(appSettingsSyncTimer);
+    setSettingsSyncStatus('Enregistrement des réglages…');
+    appSettingsSyncTimer = window.setTimeout(async function () {
+      appSettingsSyncTimer = null;
+      try {
+        var result = await window.sb.rpc('update_my_app_settings', { p_settings: collectAppSettings() });
+        if (result && result.error) throw result.error;
+        setSettingsSyncStatus('Réglages synchronisés avec ton compte.');
+      } catch (error) {
+        console.warn('Synchronisation des réglages Malachite', error);
+        setSettingsSyncStatus('Réglages conservés sur cet appareil · synchronisation momentanément indisponible.');
+      }
+    }, 500);
+  }
+  async function loadRemoteAppSettings() {
+    var user = currentUser();
+    if (!user || !window.sb || appSettingsLoading) return;
+    appSettingsLoading = true;
+    setSettingsSyncStatus('Chargement des réglages du compte…');
+    try {
+      var result = await window.sb.rpc('get_my_app_settings');
+      if (result && result.error) throw result.error;
+      if (!currentUser() || currentUser().id !== user.id) return;
+      var settings = result && result.data && typeof result.data === 'object' ? result.data : {};
+      if (Number.isFinite(Number(settings.text_scale))) displaySettings.text = Number(settings.text_scale);
+      if (Number.isFinite(Number(settings.photo_scale))) displaySettings.photos = Number(settings.photo_scale);
+      if (Number.isFinite(Number(settings.density_scale))) displaySettings.density = Number(settings.density_scale);
+      if (typeof settings.notif_sound === 'boolean') soundEnabled = settings.notif_sound;
+      if (typeof settings.notif_vibration === 'boolean') vibrationEnabled = settings.notif_vibration;
+      if (typeof settings.reduced_effects === 'boolean') reducedEffects = settings.reduced_effects;
+      if (typeof settings.data_saver === 'boolean') dataSaverEnabled = settings.data_saver;
+      if (Number.isInteger(Number(settings.theme_index))) {
+        localStorage.setItem('cth', String(Math.max(0, Math.min(9, Number(settings.theme_index)))));
+        if (typeof window.setTh === 'function') window.setTh(Number(settings.theme_index));
+      }
+      localStorage.setItem('mal-display-text', String(displaySettings.text));
+      localStorage.setItem('mal-display-photos', String(displaySettings.photos));
+      localStorage.setItem('mal-display-density', String(displaySettings.density));
+      localStorage.setItem('mal-notif-sound', soundEnabled ? 'on' : 'off');
+      localStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
+      localStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
+      localStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
+      applyDisplaySettings();
+      if (inbox.drawer && inbox.tab === 'settings') renderInbox();
+      setSettingsSyncStatus('Réglages synchronisés avec ton compte.');
+    } catch (error) {
+      console.warn('Chargement des réglages synchronisés', error);
+      setSettingsSyncStatus('Réglages locaux conservés · synchronisation indisponible.');
+    } finally { appSettingsLoading = false; }
+  }
+
   function applyDisplaySettings() {
     var root = document.documentElement;
     root.classList.toggle('mal-settings-reduced-effects', reducedEffects);
@@ -420,7 +489,7 @@
       '<label for="malDisplayDensity">Densité des éléments de l’interface <b id="malDisplayDensityValue">' + displaySettings.density + '%</b></label>' +
       '<input id="malDisplayDensity" type="range" min="80" max="110" step="5" value="' + displaySettings.density + '">' +
       '<label class="mal-reduced-effects-toggle"><input id="malReducedEffects" type="checkbox"' + (reducedEffects ? ' checked' : '') + '> Mode léger : réduire les animations et effets visuels</label>' +
-      '<p class="note">Ces réglages s’appliquent à cet appareil uniquement. Tu peux les modifier à tout moment.</p>' +
+      '<p class="note">Tes préférences sont conservées sur ton compte et sur cet appareil.</p><p id="malSettingsSyncStatus" class="note" role="status" aria-live="polite">Synchronisation en attente…</p>' +
       '<button type="button" data-action="reset-display">Réinitialiser l’affichage</button></section>' +
       '<section class="mal-settings-group"><h3>Aide et informations</h3><p>Consulte les conditions d’utilisation et les informations de confidentialité de Malachite.</p><button type="button" data-action="open-legal">Conditions et confidentialité <span>›</span></button></section>';
     if (isAdmin()) {
@@ -479,6 +548,7 @@
         if (tabButton) {
           inbox.tab = tabButton.dataset.tab;
           renderInbox();
+          if (inbox.tab === 'settings') loadRemoteAppSettings();
           return;
         }
         var filterButton = event.target.closest('[data-filter]');
@@ -508,7 +578,7 @@
             if (typeof window.malShowLegal === 'function') window.malShowLegal();
           }
           if (action.dataset.action === 'reset-display') {
-            displaySettings = { text: 100, photos: 80, density: 90 };
+            displaySettings = { text: 95, photos: 75, density: 90 };
             reducedEffects = false;
             localStorage.removeItem('mal-reduced-effects');
             localStorage.removeItem('mal-display-text');
@@ -516,6 +586,7 @@
             localStorage.removeItem('mal-display-density');
             applyDisplaySettings();
             renderInbox();
+            persistAppSettings();
           }
           return;
         }
@@ -527,6 +598,7 @@
           dataSaverEnabled = !!event.target.checked;
           localStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
           applyDisplaySettings();
+          persistAppSettings();
           if (typeof window.draw === 'function' && window.tab === 'chat' && window.open) window.draw(true);
           return;
         }
@@ -534,19 +606,23 @@
           reducedEffects = !!event.target.checked;
           localStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
           applyDisplaySettings();
+          persistAppSettings();
           return;
         }
         if (event.target.id === 'malChatTheme' && typeof window.setTh === 'function') {
           window.setTh(Number(event.target.value) || 0);
+          persistAppSettings();
           return;
         }
         if (event.target.id === 'malNotifSound') {
           soundEnabled = !!event.target.checked;
           localStorage.setItem('mal-notif-sound', soundEnabled ? 'on' : 'off');
+          persistAppSettings();
         }
         if (event.target.id === 'malNotifVibration') {
           vibrationEnabled = !!event.target.checked;
           localStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
+          persistAppSettings();
         }
       });
       backdrop.addEventListener('input', function (event) {
@@ -559,11 +635,13 @@
         applyDisplaySettings();
         var output = document.getElementById(id + 'Value');
         if (output) output.textContent = event.target.value + '%';
+        persistAppSettings();
       });
       document.body.appendChild(backdrop);
       inbox.drawer = backdrop;
     }
     renderInbox();
+    if (inbox.tab === 'settings') loadRemoteAppSettings();
     refreshInbox(false);
   }
 
