@@ -339,7 +339,14 @@ function dismissIncoming(id){
  }
  async function joinJitsi(state){
   if(!state||!callState||callState.id!==state.id||joiningCallId===state.id||jitsiApi)return;
-  joiningCallId=state.id;callMicProblem='';callCameraProblem='';
+  joiningCallId=state.id;callMicProblem='';callCameraProblem='';state.conferenceJoined=false;
+  if(state.joinTimeout)clearTimeout(state.joinTimeout);
+  state.joinTimeout=setTimeout(function(){
+   if(!callState||callState.id!==state.id||state.finishing||state.conferenceJoined)return;
+   callDiag('jaas-join-timeout',{sdkReady:!!window.JitsiMeetExternalAPI,iframeCreated:!!jitsiApi});
+   var status=document.getElementById('malCallStatus');if(status)status.textContent='Connexion JaaS non confirmée après 45 secondes.';
+   finishCall(true).then(function(){alert('Impossible de rejoindre la salle d’appel. La session a été terminée automatiquement. Réessaie.')});
+  },45000);
   try{
    callDiag('call-token-request-start',{mode:state.mode});
    var tokenResult=await sb.functions.invoke('malachite-jaas-token',{body:{action:'token',session_id:state.id}});
@@ -371,6 +378,8 @@ function dismissIncoming(id){
    callStartedAt=0;remoteParticipantConnected=false;
    clearInterval(callClockTimer);callClockTimer=null;if(callMediaStatsTimer){clearInterval(callMediaStatsTimer);callMediaStatsTimer=null}callMediaStatsBusy=false;callMediaStats={audioUpload:0,audioDownload:0,videoUpload:0,videoDownload:0,videoFramesDecoded:0,updatedAt:0,iceState:'unknown'};
    jitsiApi.addListener('videoConferenceJoined',function(){if(!isCurrentConference())return;
+    state.conferenceJoined=true;if(state.joinTimeout){clearTimeout(state.joinTimeout);state.joinTimeout=null}
+    if(!remoteParticipantConnected){if(state.remoteJoinTimeout)clearTimeout(state.remoteJoinTimeout);state.remoteJoinTimeout=setTimeout(function(){if(!isCurrentConference()||remoteParticipantConnected)return;callDiag('jaas-remote-join-timeout',{participantCount:typeof callApi.getNumberOfParticipants==='function'?callApi.getNumberOfParticipants():null});var status=document.getElementById('malCallStatus');if(status)status.textContent='Le correspondant ne s’est pas connecté.';finishCall(true).then(function(){alert('Le correspondant n’a pas rejoint la salle. La session a été terminée automatiquement.')})},60000)}
     callDiag('conference-joined',{mode:state.mode});
     requestCallMicAutoUnmute(jitsiApi,state.id)
     var node=document.getElementById('malCallStatus');
@@ -380,7 +389,7 @@ function dismissIncoming(id){
     startCallMediaStatsPolling();
    });
    jitsiApi.addListener('deviceListChanged',function(){if(!isCurrentConference())return;loadAudioOutputDevices()});
-   jitsiApi.addListener('participantJoined',function(){if(!isCurrentConference())return;callDiag('remote-participant-joined',{participantCount:typeof jitsiApi.getNumberOfParticipants==='function'?jitsiApi.getNumberOfParticipants():null});if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}remoteParticipantConnected=true;stopRingtone();startCallClock();var status=document.getElementById('malCallStatus');if(status)status.textContent='Appel connecté';updateCallAudioStatus()});
+   jitsiApi.addListener('participantJoined',function(){if(!isCurrentConference())return;if(state.joinTimeout){clearTimeout(state.joinTimeout);state.joinTimeout=null}if(state.remoteJoinTimeout){clearTimeout(state.remoteJoinTimeout);state.remoteJoinTimeout=null}callDiag('remote-participant-joined',{participantCount:typeof jitsiApi.getNumberOfParticipants==='function'?jitsiApi.getNumberOfParticipants():null});if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}remoteParticipantConnected=true;stopRingtone();startCallClock();var status=document.getElementById('malCallStatus');if(status)status.textContent='Appel connecté';updateCallAudioStatus()});
    jitsiApi.addListener('participantLeft',function(){if(!isCurrentConference())return;remoteParticipantConnected=false;var status=document.getElementById('malCallStatus');if(status)status.textContent='Correspondant déconnecté · tentative de reconnexion…';updateCallAudioStatus();if(remoteLeaveTimer)clearTimeout(remoteLeaveTimer);remoteLeaveTimer=setTimeout(function(){if(!isCurrentConference())return;remoteLeaveTimer=null;if(typeof callApi.getNumberOfParticipants==='function'&&callApi.getNumberOfParticipants()<=1)finishCall(true)},15000)});
    jitsiApi.addListener('audioAvailabilityChanged',function(event){if(!isCurrentConference())return;callDiag('audio-availability',{available:event&&typeof event.available==='boolean'?event.available:null,permissionState:callMicPermissionState});if(event&&event.available===true)requestCallMicAutoUnmute(jitsiApi,state.id);updateCallAudioStatus()});
     jitsiApi.addListener('videoAvailabilityChanged',function(event){if(!isCurrentConference())return;callDiag('video-availability',{available:event&&typeof event.available==='boolean'?event.available:null,permissionState:callCameraPermissionState});updateCallAudioStatus()});
@@ -662,7 +671,7 @@ function dismissIncoming(id){
   var s=callState;if(!s){stopRingtone();clearInterval(callClockTimer);callClockTimer=null;return}
   if(s.finishing)return;
   s.finishing=true;
-  stopRingtone();if(s.timeout)clearTimeout(s.timeout);
+  stopRingtone();if(s.timeout)clearTimeout(s.timeout);if(s.joinTimeout){clearTimeout(s.joinTimeout);s.joinTimeout=null}if(s.remoteJoinTimeout){clearTimeout(s.remoteJoinTimeout);s.remoteJoinTimeout=null}
   clearInterval(callClockTimer);callClockTimer=null;remoteParticipantConnected=false;if(callStatusPollTimer){clearInterval(callStatusPollTimer);callStatusPollTimer=null}if(remoteLeaveTimer){clearTimeout(remoteLeaveTimer);remoteLeaveTimer=null}callStartedAt=0;callAcceptStartedAt=0;callMicManuallyChanged=false;callMicToggleBusy=false;callCameraToggleBusy=false;joiningCallId=null;audioOutputDevices=[];callMicProblem='';callCameraProblem='';callMicPermissionReason='';callCameraPermissionReason='';if(callMediaStatsTimer){clearInterval(callMediaStatsTimer);callMediaStatsTimer=null}callMediaStatsBusy=false;
   if(sessionChannel){var ch=sessionChannel;sessionChannel=null;try{sb.removeChannel(ch)}catch(e){}}
   var api=jitsiApi;jitsiApi=null;if(api){try{api.dispose()}catch(e){}}
