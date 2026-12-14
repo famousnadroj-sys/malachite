@@ -65,7 +65,7 @@ Migration `20261214110000_restrict_direct_suspension_status_probe` now revokes d
 
 ## Final automated verification — 14 December 2026
 
-- The production website and isolated Match preview were published successfully from commit `ecb11f21959ada5fd4e81b5059646ac277aef59d`.
+- The production website and isolated Match preview were published successfully from commit `fe66f6637506fa3a219a2b0839eedc6339848b0a`.
 - All 13 repository validation jobs completed successfully, including JavaScript validation, Deno type-checking, bounded-body unit tests, SQL parsing, account-deletion FK fixture, private profile/photo access, age enforcement, call session expiry/transition, call suspension, participant access, entitlement visibility/expiry and payment-intake pause.
 - The public HTTPS verification passed against the deployed GitHub Pages artifact. It confirmed production assets, Supabase project isolation, service-worker cache marker, JaaS call entry points, preview isolation and required static resources.
 - A second live HTTPS smoke test passed against six Edge Function CORS preflights (production origin accepted; untrusted origin rejected) and the 8 KiB body caps on username login, admin push and the HMAC worker.
