@@ -72,6 +72,9 @@ jobs:
           deno check supabase/functions/malachite-ai-manager/index.ts
           deno check supabase/functions/malachite-ai-worker/index.ts
           deno check supabase/functions/malachite-jaas-token/index.ts
+      - name: Test JaaS RSA key diagnostics
+        working-directory: production-source
+        run: deno test supabase/functions/malachite-jaas-token/index_test.ts
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
