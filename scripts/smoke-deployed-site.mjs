@@ -55,7 +55,7 @@ const productionAssets = [
   ["calls.js?v=20261214-call-accept-refined-icons-v196", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261214-global-settings-icons-v3", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v213"],
+  ["sw.js", "malachite-static-v214"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -66,7 +66,7 @@ const productionAssets = [
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v213");
+const deployedWorker = await get("sw.js", "malachite-static-v214");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
