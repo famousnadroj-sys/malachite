@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
 import { readBodyLimited } from "../_shared/request-body.ts";
+import { isAllowedWebPushEndpoint } from "../_shared/push-endpoint.ts";
 
 const ORIGIN = "https://famousnadroj-sys.github.io";
 const headers = {
@@ -56,9 +57,8 @@ Deno.serve(async (req: Request) => {
     const endpoint = typeof sub?.endpoint === "string" ? sub.endpoint : "";
     const p256dh = typeof sub?.keys?.p256dh === "string" ? sub.keys.p256dh : "";
     const authKey = typeof sub?.keys?.auth === "string" ? sub.keys.auth : "";
-    try { if (new URL(endpoint).protocol !== "https:") throw new Error(); }
-    catch { return json({ error: "invalid_endpoint" }, 400); }
-    if (!p256dh || !authKey || endpoint.length > 2048) return json({ error: "invalid_subscription" }, 400);
+    if (!isAllowedWebPushEndpoint(endpoint)) return json({ error: "unsupported_push_provider" }, 400);
+    if (!p256dh || !authKey) return json({ error: "invalid_subscription" }, 400);
     const label = typeof body.device_label === "string" ? body.device_label.slice(0, 80) : "Appareil";
     const { error } = await admin.from("call_push_subscriptions").upsert({
       user_id: auth.user.id, endpoint, p256dh, auth_key: authKey,
@@ -89,6 +89,15 @@ Deno.serve(async (req: Request) => {
     .select("id,endpoint,p256dh,auth_key").eq("user_id", session.callee_id);
   if (subscriptionsError) return json({ error: "subscriptions_lookup_failed" }, 503);
   if (!subscriptions?.length) return json({ ok: true, sent: 0, reason: "recipient_has_no_push_subscription" });
+  const safeSubscriptions = subscriptions.filter((sub: any) => isAllowedWebPushEndpoint(sub.endpoint));
+  const invalidSubscriptions = subscriptions.filter((sub: any) => !isAllowedWebPushEndpoint(sub.endpoint));
+  const invalidResults = await Promise.all(invalidSubscriptions.map((sub: any) =>
+    admin.from("call_push_subscriptions").delete().eq("id", sub.id)
+  ));
+  let removed = invalidResults.filter((result: any) => !result.error).length;
+  if (!safeSubscriptions.length) {
+    return json({ ok: true, sent: 0, removed, failed: 0, reason: "no_valid_push_subscription" });
+  }
 
   const { data: secrets, error: secretsError } = await admin.rpc("get_malachite_push_secrets");
   const publicKey = String(secrets?.malachite_vapid_public || "");
@@ -134,8 +143,8 @@ Deno.serve(async (req: Request) => {
     call_session_id: session.id,
     image: callerImage || undefined,
   });
-  let sent = 0, removed = 0, failed = 0;
-  await Promise.all(subscriptions.map(async (sub: any) => {
+  let sent = 0, failed = 0;
+  await Promise.all(safeSubscriptions.map(async (sub: any) => {
     try {
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_key } },
