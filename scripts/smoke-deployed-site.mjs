@@ -135,6 +135,11 @@ if (!calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
   throw new Error("Audio/video calls must use authenticated JaaS, keep Pass Appels gated, and use the current prejoin configuration.");
 }
 if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();warmJaasTokenFunction();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("callDiag('microphone-auto-unmute-result'") || !calls.includes("function warmJaasTokenFunction()") || !calls.includes("jaas-edge-prewarmed") || !calls.includes("first-audio-rtp")) throw new Error("Deployed calls.js is missing the verified call-startup and microphone-state corrections.");
+if (!calls.includes("Promise.resolve().then(query).catch(function(){return undefined})") ||
+    !calls.includes("audioStateKnown=typeof values[0]") ||
+    !calls.includes("État du micro indisponible")) {
+  throw new Error("Jitsi status query failures must not break the remaining call controls or be reported as an open microphone.");
+}
 const discoveryHtml = await get("decouvrir.html", "Pass Appels");
 for (const retiredValue of ["2 $", "0,50 $", "Pour 30 jours", "Pour 24 heures"]) {
   if (discoveryHtml.includes(retiredValue)) {
