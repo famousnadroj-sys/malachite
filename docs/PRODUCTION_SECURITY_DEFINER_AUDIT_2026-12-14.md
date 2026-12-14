@@ -89,7 +89,7 @@ La liste des huit fonctions actives a été consultée. Cinq ont `verify_jwt=fal
 
 | Fonction | Version | Protection observée |
 |---|---:|---|
-| `username-login` | 15 | endpoint public de connexion ; CORS GitHub Pages, POST uniquement, corps limité à 8 Kio, username normalisé, limitation atomique via `consume_username_login_attempt`, authentification par mot de passe Supabase avant émission de session |
+| `username-login` | 16 | endpoint public de connexion ; CORS GitHub Pages strict, POST uniquement, corps limité à 8 Kio, username normalisé, limitation atomique via `consume_username_login_attempt`, IP uniquement issue de `cf-connecting-ip` (refus si absente), authentification par mot de passe Supabase avant émission de session |
 | `malachite-call-push` | 9 | vérifie le bearer via `auth.getUser`, lie l'appel au caller authentifié, session pending non expirée, destinataire depuis la session, hôtes Web Push allowlistés, corps limité à 8 Kio |
 | `malachite-ai-worker` | 19 | corps limité à 8 Kio, timestamp court, HMAC SHA-256 vérifié en base, nonce anti-rejeu persistant |
 | `malachite-jaas-token` | 16 | vérifie le bearer via `auth.getUser`, exige que l'utilisateur soit participant d'une session acceptée et non expirée, puis appelle l'éligibilité en base avant de signer un jeton JaaS à expiration bornée |
