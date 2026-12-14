@@ -728,7 +728,7 @@ const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 const navRender = appCoreSource.slice(appCoreSource.indexOf('function malRenderNavigation()'), appCoreSource.indexOf('var MAL_VIEW_STATE_KEY'));
 const navDraw = appCoreSource.slice(appCoreSource.indexOf('function draw(keep)'), appCoreSource.indexOf('function go('));
 if (!navRender.includes("data-k") ||
-    !appCoreSource.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
+    !appCoreSource.includes("document.addEventListener('click',malActivateNavigation,true)") ||
     !appCoreSource.includes("target.closest('nav#nav button[data-k]')") ||
     !appCoreSource.includes("document.__malStableNavigationBound") ||
     appCoreSource.includes("button.addEventListener('touchend',malActivateNavigation") ||
