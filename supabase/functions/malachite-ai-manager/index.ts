@@ -247,6 +247,9 @@ Deno.serve(async (req: Request) => {
     catch { return json(503, { error: "operations_unavailable" }, origin); }
   }
   if (action === "analyze_payment_receipt") {
+    if (Deno.env.get("MALACHITE_AI_RECEIPT_OCR_ENABLED") !== "true") {
+      return json(403, { error: "receipt_ocr_disabled_pending_privacy_review" }, origin);
+    }
     const paymentId = typeof body.payment_id === "number" && Number.isSafeInteger(body.payment_id) && body.payment_id > 0 ? body.payment_id : 0;
     if (!paymentId) return json(400, { error: "invalid_payment_id" }, origin);
     try {
