@@ -166,3 +166,22 @@ begin
   end if;
 end
 $$;
+
+
+-- 10) Suspension state is moderation metadata: users must not probe arbitrary
+-- accounts through the internal helper. Public application wrappers continue
+-- to call it in their trusted SECURITY DEFINER owner context.
+do $$
+begin
+  if has_function_privilege('anon','private.is_suspended(uuid)','EXECUTE')
+     or has_function_privilege('authenticated','private.is_suspended(uuid)','EXECUTE') then
+    raise exception 'public_role_can_probe_suspension_status';
+  end if;
+  if not has_function_privilege('postgres','private.is_suspended(uuid)','EXECUTE') then
+    raise exception 'trusted_owner_suspension_helper_grant_missing';
+  end if;
+  if not has_function_privilege('anon','public.get_malachite_referrer_preview(uuid)','EXECUTE') then
+    raise exception 'public_referrer_preview_should_remain_available';
+  end if;
+end
+$$;
