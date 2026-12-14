@@ -11,8 +11,11 @@ for (const required of ['coalesce(p.profile_private, false) = false', 'not priva
 if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPreviewDefinition)) throw new Error('Referral preview must not expose contact details or private profile fields.');
 const html = fs.readFileSync('index.html', 'utf8');
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
-if (!coreSource.includes("var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['payment','Paiement'],['offres','Offres'],['me','Moi']]")) {
-  throw new Error('The full Malachite navigation must retain Match, Payments, Offers and My Profile.');
+if (!coreSource.includes("var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['offres','Offres'],['me','Moi']]")) {
+  throw new Error('The member navigation must fit Discover, Match, Search, Messages, Calls, Appointments, Offers and My Profile in one row.');
+}
+if (coreSource.includes("['payment','Paiement']") || !html.includes('malachite-fixed-bottom-navigation-v1')) {
+  throw new Error('The duplicate Payment tab must be removed and the fixed no-scroll mobile navigation must be present.');
 }
 if (!coreSource.includes("payment:offres") || !coreSource.includes('class="mal-invite-row"') ||
     !coreSource.includes('window.malShareOpen')) {
@@ -45,12 +48,12 @@ for (const url of supabaseCdnUrls) {
 if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
   throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
 }
-for (const asset of ['./app-core.js?v=20261214-original-experience-v194', './calls.js?v=20261214-call-accept-cleanup-v195']) {
+for (const asset of ['./app-core.js?v=20261214-nav-offers-icons-v196', './calls.js?v=20261214-call-accept-cleanup-v195']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261214-original-experience-v194" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261214-nav-offers-icons-v196" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261214-call-accept-cleanup-v195" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -60,7 +63,7 @@ if (!updateAppCore.includes('window.malCheckForServiceWorkerUpdate=function()') 
   throw new Error('Manual refresh must be able to request a fresh Service Worker update check.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v206') ||
+if (!startupWorker.includes('malachite-static-v207') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
