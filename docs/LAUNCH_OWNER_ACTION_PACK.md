@@ -123,3 +123,14 @@ Après approbation : construire une procédure transactionnelle idempotente, une
 Consulter `docs/PROCESSING_DATA_INVENTORY_2026-12-14.md` avant tout avis juridique. Il liste les catégories réellement présentes dans le schéma (Auth, profils, coordonnées privées, conversations, rendez-vous, appels, paiements, support, modération, notifications, logs et comptabilité), les six buckets privés, ainsi que les prestataires techniques.
 
 Point important : Google Gemini reçoit encore des prompts d'administration et des métriques agrégées via l'AI Manager/Worker. Le transfert d'images de reçus de paiement vers Gemini est désormais hard-désactivé dans la fonction Edge `malachite-ai-manager` v32 ; le code OCR lui-même et l'appel automatique ont été retirés de l'interface d'administration. Ne pas réactiver l'OCR sans avis juridique écrit, DPA/garanties de transfert, notice claire et décision expresse du responsable du traitement. Ne pas saisir de données nominatives de membres dans les prompts administrateur.
+
+
+## 7. Publication Android signée après essais
+
+- [ ] Ne pas publier un APK signé avant les essais physiques sur deux appareils Android et l'approbation explicite du propriétaire.
+- [ ] Lorsqu'une version est approuvée, incrémenter ensemble `versionCode` et `versionName` dans `app/build.gradle.kts` et `android/latest.json`.
+- [ ] Vérifier que l'URL `apkUrl` cible bien `https://github.com/famousnadroj-sys/malachite/releases/.../Malachite.apk` et que le tag de version n'existe pas déjà.
+- [ ] Déclencher manuellement le workflow `Malachite Android builds and updates` sur `main` avec `publish_release=true`, après validation des secrets de signature.
+- [ ] Vérifier l'APK signé, sa signature, son installation par-dessus la version précédente et le parcours de mise à jour ; ne jamais utiliser l'APK debug QA comme mise à jour de production.
+
+Le workflow ne publie plus automatiquement un APK à chaque push Android. Le dernier build debug QA est un artefact temporaire de test, pas une release publique.
