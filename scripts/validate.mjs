@@ -1186,6 +1186,9 @@ if (!paymentConfigSource.includes("window.MAL_PAYMENTS_ENABLED===true?sb.from('c
   throw new Error('Payment destination numbers must not be fetched while payment intake is disabled.');
 }
 
+if (!callsSource.includes("else{incoming=null;callAcceptStartedAt=0;callFirstAudioRtpLogged=false;closeUI()}")) {
+  throw new Error('Failed incoming-call acceptance must clear stale startup timing state.');
+}
 if (!callsSource.includes("function warmJaasTokenFunction()") ||
     !callsSource.includes("body:{action:'status'}") ||
     !callsSource.includes("JAAS_PUBLIC_APP_ID=result.data.app_id;jaasEdgeWarmAt=Date.now();") ||
