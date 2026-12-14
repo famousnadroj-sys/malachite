@@ -911,7 +911,7 @@ for (const item of ['private.is_blocked_with(p_callee_id)', "raise exception 'ca
 
 const memberExperience = fs.readFileSync('malachite-user-experience.js', 'utf8');
 
-const appSettingsMigration = fs.readFileSync('supabase/migrations/20261214121500_malachite_user_app_settings_sync.sql', 'utf8').toLowerCase();
+const appSettingsMigration = fs.readFileSync('supabase/migrations/20261214112745_malachite_user_app_settings_sync.sql', 'utf8').toLowerCase();
 for (const item of ['get_my_app_settings', 'update_my_app_settings', 'auth.uid()', 'security invoker', 'revoke all on function', 'grant execute on function']) {
   if (!appSettingsMigration.includes(item)) throw new Error('Secure account settings migration requirement missing: ' + item);
 }
