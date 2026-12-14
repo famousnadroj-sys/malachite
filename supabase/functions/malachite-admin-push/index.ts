@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
+import { readBodyLimited } from "../_shared/request-body.ts";
 
 const ALLOWED_ORIGIN = "https://famousnadroj-sys.github.io";
 const json = (status: number, body: Record<string, unknown>, origin?: string | null) => {
@@ -31,7 +32,11 @@ Deno.serve(async (req: Request) => {
   const adminClient = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return json(400, { error: "invalid_json" }, origin); }
+  try {
+    const raw = await readBodyLimited(req, 8192);
+    if (raw === null) return json(413, { error: "request_too_large" }, origin);
+    body = JSON.parse(raw || "{}");
+  } catch { return json(400, { error: "invalid_json" }, origin); }
 
   // Database webhook: only announces a new pending payment. It never validates or activates it.
   if (req.headers.has("x-malachite-hook")) {
