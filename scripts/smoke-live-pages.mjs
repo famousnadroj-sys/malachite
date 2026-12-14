@@ -210,9 +210,11 @@ if (!previewResponse.ok ||
 }
 const previewCore = await get(new URL("app-core.js", previewBase).href, "sbawknyxcjslvhknomkd.supabase.co");
 if (!previewCore.includes("function matchExperience") ||
-    !previewCore.includes(previewHostGuard) ||
-    !previewCore.includes(isolatedPreviewClient)) {
-  throw new Error("The isolated Match preview must select the staging Supabase project only when served on its dedicated GitHub Pages preview path.");
+    !previewCore.includes("https://" + stagingProjectRef + ".supabase.co") ||
+    !previewCore.includes(stagingPublishableKey) ||
+    previewCore.includes("tscsmemsvgacqioncash") ||
+    previewCore.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
+  throw new Error("The isolated Match preview must contain only its staging Supabase project and publishable key.");
 }
 await get(new URL("sw.js", previewBase).href, "self.addEventListener(\"install\"");
 await get(new URL("manifest.webmanifest", previewBase).href, '"display"');
