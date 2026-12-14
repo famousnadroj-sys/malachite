@@ -1039,6 +1039,15 @@ function initSW(){
   button.addEventListener('click',function(){if(applying)return;var callOverlay=document.getElementById('malCallOverlay');if(callOverlay&&callOverlay.getClientRects().length>0){alert('Termine ton appel avant d’installer la mise à jour de Malachite.');return}applying=true;malUpdateProgressBegin();malUpdateProgressStep(12,'Préparation de la nouvelle version…');button.disabled=true;button.textContent='Installation…';reg.waiting.postMessage({type:'SKIP_WAITING'})});
   document.body.appendChild(notice);
  }
+ window.malCheckForServiceWorkerUpdate=function(){
+  var registration=swr;
+  if(registration)return registration.update().then(function(){offerUpdate(registration);return !!registration.waiting}).catch(function(error){console.warn('Vérification manuelle de la mise à jour indisponible',error);return false});
+  return navigator.serviceWorker.getRegistration().then(function(registration){
+   if(!registration)return false;
+   swr=registration;
+   return registration.update().then(function(){offerUpdate(registration);return !!registration.waiting});
+  }).catch(function(error){console.warn('Vérification manuelle de la mise à jour indisponible',error);return false});
+ };
  var hadController=!!navigator.serviceWorker.controller;
  function reloadAfterSwUpdate(){
   if(window.__malControllerReloadStarted)return;
