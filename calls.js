@@ -185,10 +185,15 @@ function dismissIncoming(id){
   if(callInbox&&callInboxUserId===uid)return;
   if(callInbox)stopCallInbox();
   callInboxUserId=uid;syncCallPushSubscription();
+  function expireIncoming(id){
+   if(!incoming||incoming.id!==id)return;
+   if(callBusy||callState){incomingExpiryTimer=setTimeout(function(){expireIncoming(id)},1000);return}
+   dismissIncoming(id);
+  }
   function showIncomingCall(row){
    if(!row||row.status!=='pending'||new Date(row.expires_at)<=new Date()||!me||me.id!==uid)return;
    if(callState||callBusy||incoming)return;
-   incoming=row;if(incomingExpiryTimer)clearTimeout(incomingExpiryTimer);incomingExpiryTimer=setTimeout(function(){dismissIncoming(row.id)},Math.max(1000,new Date(row.expires_at).getTime()-Date.now()+800));var p=prof(row.caller_id)||{},name=p.prenom||'Un membre',photo=(p.photoUrls&&p.photoUrls[0])||(p.photos&&String(p.photos[0]||'').indexOf('https://')===0?p.photos[0]:'');
+   incoming=row;if(incomingExpiryTimer)clearTimeout(incomingExpiryTimer);incomingExpiryTimer=setTimeout(function(){expireIncoming(row.id)},Math.max(1000,new Date(row.expires_at).getTime()-Date.now()+800);var p=prof(row.caller_id)||{},name=p.prenom||'Un membre',photo=(p.photoUrls&&p.photoUrls[0])||(p.photos&&String(p.photos[0]||'').indexOf('https://')===0?p.photos[0]:'');
    startRingtone();preloadJitsiSdk();
    var avatar=photo?'<div id="malIncomingAvatar" class="mal-caller-avatar"><img src="'+esc(photo)+'" alt=""></div>':'<div id="malIncomingAvatar" class="mal-caller-avatar">'+esc(name.slice(0,1).toUpperCase())+'</div>';
    overlay('Appel entrant',avatar+'<div class="mal-call-person"><h2 class="mal-caller-name">'+esc(name)+'</h2><div class="mal-call-subtitle">Malachite · Appel '+(row.mode==='video'?'vidéo':'audio')+' entrant</div><div class="mal-call-statusline"><span>Appel entrant</span></div></div>','<button class="reject" onclick="malRejectCall()">Refuser</button><button class="accept" onclick="malAcceptCall()">Accepter</button>',false);hydrateCallAvatar('malIncomingAvatar',p);var incomingOverlay=document.getElementById('malCallOverlay');if(incomingOverlay)incomingOverlay.classList.add('mal-audio-mode');
