@@ -142,11 +142,16 @@ Une comparaison étendue en lecture seule (détails dans `docs/PRODUCTION_MIGRAT
 
 ### Dernier déploiement vérifié
 
-Le workflow de publication du commit `f2d52e3cc8d2b563f87e2f8548726fa16fb58cd8` a terminé avec succès : la validation automatisée (14 jobs) et la publication GitHub Pages de la production ainsi que de l'aperçu Match isolé sont vertes. Le smoke test interne avant publication et le contrôle des assets principaux sur HTTPS ont réussi (page d'accueil, JS, service worker, interface de chat, appels, manifest, icône, robots et sitemap).
+Le dernier cycle complet confirmé est celui du commit `ea8b7b921b04c30150451d0517f445927021e2e4` :
 
-La vérification HTTPS complète a ensuite échoué uniquement sur l'assertion du smoke test qui exigeait un en-tête HTTP `X-Robots-Tag` et cherchait le garde d'hôte JavaScript dans le HTML. GitHub Pages ne fournit pas cet en-tête configurable dans cette configuration ; le garde d'hôte se trouve correctement dans `match-preview/app-core.js`, qui est vérifié séparément. Le défaut de test a été corrigé et fusionné dans la PR #333 : la vérification s'appuie maintenant sur la balise HTML `noindex,nofollow` et le bandeau de staging, sans supprimer le contrôle du garde d'hôte dans le JavaScript.
+- Validation automatisée : **14/14 jobs réussis** (run `49281092622`).
+- Publication GitHub Pages de la production et de l'aperçu Match isolé : **réussie** (run `49281092685`).
+- Vérification HTTPS du site principal, des ressources, de l'aperçu Match, du bandeau de staging, de `noindex,nofollow`, de l'isolation Supabase et du garde de chemin : **réussie**.
+- Vérification Edge Functions : origine GitHub Pages acceptée, ancienne origine Vercel refusée en 403, limites de taille et CORS vérifiés ; job live complet **réussi** (run `49281092542`).
 
-Le site principal est donc bien publié sur GitHub Pages. Le nouveau contrôle HTTPS complet doit encore être relancé pour confirmer le sous-site Match après correction du test ; ne pas marquer ce contrôle comme vert avant le résultat du workflow suivant.
+Les deux échecs précédents provenaient de contrôles de smoke test trop stricts pour les artefacts GitHub Pages ; ils ont été corrigés dans les PR #333 et #335 sans retirer les contrôles de sécurité. Le déploiement actuel est confirmé, mais cela ne vaut pas approbation de lancement complet.
+
+Le propriétaire conserve les essais physiques entre deux téléphones Android.
 
 - La base acceptait encore l'insertion de nouveaux anciens messages d'appel `meet.jit.si` via `messages.media_type='call'`, alors que l'application utilise désormais JaaS authentifié. Migration additive appliquée : les nouveaux messages de ce type sont refusés ; les deux lignes historiques restent conservées et le rendu actuel ne les rend pas cliquables. Un test PostgreSQL 17 isolé est ajouté dans CI.
 
@@ -185,3 +190,10 @@ Ces mesures ne changent pas les blocages externes : avis juridique RDC, restaura
 - PR #333 fusionnée : correction du smoke test HTTPS de l'aperçu Match pour utiliser les capacités réelles de GitHub Pages. La balise noindex et le bandeau sont contrôlés dans le HTML ; le garde d'hôte et le projet Supabase de staging restent contrôlés dans `app-core.js`.
 - La suppression de compte reste bloquée jusqu'à validation juridique/comptable des durées et du sort des messages partagés, reçus, signalements et sauvegardes.
 - Le statut global demeure **NO-GO** : protection des mots de passe compromis, restauration isolée réelle, avis juridique RDC/transferts, règles de conservation approuvées, support/modération, choix final du domaine et essais physiques restent ouverts.
+
+
+## Addendum — confirmation finale du cycle Pages et CORS — 14 décembre 2026
+
+Le commit `ea8b7b921b04c30150451d0517f445927021e2e4` est le dernier commit pour lequel les trois workflows suivants sont tous terminés avec succès : `Malachite validation`, `MALACHITE production and isolated Match preview`, et `MALACHITE live Pages verification`. L'Edge Function `username-login` en version 15 a été relue après déploiement et le smoke test live confirme l'allowlist CORS resserrée.
+
+Le site est publié et techniquement vérifié sur GitHub Pages. Le verdict de préparation globale reste **NO-GO** tant que les tâches propriétaire, juridiques, de restauration, de conservation/suppression et d'essais physiques ne sont pas closes avec preuves.
