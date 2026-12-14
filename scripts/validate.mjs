@@ -20,17 +20,17 @@ for (const url of supabaseCdnUrls) {
 if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
   throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
 }
-for (const asset of ['./app-core.js?v=20261214-launch-offer-stabilization-v189', './calls.js?v=20261214-call-accept-cleanup-v195']) {
+for (const asset of ['./app-core.js?v=20261214-chat-compact-v191', './calls.js?v=20261214-call-accept-cleanup-v195']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261214-launch-offer-stabilization-v189" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261214-chat-compact-v191" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261214-call-accept-cleanup-v195" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v197') ||
+if (!startupWorker.includes('malachite-static-v199') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -178,7 +178,6 @@ function serviceWorkerClickContract() {
     source.includes('self.clients.openWindow(destination)');
 }
 if (!callsSource.includes("window.malEnableCallNotifications=async function()") ||
-    !callsSource.includes("window.malEnableCallNotifications&&window.malEnableCallNotifications()") ||
     callsSource.includes("window.malEnableCallPush")) {
   throw new Error("The call notification opt-in button must invoke the implemented Push permission and subscription flow.");
 }
@@ -232,14 +231,6 @@ for (const item of [
   'Temporairement indisponible',
 ]) {
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
-}
-if (!callsSource.includes('var oldMatch=window.matchBox;') ||
-    !callsSource.includes('class="mal-call-audio"') ||
-    !callsSource.includes('class="mal-call-video"') ||
-    !callsSource.includes('if(!me||!open||blockedCurrent)return html;') ||
-    !callsSource.includes('var ready=!!mutual;') ||
-    !callsSource.includes("window.call=function(mode){return startCall(mode||'audio')}")) {
-  throw new Error('Chat must expose audio and video call entry points only to an open, unblocked conversation, with reciprocal-match gating.');
 }
 if (!callsSource.includes("if(typeof originalSub==='function')window.sub=function(){originalSub();startInbox();startPaymentRealtime();startUserNotifications();refreshCallProviderStatus()};")) throw new Error('JaaS provider status must refresh after authentication and profile loading.');
 if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
@@ -546,6 +537,13 @@ if (frontend.includes("if(t==='me'&&mine&&me){var uid=me.id,target=mine;resolveP
   throw new Error('Moi tab must not start a duplicate profile-photo signing request.');
 }
 const appCore = frontendScripts[0];
+if (!appCore.includes('class="mal-chat-call-action"') ||
+    !appCore.includes("(mutual&&!blockedCurrent?'':'disabled')") ||
+    !callsSource.includes("window.call=function(mode){return startCall(mode||'audio')}")) {
+  throw new Error('Conversation call buttons must use the secure call provider and stay disabled without a reciprocal match or when blocked.');
+}
+
+if (!appCore.includes('window.malEnableCallNotifications&&window.malEnableCallNotifications()')) throw new Error('Call alert opt-in must be available from the compact conversation menu.');
 if (!appCore.includes("if(keepWarmCache){sub();return;}")) throw new Error('Warm profile cache must avoid repeat full profile reloads.');
 if (!appCore.includes("if(tab!=='chat'&&!msgRealtimeReady)")) throw new Error('Message polling must be fallback-only when realtime is unavailable.');
 if (!appCore.includes('setInterval(poll,120000)') || !appCore.includes('setInterval(beat,120000)')) throw new Error('Background polling must use reduced intervals.');
@@ -847,8 +845,28 @@ for (const item of ['private.is_blocked_with(p_callee_id)', "raise exception 'ca
 }
 
 const memberExperience = fs.readFileSync('malachite-user-experience.js', 'utf8');
-if (!html.includes('./malachite-user-experience.js?v=20261214-payment-offer-guard-v2') ||
-    !sw.includes('./malachite-user-experience.js?v=20261214-payment-offer-guard-v2')) {
+if (!appCore.includes('class="mal-chat-more"') ||
+    !appCore.includes('mal-chat-details') ||
+    !appCore.includes('chatDetailsOpen') ||
+    !appCore.includes('chatCameraInput') ||
+    !appCore.includes('chatImageInput') ||
+    !appCore.includes('chatVideoInput') ||
+    !appCore.includes('chatDocumentInput') ||
+    !appCore.includes('recStart()')) {
+  throw new Error('Conversation must keep message actions, a compact overflow menu, media attachments and voice recording.');
+}
+if (!memberExperience.includes('body.mal-chat-mode>nav#nav{display:none!important}') ||
+    !memberExperience.includes('position:fixed!important;top:var(--mal-chat-top,0px)!important') ||
+    !memberExperience.includes('send.chat-composer') ||
+    !memberExperience.includes('setProperty(\'--mal-chat-vh\'')) {
+  throw new Error('Mobile conversation must use the full viewport and keep its composer above the keyboard.');
+}
+if (callsSource.includes('class="mal-call-entry"') || !callsSource.includes('window.call=function(mode)')) {
+  throw new Error('Call controls must not duplicate a large Match panel and must remain connected to the secure call provider.');
+}
+
+if (!html.includes('./malachite-user-experience.js?v=20261214-chat-compact-v4') ||
+    !sw.includes('./malachite-user-experience.js?v=20261214-chat-compact-v4')) {
   throw new Error('The mobile header layout fix must be loaded and cached under its current asset version.');
 }
 if (!memberExperience.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
@@ -1068,7 +1086,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v197') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v199') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
@@ -1101,7 +1119,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('secondaryResults=await Promise.allSettled') || !fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('A secondary request failure must not abort the remaining profile, discovery, appointment and Match loading tasks.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261214-launch-offer-stabilization-v189"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261214-chat-compact-v191"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
 
@@ -1177,7 +1195,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v197')) {
+    !sw.includes('malachite-static-v199')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 

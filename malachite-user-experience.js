@@ -9,6 +9,9 @@
   var toastSeen = Object.create(null);
   var soundEnabled = localStorage.getItem('mal-notif-sound') !== 'off';
   var vibrationEnabled = localStorage.getItem('mal-notif-vibration') !== 'off';
+  var reducedEffects = localStorage.getItem('mal-reduced-effects') === 'on';
+  var dataSaverEnabled = localStorage.getItem('mal-data-saver') === 'on';
+  window.MAL_DATA_SAVER = dataSaverEnabled;
   var displaySettings = {
     text: Number(localStorage.getItem('mal-display-text')) || 100,
     photos: Number(localStorage.getItem('mal-display-photos')) || 80,
@@ -16,6 +19,8 @@
   };
   function applyDisplaySettings() {
     var root = document.documentElement;
+    root.classList.toggle('mal-settings-reduced-effects', reducedEffects);
+    window.MAL_DATA_SAVER = dataSaverEnabled;
     var textScale = Math.max(85, Math.min(120, displaySettings.text)) / 100;
     var photoScale = Math.max(65, Math.min(100, displaySettings.photos)) / 100;
     var densityScale = Math.max(80, Math.min(110, displaySettings.density)) / 100;
@@ -54,7 +59,7 @@
     if (!badge) return;
     badge.textContent = String(inbox.unread);
     badge.hidden = inbox.unread < 1;
-    button.setAttribute('aria-label', inbox.unread ? 'Ouvrir le menu, ' + inbox.unread + ' notification(s) non lue(s)' : 'Ouvrir le menu utilisateur');
+    button.setAttribute('aria-label', inbox.unread ? 'Ouvrir les réglages, ' + inbox.unread + ' notification(s) non lue(s)' : 'Ouvrir les réglages et notifications');
   }
 
   function ensureRefreshButton(header) {
@@ -109,8 +114,8 @@
       button.id = 'malUserMenuTrigger';
       button.type = 'button';
       button.className = 'mal-user-menu-trigger';
-      button.innerHTML = '<span class="mal-user-menu-icon" aria-hidden="true">🔔</span><span class="mal-user-menu-label">Menu</span><span class="mal-notif-badge" hidden>0</span>';
-      button.addEventListener('click', function () { openInbox('notifications'); });
+      button.innerHTML = '<span class="mal-user-menu-icon" aria-hidden="true">⚙️</span><span class="mal-user-menu-label">Réglages</span><span class="mal-notif-badge" hidden>0</span>';
+      button.addEventListener('click', function () { openInbox('settings'); });
       header.appendChild(button);
     }
     updateBell();
@@ -393,19 +398,31 @@
   }
 
   function renderSettings() {
-    var html = '<section class="mal-notification-settings"><h3>Préférences</h3>' +
+    var themes = Array.isArray(window.TH) ? window.TH : [];
+    var selectedTheme = Number(window.cth) || 0;
+    var themeOptions = themes.map(function (theme, index) {
+      return '<option value="' + index + '"' + (index === selectedTheme ? ' selected' : '') + '>' + esc(theme[0]) + '</option>';
+    }).join('');
+    var html = '<section class="mal-settings-intro"><span class="ml-auth-kicker">MALACHITE · PERSONNALISATION</span><h3>Réglages</h3><p>Organise ton compte et adapte Malachite à ta façon d’utiliser l’application.</p></section>' +
+      '<section class="mal-settings-group"><h3>Compte</h3><p>Modifie les informations de ton profil et retrouve tes réglages de compte.</p><button type="button" data-action="open-profile">Ouvrir mon profil <span>›</span></button></section>' +
+      '<section class="mal-settings-group"><h3>Confidentialité</h3><p>Gère la visibilité de ton profil et les membres que tu as bloqués.</p><button type="button" data-action="open-privacy">Confidentialité du profil <span>›</span></button><button type="button" data-action="open-blocked">Membres bloqués <span>›</span></button></section>' +
+      '<section class="mal-settings-group"><h3>Discussions</h3><label for="malChatTheme">Fond des conversations</label><select id="malChatTheme">' + themeOptions + '</select><p class="note">Le fond choisi est conservé sur cet appareil.</p></section>' +
+      '<section class="mal-settings-group"><h3>Stockage et données</h3><label class="mal-reduced-effects-toggle"><input id="malDataSaver" type="checkbox"' + (dataSaverEnabled ? ' checked' : '') + '> Économiser les données mobiles</label><p class="note">Les photos restent chargées à la demande et les vidéos ne préchargent plus leur contenu.</p></section>' +
+      '<section class="mal-notification-settings mal-settings-group"><h3>Notifications</h3>' +
       '<label><input id="malNotifSound" type="checkbox"' + (soundEnabled ? ' checked' : '') + '> Son des notifications</label>' +
       '<label><input id="malNotifVibration" type="checkbox"' + (vibrationEnabled ? ' checked' : '') + '> Vibration sur cet appareil</label>' +
       '<p class="note">Les notifications restent dans ton historique jusqu’à ce que tu les consultes.</p></section>' +
-      '<section class="mal-display-settings"><h3>Affichage et confort</h3>' +
+      '<section class="mal-display-settings mal-settings-group"><h3>Apparence et accessibilité</h3>' +
       '<label for="malDisplayText">Taille des textes et messages <b id="malDisplayTextValue">' + displaySettings.text + '%</b></label>' +
       '<input id="malDisplayText" type="range" min="85" max="120" step="5" value="' + displaySettings.text + '">' +
       '<label for="malDisplayPhotos">Taille des photos de profils <b id="malDisplayPhotosValue">' + displaySettings.photos + '%</b></label>' +
       '<input id="malDisplayPhotos" type="range" min="65" max="100" step="5" value="' + displaySettings.photos + '">' +
-      '<label for="malDisplayDensity">Taille des éléments de l’interface <b id="malDisplayDensityValue">' + displaySettings.density + '%</b></label>' +
+      '<label for="malDisplayDensity">Densité des éléments de l’interface <b id="malDisplayDensityValue">' + displaySettings.density + '%</b></label>' +
       '<input id="malDisplayDensity" type="range" min="80" max="110" step="5" value="' + displaySettings.density + '">' +
+      '<label class="mal-reduced-effects-toggle"><input id="malReducedEffects" type="checkbox"' + (reducedEffects ? ' checked' : '') + '> Mode léger : réduire les animations et effets visuels</label>' +
       '<p class="note">Ces réglages s’appliquent à cet appareil uniquement. Tu peux les modifier à tout moment.</p>' +
-      '<button type="button" data-action="reset-display">Réinitialiser l’affichage</button></section>';
+      '<button type="button" data-action="reset-display">Réinitialiser l’affichage</button></section>' +
+      '<section class="mal-settings-group"><h3>Aide et informations</h3><p>Consulte les conditions d’utilisation et les informations de confidentialité de Malachite.</p><button type="button" data-action="open-legal">Conditions et confidentialité <span>›</span></button></section>';
     if (isAdmin()) {
       html += '<section class="mal-announcement-composer"><h3>Publier une annonce</h3>' +
         '<label>Type<select id="malAnnouncementCategory"><option value="news">Actualité</option><option value="alert">Alerte importante</option><option value="system">Information générale</option></select></label>' +
@@ -421,7 +438,7 @@
     var tabs = '<div class="mal-notif-tabs">' +
       '<button type="button" data-tab="notifications" class="' + (inbox.tab === 'notifications' ? 'active' : '') + '">Notifications</button>' +
       '<button type="button" data-tab="payments" class="' + (inbox.tab === 'payments' ? 'active' : '') + '">Paiements</button>' +
-      '<button type="button" data-tab="settings" class="' + (inbox.tab === 'settings' ? 'active' : '') + '">Préférences</button></div>';
+      '<button type="button" data-tab="settings" class="' + (inbox.tab === 'settings' ? 'active' : '') + '">Réglages</button></div>';
     var body = '';
     if (inbox.tab === 'notifications') {
       body = '<div class="mal-notif-filters">' +
@@ -437,7 +454,7 @@
     }
     inbox.drawer.innerHTML = '<section class="mal-notif-panel" role="dialog" aria-modal="true" aria-label="Menu utilisateur">' +
       '<header class="mal-notif-panel-head"><div><small>MALACHITE · ESPACE MEMBRE</small><h2>' +
-      (inbox.tab === 'notifications' ? 'Notifications' : inbox.tab === 'payments' ? 'Paiements' : 'Préférences et aide') +
+      (inbox.tab === 'notifications' ? 'Notifications' : inbox.tab === 'payments' ? 'Paiements' : 'Réglages et aide') +
       '</h2></div><button type="button" data-action="close" aria-label="Fermer">×</button></header>' +
       tabs + '<div class="mal-notif-panel-body">' + body + '</div>' +
       '<footer class="mal-notif-panel-foot"><button type="button" data-action="back-to-site">← Retour au site</button></footer></section>';
@@ -477,8 +494,23 @@
           if (action.dataset.action === 'mark-all') markAllRead();
           if (action.dataset.action === 'retry-notifications') refreshInbox(true);
           if (action.dataset.action === 'publish') publishAnnouncement();
+          if (action.dataset.action === 'open-profile' || action.dataset.action === 'open-privacy' || action.dataset.action === 'open-blocked') {
+            var destination = action.dataset.action === 'open-profile' ? '.mal-account-identity' : action.dataset.action === 'open-blocked' ? '.mal-blocked-panel' : '.mal-privacy-box';
+            closeInbox();
+            if (typeof window.go === 'function') window.go('me');
+            window.setTimeout(function () {
+              var target = document.querySelector(destination) || document.querySelector('.mal-profile-editor') || document.getElementById('v');
+              if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 180);
+          }
+          if (action.dataset.action === 'open-legal') {
+            closeInbox();
+            if (typeof window.malShowLegal === 'function') window.malShowLegal();
+          }
           if (action.dataset.action === 'reset-display') {
             displaySettings = { text: 100, photos: 80, density: 90 };
+            reducedEffects = false;
+            localStorage.removeItem('mal-reduced-effects');
             localStorage.removeItem('mal-display-text');
             localStorage.removeItem('mal-display-photos');
             localStorage.removeItem('mal-display-density');
@@ -491,6 +523,23 @@
         if (item) openNotification(item.dataset.notificationId);
       });
       backdrop.addEventListener('change', function (event) {
+        if (event.target.id === 'malDataSaver') {
+          dataSaverEnabled = !!event.target.checked;
+          localStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
+          applyDisplaySettings();
+          if (typeof window.draw === 'function' && window.tab === 'chat' && window.open) window.draw(true);
+          return;
+        }
+        if (event.target.id === 'malReducedEffects') {
+          reducedEffects = !!event.target.checked;
+          localStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
+          applyDisplaySettings();
+          return;
+        }
+        if (event.target.id === 'malChatTheme' && typeof window.setTh === 'function') {
+          window.setTh(Number(event.target.value) || 0);
+          return;
+        }
         if (event.target.id === 'malNotifSound') {
           soundEnabled = !!event.target.checked;
           localStorage.setItem('mal-notif-sound', soundEnabled ? 'on' : 'off');
@@ -578,9 +627,10 @@
     if (!root) return;
     var viewport = window.visualViewport;
     var height = viewport && viewport.height ? viewport.height : window.innerHeight;
-    root.style.height = Math.max(260, Math.round(height)) + 'px';
-    root.style.maxHeight = Math.max(260, Math.round(height)) + 'px';
-    root.style.paddingBottom = '0px';
+    var top = viewport && Number.isFinite(viewport.offsetTop) ? viewport.offsetTop : 0;
+    root.style.setProperty('--mal-chat-vh', Math.max(260, Math.round(height)) + 'px');
+    root.style.setProperty('--mal-chat-top', Math.max(0, Math.round(top)) + 'px');
+    root.style.paddingBottom = 'env(safe-area-inset-bottom,0px)';
   }
 
   function enhancePortraits() {
@@ -737,9 +787,10 @@
       '.mal-discover-photo-strip img.mal-portrait-motion,.mal-signup-photos img.mal-portrait-motion{animation:malPortraitDrift 13s ease-in-out infinite alternate;will-change:transform}.mal-discover-photo-strip img.mal-portrait-motion:nth-child(2n){animation-duration:16s}.mal-discover-photo-strip img.mal-portrait-motion:nth-child(3n){animation-delay:-4s}@keyframes malPortraitDrift{from{transform:scale(1) translateY(0)}to{transform:scale(1.08) translateY(-3px)}}.mal-signup-photos-expanded{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.mal-signup-photos-expanded img{width:100%;height:82px;object-fit:cover;border-radius:12px}',
       'html.mal-low-power .mal-discover-photo-strip{scroll-behavior:smooth!important}html.mal-low-power .mal-social-visual{animation:malSocialEnter .65s cubic-bezier(.2,.8,.2,1) both!important;transition:transform .35s,box-shadow .35s!important;box-shadow:0 10px 24px rgba(126,30,68,.14)!important}html.mal-low-power .mal-social-visual img{animation:malSocialDrift 15s ease-in-out infinite alternate!important;transition:transform .35s!important}html.mal-low-power .mal-gallery-sparkle{animation:malSparkle 2.6s ease-in-out infinite!important}html.mal-low-power .mal-gallery-message-text{transition:opacity .26s ease,transform .26s ease!important}',
       '.mal-discover-photo-strip{display:flex!important;gap:12px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:7px 3px 15px!important;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.mal-discover-photo-strip::-webkit-scrollbar{display:none}.mal-discover-photo-strip .mal-social-visual{flex:0 0 min(76vw,285px)!important;height:190px!important;scroll-snap-align:start}.mal-discover-photo-strip .mal-social-visual img{height:100%!important}.mal-gallery-message{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;margin:0 2px 9px;padding:10px 14px;border:1px solid #f5d4e0;border-radius:14px;background:linear-gradient(110deg,#fff7fa,#fff);color:#9e315b;text-align:center;font:600 13px/1.45 Georgia,serif;box-shadow:0 5px 16px rgba(126,30,68,.06)}.mal-gallery-sparkle{color:#e6195e;font-size:16px;animation:malSparkle 2.6s ease-in-out infinite}.mal-gallery-message-text{opacity:1;transform:translateY(0);transition:opacity .26s ease,transform .26s ease}.mal-gallery-message-text.is-changing{opacity:0;transform:translateY(5px)}@keyframes malSparkle{0%,100%{transform:scale(1) rotate(0);opacity:.75}50%{transform:scale(1.2) rotate(12deg);opacity:1}}@media(min-width:700px){.mal-discover-photo-strip .mal-social-visual{flex-basis:245px;height:210px!important}}@media(prefers-reduced-motion:reduce){.mal-discover-photo-strip{scroll-behavior:auto}.mal-gallery-sparkle{animation:none!important}.mal-gallery-message-text{transition:none!important}}',
-      'body.mal-chat-mode main#v{height:var(--mal-chat-vh,100dvh)!important;max-height:var(--mal-chat-vh,100dvh)!important;padding-bottom:0!important;min-height:0!important}',
+      'body.mal-chat-mode{overflow:hidden!important}body.mal-chat-mode>header,body.mal-chat-mode>nav#nav{display:none!important}body.mal-chat-mode main#v{position:fixed!important;top:var(--mal-chat-top,0px)!important;left:0!important;right:0!important;bottom:auto!important;z-index:40!important;display:flex!important;flex-direction:column!important;width:100%!important;height:var(--mal-chat-vh,100dvh)!important;max-height:var(--mal-chat-vh,100dvh)!important;min-height:0!important;margin:0!important;padding:0 0 env(safe-area-inset-bottom,0px)!important;overflow:hidden!important;box-sizing:border-box!important;background:#faf7f9!important}body.mal-chat-mode .chtop{position:relative!important;z-index:5!important;flex:0 0 auto!important;padding:calc(5px + env(safe-area-inset-top,0px)) 10px 7px!important}body.mal-chat-mode .chtop .top{display:flex!important;align-items:center!important;gap:7px!important;min-height:50px!important}body.mal-chat-mode .mal-chat-profile{flex:1 1 auto!important;min-width:0!important;display:flex!important;align-items:center!important;gap:9px!important;padding:3px 4px!important;border:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important}body.mal-chat-mode .mal-chat-profile .av{width:42px!important;height:42px!important;flex:0 0 42px!important}body.mal-chat-mode .mal-chat-profile i{display:none!important}body.mal-chat-mode .chtop .mal-chat-call-action,body.mal-chat-mode .chtop .mal-chat-more{flex:0 0 38px!important;width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;padding:0!important;border-radius:50%!important;background:#f9edf2!important;color:#a83b68!important;font-size:19px!important;box-shadow:none!important}body.mal-chat-mode .chtop .mal-chat-call-action:disabled{opacity:.35!important}body.mal-chat-mode .mal-chat-details{display:grid;gap:7px;padding:8px 10px 10px;background:#fff;border-top:1px solid #f1e5eb;max-height:34dvh;overflow:auto}body.mal-chat-mode .mal-chat-details>button{padding:9px 11px;border:1px solid #f0e3e9;border-radius:11px;background:#fff8fb;color:#795b6b;text-align:left;font-weight:650}body.mal-chat-mode .mal-chat-details .mrow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px 11px!important;margin:0!important}body.mal-chat-mode .chat{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:10px 12px 14px!important}body.mal-chat-mode .sendbar{position:relative!important;bottom:auto!important;left:auto!important;right:auto!important;flex:0 0 auto!important;min-height:58px!important;margin-top:0!important;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px))!important;z-index:20!important}body.mal-chat-mode .send.chat-composer{display:flex!important;align-items:center!important;gap:5px!important;min-height:46px!important;padding:4px!important;border:1px solid #eadde5!important;border-radius:25px!important;background:#fff!important;box-shadow:0 2px 12px rgba(55,25,42,.06)!important}body.mal-chat-mode .send.chat-composer .chat-tool{flex:0 0 36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#98657d!important;box-shadow:none!important;font-size:19px!important}body.mal-chat-mode .send.chat-composer #mi{flex:1 1 auto!important;min-width:0!important;height:38px!important;padding:0 9px!important;border:0!important;border-radius:18px!important;background:transparent!important;box-shadow:none!important;color:#382b32!important;font-size:14px!important}body.mal-chat-mode .send.chat-composer .chat-send{flex:0 0 38px!important;width:38px!important;height:38px!important;min-height:38px!important;padding:0!important;border-radius:50%!important}',
       'body.mal-chat-mode .chat{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important}',
       'body.mal-chat-mode .sendbar{position:relative!important;bottom:auto!important;left:auto!important;right:auto!important;flex:0 0 auto!important;margin-top:0!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))!important;z-index:20!important}',
+      '.mal-reduced-effects-toggle{display:flex;align-items:center;gap:10px;color:#654b59;font-size:13px;font-weight:650}.mal-reduced-effects-toggle input{width:18px;height:18px;accent-color:#b64c79}html.mal-settings-reduced-effects *{animation:none!important;transition:none!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;scroll-behavior:auto!important}',
       '@media(max-width:420px){.mal-user-menu-trigger{right:10px;top:10px;padding:8px 10px}.mal-user-menu-label{display:none}.mal-notif-panel-head h2{font-size:22px}.mal-signup-photos-expanded img{height:68px}}',
       '@media(prefers-reduced-motion:reduce){.mal-portrait-motion,.mal-notif-panel,.mal-user-notice-toast{animation:none!important;transition:none!important}}',
       '.mal-display-settings{display:grid;gap:9px;padding:14px;border:1px solid #f0d9e2;border-radius:16px;margin-bottom:12px;background:#fff}.mal-display-settings h3{margin:0 0 3px;font-size:15px}.mal-display-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:#68495a}.mal-display-settings label b{color:#c2185b;font-size:12px}.mal-display-settings input[type=range]{width:100%;height:26px;accent-color:#d81b60}.mal-display-settings button{padding:9px 12px;border:1px solid #eed5df;border-radius:11px;background:#fff5f8;color:#9b315e;font-size:12px;font-weight:800}',
@@ -748,6 +799,28 @@
       'body.mal-chat-mode .chat .m{font-size:var(--mal-chat-font-size,14px)!important}body.mal-chat-mode .chat .m .tm{font-size:var(--mal-chat-meta-font-size,10px)!important}body.mal-chat-mode .sendbar .send>input{font-size:var(--mal-chat-font-size,14px)!important}body:not(.mal-chat-mode)>header #malRefreshTrigger,body:not(.mal-chat-mode)>header #malUserMenuTrigger{position:static!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important;margin:0!important}.mal-card-cover{height:var(--mal-profile-photo-height,288px)!important}.dph{height:var(--mal-discovery-photo-height,312px)!important}',
 ].join('');
     document.head.appendChild(style);
+    var chatStyle = document.createElement('style');
+    chatStyle.textContent = [
+      '.mal-chat-list-page{display:grid;gap:14px;padding:4px 0 18px}',
+      '.mal-chat-list-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 2px 2px}',
+      '.mal-chat-list-head h1{margin:3px 0 4px;font-size:clamp(25px,7vw,32px);letter-spacing:-.045em;color:#351d2a}',
+      '.mal-chat-list-head p{margin:0;color:#907b86;font-size:13px}',
+      '.mal-chat-new{width:44px;height:44px;border:0;border-radius:15px;background:linear-gradient(145deg,#d81b60,#ef5b91);color:#fff;font-size:28px;box-shadow:0 7px 18px #d81b6030}',
+      '.mal-chat-search{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 13px;border:1px solid #eee0e7;border-radius:16px;background:#fff;color:#9c8491}',
+      '.mal-chat-search>span{font-size:22px}.mal-chat-search input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:#382a32!important;font-size:14px!important}.mal-chat-search button{border:0;background:transparent;color:#a58d99;font-size:20px}',
+      '.mal-chat-list-filters{display:flex;gap:8px}.mal-chat-list-filter{padding:8px 15px;border:1px solid #eadbe3;border-radius:99px;background:#fff;color:#826b78;font-size:12px;font-weight:700}.mal-chat-list-filter.active{background:#f8e8ef;border-color:#e5bfd0;color:#96395f}',
+      '.mal-chat-conversations{display:grid;gap:0;margin:0!important;border-top:1px solid #f0e6eb}',
+      '.mal-conversation-row{display:flex!important;align-items:center;gap:12px;width:100%;min-height:78px;padding:12px 5px!important;border:0!important;border-bottom:1px solid #f0e6eb!important;border-radius:0!important;background:transparent!important;text-align:left;box-shadow:none!important;color:#362630!important}',
+      '.mal-conversation-row[hidden]{display:none!important}.mal-conversation-row .conv-avatar{flex:0 0 54px;width:54px;height:54px}.mal-conversation-row .av{width:54px;height:54px;border-radius:50%;overflow:hidden}',
+      '.mal-conversation-row .cb2{flex:1;min-width:0}.mal-conversation-row .cn{display:flex;align-items:center;justify-content:space-between;gap:10px}.mal-conversation-row .cn b{font-size:14px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mal-conversation-row .ct{flex:0 0 auto;color:#9b8791;font-size:11px}.mal-conversation-row .cm{display:flex;align-items:center;gap:7px;margin-top:5px;color:#8e7b85;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mal-conversation-row.un .cn b{color:#321b29}.mal-conversation-row.un .cm{color:#5e4854;font-weight:650}.mal-conversation-row .bd2{margin-left:auto;flex:0 0 auto}',
+      '.mal-conversation-chevron{color:#c3aab7;font-size:24px}.mal-chat-empty,.mal-chat-no-results{padding:38px 18px;text-align:center;color:#8f7a85}.mal-chat-empty>span{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border-radius:18px;background:#f8eaf0;color:#b64c79;font-size:30px}.mal-chat-empty b{display:block;color:#432c38;font-size:16px}.mal-chat-empty p{font-size:13px;line-height:1.5}.mal-chat-empty .b1{margin-top:8px}',
+      'body.mal-chat-mode .chtop .mal-chat-call-action{min-width:38px;min-height:38px;padding:0 9px!important;border-radius:12px!important;background:#f9edf2!important;color:#a83b68!important;font-size:18px!important}.mal-chat-mode .chtop .mal-chat-call-action:disabled{opacity:.38;cursor:not-allowed}.mal-chat-mode .chtop .mal-chat-call-action:not(:disabled){box-shadow:0 3px 9px rgba(168,59,104,.12)!important}',
+      'body.mal-chat-mode .chat .m{position:relative;padding-right:38px!important}.msg-more{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#ffffffb8;color:#9a7b8b;font-size:20px;line-height:1;opacity:.82;cursor:pointer}.chat .m.out .msg-more{background:#f7e9ef;color:#8d4866}.msg-more:focus-visible{outline:2px solid #b64c79;outline-offset:2px}',
+      '.mal-settings-intro{padding:4px 2px 8px}.mal-settings-intro h3{margin:5px 0;font-size:22px;color:#382330}.mal-settings-intro p{margin:0;color:#8d7783;font-size:13px;line-height:1.5}.mal-settings-group{display:grid;gap:9px;padding:14px;margin:0 0 10px;border:1px solid #f0e2e9;border-radius:16px;background:#fff}.mal-settings-group h3{margin:0;color:#543445;font-size:14px}.mal-settings-group p{margin:0;color:#907b86;font-size:12px;line-height:1.5}.mal-settings-group>button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border:1px solid #f0e2e9;border-radius:12px;background:#fff9fc;color:#75485e;text-align:left;font-size:13px;font-weight:700}.mal-settings-group>button span{font-size:20px;color:#c18da6}.mal-settings-group select{width:100%;padding:11px 12px;border:1px solid #eadbe3;border-radius:12px;background:#fff;color:#543445;font-size:13px}',
+      '@media(max-width:420px){.mal-chat-list-head h1{font-size:27px}.mal-conversation-row{min-height:72px}.mal-conversation-row .conv-avatar,.mal-conversation-row .av{width:50px;height:50px;flex-basis:50px}}',
+      '@media(prefers-reduced-motion:reduce){.mal-chat-list-page *,.msg-more{transition:none!important;animation:none!important}}'
+    ].join('');
+    document.head.appendChild(chatStyle);
   }
 
   window.malSetPaymentNumber = function () {
