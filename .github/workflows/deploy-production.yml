@@ -85,7 +85,7 @@ jobs:
         env:
           LAUNCH_APPROVED: ${{ vars.MALACHITE_LAUNCH_APPROVED }}
           FULL_LAUNCH: ${{ github.event.inputs.full_launch || 'false' }}
-          DB_AUDIT_BASE: 37ab15b14c4d1279728100a4386f3735e2d37648
+          DB_AUDIT_BASE: 8e9257f314d50d59033513b709fd0243af09c1ef
         run: |
           set -euo pipefail
           test -f docs/production-db-security-verification-2026-12-14.md
