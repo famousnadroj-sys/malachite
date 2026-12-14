@@ -238,3 +238,14 @@ Le rapport technique est dans `docs/ACCOUNT_DELETION_RETENTION_POLICY_DRAFT.md`.
 - Les captures de référence WhatsApp restent la référence UX : en-tête compact, conversation dégagée, informations Match/rendez-vous/contact dans le menu, compositeur inférieur avec pièces jointes/photos/vidéos/documents/emoji/vocal, actions de message et affichage adapté au clavier Android. Le code contient déjà ces éléments ; les essais visuels finaux sur les captures et appareils réels restent à confirmer.
 
 Le verdict de lancement demeure **NO-GO** tant que les exigences propriétaire et juridiques, la restauration réelle, la politique de conservation/suppression approuvée, la protection Auth contre les mots de passe compromis, l'exposition du schéma privé, la modération/support et les essais physiques requis ne sont pas documentés comme réussis.
+
+
+## Addendum — synchronisation des réglages et publication vérifiées — 14 décembre 2026
+
+- PR #343 fusionnée dans `main` (commit `b2cfd65af817ca61f376f133b161d134fad82bdf`) : le chargement des préférences du compte ne peut plus écraser un réglage modifié localement pendant la lecture distante. Les changements locaux sont synchronisés après la lecture, seulement si le même compte est toujours actif.
+- Les 18 contrôles CI du candidat PR sont verts, y compris `validate`, les contrôles d'accès profil/appels/paiements et la vérification du site en ligne.
+- Après fusion, les workflows de validation, de publication production/aperçu Match, de vérification Pages et le build/déploiement Pages sont tous terminés avec succès sur le commit de fusion.
+- Vérification SQL de production en lecture seule : `get_my_app_settings` et `update_my_app_settings` sont SECURITY INVOKER, avec `search_path` vide ; exécution refusée à `anon` et autorisée à `authenticated`. La table `public.prives` a RLS activé et ses politiques INSERT/SELECT/UPDATE sont limitées à `auth.uid()`.
+- Aucun changement de schéma, de privilège, d'Edge Function, de secret ou de paiement n'a été effectué pour ce correctif. Les paiements restent désactivés.
+
+Le correctif améliore la fiabilité des réglages, mais ne clôt pas les actions du propriétaire, les exigences juridiques RDC, la restauration isolée, la politique de conservation/suppression, le contrôle des mots de passe compromis ni les essais physiques. Le verdict global reste **NO-GO**.
