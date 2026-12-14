@@ -437,7 +437,7 @@ if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
   throw new Error('Private JaaS calls must remain fail-closed and expose Pass Appels only when the authenticated provider is active.');
 }
 for (const item of [
-  "Premium <span>2 $ / 30 jours</span>",
+  "paymentsEnabled?'2 $ / 30 jours':'Souscription suspendue'",
   "Premium — 2 USD / 30 jours (appels dès activation sécurisée)",
   'id="malReceipt"',
   "malSubmitPayment({offer:offer.value,code:code,operator:network,file:proof.files[0]})",
