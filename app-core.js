@@ -1076,7 +1076,9 @@ function initSW(){
   }).catch(function(error){console.warn('Vérification manuelle de la mise à jour indisponible',error);return false});
  };
  navigator.serviceWorker.addEventListener('message',function(event){
-  var data=event.data||{};if(data.type!=='MAL_UPDATE_PROGRESS')return;
+  var data=event.data||{};
+  if(data.type==='MAL_UPDATE_FAILED'){malUpdateState=null;var failedNotice=document.getElementById('malUpdateProgressNotice');if(failedNotice)failedNotice.remove();return;}
+  if(data.type!=='MAL_UPDATE_PROGRESS')return;
   if(!malUpdateState)malUpdateProgressBegin();
   malUpdateProgressStep(data.percent,data.label);
  });
@@ -1107,6 +1109,7 @@ function initSW(){
   reg.update().then(function(){offerUpdate(reg)}).catch(function(){});
   window.addEventListener('online',function(){reg.update().then(function(){offerUpdate(reg)}).catch(function(){})});
   window.addEventListener('focus',function(){if(waitingRegistration)applyWaitingUpdate(waitingRegistration)});
+  document.addEventListener('focusout',function(){if(waitingRegistration)setTimeout(function(){applyWaitingUpdate(waitingRegistration)},250)});
   window.addEventListener('visibilitychange',function(){if(!document.hidden&&waitingRegistration)applyWaitingUpdate(waitingRegistration)});
   setInterval(function(){reg.update().then(function(){offerUpdate(reg)}).catch(function(){})},300000);
  }).catch(function(error){console.warn('Mise à jour Malachite indisponible',error)});
