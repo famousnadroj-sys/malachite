@@ -141,3 +141,60 @@ test('INITIAL_SESSION without a user releases startup into the signed-out screen
   assert.equal(context.mode, 'landing');
   assert.deepEqual(calls, ['draw']);
 });
+
+
+test('navigation buttons are reused when switching tabs and rerendering pages', () => {
+  const start = source.indexOf('function malRenderNavigation(){');
+  const end = source.indexOf('var MAL_VIEW_STATE_KEY', start);
+  assert.ok(start >= 0 && end > start, 'navigation renderer must exist');
+  let writes = 0;
+  const buttons = [];
+  const nav = {
+    setAttribute() {},
+    querySelectorAll() { return buttons; },
+    get innerHTML() { return ''; },
+    set innerHTML(html) {
+      writes++;
+      buttons.splice(0, buttons.length);
+      for (const match of html.matchAll(/<button[^>]*data-k="([^"]+)"([^>]*)>/g)) {
+        const attrs = match[2] || '';
+        const classes = new Set(/class="([^"]*)"/.exec(match[0])?.[1].split(/\\s+/).filter(Boolean) || []);
+        const attributes = { 'data-k': match[1] };
+        buttons.push({
+          disabled: /\\bdisabled(?:\\s|=|$)/.test(attrs),
+          getAttribute(name) { return attributes[name] ?? null; },
+          setAttribute(name, value) { attributes[name] = value; },
+          classList: {
+            toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); },
+            contains(name) { return classes.has(name); }
+          }
+        });
+      }
+    }
+  };
+  const context = {
+    $: () => nav, malStartupPending: false, me: { id: 'member' },
+    malAdminAuthorized: false, malHasAdminHint: () => false,
+    tab: 'home', ico: () => '<svg></svg>', bdg: () => '',
+    malBindStableNavigation() {},
+    malSyncNavigationState() {
+      for (const button of buttons) {
+        const active = button.getAttribute('data-k') === context.tab;
+        button.classList.toggle('on', active);
+        button.setAttribute('aria-current', active ? 'page' : 'false');
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+    }
+  };
+  vm.runInNewContext(source.slice(start, end), context);
+  context.malRenderNavigation();
+  const originalButtons = buttons.slice();
+  context.tab = 'match';
+  context.malRenderNavigation();
+  assert.equal(writes, 1, 'same navigation must not be rebuilt on each page render');
+  assert.equal(buttons.length, 8);
+  assert.ok(buttons.every((button, index) => button === originalButtons[index]), 'button DOM identities must remain stable');
+  assert.equal(buttons[0].classList.contains('on'), false);
+  assert.equal(buttons[1].classList.contains('on'), true);
+  assert.equal(buttons[1].getAttribute('aria-current'), 'page');
+});
