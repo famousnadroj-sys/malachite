@@ -54,7 +54,8 @@ const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["calls.js?v=20261214-call-accept-cleanup-v195", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["sw.js", "malachite-static-v203"],
+  ["malachite-user-experience.js?v=20261214-manual-update-check-v1", "action: 'checkForUpdates'"],
+  ["sw.js", "malachite-static-v204"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -65,7 +66,7 @@ const productionAssets = [
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v203");
+const deployedWorker = await get("sw.js", "malachite-static-v204");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -92,7 +93,7 @@ const offerUi = await get("malachite-user-experience.js");
 if (avatarUi.includes("malAiAnalyzePayment") || avatarUi.includes("malAiAutoAnalyzePayments")) {
   throw new Error("The deployed administration UI must not analyze or automatically transfer payment receipt images to external AI.");
 }
-if (!productionHtml.includes("malachite-user-experience.js?v=20261214-settings-sync-v7") ||
+if (!productionHtml.includes("malachite-user-experience.js?v=20261214-manual-update-check-v1") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("Souscription suspendue") ||
