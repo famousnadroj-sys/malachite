@@ -1188,6 +1188,7 @@ if (!paymentConfigSource.includes("window.MAL_PAYMENTS_ENABLED===true?sb.from('c
 
 if (!callsSource.includes("function warmJaasTokenFunction()") ||
     !callsSource.includes("body:{action:'status'}") ||
+    !callsSource.includes("JAAS_PUBLIC_APP_ID=result.data.app_id;jaasEdgeWarmAt=Date.now();") ||
     !callsSource.includes("jaas-edge-prewarmed") ||
     !callsSource.includes("requestDurationMs") ||
     !callsSource.includes("loadDurationMs") ||
