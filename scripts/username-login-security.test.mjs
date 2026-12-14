@@ -32,3 +32,9 @@ test("rate limiting is atomic and unavailable to public database roles", () => {
   assert.match(migration, /revoke all on function public\.consume_username_login_attempt\(text, text\) from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.consume_username_login_attempt\(text, text\) to service_role/i);
 });
+
+const suspensionMigration = readFileSync(new URL("../supabase/migrations/20261214110000_restrict_direct_suspension_status_probe.sql", import.meta.url), "utf8");
+
+test("private suspension state cannot be probed directly by public roles", () => {
+  assert.match(suspensionMigration, /revoke execute on function private\.is_suspended\(uuid\) from public, anon, authenticated/i);
+});
