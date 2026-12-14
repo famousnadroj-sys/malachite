@@ -12,6 +12,10 @@ async function call(slug, method, { origin = allowedOrigin, body, headers = {} }
     headers: {
       apikey: publishableKey,
       ...(origin ? { Origin: origin } : {}),
+      ...(method === "OPTIONS" ? {
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "authorization, apikey, content-type, x-client-info",
+      } : {}),
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...headers,
     },
