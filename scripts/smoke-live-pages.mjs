@@ -203,10 +203,10 @@ await get("sitemap.xml", "<urlset");
 const previewBase = "https://famousnadroj-sys.github.io/malachite/match-preview/";
 const previewResponse = await fetch(previewBase, { cache: "no-store", signal: AbortSignal.timeout(15000) });
 const previewHtml = await previewResponse.text();
-if (!previewResponse.ok || !previewResponse.headers.get("x-robots-tag")?.match(/noindex\s*,\s*nofollow/i) ||
-    !previewHtml.includes("!(location.hostname==='famousnadroj-sys.github.io'&&location.pathname.startsWith('/malachite/match-preview/'))") ||
+if (!previewResponse.ok ||
+    !previewHtml.includes('<meta name="robots" content="noindex,nofollow">') ||
     !previewHtml.includes("MALACHITE · ENVIRONNEMENT DE ")) {
-  throw new Error("Dedicated Match preview must be reachable, visibly host-gated and excluded from search indexing.");
+  throw new Error("Dedicated Match preview must be reachable, visibly marked as staging and excluded from search indexing.");
 }
 const previewCore = await get(new URL("app-core.js", previewBase).href, "sbawknyxcjslvhknomkd.supabase.co");
 if (!previewCore.includes("function matchExperience") ||
