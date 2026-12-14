@@ -1568,7 +1568,7 @@ async function malReadSessionWithRetry(){
    var timeoutId=null;
    try{
     var sessionPromise=sb.auth.getSession();
-    var timeoutPromise=new Promise(function(resolve,reject){timeoutId=window.setTimeout(function(){reject(new Error('La vérification de la session Supabase dépasse le délai autorisé.'))},8000)});
+    var timeoutPromise=new Promise(function(resolve,reject){timeoutId=window.setTimeout(function(){reject(new Error('La vérification de la session Supabase dépasse le délai autorisé.'))},4500)});
     var result=await Promise.race([sessionPromise,timeoutPromise]);
     if(timeoutId!==null)window.clearTimeout(timeoutId);
     if(!result.error)return result;
@@ -1577,7 +1577,7 @@ async function malReadSessionWithRetry(){
     if(timeoutId!==null)window.clearTimeout(timeoutId);
     lastError=error;
    }
-   if(attempt===0)await new Promise(function(resolve){setTimeout(resolve,800)});
+   if(attempt===0)await new Promise(function(resolve){setTimeout(resolve,300)});
   }
   throw lastError||new Error('La session Supabase n’a pas pu être vérifiée.');
  })();
@@ -1642,7 +1642,7 @@ window.addEventListener('pageshow',function(e){if(e.persisted)malResumeSession()
 draw();malUpdateProgressStep(58,'Vérification de ta session…');
 window.__malStartupWatchdogTimer=window.setTimeout(function(){
  if(!malStartupPending)return;
- malStartupPending=false;malStartupMessage='La vérification de la session prend trop de temps.';malAuthBooted=false;
+ malStartupPending=true;malStartupMessage='La vérification de la session prend trop de temps.';malAuthBooted=false;
  draw();malUpdateProgressComplete('Connexion à vérifier · réessaie');
 },12000);
 malReadSessionWithRetry().then(function(r){
