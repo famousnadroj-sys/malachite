@@ -1172,3 +1172,8 @@ if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('malachite-static-v193')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
+
+const paymentConfigSource = fs.readFileSync('app-core.js', 'utf8');
+if (!paymentConfigSource.includes("window.MAL_PAYMENTS_ENABLED===true?sb.from('config').select('cle,valeur').in('cle',['airtel','orange']):Promise.resolve({data:[],error:null})")) {
+  throw new Error('Payment destination numbers must not be fetched while payment intake is disabled.');
+}
