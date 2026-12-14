@@ -10,6 +10,8 @@
   var soundEnabled = localStorage.getItem('mal-notif-sound') !== 'off';
   var vibrationEnabled = localStorage.getItem('mal-notif-vibration') !== 'off';
   var reducedEffects = localStorage.getItem('mal-reduced-effects') === 'on';
+  var dataSaverEnabled = localStorage.getItem('mal-data-saver') === 'on';
+  window.MAL_DATA_SAVER = dataSaverEnabled;
   var displaySettings = {
     text: Number(localStorage.getItem('mal-display-text')) || 100,
     photos: Number(localStorage.getItem('mal-display-photos')) || 80,
@@ -18,6 +20,7 @@
   function applyDisplaySettings() {
     var root = document.documentElement;
     root.classList.toggle('mal-settings-reduced-effects', reducedEffects);
+    window.MAL_DATA_SAVER = dataSaverEnabled;
     var textScale = Math.max(85, Math.min(120, displaySettings.text)) / 100;
     var photoScale = Math.max(65, Math.min(100, displaySettings.photos)) / 100;
     var densityScale = Math.max(80, Math.min(110, displaySettings.density)) / 100;
@@ -404,6 +407,7 @@
       '<section class="mal-settings-group"><h3>Compte</h3><p>Modifie les informations de ton profil et retrouve tes réglages de compte.</p><button type="button" data-action="open-profile">Ouvrir mon profil <span>›</span></button></section>' +
       '<section class="mal-settings-group"><h3>Confidentialité</h3><p>Gère la visibilité de ton profil et les membres que tu as bloqués.</p><button type="button" data-action="open-privacy">Confidentialité du profil <span>›</span></button><button type="button" data-action="open-blocked">Membres bloqués <span>›</span></button></section>' +
       '<section class="mal-settings-group"><h3>Discussions</h3><label for="malChatTheme">Fond des conversations</label><select id="malChatTheme">' + themeOptions + '</select><p class="note">Le fond choisi est conservé sur cet appareil.</p></section>' +
+      '<section class="mal-settings-group"><h3>Stockage et données</h3><label class="mal-reduced-effects-toggle"><input id="malDataSaver" type="checkbox"' + (dataSaverEnabled ? ' checked' : '') + '> Économiser les données mobiles</label><p class="note">Les photos restent chargées à la demande et les vidéos ne préchargent plus leur contenu.</p></section>' +
       '<section class="mal-notification-settings mal-settings-group"><h3>Notifications</h3>' +
       '<label><input id="malNotifSound" type="checkbox"' + (soundEnabled ? ' checked' : '') + '> Son des notifications</label>' +
       '<label><input id="malNotifVibration" type="checkbox"' + (vibrationEnabled ? ' checked' : '') + '> Vibration sur cet appareil</label>' +
@@ -519,6 +523,13 @@
         if (item) openNotification(item.dataset.notificationId);
       });
       backdrop.addEventListener('change', function (event) {
+        if (event.target.id === 'malDataSaver') {
+          dataSaverEnabled = !!event.target.checked;
+          localStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
+          applyDisplaySettings();
+          if (typeof window.draw === 'function' && window.tab === 'chat' && window.open) window.draw(true);
+          return;
+        }
         if (event.target.id === 'malReducedEffects') {
           reducedEffects = !!event.target.checked;
           localStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
