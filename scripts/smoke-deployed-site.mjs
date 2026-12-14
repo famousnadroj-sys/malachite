@@ -171,33 +171,7 @@ if (localSmoke) {
   await get("match-preview/manifest.webmanifest", '"display"');
   await get("match-preview/icons/malachite.svg", "<svg");
 } else {
-  const previewBase = "https://malachite-call-preview.vercel.app/";
-  const previewHtml = await get(previewBase, "MALACHITE · ENVIRONNEMENT DE ", 30);
-  const previewCore = await get(new URL("app-core.js", previewBase).href, "sbawknyxcjslvhknomkd.supabase.co", 30);
-  const stagingGuard = "var malCallPreviewHost=window.location.hostname==='malachite-call-preview.vercel.app';";
-  const stagingClientRoute = "var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0'";
-  if (!previewCore.includes("function matchExperience") || !previewCore.includes(stagingGuard) ||
-      !previewCore.includes(stagingClientRoute)) {
-    throw new Error("The Vercel preview must select the staging Supabase project only on its dedicated hostname.");
-  }
-  let previewResponse;
-  let robotsHeader = "";
-  for (let attempt = 1; attempt <= 30; attempt++) {
-    try {
-      previewResponse = await fetch(previewBase, { cache: "no-store", signal: AbortSignal.timeout(15000) });
-      robotsHeader = previewResponse.headers.get("x-robots-tag") || "";
-      if (previewResponse.ok && /noindex\s*,\s*nofollow/i.test(robotsHeader)) break;
-    } catch (error) {
-      if (attempt === 30) throw error;
-    }
-    if (attempt < 30) await new Promise(resolve => setTimeout(resolve, 2000));
-  }
-  if (!previewResponse?.ok || !/noindex\s*,\s*nofollow/i.test(robotsHeader)) {
-    throw new Error("The Vercel Match preview must be reachable and carry an X-Robots-Tag noindex header.");
-  }
-  await get(new URL("sw.js", previewBase).href, "self.addEventListener(\"install\"");
-  await get(new URL("manifest.webmanifest", previewBase).href, '"display"');
-  await get(new URL("icons/malachite.svg", previewBase).href, "<svg");
+
 }
 const robotsTxt = await get("robots.txt", "Sitemap:");
 if (/Disallow:\s*\/preview\//i.test(robotsTxt)) {

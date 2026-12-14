@@ -15,7 +15,7 @@ Ce document définit les contrôles humains obligatoires avant d'autoriser la pu
 - La présentation de l'accueil et de l'inscription a été allégée, avec une hiérarchie typographique plus discrète et des images moins imposantes (PR #326).
 - Le centre Réglages utilise désormais des préférences persistantes et synchronisées via `get_my_app_settings` et `update_my_app_settings`. Le fichier de migration `20261214121500_malachite_user_app_settings_sync.sql` a été appliqué en production (version enregistrée par Supabase : `20261214112745`) et vérifié : SECURITY INVOKER, exécution refusée à anon et accordée à authenticated (PR #325).
 - La validation automatisée `node scripts/validate.mjs` du `main` courant `d08b0f9357709d9e75465f334f71a3cf644ef3c1` a réussi dans un environnement Node 22 isolé. Cette validation ne remplace pas le test réel sur deux téléphones.
-- La publication Vercel du commit courant est bloquée par le quota Hobby quotidien (`api-deployments-free-per-day`). Aucun déploiement de production n'a été forcé. Réessayer après expiration du délai ou lorsque le propriétaire aura résolu la limite de déploiement.
+- Le site principal est publié par GitHub Pages. Le sous-site Match de test est désormais préparé sous le même domaine GitHub Pages, avec sélection du projet Supabase de staging par chemin dédié ; aucun déploiement Vercel n'est nécessaire pour ces deux sites.
 - Le statut global reste **NO-GO** tant que les contrôles juridiques, la restauration réelle, la protection contre les mots de passe compromis et les tests physiques requis ne sont pas documentés.
 
 ## 1. Base de données et sécurité
