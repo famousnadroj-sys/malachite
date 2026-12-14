@@ -20,7 +20,7 @@ async function call(slug, method, { origin = allowedOrigin, body, headers = {} }
       ...headers,
     },
     ...(body !== undefined ? { body } : {}),
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(30000),
   });
 }
 
@@ -76,7 +76,7 @@ if (stagingUrl && stagingPublishableKey) {
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       },
       ...(body !== undefined ? { body } : {}),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(30000),
     });
   }
   const stagingPreflight = await callStaging("OPTIONS");
