@@ -249,3 +249,17 @@ Le verdict de lancement demeure **NO-GO** tant que les exigences propriétaire e
 - Aucun changement de schéma, de privilège, d'Edge Function, de secret ou de paiement n'a été effectué pour ce correctif. Les paiements restent désactivés.
 
 Le correctif améliore la fiabilité des réglages, mais ne clôt pas les actions du propriétaire, les exigences juridiques RDC, la restauration isolée, la politique de conservation/suppression, le contrôle des mots de passe compromis ni les essais physiques. Le verdict global reste **NO-GO**.
+
+
+## Addendum — refonte professionnelle et découverte — 14 décembre 2026
+
+- PR #345 fusionnée : refonte visuelle globale avec palette Malachite vert profond, surfaces neutres, typographie cohérente, composants sobres, suppression des animations flottantes et des éléments décoratifs enfantins.
+- Navigation principale réduite à cinq destinations claires (Découvrir, Recherche, Messages, Appels, Profil). Match, Rendez-vous et Offres restent accessibles depuis le hub Découvrir.
+- L'accueil n'utilise plus de bandeau de photos d'illustration pour simuler une communauté. Il affiche les profils réellement disponibles et un état explicite lorsqu'il n'y en a pas.
+- Les écrans publics, connexion et inscription partagent désormais la même direction visuelle. Les raccourcis et la navigation sont adaptés aux petits écrans.
+- PR #347 fusionnée : action d'invitation discrète depuis l'accueil, qui utilise la feuille de partage native existante ou la copie du lien. Aucun accès au carnet d'adresses n'est demandé et aucun profil fictif n'est créé.
+- Les contrôles automatisés du candidat sont verts : validation, navigation, vérification Pages, contrat d'intégration, sécurité des profils, appels, paiements et environnement Match isolé.
+- Après fusion, le build et le déploiement GitHub Pages sont réussis ; la vérification du site publié sur HTTPS et le smoke test de sécurité Edge en production sont réussis.
+- Les paiements restent désactivés. Aucun schéma de base de données, privilège RLS ou Edge Function n'a été modifié dans ces deux PR.
+
+**Limite de validation :** les contrôles CI confirment les fichiers et le site publié, mais ne remplacent pas la revue visuelle sur appareils Android réels (tailles d'écran, clavier, navigation tactile, performances) ni les essais audio/vidéo sur deux téléphones. Le verdict global de lancement reste **NO-GO** jusqu'à clôture de toutes les actions propriétaire, juridiques, sauvegarde/restauration et essais physiques listées dans ce document.
