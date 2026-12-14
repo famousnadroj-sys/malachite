@@ -1004,7 +1004,7 @@ function updNav(){document.querySelectorAll('nav button').forEach(function(el){v
 function beep(){try{var a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.04;o.start();o.stop(a.currentTime+.12)}catch(e){}}
 function toast(t,b,dest,id){var d=document.createElement('div');d.className='toast';d.innerHTML='<b>'+esc(t)+'</b><span>'+esc(b)+'</span>';d.onclick=function(){d.remove();if(dest=='chat'){open=id||null;go('chat')}else go(dest)};document.body.appendChild(d);setTimeout(function(){d.remove()},5500)}
 function notify(t,b,dest,id){toast(t,b,dest,id);try{if(navigator.vibrate)navigator.vibrate([100,50,100])}catch(e){}if(document.hidden&&'Notification' in window&&Notification.permission=='granted'&&swr)swr.showNotification(t,{body:b,tag:t+b,vibrate:[100,50,100]});beep()}
-var MAL_UPDATE_PROGRESS_KEY='malachite:update-progress:v1';
+var malUpdateState=null;
 function malUpdateProgressUI(percent,label,complete){
  var node=document.getElementById('malUpdateProgressNotice');
  if(!node){
@@ -1014,57 +1014,100 @@ function malUpdateProgressUI(percent,label,complete){
   var title=document.createElement('strong');title.textContent='Actualisation de Malachite';title.style.cssText='font-size:13px;font-weight:650';
   var value=document.createElement('span');value.id='malUpdateProgressPercent';value.style.cssText='font-variant-numeric:tabular-nums;font-weight:700;color:#b52c63';top.appendChild(title);top.appendChild(value);
   var track=document.createElement('div');track.style.cssText='height:5px;border-radius:99px;background:#f5e7ed;overflow:hidden';
-  var bar=document.createElement('div');bar.id='malUpdateProgressBar';bar.style.cssText='height:100%;width:0%;border-radius:99px;background:#d81b60;transition:width .22s ease';track.appendChild(bar);
+  var bar=document.createElement('div');bar.id='malUpdateProgressBar';bar.style.cssText='height:100%;width:0%;border-radius:99px;background:#d81b60;transition:width .18s ease';track.appendChild(bar);
   var detail=document.createElement('div');detail.id='malUpdateProgressLabel';detail.style.cssText='margin-top:7px;color:#806372;font-size:12px';
   node.appendChild(top);node.appendChild(track);node.appendChild(detail);document.body.appendChild(node);
  }
  var n=Math.max(0,Math.min(100,Number(percent)||0)),v=document.getElementById('malUpdateProgressPercent'),bar=document.getElementById('malUpdateProgressBar'),d=document.getElementById('malUpdateProgressLabel');
  if(v)v.textContent=Math.round(n)+'%';if(bar)bar.style.width=n+'%';if(d)d.textContent=label||'Mise à jour en cours…';
- if(complete)setTimeout(function(){var current=document.getElementById('malUpdateProgressNotice');if(current)current.remove()},1700);
+ if(complete&&node)node.setAttribute('data-complete','true');
 }
 window.malUpdateProgressUI=malUpdateProgressUI;
-function malUpdateProgressState(){try{var state=JSON.parse(sessionStorage.getItem(MAL_UPDATE_PROGRESS_KEY)||'null');if(!state||!Number.isFinite(state.startedAt)||Date.now()-state.startedAt>180000){if(state)sessionStorage.removeItem(MAL_UPDATE_PROGRESS_KEY);return null}return state}catch(e){return null}}
-function malUpdateProgressStep(percent,label){var state=malUpdateProgressState();if(!state)return;state.percent=Math.max(state.percent||0,Math.min(100,Math.max(0,percent)));state.label=label||state.label;try{sessionStorage.setItem(MAL_UPDATE_PROGRESS_KEY,JSON.stringify(state))}catch(e){}if(window.malUpdateProgressUI)window.malUpdateProgressUI(state.percent,state.label,false)}
-function malUpdateProgressBegin(){var state={percent:0,label:'Préparation de la mise à jour…',startedAt:Date.now()};try{sessionStorage.setItem(MAL_UPDATE_PROGRESS_KEY,JSON.stringify(state))}catch(e){}if(window.malUpdateProgressUI)window.malUpdateProgressUI(0,state.label,false)}
-function malUpdateProgressComplete(label){var state=malUpdateProgressState();if(!state){var stale=document.getElementById('malUpdateProgressNotice');if(stale)stale.remove();return}state.percent=100;state.label=label||'Malachite est à jour';try{sessionStorage.setItem(MAL_UPDATE_PROGRESS_KEY,JSON.stringify(state))}catch(e){}if(window.malUpdateProgressUI)window.malUpdateProgressUI(100,state.label,true);else{var notice=document.getElementById('malUpdateProgressNotice');if(notice)notice.remove()}setTimeout(function(){try{sessionStorage.removeItem(MAL_UPDATE_PROGRESS_KEY)}catch(e){}var notice=document.getElementById('malUpdateProgressNotice');if(notice)notice.remove()},1800)}
+function malUpdateProgressStep(percent,label){
+ if(!malUpdateState)return;
+ malUpdateState.percent=Math.max(malUpdateState.percent||0,Math.min(100,Math.max(0,percent)));
+ malUpdateState.label=label||malUpdateState.label;
+ if(window.malUpdateProgressUI)window.malUpdateProgressUI(malUpdateState.percent,malUpdateState.label,false);
+}
+function malUpdateProgressBegin(){
+ malUpdateState={percent:0,label:'Préparation de la mise à jour…'};
+ if(window.malUpdateProgressUI)window.malUpdateProgressUI(0,malUpdateState.label,false);
+}
+function malUpdateProgressComplete(label){
+ if(!malUpdateState){var stale=document.getElementById('malUpdateProgressNotice');if(stale)stale.remove();return}
+ malUpdateState.percent=100;malUpdateState.label=label||'Malachite est à jour';
+ if(window.malUpdateProgressUI)window.malUpdateProgressUI(100,malUpdateState.label,true);
+ malUpdateState=null;
+ setTimeout(function(){var notice=document.getElementById('malUpdateProgressNotice');if(notice)notice.remove()},900);
+}
 function initSW(){
  if(!('serviceWorker' in navigator)||window.__malSwInitStarted)return;
- window.__malSwInitStarted=true;var applying=false,noticeShown=false;
+ window.__malSwInitStarted=true;var applying=false,noticeShown=false,waitingRegistration=null;
+ function isBusy(){
+  var call=document.getElementById('malCallOverlay'),active=document.activeElement;
+  return !!((call&&call.getClientRects().length>0)||(active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)));
+ }
+ function applyWaitingUpdate(reg){
+  if(applying||!reg||!reg.waiting||!navigator.serviceWorker.controller)return false;
+  if(isBusy())return false;
+  applying=true;malUpdateProgressBegin();malUpdateProgressStep(92,'Nouvelle version téléchargée · activation…');
+  var notice=document.getElementById('malSwUpdateNotice');if(notice)notice.remove();
+  reg.waiting.postMessage({type:'SKIP_WAITING'});return true;
+ }
  function offerUpdate(reg){
-  if(!reg||!reg.waiting||!navigator.serviceWorker.controller||noticeShown)return;
-  noticeShown=true;var notice=document.createElement('aside');notice.id='malSwUpdateNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
-  notice.innerHTML='<div class="mal-update-copy"><b>Une nouvelle version est prête</b><span>Malachite a été amélioré. Appuie sur Actualiser pour l’installer.</span></div><button type="button" class="b1">Actualiser</button>';
-  var button=notice.querySelector('button');
-  button.addEventListener('click',function(){if(applying)return;var callOverlay=document.getElementById('malCallOverlay');if(callOverlay&&callOverlay.getClientRects().length>0){alert('Termine ton appel avant d’installer la mise à jour de Malachite.');return}applying=true;malUpdateProgressBegin();malUpdateProgressStep(12,'Préparation de la nouvelle version…');button.disabled=true;button.textContent='Installation…';reg.waiting.postMessage({type:'SKIP_WAITING'})});
-  document.body.appendChild(notice);
+  if(!reg||!reg.waiting||!navigator.serviceWorker.controller)return;
+  waitingRegistration=reg;
+  if(!noticeShown){
+   noticeShown=true;var notice=document.createElement('aside');notice.id='malSwUpdateNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
+   notice.innerHTML='<div class="mal-update-copy"><b>Nouvelle version téléchargée</b><span>Malachite va redémarrer pour installer les améliorations.</span></div><button type="button" class="b1">Actualiser maintenant</button>';
+   notice.querySelector('button').addEventListener('click',function(){if(!applyWaitingUpdate(reg)&&isBusy())alert('Termine ton appel ou ferme ton champ de saisie avant l’actualisation.');});
+   document.body.appendChild(notice);
+  }
+  // Install automatically for everyone as soon as the new shell is ready.
+  // An active call or an edited field defers activation to protect the member's activity.
+  window.setTimeout(function(){applyWaitingUpdate(reg)},500);
  }
  window.malCheckForServiceWorkerUpdate=function(){
   var registration=swr;
   if(registration)return registration.update().then(function(){offerUpdate(registration);return !!registration.waiting}).catch(function(error){console.warn('Vérification manuelle de la mise à jour indisponible',error);return false});
   return navigator.serviceWorker.getRegistration().then(function(registration){
-   if(!registration)return false;
-   swr=registration;
+   if(!registration)return false;swr=registration;
    return registration.update().then(function(){offerUpdate(registration);return !!registration.waiting});
   }).catch(function(error){console.warn('Vérification manuelle de la mise à jour indisponible',error);return false});
  };
+ navigator.serviceWorker.addEventListener('message',function(event){
+  var data=event.data||{};if(data.type!=='MAL_UPDATE_PROGRESS')return;
+  if(!malUpdateState)malUpdateProgressBegin();
+  malUpdateProgressStep(data.percent,data.label);
+ });
  var hadController=!!navigator.serviceWorker.controller;
  function reloadAfterSwUpdate(){
   if(window.__malControllerReloadStarted)return;
-  var callOverlay=document.getElementById('malCallOverlay'),active=document.activeElement;
-  var editing=active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
-  if((callOverlay&&callOverlay.getClientRects().length>0)||editing){
+  if(isBusy()){
    var notice=document.getElementById('malSwActivatedNotice');
-   if(!notice){notice=document.createElement('aside');notice.id='malSwActivatedNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.innerHTML='<div class="mal-update-copy"><b>Mise à jour prête</b><span>Enregistre ton travail ou termine ton appel, puis actualise Malachite.</span></div><button type="button" class="b1">Actualiser</button>';notice.querySelector('button').addEventListener('click',function(){var call=document.getElementById('malCallOverlay');if(call&&call.getClientRects().length>0){alert('Termine ton appel avant d’actualiser Malachite.');return}window.__malControllerReloadStarted=true;window.location.reload()});document.body.appendChild(notice)}
+   if(!notice){notice=document.createElement('aside');notice.id='malSwActivatedNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.innerHTML='<div class="mal-update-copy"><b>Mise à jour prête</b><span>Termine ton appel ou ton édition ; Malachite redémarrera ensuite.</span></div><button type="button" class="b1">Redémarrer</button>';notice.querySelector('button').addEventListener('click',function(){if(isBusy()){alert('Termine ton appel ou ferme ton champ de saisie avant de redémarrer.');return}window.__malControllerReloadStarted=true;malUpdateProgressComplete('Mise à jour terminée · redémarrage…');setTimeout(function(){window.location.reload()},450)});document.body.appendChild(notice)}
    return;
   }
-  window.__malControllerReloadStarted=true;if(applying)malUpdateProgressStep(30,'Nouvelle version activée…');window.location.reload();
+  window.__malControllerReloadStarted=true;
+  malUpdateProgressComplete('Mise à jour terminée · redémarrage…');
+  setTimeout(function(){window.location.reload()},450);
  }
- navigator.serviceWorker.addEventListener('controllerchange',function(){if(!hadController){hadController=true;return}if(window.__malControllerReloadStarted)return;setTimeout(reloadAfterSwUpdate,350)});
+ navigator.serviceWorker.addEventListener('controllerchange',function(){
+  if(!hadController){hadController=true;return}
+  if(window.__malControllerReloadStarted)return;
+  if(applying)malUpdateProgressStep(98,'Activation terminée · préparation du redémarrage…');
+  setTimeout(reloadAfterSwUpdate,120);
+ });
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
   swr=reg;offerUpdate(reg);
-  reg.addEventListener('updatefound',function(){var worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',function(){if(worker.state==='installed')offerUpdate(reg)})});
+  reg.addEventListener('updatefound',function(){
+   var worker=reg.installing;if(!worker)return;
+   worker.addEventListener('statechange',function(){if(worker.state==='installed')offerUpdate(reg)});
+  });
   reg.update().then(function(){offerUpdate(reg)}).catch(function(){});
   window.addEventListener('online',function(){reg.update().then(function(){offerUpdate(reg)}).catch(function(){})});
+  window.addEventListener('focus',function(){if(waitingRegistration)applyWaitingUpdate(waitingRegistration)});
+  window.addEventListener('visibilitychange',function(){if(!document.hidden&&waitingRegistration)applyWaitingUpdate(waitingRegistration)});
   setInterval(function(){reg.update().then(function(){offerUpdate(reg)}).catch(function(){})},300000);
  }).catch(function(error){console.warn('Mise à jour Malachite indisponible',error)});
 }
