@@ -19,6 +19,8 @@
   };
   var appSettingsSyncTimer = null;
   var appSettingsLoading = false;
+  // Changes made while account preferences are loading must win over the remote snapshot.
+  var appSettingsRevision = 0;
   function collectAppSettings() {
     return {
       text_scale: displaySettings.text, photo_scale: displaySettings.photos,
@@ -34,7 +36,12 @@
   }
   function persistAppSettings() {
     var user = currentUser();
-    if (!user || !window.sb || appSettingsLoading) return;
+    appSettingsRevision++;
+    if (!user || !window.sb) return;
+    if (appSettingsLoading) {
+      setSettingsSyncStatus('Modification conservée sur cet appareil…');
+      return;
+    }
     if (appSettingsSyncTimer) window.clearTimeout(appSettingsSyncTimer);
     setSettingsSyncStatus('Enregistrement des réglages…');
     appSettingsSyncTimer = window.setTimeout(async function () {
@@ -53,11 +60,14 @@
     var user = currentUser();
     if (!user || !window.sb || appSettingsLoading) return;
     appSettingsLoading = true;
+    var revisionAtStart = appSettingsRevision;
     setSettingsSyncStatus('Chargement des réglages du compte…');
     try {
       var result = await window.sb.rpc('get_my_app_settings');
       if (result && result.error) throw result.error;
       if (!currentUser() || currentUser().id !== user.id) return;
+      // Never overwrite a slider/toggle change made after this request began.
+      if (appSettingsRevision !== revisionAtStart) return;
       var settings = result && result.data && typeof result.data === 'object' ? result.data : {};
       if (Number.isFinite(Number(settings.text_scale))) displaySettings.text = Number(settings.text_scale);
       if (Number.isFinite(Number(settings.photo_scale))) displaySettings.photos = Number(settings.photo_scale);
@@ -83,7 +93,11 @@
     } catch (error) {
       console.warn('Chargement des réglages synchronisés', error);
       setSettingsSyncStatus('Réglages locaux conservés · synchronisation indisponible.');
-    } finally { appSettingsLoading = false; }
+    } finally {
+      appSettingsLoading = false;
+      // Flush local edits once the read lock is released, scoped to the same account.
+      if (appSettingsRevision !== revisionAtStart && currentUser() && currentUser().id === user.id) persistAppSettings();
+    }
   }
 
   function applyDisplaySettings() {
