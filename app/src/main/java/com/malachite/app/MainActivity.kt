@@ -63,7 +63,6 @@ class MainActivity : Activity() {
     private var updateProgressDialog: ProgressDialog? = null
     private var lastDownloadBytes = -1L
     private var lastDownloadProgressAt = 0L
-    private var downloadStartedAt = 0L
     private val downloadStallTimeoutMs = 120_000L
 
     private val downloadProgressTask = object : Runnable {
@@ -78,7 +77,7 @@ class MainActivity : Activity() {
                     DownloadManager.STATUS_SUCCESSFUL -> {
                         val uri = manager.getUriForDownloadedFile(activeDownloadId)
                         activeDownloadId = -1L
-                        lastDownloadBytes = -1L; lastDownloadProgressAt = 0L; downloadStartedAt = 0L
+                        lastDownloadBytes = -1L; lastDownloadProgressAt = 0L
                         updateProgressDialog?.dismiss()
                         updateProgressDialog = null
                         if (uri == null) showUpdateError("Le fichier téléchargé est introuvable.")
@@ -326,7 +325,6 @@ class MainActivity : Activity() {
             activeDownloadId = manager.enqueue(request)
             lastDownloadBytes = 0L
             lastDownloadProgressAt = System.currentTimeMillis()
-            downloadStartedAt = lastDownloadProgressAt
             @Suppress("DEPRECATION")
             updateProgressDialog = ProgressDialog(this).apply {
                 setTitle("Actualisation de Malachite"); setMessage("Préparation du téléchargement…")
@@ -345,7 +343,7 @@ class MainActivity : Activity() {
         val id = activeDownloadId
         if (id >= 0) runCatching { (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(id) }
         activeDownloadId = -1L
-        lastDownloadBytes = -1L; lastDownloadProgressAt = 0L; downloadStartedAt = 0L
+        lastDownloadBytes = -1L; lastDownloadProgressAt = 0L
         mainHandler.removeCallbacks(downloadProgressTask)
         updateProgressDialog?.dismiss(); updateProgressDialog = null
         showUpdateError("Téléchargement annulé. Tu peux relancer la vérification quand tu veux.")
@@ -355,7 +353,7 @@ class MainActivity : Activity() {
         val id = activeDownloadId
         if (id >= 0) runCatching { (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(id) }
         activeDownloadId = -1L
-        lastDownloadBytes = -1L; lastDownloadProgressAt = 0L; downloadStartedAt = 0L
+        lastDownloadBytes = -1L; lastDownloadProgressAt = 0L
         mainHandler.removeCallbacks(downloadProgressTask)
         updateProgressDialog?.dismiss(); updateProgressDialog = null
         showUpdateError(message)
