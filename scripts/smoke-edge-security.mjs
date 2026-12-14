@@ -41,6 +41,12 @@ for (const slug of [
   assert.notEqual(rejected.headers.get("access-control-allow-origin"), "https://untrusted.example");
 }
 
+const retiredVercelOrigin = await call("username-login", "OPTIONS", {
+  origin: "https://malachite-call-preview.vercel.app",
+});
+assert.equal(retiredVercelOrigin.status, 403, "username-login must reject the retired Vercel preview origin");
+assert.notEqual(retiredVercelOrigin.headers.get("access-control-allow-origin"), "https://malachite-call-preview.vercel.app");
+
 for (const [slug, size] of [
   ["username-login", 9000],
   ["malachite-admin-push", 9000],
