@@ -191,7 +191,7 @@ Deno.serve(async (req: Request) => {
     const p256dh = typeof subscription?.keys?.p256dh === "string" ? subscription.keys.p256dh : "";
     const authKey = typeof subscription?.keys?.auth === "string" ? subscription.keys.auth : "";
     if (!isAllowedWebPushEndpoint(ep)) return json(400, { error: "unsupported_push_provider" }, origin);
-    if (!p256dh || !authKey) return json(400, { error: "invalid_subscription" }, origin);
+    if (!p256dh || !authKey || p256dh.length > 256 || authKey.length > 256) return json(400, { error: "invalid_subscription" }, origin);
     const label = typeof body.device_label === "string" ? body.device_label.slice(0, 80) : "Appareil";
     const { error } = await adminClient.from("admin_push_subscriptions").upsert({
       admin_user_id: auth.user.id, endpoint: ep, p256dh, auth_key: authKey,
