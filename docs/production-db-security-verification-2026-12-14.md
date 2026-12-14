@@ -49,7 +49,7 @@ After the initial read-only audit, a targeted weakness was found in the username
 - Migration `20261214081813_harden_username_login_edge_rate_limits` adds a username hash to the existing attempts table, indexes IP/username time windows, and installs an atomic rate-limit RPC.
 - The RPC serializes concurrent attempts by IP and username, caps each IP at 40 attempts and each normalized username at 20 attempts per 15-minute window, and removes attempt rows older than 24 hours.
 - The RPC is executable only by `service_role`; a live privilege query confirmed `anon=false`, `authenticated=false`, `service_role=true`.
-- The username-login Edge Function was deployed as version 14. It now permits browser CORS only from the exact GitHub Pages production origin and the configured Vercel host, rejects other supplied origins, applies the rate limiter to both username-availability checks and password sign-in, and rejects request bodies over 8 KiB.
+- The username-login Edge Function was deployed as version 16. It now permits browser CORS only from the exact GitHub Pages production origin and the configured Vercel host, rejects other supplied origins, applies the rate limiter to both username-availability checks and password sign-in, and rejects request bodies over 8 KiB.
 - The deployed function source was read back and its version/hash verified. The database migration is present in the production migration ledger.
 
 This is source/deployment/ACL verification, not a live browser authentication test. No member credentials were used and no account state was changed.
@@ -126,16 +126,17 @@ La fonction publique `get_malachite_referrer_preview(uuid)` reste le seul `SECUR
 
 Le conseiller signale 15 tables RLS sans politique (niveau INFO). Ces tables internes/opérationnelles restent fermées aux rôles Data API par défaut ; aucune politique permissive n'a été ajoutée. Le conseiller Performance signale 21 index non utilisés (niveau INFO) ; aucun index n'a été supprimé, car plusieurs servent des opérations rares/sécurité et l'historique d'utilisation reste limité. Le conseiller Health ne renvoie aucun finding.
 
-## Réduction supplémentaire de l'empreinte Vercel — Edge Function username-login
+## Renforcement de l'identité anti-abus — Edge Function username-login
 
-Le domaine de prévisualisation Vercel n'est plus utilisé : `username-login` autorisait encore `https://malachite-call-preview.vercel.app` dans son allowlist CORS. Après validation du code et du test de non-régression dans la PR #334, la fonction de production a été déployée en version 15 et relue :
+La fonction de connexion utilise désormais uniquement l'adresse IP transmise par Cloudflare dans `cf-connecting-ip`. Elle refuse le traitement avec HTTP 503 si cet en-tête manque ou dépasse la taille autorisée ; les en-têtes de transfert contrôlables par l'appelant (`x-real-ip`, `x-forwarded-for`) ne servent plus d'identité de limitation.
 
-- Origine autorisée restante : `https://famousnadroj-sys.github.io`.
-- L'origine Vercel retirée n'est plus présente dans la source déployée.
-- Le rate limiter `consume_username_login_attempt` et la limite de corps de 8 KiB sont conservés.
-- `verify_jwt=false` est conservé car la fonction authentifie elle-même le flux de connexion et applique ses contrôles d'abus.
-- Le déploiement a remplacé uniquement le code de cette Edge Function ; aucune donnée membre, migration SQL, Auth setting ou configuration de paiement n'a été modifiée.
+- Origine navigateur autorisée : `https://famousnadroj-sys.github.io`, sans wildcard CORS.
+- Corps limité à 8 KiB avant parsing.
+- Limitation atomique par IP et identifiant de compte via `consume_username_login_attempt(text,text)`.
+- La migration `20261214081813_harden_username_login_edge_rate_limits` a été appliquée au projet Match de test ; la fonction de production utilise déjà cette signature.
+- Déploiement relu dans Supabase : production `username-login` v16 et Match test `username-login` v4, même empreinte source `b8998f3e…`.
+- Dans les deux bases, le RPC de limitation refuse `anon` et `authenticated`, et autorise uniquement `service_role`. Le projet de test conserve aussi l'ancienne surcharge historique, non accessible aux rôles publics.
 
-La vérification CORS de production est maintenant passée dans le workflow live Pages du commit `ea8b7b921b04c30150451d0517f445927021e2e4` : origine GitHub Pages acceptée, ancienne origine Vercel rejetée en 403, et limites de corps de requête vérifiées. Le job live complet est vert (run `49281092542`).
+Le test statique de sécurité vérifie désormais le refus des en-têtes IP non fiables. Le workflow GitHub doit encore terminer les validations de cette révision ; aucun test de connexion avec des identifiants de membre n'a été effectué.
 
 **Aucun de ces contrôles ne clôt les obligations Auth propriétaire, légales, de sauvegarde/restauration, de conservation/suppression ou de test physique. Verdict reste NO-GO.**
