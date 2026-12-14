@@ -159,15 +159,20 @@ if (!callsSource.includes("notificationParams=new URLSearchParams(location.searc
     !callsSource.includes("notificationParams.get('incoming_call')") ||
     !callsSource.includes("notificationParams.get('incoming_action')") ||
     !callsSource.includes(".eq('callee_id',uid).eq('status','pending')") ||
+    !callsSource.includes(".eq('id',id).eq('callee_id',me.id).eq('status','pending')") ||
     !serviceWorkerClickContract()) {
   throw new Error('Push answer action must reopen only the matching pending call for the signed-in callee.');
 }
 function serviceWorkerClickContract() {
   const source = fs.readFileSync('sw.js', 'utf8');
-  return source.includes('const destinationUrl = new URL(notificationData.url || "./", self.registration.scope)') &&
-    source.includes('self.clients.openWindow(destination)') &&
-    source.includes('event.action === "reject"') &&
-    source.includes('destinationUrl.searchParams.set("incoming_action", "reject")');
+  return source.includes('const isCall = notificationData.type === "incoming_call"') &&
+    source.includes('type: "malachite-call-notification-action"') &&
+    source.includes('client.postMessage({') &&
+    source.includes('event.action === "reject" ? "reject" : "answer"') &&
+    source.includes('fallbackUrl.searchParams.set("incoming_call", id)') &&
+    source.includes('self.clients.openWindow(fallbackUrl.href)') &&
+    source.includes('const destinationUrl = new URL(notificationData.url || "./", self.registration.scope)') &&
+    source.includes('self.clients.openWindow(destination)');
 }
 if (!callsSource.includes("window.malEnableCallNotifications=async function()") ||
     !callsSource.includes("window.malEnableCallNotifications&&window.malEnableCallNotifications()") ||
