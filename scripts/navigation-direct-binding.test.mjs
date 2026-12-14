@@ -22,7 +22,8 @@ function setup() {
   };
   const context = {
     document, me: { id: 'member' }, malStartupPending: false,
-    goTab: (key) => calls.push(key), Date: { now: () => 1000 }
+    go: (key) => calls.push(key), $: () => ({ querySelectorAll: () => [] }),
+    Date: { now: () => 1000 }
   };
   vm.runInNewContext(navigationSource, context);
   context.malBindStableNavigation();
