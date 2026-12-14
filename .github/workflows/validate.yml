@@ -19,6 +19,7 @@ jobs:
           node scripts/validate.mjs
           node --test scripts/call-runtime.test.mjs
           node --test scripts/sw-cache-lookup.test.mjs
+          node --test scripts/navigation-direct-binding.test.mjs
           node --check app-core.js
           node --check sw.js
           node --check malachite-user-experience.js

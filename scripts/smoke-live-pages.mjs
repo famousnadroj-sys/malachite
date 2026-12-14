@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261214-call-accept-refined-icons-v196";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v213";
+const staticCacheMarker = "malachite-static-v214";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -34,14 +34,18 @@ if (isPullRequest) {
   if (!ux.includes("mal-user-menu-icon svg") || !ux.includes("mal-call-icon") || !ux.includes("--mal-text-scale")) {
     throw new Error("PR candidate must use refined vector icons and apply display preferences throughout conversations.");
   }
-  if (!html.includes("./app-core.js?v=20261214-stable-navigation-v200") ||
+  if (!html.includes("./app-core.js?v=20261214-stable-navigation-v201") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
       !app.includes("function malRetrySession()")) {
     throw new Error("PR candidate HTML and app-core must include bounded auth-session recovery.");
   }
-  if (!app.includes("document.addEventListener('click',malActivateNavigation,true)") ||
+  if (!app.includes("var existing=Array.from(nav.querySelectorAll('button[data-k]'))") ||
+      !app.includes("if(!same){") ||
+      !html.includes('id="malachite-navigation-quiet-v3"') ||
+      !html.includes("nav#nav,nav#nav *{animation:none!important;transition:none!important;transform:none!important") ||
+      !app.includes("document.addEventListener('click',malActivateNavigation,true)") ||
       !app.includes("target.closest('nav#nav button[data-k]')") ||
       !app.includes("document.__malStableNavigationBound") ||
       app.includes("document.addEventListener('touchend',malActivateNavigation") ||
@@ -108,7 +112,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261214-stable-navigation-v200";
+const appCoreAsset = "app-core.js?v=20261214-stable-navigation-v201";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
@@ -162,7 +166,7 @@ if (!isPullRequest && (!app.includes("document.addEventListener('click',malActiv
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261214-stable-navigation-v200")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261214-stable-navigation-v201")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
