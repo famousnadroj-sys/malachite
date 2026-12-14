@@ -650,7 +650,9 @@ if (!frontend.includes('async function viewProf(id,startIndex)') || !frontend.in
 if (!frontend.includes('href="https://famousnadroj-sys.github.io/malachite/match-preview/"') || !frontend.includes('Ouvrir la prévisualisation Match')) throw new Error('Founder dashboard must open the isolated GitHub Pages Match preview.');
 const previewHtmlSource = fs.readFileSync('index.html', 'utf8');
 const vercelConfig = fs.readFileSync('vercel.json', 'utf8');
-if (!previewHtmlSource.includes("location.pathname.startsWith('/malachite/match-preview/')") || !previewHtmlSource.includes('MALACHITE · ENVIRONNEMENT DE ')) throw new Error('The GitHub Pages Match preview must select staging only on its isolated path and remain visibly marked as staging.');
+const productionAppSource = fs.readFileSync('app-core.js', 'utf8');
+const pagesWorkflowSource = fs.readFileSync('.github/workflows/deploy-production.yml', 'utf8');
+if (!productionAppSource.includes("location.pathname.startsWith('/malachite/match-preview/')") || !pagesWorkflowSource.includes('MALACHITE · ENVIRONNEMENT DE TEST') || !pagesWorkflowSource.includes('noindex,nofollow')) throw new Error('The GitHub Pages Match preview must select staging only on its isolated path, be visibly marked and remain noindex.');
 const deployedSmokeSource = fs.readFileSync('scripts/smoke-deployed-site.mjs', 'utf8');
 if (!deployedSmokeSource.includes('match-preview/index.html') || !deployedSmokeSource.includes('MALACHITE · ENVIRONNEMENT DE TEST') || !deployedSmokeSource.includes('if (localSmoke)')) throw new Error('Live deployment smoke checks must verify the isolated GitHub Pages preview separately from production.');
 
