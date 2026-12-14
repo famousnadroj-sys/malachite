@@ -819,10 +819,12 @@ if (aiFunction.includes('from("messages")') || aiFunction.includes('from("prives
 }
 if (!sw.includes('malachite-static-v62')) throw new Error('AI Manager operations release must bump the static cache version.');
 
-for (const item of ['malAiAnalyzePayment', 'malAiAutoAnalyzePayments', 'malAiPaymentReview', 'L’IA lit l’image, elle ne vérifie pas l’encaissement']) {
-  if (!fs.readFileSync('malachite-avatar-ui.js', 'utf8').includes(item) && !fs.readFileSync('malachite-chat-ui.js', 'utf8').includes(item)) {
-    throw new Error('Malakit AI receipt-reading UI requirement missing: ' + item);
-  }
+const receiptUiGuard = fs.readFileSync('malachite-avatar-ui.js', 'utf8');
+if (receiptUiGuard.includes('malAiAnalyzePayment') ||
+    receiptUiGuard.includes('malAiAutoAnalyzePayments') ||
+    !aiFunction.includes('Deno.env.get("MALACHITE_AI_RECEIPT_OCR_ENABLED") !== "true"') ||
+    !aiFunction.includes('receipt_ocr_disabled_pending_privacy_review')) {
+  throw new Error('Payment receipt OCR must remain disabled by default until the external AI data transfer is approved.');
 }
 const aiWorker = fs.readFileSync('supabase/functions/malachite-ai-worker/index.ts', 'utf8');
 if (!aiWorker.includes('CONFIGURED_MODEL.startsWith("gemini-2.5-") ? "gemini-3.5-flash-lite"') || !aiWorker.includes('(CONFIGURED_MODEL || "gemini-3.5-flash-lite")')) {
