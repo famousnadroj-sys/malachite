@@ -1129,3 +1129,15 @@ if (usernameLoginTests.status !== 0) {
   throw new Error('Username login security regression tests failed.');
 }
 process.stdout.write(usernameLoginTests.stdout || '');
+
+
+const offersStart = callsSource.indexOf('window.offres=function(){');
+const offersEnd = callsSource.indexOf("\n };", offersStart);
+const offersSource = offersStart >= 0 && offersEnd > offersStart ? callsSource.slice(offersStart, offersEnd) : '';
+if (!offersSource.includes('var paymentsEnabled=window.MAL_PAYMENTS_ENABLED===true;') ||
+    !offersSource.includes("paymentsEnabled?'2 $ / 30 jours':'Souscription suspendue'") ||
+    !offersSource.includes("paymentsEnabled?'0,50 $ / 24 h':'Indisponible temporairement'") ||
+    !offersSource.includes('Les nouvelles souscriptions et les renouvellements sont temporairement fermés.') ||
+    !offersSource.includes('Ne transfère aucun argent.')) {
+  throw new Error('Paid offer prices and purchase language must remain hidden while payment intake is disabled.');
+}
