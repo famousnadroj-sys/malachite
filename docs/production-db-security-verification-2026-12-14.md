@@ -99,7 +99,7 @@ The production migration ledger and live PostgreSQL catalog were rechecked after
 - Rechecked: 0 public tables with RLS disabled and 0 public Storage buckets.
 - No member rows were read or changed. No migration, data mutation, Auth setting, or production configuration was executed during this revalidation.
 
-**Migration filename note:** the repository currently names the settings migration file `20261214121500_malachite_user_app_settings_sync.sql`, while the production ledger records the applied migration version as `20261214112745`. The live functions and ACLs are verified above, but this version-name mismatch remains a migration-history reconciliation item. Do not run `supabase db push`, migration repair, reset, or replay until the migration manifest is reconciled deliberately.
+**Migration filename reconciliation:** the repository migration has been renamed to `20261214112745_malachite_user_app_settings_sync.sql`, matching the production ledger. The live functions and ACLs are verified above. The separate Match test project still records three earlier executions of the same settings migration under versions `20261214111110`, `20261214111124`, and `20261214112415`; do not run migration repair, reset, or replay there until that test history is reconciled deliberately.
 
 The previous CI gate compared all migrations against the earlier audited commit `6f9d9aa2861a943e56d3ecaffa7758274110f5e1`, so it rejected already-applied and now reverified migration changes. The new audited source baseline is `b7bf48e0c5d77821fbbed2fc4700b4172998a14b`; subsequent SQL migration changes will still fail the deployment gate until a fresh live read-only audit is recorded.
 
