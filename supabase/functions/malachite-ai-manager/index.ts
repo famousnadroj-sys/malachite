@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { readBodyLimited } from "../_shared/request-body.ts";
 
 const ALLOWED_ORIGIN = "https://famousnadroj-sys.github.io";
 const CONFIGURED_MODEL = Deno.env.get("MALACHITE_AI_MODEL") || "";
@@ -210,7 +211,11 @@ Deno.serve(async (req: Request) => {
   if (!token) return json(401, { error: "authentication_required" }, origin);
 
   let body: { message?: unknown; action?: unknown; history?: unknown; task_id?: unknown; decision?: unknown; payment_id?: unknown };
-  try { body = await req.json(); } catch { return json(400, { error: "invalid_json" }, origin); }
+  try {
+    const raw = await readBodyLimited(req, 65536);
+    if (raw === null) return json(413, { error: "request_too_large" }, origin);
+    body = JSON.parse(raw || "{}");
+  } catch { return json(400, { error: "invalid_json" }, origin); }
   const action = body.action === "dashboard" ? "dashboard" : body.action === "operations" ? "operations" : body.action === "analyze_payment_receipt" ? "analyze_payment_receipt" : body.action === "review_task" ? "review_task" : "chat";
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (action === "chat" && (message.length < 2 || message.length > 2000)) {
