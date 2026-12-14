@@ -41,7 +41,11 @@ if (isPullRequest) {
       !app.includes("function malRetrySession()")) {
     throw new Error("PR candidate HTML and app-core must include bounded auth-session recovery.");
   }
-  if (!app.includes("document.addEventListener('click',malActivateNavigation,true)") ||
+  if (!app.includes("var existing=Array.from(nav.querySelectorAll('button[data-k]'))") ||
+      !app.includes("if(!same){") ||
+      !html.includes('id="malachite-navigation-quiet-v3"') ||
+      !html.includes("nav#nav,nav#nav *{animation:none!important;transition:none!important;transform:none!important") ||
+      !app.includes("document.addEventListener('click',malActivateNavigation,true)") ||
       !app.includes("target.closest('nav#nav button[data-k]')") ||
       !app.includes("document.__malStableNavigationBound") ||
       app.includes("document.addEventListener('touchend',malActivateNavigation") ||
