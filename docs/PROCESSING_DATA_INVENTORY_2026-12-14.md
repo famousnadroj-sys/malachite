@@ -62,7 +62,7 @@ La confidentialité des buckets ne fixe pas à elle seule les règles de conserv
 Le code contenait une fonction OCR qui téléchargeait un justificatif privé du bucket `payment-receipts` puis envoyait l'image à Gemini avec l'offre, l'opérateur et la référence attendue. Le prompt demandait notamment d'extraire le montant, la référence, le numéro expéditeur et le numéro destinataire.
 
 **Mesure de réduction du risque appliquée le 14 décembre :**
-- la fonction Edge `malachite-ai-manager` est en version 30 et refuse l'action `analyze_payment_receipt` sauf si le propriétaire active explicitement `MALACHITE_AI_RECEIPT_OCR_ENABLED=true` ;
+- la fonction Edge `malachite-ai-manager` est en version 31 et refuse l'action `analyze_payment_receipt` avec un verrou de code `RECEIPT_OCR_ENABLED = false` ; aucune variable d'environnement ne peut réactiver ce transfert ;
 - l'appel automatique OCR a été retiré de l'écran d'administration ;
 - le réglage reste désactivé par défaut en attendant l'avis juridique et l'information adéquate des membres.
 
