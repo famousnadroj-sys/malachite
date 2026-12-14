@@ -13,7 +13,7 @@
    if(!sb||!sb.functions||typeof sb.functions.invoke!=='function')throw new Error('Supabase Functions indisponible');
    var result=await sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}});
    if(result.error||!result.data||result.data.enabled!==true||result.data.configured!==true||typeof result.data.app_id!=='string'||!/^vpaas-magic-cookie-[a-f0-9]{32}$/i.test(result.data.app_id))throw result.error||new Error('JaaS non configuré ou désactivé');
-   JAAS_PUBLIC_APP_ID=result.data.app_id;
+   JAAS_PUBLIC_APP_ID=result.data.app_id;jaasEdgeWarmAt=Date.now();
    CALL_PROVIDER_ENABLED=true;window.CALL_PROVIDER_ENABLED=true;
    if(typeof PRIX==='object')PRIX.Appels=window.MAL_PAYMENTS_ENABLED===true?'1 $ / 7 jours':'Inclus dans Premium';
    if(me)startInbox();
