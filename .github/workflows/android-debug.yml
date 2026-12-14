@@ -1,6 +1,12 @@
 name: Malachite Android builds and updates
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publier une nouvelle version Android signée après validation du propriétaire"
+        required: true
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -41,7 +47,7 @@ jobs:
 
   publish-release:
     # Publish only after this workflow is merged to main, or on an explicit main-branch dispatch.
-    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
