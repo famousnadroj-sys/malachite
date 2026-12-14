@@ -95,7 +95,7 @@ jobs:
           grep -Fq 'Production database security verification — 2026-12-14' docs/production-db-security-verification-2026-12-14.md
           grep -Fq 'Project: `tscsmemsvgacqioncash`' docs/production-db-security-verification-2026-12-14.md
           git fetch --no-tags --depth=1 origin "$DB_AUDIT_BASE"
-          if ! git diff --quiet "$DB_AUDIT_BASE" "$GITHUB_SHA" -- supabase/migrations; then
+          if ! git diff --quiet "$DB_AUDIT_BASE" HEAD -- supabase/migrations; then
             echo "::error::Production SQL migrations changed after the live database audit. Re-run the read-only production security verification before publishing."
             exit 1
           fi
