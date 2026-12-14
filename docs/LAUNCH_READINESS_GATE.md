@@ -142,14 +142,15 @@ Une comparaison étendue en lecture seule (détails dans `docs/PRODUCTION_MIGRAT
 
 ### Dernier déploiement vérifié
 
-Le dernier cycle complet confirmé est celui du commit `ea8b7b921b04c30150451d0517f445927021e2e4` :
+Le dernier cycle complet confirmé est celui du commit `94566519a54f98cc4eecbbfb37b2f4e8848e738b` :
 
-- Validation automatisée : **14/14 jobs réussis** (run `49281092622`).
-- Publication GitHub Pages de la production et de l'aperçu Match isolé : **réussie** (run `49281092685`).
-- Vérification HTTPS du site principal, des ressources, de l'aperçu Match, du bandeau de staging, de `noindex,nofollow`, de l'isolation Supabase et du garde de chemin : **réussie**.
-- Vérification Edge Functions : origine GitHub Pages acceptée, ancienne origine Vercel refusée en 403, limites de taille et CORS vérifiés ; job live complet **réussi** (run `49281092542`).
+- Validation automatisée : **tous les jobs réussis** (run `49283210353`).
+- Publication GitHub Pages de la production et de l'aperçu Match isolé : **réussie** (run `49283210108`).
+- Vérification HTTPS du site principal, des ressources, de l'aperçu Match, du bandeau de staging, de `noindex,nofollow`, de l'isolation Supabase et du garde de chemin : **réussie** (run `49283209990`).
+- Vérification Edge Functions : origine GitHub Pages acceptée, ancienne origine Vercel refusée en 403, limites de taille et CORS vérifiés.
+- Correctif de mise à jour manuelle fusionné dans la PR #337 : le bouton actualiser vérifie le Service Worker et l'APK Android ; l'APK Android debug QA a compilé avec succès (run PR `49282807883`). Le job de publication signée est volontairement désactivé sur les push et exige un lancement manuel avec confirmation.
 
-Les deux échecs précédents provenaient de contrôles de smoke test trop stricts pour les artefacts GitHub Pages ; ils ont été corrigés dans les PR #333 et #335 sans retirer les contrôles de sécurité. Le déploiement actuel est confirmé, mais cela ne vaut pas approbation de lancement complet.
+Le code Kotlin du correctif anti-blocage est présent dans le dépôt et compilé dans l'APK debug QA, mais aucun nouvel APK signé n'a été publié. Une version signée ne doit être préparée qu'après validation physique et incrément de version approuvé.
 
 Le propriétaire conserve les essais physiques entre deux téléphones Android.
 
@@ -197,3 +198,12 @@ Ces mesures ne changent pas les blocages externes : avis juridique RDC, restaura
 Le commit `ea8b7b921b04c30150451d0517f445927021e2e4` est le dernier commit pour lequel les trois workflows suivants sont tous terminés avec succès : `Malachite validation`, `MALACHITE production and isolated Match preview`, et `MALACHITE live Pages verification`. L'Edge Function `username-login` en version 15 a été relue après déploiement et le smoke test live confirme l'allowlist CORS resserrée.
 
 Le site est publié et techniquement vérifié sur GitHub Pages. Le verdict de préparation globale reste **NO-GO** tant que les tâches propriétaire, juridiques, de restauration, de conservation/suppression et d'essais physiques ne sont pas closes avec preuves.
+
+
+## Addendum — mise à jour manuelle et anti-blocage Android — 14 décembre 2026
+
+La PR #337 est fusionnée. Le bouton d'actualisation déclenche désormais une vérification de mise à jour du Service Worker et, dans le conteneur Android, une vérification native de l'APK. Le cache applicatif a été versionné pour forcer la livraison du nouveau code.
+
+Le téléchargeur Android offre maintenant une annulation explicite, explique les pauses réseau/Wi-Fi, interrompt un téléchargement sans progression pendant 120 secondes et limite les APK aux assets GitHub Releases du dépôt officiel. Le build debug QA a réussi. Le workflow de publication signée est manuel et requiert `publish_release=true` ; aucune version de production n'a été publiée dans ce cycle.
+
+Le site principal et le sous-site Match restent entièrement vérifiés et publiés sur GitHub Pages. Le verdict global reste **NO-GO** tant que les tâches propriétaire, juridiques, de restauration, de conservation/suppression et d'essais physiques ne sont pas closes avec preuves.
