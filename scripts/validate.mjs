@@ -745,6 +745,14 @@ if (!navRender.includes("data-k") ||
     !appCoreSource.includes("malStartupNav(){return ''}")) {
   throw new Error('Navigation must use one persistent delegated click listener, render before page content, respect the restored tab, and keep startup placeholders hidden.');
 }
+const navigationGo = appCoreSource.slice(appCoreSource.indexOf('function go('), appCoreSource.indexOf('sb.auth.onAuthStateChange'));
+if (!appCoreSource.includes('var malNavigationGeneration=0,malNavigationRenderHold=0,malNavigationRenderQueued=false;') ||
+    !appCoreSource.includes('if(malNavigationRenderHold&&malNavigationRenderHold===malNavigationGeneration){malNavigationRenderQueued=true;return}') ||
+    !navigationGo.includes("var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;") ||
+    !navigationGo.includes('malNavigationRenderHold=coalesceRender?generation:0;') ||
+    !navigationGo.includes('if(tab===t&&generation===malNavigationGeneration){malNavigationRenderQueued=false;draw(true)}')) {
+  throw new Error('Data-backed tab changes must coalesce intermediate renders and paint only the latest destination.');
+}
 if (!previewHtmlSource.includes('malachite-navigation-polish-v176') ||
     !previewHtmlSource.includes('background:linear-gradient(125deg,#a91249 0%,#d81b60 54%,#ff6b9d 100%)!important') ||
     !previewHtmlSource.includes('body:not(.mal-chat-mode)>header .tag2{display:none!important}') ||
