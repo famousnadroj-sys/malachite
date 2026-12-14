@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { readBodyLimited } from "../_shared/request-body.ts";
 import { inspectJaasPrivateKey, type JaaSPrivateKeyDiagnostics } from "../_shared/jaas-key-diagnostics.ts";
 
 // Diagnostic endpoint only reports public-key metadata; it never returns private key material.
@@ -128,7 +129,9 @@ Deno.serve(async (req: Request) => {
 
   let body: unknown;
   try {
-    body = await req.json();
+    const raw = await readBodyLimited(req, 4096);
+    if (raw === null) return json({ error: "request_too_large" }, 413);
+    body = JSON.parse(raw || "{}");
   } catch {
     return json({ error: "invalid_json" }, 400);
   }
