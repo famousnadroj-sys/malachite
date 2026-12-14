@@ -728,6 +728,10 @@ const appCoreSource = fs.readFileSync('app-core.js', 'utf8');
 const navRender = appCoreSource.slice(appCoreSource.indexOf('function malRenderNavigation()'), appCoreSource.indexOf('var MAL_VIEW_STATE_KEY'));
 const navDraw = appCoreSource.slice(appCoreSource.indexOf('function draw(keep)'), appCoreSource.indexOf('function go('));
 if (!navRender.includes("data-k") ||
+    !navRender.includes("var existing=Array.from(nav.querySelectorAll('button[data-k]'))") ||
+    !navRender.includes("if(!same){") ||
+    !html.includes('id="malachite-navigation-quiet-v3"') ||
+    !html.includes("nav#nav,nav#nav *{animation:none!important;transition:none!important;transform:none!important") ||
     !appCoreSource.includes("document.addEventListener('click',malActivateNavigation,true)") ||
     !appCoreSource.includes("target.closest('nav#nav button[data-k]')") ||
     !appCoreSource.includes("document.__malStableNavigationBound") ||
