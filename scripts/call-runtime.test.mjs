@@ -284,3 +284,80 @@ test("JaaS SDK is loaded only when an authenticated call session is joined", () 
   assert.match(calls, /if\(window\.JitsiMeetExternalAPI\)\{if\(jaasSdkAppId!==appId\)/);
   assert.match(calls, /jaasAppIdFromRoomName\(tokenResult\.data\.roomName\)[\s\S]*?await loadJitsi\(jaasAppId\)/);
 });
+
+
+test("call notification actions message the existing app instead of reloading an active call", async () => {
+  const handlers = {};
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  let message = null;
+  let focused = 0;
+  let navigated = 0;
+  let opened = "";
+  const client = {
+    url: "https://famousnadroj-sys.github.io/malachite/",
+    postMessage(value) { message = value; },
+    focus() { focused += 1; return Promise.resolve(); },
+    navigate() { navigated += 1; return Promise.resolve(); },
+  };
+  const context = {
+    URL,
+    self: {
+      registration: { scope: "https://famousnadroj-sys.github.io/malachite/" },
+      addEventListener(name, handler) { handlers[name] = handler; },
+      clients: {
+        matchAll: async () => [client],
+        openWindow: async (url) => { opened = url; },
+      },
+    },
+  };
+  vm.runInNewContext(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), context);
+  let pending;
+  handlers.notificationclick({
+    action: "reject",
+    notification: { data: { type: "incoming_call", call_session_id: id, url: "./" }, close() {} },
+    waitUntil(promise) { pending = promise; },
+  });
+  await pending;
+  assert.equal(message.type, "malachite-call-notification-action");
+  assert.equal(message.action, "reject");
+  assert.equal(message.call_session_id, id);
+  assert.equal(focused, 1);
+  assert.equal(navigated, 0);
+  assert.equal(opened, "");
+});
+
+test("call notification actions retain a deep-link fallback when no app window is open", async () => {
+  const handlers = {};
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  let opened = "";
+  const context = {
+    URL,
+    self: {
+      registration: { scope: "https://famousnadroj-sys.github.io/malachite/" },
+      addEventListener(name, handler) { handlers[name] = handler; },
+      clients: { matchAll: async () => [], openWindow: async (url) => { opened = url; } },
+    },
+  };
+  vm.runInNewContext(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), context);
+  let pending;
+  handlers.notificationclick({
+    action: "reject",
+    notification: { data: { type: "incoming_call", call_session_id: id, url: "./" }, close() {} },
+    waitUntil(promise) { pending = promise; },
+  });
+  await pending;
+  const result = new URL(opened);
+  assert.equal(result.searchParams.get("incoming_call"), id);
+  assert.equal(result.searchParams.get("incoming_action"), "reject");
+});
+
+test("incoming calls expire and remote status changes stop the ringing screen", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /function dismissIncoming\(id\)/);
+  assert.match(calls, /incomingExpiryTimer=setTimeout\(function\(\)\{dismissIncoming\(row\.id\)\}/);
+  assert.match(calls, /notificationBridge\.show=showIncomingCall/);
+  assert.match(calls, /function bindNotificationMessages\(\)/);
+  assert.match(calls, /malachite-call-notification-action/);
+  assert.match(calls, /eq\('callee_id',me\.id\)\.eq\('status','pending'\)/);
+  assert.match(calls, /\\['accepted','ended','rejected','expired'\\]\.indexOf\(row\.status\)>=0\)dismissIncoming\(row\.id\)/);
+});
