@@ -72,7 +72,7 @@ if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes
 }
 
 
-const appCore = await get("app-core.js", "rpc('update_my_preferences'");
+const appCore = await get("app-core.js?v=20261214-manual-update-check-v192", "rpc('update_my_preferences'");
 if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.includes("function malRetrySession()")) {
   throw new Error("The deployed app core must include v170 auth-session retry and explicit recovery.");
 }
