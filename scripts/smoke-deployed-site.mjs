@@ -90,6 +90,7 @@ if (!calls.includes("function expireIncoming(id)") || !calls.includes("function 
 const avatarUi = await get("malachite-avatar-ui.js", "async function malSubmitPayment");
 const offerUi = await get("malachite-user-experience.js");
 if (!productionHtml.includes("malachite-user-experience.js?v=20261214-payment-offer-guard-v2") ||
+    !productionHtml.includes("malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("Souscription suspendue") ||
     !offerUi.includes("Paiements temporairement suspendus") ||
