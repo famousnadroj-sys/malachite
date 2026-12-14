@@ -127,7 +127,7 @@ Le schéma ne protège pas automatiquement ces relations par une FK Auth. Elles 
 - `public.user_notifications.related_message_id` cascade depuis `messages.id`.
 - `public.user_notifications.related_payment_id` est mis à NULL quand le paiement référencé est supprimé.
 - `public.admin_push_queue.payment_id` cascade depuis `paiements.id`.
-- Les 13 triggers publics comprennent des contrôles de messages, sessions d'appel, paiements, rendez-vous, signalements et notifications. Une procédure de suppression doit être testée contre leurs effets ; ne pas désactiver globalement les triggers pour contourner les protections.
+- Les 11 triggers publics observés comprennent des contrôles de messages, sessions d'appel, paiements, rendez-vous, signalements et notifications. Une procédure de suppression doit être testée contre leurs effets ; ne pas désactiver globalement les triggers pour contourner les protections.
 
 ### Storage — six buckets privés, sans cascade Auth sur les objets
 
@@ -162,3 +162,96 @@ Les six buckets observés sont privés : `profile-photos`, `photos`, `chat-media
 - Tester restauration de sauvegarde et propagation des suppressions avant ouverture générale.
 
 **État :** cartographie technique réalisée ; aucune politique juridique/comptable n'a été choisie à la place du propriétaire ; aucun endpoint de suppression n'est ajouté ou activé. Les tests doivent rester synthétiques jusqu'à approbation écrite des règles de conservation.
+
+
+## 9. Revalidation des catalogues de production — 14 décembre 2026 (lecture seule)
+
+Contrôle complémentaire effectué directement sur les catalogues PostgreSQL du projet de production `tscsmemsvgacqioncash`. Aucun enregistrement de membre n'a été lu. Aucun DDL/DML n'a été exécuté.
+
+### Résultat des contraintes Auth
+
+- 23 clés étrangères des tables publiques référencent directement `auth.users`.
+- 17 de ces références sont en `ON DELETE CASCADE`.
+- 6 références sont en `ON DELETE SET NULL`.
+- Aucune de ces règles ne décide à elle seule du sort des données partagées ou des durées de conservation.
+
+**CASCADE (17 références)**
+
+- `admin_push_subscriptions.admin_user_id`
+- `blocages.user_id`, `blocages.cible`
+- `call_push_subscriptions.user_id`
+- `call_sessions.caller_id`, `call_sessions.callee_id`
+- `demandes_support.user_id`
+- `login_names.user_id`
+- `malachite_referrals.referred_user_id`, `malachite_referrals.referrer_id`
+- `message_receipts.sender_id`, `message_receipts.recipient_id`
+- `prives.id`, `profiles.id`
+- `statuts.user_id`
+- `suspensions.user_id`
+- `user_notifications.user_id`
+
+**SET NULL (6 références)**
+
+- `admin_actions.admin_id`
+- `campagnes.cree_par`
+- `demandes_support.traite_par`
+- `signalements.traite_par`
+- `suspensions.par`
+- `user_notifications.related_user_id`
+
+### Colonnes UUID métier à traiter explicitement
+
+L'inventaire complet des colonnes UUID du schéma public comprend les relations suivantes. Les colonnes `id` de tables sont des clés propres à ces lignes, et ne sont pas toutes des identifiants de membre.
+
+- `admin_actions`: `admin_id`, `cible`
+- `admin_push_subscriptions`: `id`, `admin_user_id`
+- `ai_manager_audit`: `admin_id`
+- `avis_match`: `user_id`, `autre`
+- `avis_site`: `user_id`
+- `blocages`: `user_id`, `cible`
+- `call_push_subscriptions`: `id`, `user_id`
+- `call_sessions`: `id`, `caller_id`, `callee_id`
+- `campagnes`: `id`, `cree_par`
+- `deblocages`: `user_id`, `cible`
+- `demandes_support`: `user_id`, `traite_par`
+- `login_names`: `user_id`
+- `malachite_referrals`: `referred_user_id`, `referrer_id`
+- `message_receipts`: `sender_id`, `recipient_id`
+- `messages`: `de`, `a`
+- `paiements`: `user_id`, `cible`
+- `prives`: `id`
+- `profiles`: `id`
+- `rendez_vous`: `de`, `a`
+- `signalements`: `de`, `profil`, `traite_par`
+- `statuts`: `user_id`
+- `suspensions`: `user_id`, `par`
+- `user_notifications`: `user_id`, `related_user_id`
+
+La présence d'un UUID ne prouve pas qu'il référence un utilisateur Auth. Chaque colonne doit être qualifiée par ses contraintes, son code d'écriture et son sens métier avant toute suppression.
+
+### Triggers métier actuellement observés
+
+11 triggers non internes sont attachés aux tables publiques :
+`avis_match.enforce_match_daily_like_limit`,
+`call_sessions.guard_call_session_update`,
+`messages.reject_legacy_public_call_message`,
+`messages.trg_limite`,
+`messages.trg_notify_new_member_message`,
+`paiements.guard_call_pass_activation`,
+`paiements.trg_admin_new_payment_push`,
+`paiements.trg_notify_payment_status_change`,
+`rendez_vous.trg_limite_rdv`,
+`signalements.trg_signalement_guard`,
+`signalements.trg_signalement_log`.
+
+Toute procédure future doit préserver les gardes de sécurité et tester explicitement les effets secondaires des notifications et journaux. Ne pas désactiver globalement les triggers.
+
+### Stockage
+
+Les six buckets observés sont toujours privés : `chat-media`, `malachite-campaign-media`, `malachite-campaigns`, `payment-receipts`, `photos`, `profile-photos`. Les objets Storage ne disposent pas d'une cascade Auth équivalente aux clés étrangères PostgreSQL. La future procédure devra lister, vérifier et traiter les objets par propriétaire et par catégorie, et non supprimer un préfixe approximatif.
+
+### Décision d'architecture maintenue
+
+Aucune procédure de suppression n'est implémentée ou activée. Les lignes de messages, rendez-vous, avis, paiements et signalements restent soumises à des décisions métier et juridiques sur les contenus partagés, les preuves et la conservation. L'absence de clé étrangère n'autorise pas une suppression arbitraire.
+
+**Prochaine étape technique autorisée :** concevoir et tester en environnement isolé un orchestrateur idempotent de suppression avec données synthétiques, après approbation de la matrice de conservation. Pas d'appel à `auth.admin.deleteUser` isolé et pas de changement de schéma de production dans cette phase.
