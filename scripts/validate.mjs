@@ -102,7 +102,7 @@ const runtimeSource = fs.readFileSync('call-runtime.js', 'utf8');
 if (!html.includes('call-runtime.js?v=20261210-call-runtime-v8') || !runtimeSource.includes('waitForMediaMuteState') || !runtimeSource.includes('ensureMediaUnmuted')) throw new Error('Call runtime cache key and media-state confirmation helper must be aligned.');
 const callNotificationWorker = fs.readFileSync('sw.js', 'utf8');
 if (!callsSource.includes('function dismissIncoming(id)') ||
-    !callsSource.includes('incomingExpiryTimer=setTimeout(function(){dismissIncoming(row.id)') ||
+    !callsSource.includes('incomingExpiryTimer=setTimeout(function(){expireIncoming(row.id)') ||
     !callsSource.includes('notificationBridge.show=showIncomingCall') ||
     !callsSource.includes('function bindNotificationMessages()') ||
     !callsSource.includes('malachite-call-notification-action') ||
