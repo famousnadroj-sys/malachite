@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261214-call-accept-cleanup-v195";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v202";
+const staticCacheMarker = "malachite-static-v203";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -45,7 +45,7 @@ if (isPullRequest) {
       !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
     throw new Error("PR candidate navigation must use one persistent delegated listener and preserve restored-tab behavior.");
   }
-  if (!html.includes("malachite-user-experience.js?v=20261214-settings-sync-v6") ||
+  if (!html.includes("malachite-user-experience.js?v=20261214-settings-sync-v7") ||
       !ux.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
       ux.includes("padding-right:112px!important") ||
       !html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
@@ -161,7 +161,7 @@ if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
 const worker = await get("sw.js", staticCacheMarker);
 if (!isPullRequest && (!worker.includes("client.postMessage({") || !worker.includes("malachite-call-notification-action"))) throw new Error("Live service worker is not preserving active call pages for notification actions.");
 if (!isPullRequest) {
-  const ux = await get("malachite-user-experience.js?v=20261214-settings-sync-v6", "display:flex!important;align-items:center!important;justify-content:space-between!important");
+  const ux = await get("malachite-user-experience.js?v=20261214-settings-sync-v7", "display:flex!important;align-items:center!important;justify-content:space-between!important");
   if (ux.includes("padding-right:112px!important") || ux.includes("right:62px!important")) {
     throw new Error("Public mobile header still uses overlapping absolute-position controls.");
   }
