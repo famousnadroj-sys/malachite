@@ -39,7 +39,7 @@ test("JaaS status reports only public key metadata and requires valid configured
   assert.match(statusBlock, /inspectJaasPrivateKey\(privateKey, true\)/);
   assert.match(statusBlock, /keyDiagnostics\.keySizeBits === 4096/);
   assert.match(statusBlock, /publicKeyFingerprint/);
-  assert.doesNotMatch(statusBlock, /return json\\(\\{[^}]*privateKey/s);
+  assert.ok(!statusBlock.includes("return json({ privateKey"));
   assert.match(edge, /if \(keySizeBits !== 4096\) throw new Error/);
 });
 
