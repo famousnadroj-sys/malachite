@@ -92,7 +92,7 @@ const offerUi = await get("malachite-user-experience.js");
 if (avatarUi.includes("malAiAnalyzePayment") || avatarUi.includes("malAiAutoAnalyzePayments")) {
   throw new Error("The deployed administration UI must not analyze or automatically transfer payment receipt images to external AI.");
 }
-if (!productionHtml.includes("malachite-user-experience.js?v=20261214-payment-offer-guard-v2") ||
+if (!productionHtml.includes("malachite-user-experience.js?v=20261214-settings-chat-polish-v3") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("Souscription suspendue") ||
