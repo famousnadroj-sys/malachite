@@ -178,7 +178,6 @@ function serviceWorkerClickContract() {
     source.includes('self.clients.openWindow(destination)');
 }
 if (!callsSource.includes("window.malEnableCallNotifications=async function()") ||
-    !(callsSource + appCore).includes("window.malEnableCallNotifications&&window.malEnableCallNotifications()") ||
     callsSource.includes("window.malEnableCallPush")) {
   throw new Error("The call notification opt-in button must invoke the implemented Push permission and subscription flow.");
 }
@@ -546,6 +545,7 @@ if (frontend.includes("if(t==='me'&&mine&&me){var uid=me.id,target=mine;resolveP
   throw new Error('Moi tab must not start a duplicate profile-photo signing request.');
 }
 const appCore = frontendScripts[0];
+if (!appCore.includes('window.malEnableCallNotifications&&window.malEnableCallNotifications()')) throw new Error('Call alert opt-in must be available from the compact conversation menu.');
 if (!appCore.includes("if(keepWarmCache){sub();return;}")) throw new Error('Warm profile cache must avoid repeat full profile reloads.');
 if (!appCore.includes("if(tab!=='chat'&&!msgRealtimeReady)")) throw new Error('Message polling must be fallback-only when realtime is unavailable.');
 if (!appCore.includes('setInterval(poll,120000)') || !appCore.includes('setInterval(beat,120000)')) throw new Error('Background polling must use reduced intervals.');
