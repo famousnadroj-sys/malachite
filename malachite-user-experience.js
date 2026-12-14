@@ -488,7 +488,7 @@
           if (action.dataset.action === 'retry-notifications') refreshInbox(true);
           if (action.dataset.action === 'publish') publishAnnouncement();
           if (action.dataset.action === 'open-profile' || action.dataset.action === 'open-privacy' || action.dataset.action === 'open-blocked') {
-            var destination = action.dataset.action === 'open-blocked' ? '.mal-profile-overlay' : '.mal-privacy-box';
+            var destination = action.dataset.action === 'open-profile' ? '.mal-account-identity' : action.dataset.action === 'open-blocked' ? '.mal-blocked-panel' : '.mal-privacy-box';
             closeInbox();
             if (typeof window.go === 'function') window.go('me');
             window.setTimeout(function () {
