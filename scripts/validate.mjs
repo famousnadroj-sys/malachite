@@ -1141,3 +1141,16 @@ if (!offersSource.includes('var paymentsEnabled=window.MAL_PAYMENTS_ENABLED===tr
     !offersSource.includes('Ne transfère aucun argent.')) {
   throw new Error('Paid offer prices and purchase language must remain hidden while payment intake is disabled.');
 }
+
+
+const offerUxSource = fs.readFileSync('malachite-user-experience.js', 'utf8');
+const globalPriceSource = fs.readFileSync('app-core.js', 'utf8');
+if (!offerUxSource.includes('var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;') ||
+    !offerUxSource.includes("paymentsEnabled ? '2 USD / 30 jours' : 'Souscription suspendue'") ||
+    !offerUxSource.includes("paymentsEnabled ? '0,50 USD / 24 h' : 'Indisponible temporairement'") ||
+    !offerUxSource.includes("if (Number(page) === 3 && window.MAL_PAYMENTS_ENABLED !== true) page = 2;") ||
+    !offerUxSource.includes('Paiements temporairement suspendus') ||
+    !globalPriceSource.includes("var PRIX={'Premium':'Indisponible temporairement','Boost':'Indisponible temporairement'};") ||
+    globalPriceSource.includes("var PRIX={'Premium':'2 $','Boost':'0,50 $'};")) {
+  throw new Error('The active offer wizard and global price labels must not expose purchase prices or checkout while payment intake is disabled.');
+}
