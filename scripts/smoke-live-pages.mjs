@@ -147,7 +147,7 @@ if (!app.includes("https://tscsmemsvgacqioncash.supabase.co") ||
   throw new Error("Production Supabase configuration is missing from the public application.");
 }
 if (!isPullRequest && (!app.includes("function malFailStartup(message)") || !app.includes("window.malShowStartupRecovery(malStartupMessage,true);") || !readFileSync("index.html", "utf8").includes("function showRecovery(message,force)"))) throw new Error("Live startup must force the recovery screen and clear progress when session verification stalls.");
-if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI(") || !app.includes("var malUpdateState=null;") || app.includes("MAL_UPDATE_PROGRESS_KEY") || !app.includes("MAL_UPDATE_PROGRESS"))) throw new Error("Live app core is missing isolated service-worker update progress.");
+if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI(") || !app.includes("var malUpdateState=null;") || app.includes("MAL_UPDATE_PROGRESS_KEY") || !app.includes("MAL_UPDATE_PROGRESS") || !app.includes("MAL_UPDATE_FAILED"))) throw new Error("Live app core is missing isolated service-worker update progress.");
  if (!isPullRequest && (!app.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}"))) throw new Error("Live app core must paint progress completion before the synchronous interface render.");
 
 if (!isPullRequest && (!app.includes("document.addEventListener('pointerup',malActivateNavigation,true)") ||
