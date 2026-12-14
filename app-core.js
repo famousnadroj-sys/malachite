@@ -1552,13 +1552,22 @@ function malStartupNav(){return ''}
 function malRenderNavigation(){
  var nav=$('nav');if(!nav)return;
  nav.setAttribute('aria-label','Navigation principale');
- if(malStartupPending||!me){nav.innerHTML='';return}
+ if(malStartupPending||!me){if(nav.querySelectorAll('button[data-k]').length)nav.innerHTML='';return}
  var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['offres','Offres'],['me','Moi']];
-  var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id));
-  if(malAdminAuthorized||malAdminPending)items.push(['adm','Administration']);
+ var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id));
+ if(malAdminAuthorized||malAdminPending)items.push(['adm','Administration']);
+ // Keep the same button nodes between page renders. Replacing the whole nav on
+ // every data refresh caused mobile tap/focus jitter even with delegated clicks.
+ var existing=Array.from(nav.querySelectorAll('button[data-k]'));
+ var same=existing.length===items.length&&items.every(function(item,index){
+  var button=existing[index],pending=item[0]==='adm'&&!malAdminAuthorized;
+  return button&&button.getAttribute('data-k')===item[0]&&button.disabled===pending;
+ });
+ if(!same){
   nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized,active=tab===x[0];return '<button type="button" data-k="'+x[0]+'" class="'+(active?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(active?'page':'false')+'" aria-pressed="'+(active?'true':'false')+'"><span aria-hidden="true">'+ico(x[0]==='payment'?'offres':x[0])+bdg(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('');
-  malBindStableNavigation();
-  malSyncNavigationState();
+ }
+ malBindStableNavigation();
+ malSyncNavigationState();
 }
 var MAL_VIEW_STATE_KEY='malachite:view:v1';
 function persistMalView(){
