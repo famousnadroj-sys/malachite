@@ -27,8 +27,11 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Test bounded Edge Function request bodies
+        run: deno test supabase/functions/_shared/request-body_test.ts
       - name: Type-check Edge Functions
         run: |
+          deno check supabase/functions/_shared/request-body.ts
           deno check supabase/functions/admin-user-moderation/index.ts
           deno check supabase/functions/malachite-ai-manager/index.ts
           deno check supabase/functions/malachite-ai-worker/index.ts
