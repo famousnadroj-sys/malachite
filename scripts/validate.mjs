@@ -118,7 +118,7 @@ if (!html.includes('href="https://8x8.vc"') || !callsSource.includes('JAAS_PUBLI
 if (!callsSource.includes('state.joinTimeout=setTimeout') || !callsSource.includes('},45000)') || !callsSource.includes('state.remoteJoinTimeout=setTimeout') || !callsSource.includes('},60000)') || !callsSource.includes('clearTimeout(s.joinTimeout)') || !callsSource.includes('clearTimeout(s.remoteJoinTimeout)')) {
   throw new Error('JaaS connection and remote-participant waits must have bounded timeouts and deterministic teardown.');
 }
-if (!callsSource.includes("resolution:480,p2p:{enabled:false}") || !callsSource.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !callsSource.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !callsSource.includes('ensureMediaUnmuted') || !callsSource.includes("callDiag('microphone-auto-unmute-result'")) throw new Error('Call startup must bypass P2P fallback and confirm automatic microphone intent for every new session.');
+if (!callsSource.includes("resolution:480,p2p:{enabled:false}") || !callsSource.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();warmJaasTokenFunction();") || !callsSource.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !callsSource.includes('ensureMediaUnmuted') || !callsSource.includes("callDiag('microphone-auto-unmute-result'")) throw new Error('Call startup must bypass P2P fallback and confirm automatic microphone intent for every new session.');
 if (/\.from\(['"]call_sessions['"]\)\s*\.update/.test(callsSource) || !callsSource.includes("rpc('update_my_call_session_status'")) {
   throw new Error('Call status transitions must use the participant-scoped update_my_call_session_status RPC.');
 }
@@ -1181,4 +1181,13 @@ if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
 const paymentConfigSource = fs.readFileSync('app-core.js', 'utf8');
 if (!paymentConfigSource.includes("window.MAL_PAYMENTS_ENABLED===true?sb.from('config').select('cle,valeur').in('cle',['airtel','orange']):Promise.resolve({data:[],error:null})")) {
   throw new Error('Payment destination numbers must not be fetched while payment intake is disabled.');
+}
+
+if (!callsSource.includes("function warmJaasTokenFunction()") ||
+    !callsSource.includes("body:{action:'status'}") ||
+    !callsSource.includes("jaas-edge-prewarmed") ||
+    !callsSource.includes("requestDurationMs") ||
+    !callsSource.includes("loadDurationMs") ||
+    !callsSource.includes("first-audio-rtp")) {
+  throw new Error('JaaS edge warmup and call startup latency diagnostics are required.');
 }
