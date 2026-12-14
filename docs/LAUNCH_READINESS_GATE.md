@@ -131,7 +131,7 @@ Une nouvelle comparaison en lecture seule du registre Supabase avec les noms des
 
 ### Dernier déploiement vérifié
 
-Le commit `fe66f6637506fa3a219a2b0839eedc6339848b0a` est le dernier `main` observé ; validation, publication production/aperçu et vérification HTTPS sont réussies pour ce commit. Le contrôle physique des appels entre deux téléphones reste explicitement réservé au propriétaire.
+Le commit `4c4396c87636b69940ea6139d6c8e8ec241c94f3` est le dernier `main` observé ; les workflows validation, publication production/aperçu et vérification HTTPS sont tous terminés avec succès pour ce commit. Le contrôle physique des appels entre deux téléphones reste explicitement réservé au propriétaire.
 
 - La base acceptait encore l'insertion de nouveaux anciens messages d'appel `meet.jit.si` via `messages.media_type='call'`, alors que l'application utilise désormais JaaS authentifié. Migration additive appliquée : les nouveaux messages de ce type sont refusés ; les deux lignes historiques restent conservées et le rendu actuel ne les rend pas cliquables. Un test PostgreSQL 17 isolé est ajouté dans CI.
 
