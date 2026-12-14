@@ -81,3 +81,28 @@ Aucun outil connecté disponible dans cette session ne permet de modifier ce par
 Aucun correctif de privilège n'a été appliqué à l'aveugle. Les avertissements des RPC authentifiés ont des contrôles `auth.uid()` ou `private.is_admin()` observés dans leur code ; la fonction de prévisualisation publique est limitée aux champs d'un profil public. Le schéma privé et le risque d'énumération de la prévisualisation restent à confirmer côté configuration et parcours.
 
 La protection des mots de passe compromis demeure un blocage de lancement. Le verdict global reste **NO-GO**.
+
+
+## Revue complémentaire des Edge Functions sans vérification JWT native
+
+La liste des neuf fonctions actives a été consultée. Cinq ont `verify_jwt=false` et doivent donc authentifier ou signer elles-mêmes les requêtes. Les sources déployées ont été relues (versions ci-dessous) :
+
+| Fonction | Version | Protection observée |
+|---|---:|---|
+| `username-login` | 15 | endpoint public de connexion ; CORS GitHub Pages, POST uniquement, corps limité à 8 Kio, username normalisé, limitation atomique via `consume_username_login_attempt`, authentification par mot de passe Supabase avant émission de session |
+| `malachite-call-push` | 9 | vérifie le bearer via `auth.getUser`, lie l'appel au caller authentifié, session pending non expirée, destinataire depuis la session, hôtes Web Push allowlistés, corps limité à 8 Kio |
+| `malachite-ai-worker` | 19 | corps limité à 8 Kio, timestamp court, HMAC SHA-256 vérifié en base, nonce anti-rejeu persistant |
+| `malachite-jaas-token` | 16 | vérifie le bearer via `auth.getUser`, exige que l'utilisateur soit participant d'une session acceptée et non expirée, puis appelle l'éligibilité en base avant de signer un jeton JaaS à expiration bornée |
+| `malachite-admin-push` | 12 | webhook interne protégé par secret partagé comparé en temps constant ; actions d'administration sur appareil protégées par session vérifiée et contrôle admin ; corps limité à 8 Kio |
+
+Les quatre autres fonctions actives ont `verify_jwt=true` : `malachite-ad-creative` v10, `malachite-ai-manager` v32 et `admin-user-moderation` v10 (ainsi que les autres entrées JWT vérifiées dans la liste déployée). Leur code n'a pas été modifié dans cette revue.
+
+### Amélioration défense-en-profondeur à programmer
+
+Le webhook `malachite-admin-push` utilise encore un secret statique dans `x-malachite-hook`, sans timestamp ni nonce anti-rejeu. D'après le code déployé, les actions autorisées par ce chemin déclenchent des notifications aux administrateurs et ne valident ni n'activent un paiement. Le risque observé est donc principalement le rejeu/spam de notifications ou la consommation de la file de notification en cas de fuite du secret, pas l'approbation directe d'un paiement.
+
+Amélioration recommandée : remplacer le secret statique par une signature HMAC du corps exact + timestamp court + nonce à usage unique, avec vérification atomique et migration coordonnée du trigger SQL et de l'Edge Function. Ne pas faire un changement unilatéral : il faut déployer le vérificateur compatible, basculer le trigger, tester, puis retirer l'ancien header. Cette modification n'a pas été appliquée dans ce cycle.
+
+### Limite de la revue
+
+La revue des cinq fonctions ci-dessus est ciblée sur l'authentification et les garde-fous d'entrée. Elle ne remplace pas un audit complet de chaque flux métier, des quotas fournisseur, ni des tests d'intrusion externes.
