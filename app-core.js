@@ -1060,7 +1060,7 @@ function initSW(){
   if(!noticeShown){
    noticeShown=true;var notice=document.createElement('aside');notice.id='malSwUpdateNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
    notice.innerHTML='<div class="mal-update-copy"><b>Nouvelle version téléchargée</b><span>Malachite va redémarrer pour installer les améliorations.</span></div><button type="button" class="b1">Actualiser maintenant</button>';
-   notice.querySelector('button').addEventListener('click',function(){if(!applyWaitingUpdate(reg)&&isBusy())alert('Termine ton appel ou ferme ton champ de saisie avant l’actualisation.');});
+   notice.querySelector('button').addEventListener('click',function(){if(!applyWaitingUpdate(reg)&&isBusy())alert('Termine ton appel avant d’actualiser Malachite ou ferme ton champ de saisie.');});
    document.body.appendChild(notice);
   }
   // Install automatically for everyone as soon as the new shell is ready.
