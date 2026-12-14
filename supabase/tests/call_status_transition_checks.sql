@@ -32,6 +32,19 @@ insert into public.call_sessions(id,caller_id,callee_id,room,mode,status,expires
 values ('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001','room-accepted','audio','pending',now()+interval '1 minute');
 select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000001',true);
 select (public.update_my_call_session_status('10000000-0000-0000-0000-000000000001','accepted')).status;
+do $
+begin
+ if not exists (
+   select 1 from public.call_sessions
+   where id='10000000-0000-0000-0000-000000000001'
+     and status='accepted'
+     and expires_at > statement_timestamp() + interval '59 minutes'
+     and expires_at < statement_timestamp() + interval '61 minutes'
+ ) then
+   raise exception 'test_failed_accepted_call_lifetime_not_extended_to_60_minutes';
+ end if;
+end
+$;
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
 select (public.update_my_call_session_status('10000000-0000-0000-0000-000000000001','expired')).status;
 do $$
