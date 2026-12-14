@@ -362,3 +362,13 @@ test("incoming calls expire and remote status changes stop the ringing screen", 
   assert.match(calls, /eq\('callee_id',me\.id\)\.eq\('status','pending'\)/);
   assert.ok(calls.includes("['accepted','ended','rejected','expired'].indexOf(row.status)>=0)dismissIncoming(row.id)"));
 });
+
+test("JaaS join and remote participant waits are bounded and cleared on teardown", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.ok(calls.includes("state.joinTimeout=setTimeout"));
+  assert.ok(calls.includes("},45000)"));
+  assert.ok(calls.includes("state.remoteJoinTimeout=setTimeout"));
+  assert.ok(calls.includes("},60000)"));
+  assert.ok(calls.includes("clearTimeout(s.joinTimeout)"));
+  assert.ok(calls.includes("clearTimeout(s.remoteJoinTimeout)"));
+});
