@@ -167,6 +167,13 @@ if (!isPullRequest) {
   }
 }
 const calls = await get("calls.js?v=" + publicCallCacheKey, "performance.now()");
+if (!isPullRequest && (!calls.includes("function expireIncoming(id)") ||
+    !calls.includes("function bindNotificationMessages()") ||
+    !calls.includes("notificationBridge.show=showIncomingCall") ||
+    !calls.includes("JAAS_PUBLIC_APP_ID=result.data.app_id"))) {
+  throw new Error("Live call client is missing the authenticated notification bridge or stale-invitation cleanup.");
+}
+
 if (!calls.includes("setAudioOutputDevice") || !calls.includes("window.malToggleSpeaker=async function()") ||
     calls.includes("malNativeAudio(") || calls.includes("setAudioInputDevice(")) {
   throw new Error("Live call client must use browser-supported output selection only and must not depend on native audio bridges or microphone-input routing.");
