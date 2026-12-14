@@ -2,7 +2,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = new Set([
   "https://famousnadroj-sys.github.io",
-  "https://malachite-call-preview.vercel.app",
 ]);
 const corsHeaders = (origin: string | null) => {
   const headers: Record<string, string> = {
