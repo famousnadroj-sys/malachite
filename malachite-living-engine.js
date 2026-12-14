@@ -30,7 +30,7 @@
     style.id = "ml-stability-overrides";
     style.textContent = [
       "html{scroll-behavior:auto!important}",
-      "#ml-sparkles{display:none!important}",
+      "#ml-sparkles,#bgfx,.cpf,.mh,.hrt{display:none!important}",
       "#ml-mascot{width:52px!important;height:52px!important;right:12px!important;animation:none!important;transform:none!important;box-shadow:0 5px 16px rgba(139,28,72,.16)!important}",
       "#ml-mascot:after{display:none!important;animation:none!important}",
       "#ml-mascot .ml-face{font-size:28px!important}",

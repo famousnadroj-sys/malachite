@@ -605,7 +605,7 @@ if (!currentUser() || typeof window.go !== 'function') {
             if (typeof window.go === 'function') window.go('me');
             window.setTimeout(function () {
               var target = document.querySelector(destination) || document.querySelector('.mal-profile-editor') || document.getElementById('v');
-              if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'auto', block: 'start' });
             }, 180);
           }
           if (action.dataset.action === 'open-legal') {

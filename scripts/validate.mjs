@@ -25,7 +25,7 @@ if (!coreSource.includes("payment:offres") || !coreSource.includes('class="mal-i
     !coreSource.includes('window.malShareOpen')) {
   throw new Error('Payment access must remain connected to the offers/payment page and member invitations must remain available.');
 }
-if (!coreSource.includes("function hearts(){for(var i=0;i<18;i++)") ||
+if (!coreSource.includes("function hearts(){/* Celebration stays in the dialog; no floating DOM particles. */}") ||
     !coreSource.includes("className='wel'") ||
     !coreSource.includes('MALACHITE · HAUT-KATANGA') ||
     !coreSource.includes('mal-discover-photo-strip')) {
@@ -67,7 +67,7 @@ if (!updateAppCore.includes('window.malCheckForServiceWorkerUpdate=function()') 
   throw new Error('Manual refresh must be able to request a fresh Service Worker update check.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v208') ||
+if (!startupWorker.includes('malachite-static-v209') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -920,7 +920,7 @@ for (const item of ['function persistAppSettings()', 'function loadRemoteAppSett
 }
 if (!html.includes('malachite-user-experience.js?v=20261214-global-settings-icons-v2') ||
     !sw.includes('./malachite-user-experience.js?v=20261214-global-settings-icons-v2') ||
-    !sw.includes('malachite-static-v208')) {
+    !sw.includes('malachite-static-v209')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1165,7 +1165,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v208') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v209') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
@@ -1289,7 +1289,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v208')) {
+    !sw.includes('malachite-static-v209')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 
@@ -1322,4 +1322,17 @@ if (!livingEngine.includes('ml-stability-overrides') ||
     livingEngine.includes('popHearts') ||
     livingEngine.includes('id: "ml-sparkles"') || livingEngine.includes('class: "ml-spark"')) {
   throw new Error('The living interface must keep its helper optional and static, avoid content-hiding observers, and disable decorative motion that causes visual instability.');
+}
+
+
+const stableAppCore = fs.readFileSync('app-core.js', 'utf8');
+const stableUx = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (stableAppCore.includes('setInterval(cupidPass') ||
+    stableAppCore.includes('function cupidPass()') ||
+    stableAppCore.includes("b.id='bgfx'") ||
+    stableAppCore.includes("h.className='mh'") ||
+    stableAppCore.includes('function hearts(){for(var i=0;i<18') ||
+    stableAppCore.includes("scrollIntoView({behavior:'smooth'") ||
+    stableUx.includes("scrollIntoView({ behavior: 'smooth'")) {
+  throw new Error('Avoid recurring decorative DOM particles, click ripples, floating hearts and forced smooth scrolling that can cause visual movement on mobile.');
 }
