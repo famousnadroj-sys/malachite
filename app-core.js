@@ -1242,45 +1242,21 @@ window.openLinkedMessage=openLinkedMessage;
 
 function closeConv(){closeTypingChannel();chatDetailsOpen=false;open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig='';go('chat')}
 function malSyncNavigationState(){var nav=$('nav');if(!nav)return;Array.from(nav.querySelectorAll('button[data-k]')).forEach(function(button){var active=button.getAttribute('data-k')===tab;button.classList.toggle('on',active);button.setAttribute('aria-current',active?'page':'false');button.setAttribute('aria-pressed',active?'true':'false')})}
-function goTab(k){if(k=='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k);malSyncNavigationState()}
-// Delegate navigation input at document level. This listener is installed
-// once even if the PWA builds the page before the bottom nav exists, and it
-// survives replacement of the nav element or any of its buttons.
-var malNavLastActivationAt=0,malNavLastActivationKey='';
+function goTab(k){if(!k||!me||malStartupPending)return;if(k==='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k);malSyncNavigationState()}
+// One delegated click path only: native touch already produces a click.
+// Avoid competing touchend/pointerup/click handlers that can trigger two renders.
 function malActivateNavigation(event){
+ if(event.type!=='click')return;
  var target=event.target;
  var button=target&&target.closest?target.closest('nav#nav button[data-k]'):null;
  if(!button||button.disabled||malStartupPending||!me)return;
  var key=button.getAttribute('data-k');if(!key)return;
- var now=Date.now();
- if(event.type==='pointerup'&&event.pointerType==='mouse')return;
- if(malNavLastActivationKey===key&&now-malNavLastActivationAt<650){
-  if(event.type==='click'||event.type==='touchend'||event.type==='pointerup'){event.preventDefault();event.stopPropagation()}
-  return;
- }
- if(event.type==='click'&&event.detail===0){
-  // Keyboard activation remains available and is not treated as a duplicate.
- }else if(event.type==='click'&&malNavLastActivationKey===key&&now-malNavLastActivationAt<650)return;
- malNavLastActivationAt=now;malNavLastActivationKey=key;
- event.preventDefault();event.stopPropagation();goTab(key);
-}
-function malBindNavigationButton(button){
- if(!button||button.__malDirectNavigationBound)return;
- button.__malDirectNavigationBound=true;
- button.addEventListener('click',function(event){
-  if(button.disabled||malStartupPending||!me)return;
-  var key=button.getAttribute('data-k');if(!key)return;
-  var now=Date.now();
-  if(malNavLastActivationKey===key&&now-malNavLastActivationAt<650)return;
-  malNavLastActivationAt=now;malNavLastActivationKey=key;
-  event.preventDefault();goTab(key);
- });
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+ goTab(key);
 }
 function malBindStableNavigation(){
  if(document.__malStableNavigationBound)return;
  document.__malStableNavigationBound=true;
- document.addEventListener('touchend',malActivateNavigation,true);
- document.addEventListener('pointerup',malActivateNavigation,true);
  document.addEventListener('click',malActivateNavigation,true);
 }
 function online(p){if(!p||!p.id)return false;if(presenceReady)return !!onlineIds[p.id];return !!(p.derniere_vue&&Date.now()-new Date(p.derniere_vue)<120000)}
@@ -1581,7 +1557,6 @@ function malRenderNavigation(){
   var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id));
   if(malAdminAuthorized||malAdminPending)items.push(['adm','Administration']);
   nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized,active=tab===x[0];return '<button type="button" data-k="'+x[0]+'" class="'+(active?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(active?'page':'false')+'" aria-pressed="'+(active?'true':'false')+'"><span aria-hidden="true">'+ico(x[0]==='payment'?'offres':x[0])+bdg(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('');
-  Array.from(nav.querySelectorAll('button[data-k]')).forEach(malBindNavigationButton);
   malBindStableNavigation();
   malSyncNavigationState();
 }
@@ -1695,7 +1670,8 @@ else{
  if(tab==='home')malSaveFastHome(malPageContent);
 }
 $('v').innerHTML=malPageHTML;if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
-function go(t,forceRefresh){if(t!=='chat')closeTypingChannel();document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});tab=t;persistMalView();msg='';lastSig='';clearInterval(timer);var refreshTask=null;if(t=='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}else if(t=='home'||t=='search'||t=='me'){refreshTask=load(!!forceRefresh).then(draw)}else if(t==='match'){refreshTask=load(!!forceRefresh).then(function(){return loadMatchData()}).then(function(){if(tab==='match')draw(true)})}else if(t==='calls'){refreshTask=Promise.resolve().then(function(){if(tab==='calls'&&window.malRefreshCallCenter)return window.malRefreshCallCenter()})}else if(t=='rdv'){refreshTask=loadRdv().then(draw)}else if(t=='adm'){refreshTask=loadAdm()}draw();/* Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer ici une seconde signature Storage concurrente à l’ouverture de Moi. */return refreshTask||Promise.resolve()}
+var malNavigationGeneration=0;
+function go(t,forceRefresh){if(t!=='chat')closeTypingChannel();document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});tab=t;var generation=++malNavigationGeneration;persistMalView();msg='';lastSig='';clearInterval(timer);var refreshTask=null;function renderIfCurrent(){if(tab===t&&generation===malNavigationGeneration)draw(true)}if(t==='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}else if(t==='home'||t==='search'||t==='me'){refreshTask=load(!!forceRefresh).then(renderIfCurrent)}else if(t==='match'){refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return loadMatchData()}).then(renderIfCurrent)}else if(t==='calls'){refreshTask=Promise.resolve().then(function(){if(tab==='calls'&&generation===malNavigationGeneration&&window.malRefreshCallCenter)return window.malRefreshCallCenter()})}else if(t==='rdv'){refreshTask=loadRdv().then(renderIfCurrent)}else if(t==='adm'){refreshTask=loadAdm()}draw();/* Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer ici une seconde signature Storage concurrente à l’ouverture de Moi. */return refreshTask||Promise.resolve()}
 sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-malResumeAt<1500)return;malResumeBusy=true;malResumeAt=Date.now();try{var r=await malReadSessionWithRetry();if(r.error)throw r.error;var next=r.data&&r.data.session?r.data.session.user:null;var sameWarmUser=!!(next&&me&&next.id===me.id&&loadedUid===next.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<60000);me=next;if(me){restoreMalView();if(sameWarmUser){draw(true);if(tab==='chat'&&open)loadChat();return}await load();if(tab==='chat'&&open)await loadChat()}else{open=null;msgs=[]}draw(true)}catch(e){console.warn('Malachite session refresh failed',e);draw(true)}finally{malResumeBusy=false}}
