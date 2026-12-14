@@ -78,6 +78,11 @@ if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.in
 if (!appCore.includes("malUpdateProgressComplete") || !appCore.includes("function malUpdateProgressUI(")) throw new Error("The deployed app core must provide persistent refresh progress.");
  if (!appCore.includes("malUpdateProgressComplete('Session vérifiée · ouverture de ton interface…')") || !appCore.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}")) throw new Error("The deployed app core must paint progress completion before the synchronous interface render.");
 const calls = await get("calls.js", "JitsiMeetExternalAPI");
+if (!calls.includes("function expireIncoming(id)") || !calls.includes("function bindNotificationMessages()") ||
+    !calls.includes("state.joinTimeout=setTimeout") || !calls.includes("state.remoteJoinTimeout=setTimeout")) {
+  throw new Error("Deployed call client is missing invitation expiry, in-page notification routing or bounded JaaS join lifecycle.");
+}
+
 if (!calls.includes("function expireIncoming(id)") || !calls.includes("function bindNotificationMessages()") || !calls.includes("malachite-call-notification-action")) {
   throw new Error("Deployed calls.js must expire stale incoming invitations and handle notification actions in-page.");
 }
