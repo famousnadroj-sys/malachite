@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261214-call-accept-refined-icons-v196";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v214";
+const staticCacheMarker = "malachite-static-v215";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -34,7 +34,7 @@ if (isPullRequest) {
   if (!ux.includes("mal-user-menu-icon svg") || !ux.includes("mal-call-icon") || !ux.includes("--mal-text-scale")) {
     throw new Error("PR candidate must use refined vector icons and apply display preferences throughout conversations.");
   }
-  if (!html.includes("./app-core.js?v=20261214-stable-navigation-v201") ||
+  if (!html.includes("./app-core.js?v=20261214-stable-navigation-v202") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -112,7 +112,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261214-stable-navigation-v201";
+const appCoreAsset = "app-core.js?v=20261214-stable-navigation-v202";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
@@ -166,7 +166,7 @@ if (!isPullRequest && (!app.includes("document.addEventListener('click',malActiv
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261214-stable-navigation-v201")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261214-stable-navigation-v202")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
@@ -218,12 +218,9 @@ await get("icons/malachite.svg", "<svg");
 await get("robots.txt", "Sitemap:");
 await get("sitemap.xml", "<urlset");
 const previewBase = "https://famousnadroj-sys.github.io/malachite/match-preview/";
-const previewResponse = await fetch(previewBase, { cache: "no-store", signal: AbortSignal.timeout(15000) });
-const previewHtml = await previewResponse.text();
-if (!previewResponse.ok ||
-    !previewHtml.includes('<meta name="robots" content="noindex,nofollow">') ||
-    !previewHtml.includes("MALACHITE · ENVIRONNEMENT DE ")) {
-  throw new Error("Dedicated Match preview must be reachable, visibly marked as staging and excluded from search indexing.");
+const previewHtml = await get(previewBase, "MALACHITE · ENVIRONNEMENT DE TEST", true);
+if (!previewHtml.includes('<meta name="robots" content="noindex,nofollow">')) {
+  throw new Error("Dedicated Match preview must remain excluded from search indexing.");
 }
 const previewCore = await get(new URL("app-core.js", previewBase).href, "sbawknyxcjslvhknomkd.supabase.co");
 if (!previewCore.includes("function matchExperience") ||
