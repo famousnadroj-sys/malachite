@@ -77,3 +77,88 @@ Aucune donnée de membre n'a été lue, modifiée ou supprimée pendant cet audi
 - Article 24 AUDCIF (texte consultable) : https://www.droit-afrique.com/uploads/OHADA-Acte-uniforme-2017-droit-comptable-information-financiere.pdf
 
 **À faire relire par un juriste et un professionnel comptable en RDC avant publication de la politique utilisateur ou activation de la suppression de compte.**
+
+
+## 8. Cartographie exacte des dépendances — contrôle PostgreSQL en lecture seule, 14 décembre 2026
+
+Cette cartographie a été obtenue depuis `pg_constraint`, `information_schema.triggers`, `pg_policies` et `storage.buckets`. Aucune ligne membre ni aucun nom de fichier individuel n'a été consulté.
+
+### Références Auth avec cascade
+
+Les clés étrangères suivantes suppriment automatiquement les lignes dépendantes lors d'une suppression Auth. Cette cascade ne constitue pas une politique de conservation et ne doit être activée qu'après décision sur les contenus partagés :
+
+- `public.profiles.id`, `public.prives.id`.
+- `public.blocages.user_id` et `public.blocages.cible`.
+- `public.call_push_subscriptions.user_id`, `public.call_sessions.caller_id` et `public.call_sessions.callee_id`.
+- `public.demandes_support.user_id`, `public.login_names.user_id`.
+- `public.malachite_referrals.referred_user_id` et `referrer_id`.
+- `public.message_receipts.sender_id` et `recipient_id`.
+- `public.statuts.user_id`, `public.suspensions.user_id`, `public.user_notifications.user_id`.
+- `public.admin_push_subscriptions.admin_user_id`.
+- `private.admins.user_id`, `private.match_daily_like_events.user_id` et `target_id`.
+- Les tables internes Auth (`identities`, `sessions`, facteurs MFA, jetons et identifiants associés) ont leurs propres cascades.
+
+### Références Auth avec mise à NULL
+
+Les références suivantes conservent la ligne métier en effaçant uniquement l'identifiant du compte supprimé :
+
+- `public.admin_actions.admin_id`.
+- `public.campagnes.cree_par`.
+- `public.demandes_support.traite_par`.
+- `public.signalements.traite_par`.
+- `public.suspensions.par`.
+- `public.user_notifications.related_user_id`.
+- `auth.scim_users.user_id`.
+
+### Données métier sans clé étrangère vers Auth — traitement explicite obligatoire
+
+Le schéma ne protège pas automatiquement ces relations par une FK Auth. Elles doivent être prises en charge par la future procédure :
+
+- `public.messages.de` et `public.messages.a` : les deux participants et les pièces jointes doivent être traités selon la règle approuvée pour les conversations partagées. Ne jamais supprimer la conversation entière uniquement parce qu'un seul participant demande l'effacement.
+- `public.rendez_vous.de` et `public.rendez_vous.a` : données de rencontre, date/heure, lieu, message et lien de carte ; décision spécifique requise pour ne pas effacer l'historique de l'autre participant sans base valable.
+- `public.signalements.de` et `public.signalements.profil` : séparer le compte supprimé, le compte signalé, les preuves et les recours ; conservation restreinte éventuelle à faire approuver.
+- `public.paiements.user_id` : aucun FK Auth ; isoler les éventuelles pièces comptables et leur durée de conservation avant suppression du compte actif.
+- `public.avis_match.user_id` et `autre`, ainsi que `public.deblocages.user_id` et `cible`.
+- Toute colonne UUID métier non protégée par une contrainte doit rester dans la revue avant implémentation.
+
+### Dépendances secondaires à respecter
+
+- `public.message_receipts.message_id` cascade depuis `messages.id`.
+- `public.user_notifications.related_message_id` cascade depuis `messages.id`.
+- `public.user_notifications.related_payment_id` est mis à NULL quand le paiement référencé est supprimé.
+- `public.admin_push_queue.payment_id` cascade depuis `paiements.id`.
+- Les 13 triggers publics comprennent des contrôles de messages, sessions d'appel, paiements, rendez-vous, signalements et notifications. Une procédure de suppression doit être testée contre leurs effets ; ne pas désactiver globalement les triggers pour contourner les protections.
+
+### Storage — six buckets privés, sans cascade Auth sur les objets
+
+Les six buckets observés sont privés : `profile-photos`, `photos`, `chat-media`, `payment-receipts`, `malachite-campaigns`, `malachite-campaign-media`. Les objets Storage ne sont pas supprimés par une FK Auth.
+
+- `profile-photos` : le premier segment du chemin correspond au compte propriétaire ; la suppression authentifiée est limitée à son propre préfixe. Le chemin doit être vérifié avant toute suppression.
+- `chat-media` : les chemins utilisent un premier segment propriétaire et un second participant. La politique de lecture autorise les participants ; la suppression côté membre est limitée au préfixe du propriétaire. Ne pas supprimer les médias de l'autre participant.
+- `photos` : bucket historique ; la politique observée est une lecture conditionnée par les messages participants. Ne pas supposer que les anciens chemins sont supprimables par la politique utilisateur courante.
+- `payment-receipts` : lecture par propriétaire ou administrateur ; suppression membre uniquement si le fichier n'est lié à aucune ligne `paiements`. Une pièce liée doit suivre la politique d'archive approuvée.
+- `malachite-campaigns` et `malachite-campaign-media` : contenus de campagne, pas des fichiers personnels à effacer en fonction d'un UUID membre sans preuve de propriété.
+
+### Architecture de suppression à préparer après validation de la politique
+
+1. Demande authentifiée avec réauthentification récente, confirmation explicite et identifiant d'opération idempotent.
+2. Mise en attente et gel des nouvelles sessions/écritures du compte ; révocation des sessions Auth selon le comportement vérifié des jetons existants.
+3. Inventaire ciblé des lignes et chemins appartenant au compte, sans lire le contenu des conversations ni des reçus.
+4. Traitement transactionnel des références métier non-FK ; séparation des éléments soumis à conservation légale, avec accès restreint et identifiant pseudonymisé.
+5. Suppression Storage par liste d'objets vérifiés, en lots rejouables ; aucune suppression par préfixe non vérifié.
+6. Suppression/anonymisation des messages selon la décision concernant le fil partagé, puis des reçus/notifications dépendants.
+7. Suppression Auth en dernier, après contrôle des dépendances et révocation.
+8. Registre minimal de fin d'opération, sans contenu privé ; propagation des demandes aux sauvegardes selon le délai approuvé.
+9. État d'échec/reprise explicite : une relance ne doit ni supprimer les données d'un tiers, ni restaurer un accès, ni répéter une action irréversible non idempotente.
+
+### Tests obligatoires avant d'exposer le parcours
+
+- Deux comptes synthétiques A et B, conversation bilatérale avec médias, reçus et notifications.
+- A demande l'effacement : vérifier précisément ce qui disparaît, ce qui reste visible à B et ce qui est anonymisé selon la politique signée.
+- Vérifier rendez-vous, likes, blocages, signalements, demandes support, paiements et abonnements push.
+- Vérifier les six buckets, notamment chemins historiques `photos`, fichiers de chat partagés et reçus liés/non liés.
+- Tester les reprises après échec à chaque étape, double clic, jeton déjà révoqué et demande répétée.
+- Vérifier qu'aucun enregistrement ou objet de B n'est supprimé et que les archives soumises à conservation restent séparées.
+- Tester restauration de sauvegarde et propagation des suppressions avant ouverture générale.
+
+**État :** cartographie technique réalisée ; aucune politique juridique/comptable n'a été choisie à la place du propriétaire ; aucun endpoint de suppression n'est ajouté ou activé. Les tests doivent rester synthétiques jusqu'à approbation écrite des règles de conservation.
