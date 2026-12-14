@@ -104,3 +104,38 @@ The production migration ledger and live PostgreSQL catalog were rechecked after
 The previous CI gate compared all migrations against the earlier audited commit `6f9d9aa2861a943e56d3ecaffa7758274110f5e1`, so it rejected already-applied and now reverified migration changes. The new audited source baseline is `b7bf48e0c5d77821fbbed2fc4700b4172998a14b`; subsequent SQL migration changes will still fail the deployment gate until a fresh live read-only audit is recorded.
 
 This revalidation does not clear any owner, legal, backup-restore, account-deletion, or physical-device launch blocker. **Verdict remains NO-GO.**
+
+
+## Revue ciblée des fonctions SECURITY DEFINER — 14 décembre 2026
+
+Les 13 fonctions publiques signalées comme exécutables par `authenticated` ont été relues individuellement depuis `pg_get_functiondef`. Toutes les définitions examinées utilisent un `search_path` vide. Cette revue statique ne remplace pas les tests négatifs avec JWT synthétiques et ne justifie pas une révocation globale.
+
+- `admin_malachite_referrals` et `founder_business_overview` : exigent un utilisateur authentifié et `private.is_admin()` avant de renvoyer des données administratives/financières.
+- `est_match` : délègue à `private.est_match`, qui exige une identité Auth, un profil public, une compatibilité de relation et les deux likes réciproques.
+- `match_like_quota` : exige `auth.uid()`, refuse les comptes suspendus et ne calcule que le quota du compte courant.
+- `match_received_likes` : exige `auth.uid()`, refuse les comptes suspendus et filtre les profils privés, suspendus ou bloqués avant de renvoyer les identifiants visibles.
+- `match_relation_compatible_ids` : exige `auth.uid()`, refuse les comptes suspendus et ne renvoie que des profils publics, non suspendus et non bloqués, compatibles avec les préférences de relation.
+- `public_status_badges` : exige un utilisateur connecté et ne renvoie que les badges de profils publics (ou du compte courant), hors comptes suspendus/bloqués.
+- `save_my_profile` : vérifie que l'identifiant fourni correspond à `auth.uid()`, valide l'âge privé entre 18 et 100 ans et contrôle les formats/champs du profil et de l'avatar.
+- `update_my_avatar` : écrit uniquement sur le profil de `auth.uid()`, avec types/version et chemin de fichier strictement validés.
+- `update_my_preferences` : écrit uniquement dans les préférences privées du compte courant, avec liste de clés autorisées, bornes d'âge et tailles de listes contrôlées.
+- `start_call_session` : exige une identité Auth, vérifie l'éligibilité, les deux profils, le match réciproque, les blocages/suspensions, le fournisseur d'appel et les transitions de session ; l'expiration est calculée côté serveur.
+- `update_my_call_session_status` : limite les modifications aux participants de la session, contrôle les statuts et transitions autorisés et revérifie blocages/suspensions.
+
+La fonction publique `get_malachite_referrer_preview(uuid)` reste le seul `SECURITY DEFINER` accessible à `anon`. Sa définition ne renvoie que prénom et nom d'utilisateur pour un profil explicitement public, non suspendu ; les appelants connectés sont aussi filtrés par suspension/blocage. Cette exposition est intentionnelle pour l'aperçu de parrainage ; la conserver avec tests de confidentialité, ne pas la révoquer aveuglément.
+
+Le conseiller signale 15 tables RLS sans politique (niveau INFO). Ces tables internes/opérationnelles restent fermées aux rôles Data API par défaut ; aucune politique permissive n'a été ajoutée. Le conseiller Performance signale 21 index non utilisés (niveau INFO) ; aucun index n'a été supprimé, car plusieurs servent des opérations rares/sécurité et l'historique d'utilisation reste limité. Le conseiller Health ne renvoie aucun finding.
+
+## Réduction supplémentaire de l'empreinte Vercel — Edge Function username-login
+
+Le domaine de prévisualisation Vercel n'est plus utilisé : `username-login` autorisait encore `https://malachite-call-preview.vercel.app` dans son allowlist CORS. Après validation du code et du test de non-régression dans la PR #334, la fonction de production a été déployée en version 15 et relue :
+
+- Origine autorisée restante : `https://famousnadroj-sys.github.io`.
+- L'origine Vercel retirée n'est plus présente dans la source déployée.
+- Le rate limiter `consume_username_login_attempt` et la limite de corps de 8 KiB sont conservés.
+- `verify_jwt=false` est conservé car la fonction authentifie elle-même le flux de connexion et applique ses contrôles d'abus.
+- Le déploiement a remplacé uniquement le code de cette Edge Function ; aucune donnée membre, migration SQL, Auth setting ou configuration de paiement n'a été modifiée.
+
+La vérification CORS de production est maintenant passée dans le workflow live Pages du commit `ea8b7b921b04c30150451d0517f445927021e2e4` : origine GitHub Pages acceptée, ancienne origine Vercel rejetée en 403, et limites de corps de requête vérifiées. Le job live complet est vert (run `49281092542`).
+
+**Aucun de ces contrôles ne clôt les obligations Auth propriétaire, légales, de sauvegarde/restauration, de conservation/suppression ou de test physique. Verdict reste NO-GO.**

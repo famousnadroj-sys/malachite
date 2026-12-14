@@ -52,7 +52,7 @@ La confidentialité des buckets ne fixe pas à elle seule les règles de conserv
 | Google Firebase Cloud Messaging (FCM) | Livraison de notifications Web Push ; les notifications d'appel contiennent le prénom de l'appelant, le mode et l'identifiant de session | Région, durée de conservation, contenu des notifications, DPA |
 | Google Gemini | L'AI Manager envoie des prompts administrateur et des indicateurs opérationnels agrégés ; l'AI Worker envoie des métriques agrégées | Région, rétention des requêtes, utilisation pour entraînement, DPA, paramètres de confidentialité |
 | GitHub Pages / GitHub | Hébergement des fichiers statiques et pipeline de publication | Région/logs, contrôle d'accès, disponibilité, conservation |
-| Vercel | Aperçu isolé / déploiement de prévisualisation | Confirmer que le projet de prévisualisation n'héberge pas de données de production |
+| Vercel | Ancienne intégration de prévisualisation ; l'hébergement de production et l'aperçu Match utilisent maintenant GitHub Pages | Le runtime MALACHITE n'envoie pas de données de membres à Vercel. Le bot Vercel GitHub peut encore tenter un déploiement de prévisualisation et publier des commentaires ; confirmer la déconnexion du projet legacy si le retrait doit être total |
 | jsDelivr et unpkg | Distribution du SDK Supabase JavaScript chargé par le navigateur | Logs IP/agent utilisateur, cache, sous-traitants |
 | Google Fonts | Chargement facultatif de polices depuis le navigateur | Logs IP/agent utilisateur et possibilité de servir les polices localement |
 | Airtel Money / Orange Money | Opérateurs indiqués dans les formulaires et références de paiement | Les paiements sont actuellement désactivés ; confirmer les contrats et responsabilités avant réouverture |
@@ -82,7 +82,7 @@ L'AI Manager et l'AI Worker peuvent encore envoyer à Gemini des prompts d'admin
 ## 5. Décisions encore nécessaires avant publication juridique
 
 1. Définir le responsable de traitement, ses coordonnées, les finalités et bases juridiques.
-2. Obtenir l'avis juridique RDC sur le stockage en Irlande et les transferts vers JaaS, Google, GitHub, Vercel, FCM et les CDN.
+2. Obtenir l'avis juridique RDC sur le stockage en Irlande et les transferts vers JaaS, Google, GitHub Pages, FCM et les CDN ; traiter Vercel séparément uniquement si l'ancienne intégration de prévisualisation reste connectée.
 3. Obtenir et examiner les DPA, clauses de transfert et listes de sous-traitants de chaque fournisseur.
 4. Fixer les durées de conservation par catégorie : profil, message, média, rendez-vous, appel, support, signalement, journal de sécurité, justificatif et sauvegarde.
 5. Décider les règles de suppression/anonymisation et leur propagation aux médias et sauvegardes.

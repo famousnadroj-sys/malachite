@@ -56,7 +56,7 @@ Le conseil doit répondre explicitement à ces questions, en tenant compte des t
 1. Quelle personne morale ou physique exploite MALACHITE et qui est le responsable du traitement ? Quelles coordonnées officielles doivent être publiées ?
 2. Quelles déclarations, autorisations ou formalités préalables sont requises pour les traitements envisagés, notamment les numéros de téléphone, données de profil, messages, signalements et données de paiement ?
 3. Le stockage de production Supabase en `eu-west-1` (Irlande) est-il autorisable ? Quelle procédure exacte s'applique aux transferts internationaux et aux copies de sauvegarde ?
-4. Quelles garanties contractuelles et informations doivent être obtenues de Supabase, GitHub, Vercel et 8x8/JaaS (sous-traitance, lieux de traitement, transferts, sous-traitants ultérieurs, incidents, effacement, conservation) ?
+4. Quelles garanties contractuelles et informations doivent être obtenues de Supabase, GitHub Pages, FCM/Google et 8x8/JaaS (sous-traitance, lieux de traitement, transferts, sous-traitants ultérieurs, incidents, effacement, conservation) ? Si l'ancienne intégration Vercel reste connectée au dépôt, confirmer sa déconnexion et la suppression des artefacts de prévisualisation.
 5. Les régions de routage JaaS et les métadonnées d'appel peuvent-elles être utilisées dans le périmètre choisi ? Quelles mesures et mentions sont nécessaires ?
 6. Quelles durées de conservation s'appliquent séparément aux profils, messages, rendez-vous, médias, signalements, support, logs, reçus et pièces comptables ?
 7. Quelles conditions doivent encadrer les droits d'accès, rectification, opposition, effacement, limitation et recours ?
@@ -92,7 +92,7 @@ Après approbation : construire une procédure transactionnelle idempotente, une
 - [ ] Confirmer les procédures de récupération de compte, changement d'e-mail/téléphone et révocation de sessions.
 - [ ] Nommer le responsable support, le responsable incident et le suppléant ; fournir des coordonnées réelles et des horaires soutenables.
 - [ ] Approuver les règles de signalement, blocage, suspension, recours et accès administrateur.
-- [ ] Fixer des plafonds de coûts et quotas pour Supabase, Vercel, GitHub et JaaS ; définir les alertes et le seuil de désactivation.
+- [ ] Fixer des plafonds de coûts et quotas pour Supabase, GitHub Pages et JaaS ; définir les alertes et le seuil de désactivation. Vérifier séparément que l'ancien projet Vercel de prévisualisation ne génère plus de déploiements ni de facturation.
 - [ ] Documenter le retour arrière du frontend, des Edge Functions et des migrations.
 - [ ] Garder les paiements fermés tant que le numéro marchand, les prix, les remboursements et la vérification réelle ne sont pas approuvés. Aucun paiement ne doit être demandé aux membres pendant cette phase.
 - [ ] Garder les fonctions publicitaires désactivées ; aucun revenu publicitaire ou sponsoring n'est proposé.
