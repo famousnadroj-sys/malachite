@@ -140,3 +140,15 @@ Le commit `fe66f6637506fa3a219a2b0839eedc6339848b0a` est le dernier `main` obser
 - Revue des flux IA : l'OCR des reçus envoyait des images privées et des numéros de transaction à Gemini. L'appel automatique a été retiré et l'AI Manager de production est en version 31 avec verrou de code `RECEIPT_OCR_ENABLED=false` ; aucune variable d'environnement ne peut le réactiver. L'AI Manager/Worker ne transmettent à Gemini que des prompts administrateur et des métriques agrégées selon les flux actuels.
 - Les abonnements Web Push sont maintenant limités aux hôtes FCM/Mozilla/Apple/Windows/Opera ; les endpoints non autorisés sont rejetés à l'inscription et filtrés avant envoi. Edge Functions de production relues : call-push v9 et admin-push v12.
 - L'inventaire technique des données et prestataires est consigné dans `docs/PROCESSING_DATA_INVENTORY_2026-12-14.md` pour l'avis juridique RDC.
+
+
+## Addendum — fermeture OCR et réduction des données — 14 décembre 2026
+
+- L'AI Manager de production est maintenant en version 32. Le code qui téléchargeait les justificatifs privés et transmettait leurs images à Gemini a été retiré entièrement ; l'action historique renvoie un refus explicite. L'interface d'administration ne lance plus d'analyse automatique des reçus.
+- Les destinations Airtel/Orange ne sont plus interrogées par le client tant que `MAL_PAYMENTS_ENABLED` n'est pas explicitement vrai. Cela réduit une requête de démarrage et évite d'exposer les numéros de réception aux membres pendant la fermeture des paiements.
+- Le script d'administration des offres et les ressources statiques sont versionnés pour forcer la mise à jour des caches PWA : app-core v189, calls v191, UX offres v2, avatar UI v1, cache service worker v193. La validation et le smoke test vérifient ces marqueurs.
+- Les corrections Push sont en production : call-push v9 et admin-push v12 utilisent une liste d'hôtes Web Push approuvés et suppriment les endpoints non conformes avant envoi.
+- Le dossier d'inventaire technique `docs/PROCESSING_DATA_INVENTORY_2026-12-14.md` détaille les catégories de données, les buckets privés et les prestataires ; le dossier propriétaire renvoie vers cet inventaire.
+- La validation CI du commit `7b43ac14ff5dbc9ba6bb13111e15872e12879b7a` a terminé avec succès : 14/14 jobs, dont le test PostgreSQL isolé qui rejette les nouvelles lignes de messages d'appel Jitsi publics. Les changements ultérieurs (OCR retiré complètement, versions cache v193 et filtrage des destinations de paiement) doivent encore obtenir leur propre validation et smoke test avant d'être considérés comme finalement publiés.
+
+Ces mesures ne changent pas les blocages externes : avis juridique RDC, restauration réelle d'une sauvegarde, politique de suppression/conservation approuvée, protection des mots de passe compromis dans Auth, coordonnées/support et essais physiques entre deux téléphones. Verdict reste NO-GO.
