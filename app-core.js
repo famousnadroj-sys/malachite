@@ -1708,6 +1708,7 @@ function go(t,forceRefresh){
  }else if(t==='adm'){
   refreshTask=Promise.resolve(loadAdm()).then(renderIfCurrent);
  }
+ // Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer une seconde signature Storage concurrente à l’ouverture de Moi.
  if(!coalesceRender)draw();
  if(coalesceRender){
   return Promise.resolve(refreshTask||undefined).finally(function(){
