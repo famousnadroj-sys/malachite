@@ -53,3 +53,9 @@ After the initial read-only audit, a targeted weakness was found in the username
 - The deployed function source was read back and its version/hash verified. The database migration is present in the production migration ledger.
 
 This is source/deployment/ACL verification, not a live browser authentication test. No member credentials were used and no account state was changed.
+
+## Additional private-schema hardening — 2026-12-14
+
+A deeper function-ACL review found that authenticated users could directly execute `private.is_suspended(uuid)` with an arbitrary account UUID. Although application call paths already used it for server-side enforcement, this exposed a direct suspension-status probe if the private schema were made available through an API surface.
+
+Migration `20261214110000_restrict_direct_suspension_status_probe` now revokes direct EXECUTE from `PUBLIC`, `anon` and `authenticated`. Trusted `SECURITY DEFINER` application functions continue to call it as the function owner. The change does not expose or modify suspension records. The post-migration privilege check confirmed direct execution is denied to both public roles; the existing public call, profile and moderation wrappers retain their owner-context checks.
