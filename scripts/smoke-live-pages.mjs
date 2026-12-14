@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261213-auth-lock-release-v187";
+const callCacheKey = "20261214-lazy-jaas-sdk-v188";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v187";
+const staticCacheMarker = "malachite-static-v188";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
