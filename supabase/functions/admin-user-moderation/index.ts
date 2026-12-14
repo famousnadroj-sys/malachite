@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { readBodyLimited } from "../_shared/request-body.ts";
 
 const ALLOWED_ORIGIN = "https://famousnadroj-sys.github.io";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -36,7 +37,9 @@ Deno.serve(async (req: Request) => {
 
   let payload: { user_id?: unknown; action?: unknown; reason?: unknown };
   try {
-    payload = await req.json();
+    const raw = await readBodyLimited(req, 4096);
+    if (raw === null) return response(413, { error: "request_too_large" }, origin);
+    payload = JSON.parse(raw || "{}");
   } catch {
     return response(400, { error: "invalid_json" }, origin);
   }
