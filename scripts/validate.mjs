@@ -1216,6 +1216,13 @@ if (!offersSource.includes('var paymentsEnabled=window.MAL_PAYMENTS_ENABLED===tr
 
 
 const offerUxSource = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (!offerUxSource.includes('var appSettingsRevision = 0;') ||
+    !offerUxSource.includes('appSettingsRevision++;') ||
+    !offerUxSource.includes('var revisionAtStart = appSettingsRevision;') ||
+    !offerUxSource.includes('if (appSettingsRevision !== revisionAtStart) return;') ||
+    !offerUxSource.includes('if (appSettingsRevision !== revisionAtStart && currentUser() && currentUser().id === user.id) persistAppSettings();')) {
+  throw new Error('Account settings hydration must not overwrite local edits made while remote preferences are loading.');
+}
 const globalPriceSource = fs.readFileSync('app-core.js', 'utf8');
 if (!offerUxSource.includes('var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;') ||
     !offerUxSource.includes("paymentsEnabled ? '2 USD / 30 jours' : 'Souscription suspendue'") ||
