@@ -1693,11 +1693,7 @@ function go(t,forceRefresh){
  // paint the destination once with the final data snapshot.
  var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;
  malNavigationRenderHold=coalesceRender?generation:0;
- if(t==='chat'){
-  refreshTask=Promise.resolve(loadChat());
-  timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);
-  if(open)return refreshTask;
- }else if(t==='home'||t==='search'||t==='me'){
+ if(t==='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}else if(t==='home'||t==='search'||t==='me'){
   refreshTask=load(!!forceRefresh).then(renderIfCurrent);
  }else if(t==='match'){
   refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return loadMatchData()}).then(renderIfCurrent);
