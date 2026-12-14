@@ -509,6 +509,7 @@ async function loadChat(){
     blockedTask=sb.rpc('is_blocked_with',{p_other:current}).then(function(bx){
      if(open!==current||tab!=='chat')return;
      blockedCurrent=!bx.error&&!!bx.data;
+     document.querySelectorAll('.mal-chat-call-action').forEach(function(button){button.disabled=!mutual||blockedCurrent});
      if(blockedCurrent){var bar=document.querySelector('.sendbar');if(bar)bar.innerHTML='<div class="note">🚫 Envoi de messages et médias désactivé pour cette conversation.</div>'}
     }).catch(function(error){console.warn('Vérification du blocage',error)});
    }
@@ -560,7 +561,7 @@ async function loadChat(){
      if(open!==current||tab!=='chat')return;
      av2=checks[0].data?checks[0].data.ok:null;mutual=!!checks[1].data;ct=null;
      if(mutual){ensureMatchNotice(current).catch(function(){});var cc=await sb.rpc('contact_de',{p_autre:current});if(open!==current||tab!=='chat')return;ct=cc.data&&cc.data[0]?cc.data[0]:null}
-     var match=$('chatMatchBox');if(match)match.innerHTML=matchBox();
+     var match=$('chatMatchBox');if(match)match.innerHTML=matchBox();document.querySelectorAll('.mal-chat-call-action').forEach(function(button){button.disabled=!mutual||blockedCurrent});
     }).catch(function(error){console.warn('Chargement des informations de match',error)});
    }
   }else{
