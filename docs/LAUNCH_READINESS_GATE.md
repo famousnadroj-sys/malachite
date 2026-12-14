@@ -119,3 +119,16 @@ Ces corrections techniques ne lèvent pas les blocages juridiques, de sauvegarde
 
 - Vérification finale du 14 décembre : déploiement Pages et aperçu isolé réussis ; 13/13 jobs de validation réussis ; contrôle HTTPS du site et smoke test CORS/limites HTTP des Edge Functions réussis. Fonctions Edge relues après déploiement : JAAS v16, push appels v8, modération v10, push admin v11, gestionnaire IA v29, worker IA v19 et username-login v14.
 - La protection contre les mots de passe compromis reste désactivée dans Supabase Auth et doit être activée par le propriétaire dans le tableau de bord ; les outils de déploiement disponibles ne permettent pas de modifier ce paramètre Auth.
+
+
+## Addendum — actions propriétaires préparées le 14 décembre 2026
+
+Le dossier `docs/LAUNCH_OWNER_ACTION_PACK.md` a été ajouté à `main`. Il transforme les points hors du périmètre technique direct en procédures vérifiables : activation de la protection contre les mots de passe compromis, exercice de restauration isolé, questions précises pour l'avis juridique RDC, décisions de conservation/suppression, et décisions opérationnelles restantes. Il contient des liens vers la documentation Supabase actuelle et n'affirme aucune validation externe.
+
+### Cohérence du registre de migrations
+
+Une nouvelle comparaison en lecture seule du registre Supabase avec les noms des fichiers présents dans `main` montre que les deux listes ne sont pas strictement identiques (97 entrées enregistrées en production et 95 fichiers de migration dans le dépôt, avec des noms/versions historiques différents). Cela ne prouve pas à lui seul une divergence de schéma, mais interdit un `db push`, une réinitialisation ou une réparation de l'historique à l'aveugle. Toute réconciliation doit comparer les effets SQL réels et préserver l'historique de production. Aucun changement de schéma n'a été effectué à la suite de ce constat.
+
+### Dernier déploiement vérifié
+
+Le commit `fe66f6637506fa3a219a2b0839eedc6339848b0a` est le dernier `main` observé ; validation, publication production/aperçu et vérification HTTPS sont réussies pour ce commit. Le contrôle physique des appels entre deux téléphones reste explicitement réservé au propriétaire.
