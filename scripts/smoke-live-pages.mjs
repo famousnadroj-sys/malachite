@@ -169,6 +169,13 @@ if (!isPullRequest) {
 const calls = await get("calls.js?v=" + publicCallCacheKey, "performance.now()");
 if (!isPullRequest && (!calls.includes("function expireIncoming(id)") ||
     !calls.includes("function bindNotificationMessages()") ||
+    !calls.includes("state.joinTimeout=setTimeout") ||
+    !calls.includes("state.remoteJoinTimeout=setTimeout"))) {
+  throw new Error("Live call client is missing bounded JaaS connection and incoming-call lifecycle handling.");
+}
+
+if (!isPullRequest && (!calls.includes("function expireIncoming(id)") ||
+    !calls.includes("function bindNotificationMessages()") ||
     !calls.includes("notificationBridge.show=showIncomingCall") ||
     !calls.includes("JAAS_PUBLIC_APP_ID=result.data.app_id"))) {
   throw new Error("Live call client is missing the authenticated notification bridge or stale-invitation cleanup.");
