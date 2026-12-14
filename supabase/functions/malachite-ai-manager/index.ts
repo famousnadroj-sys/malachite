@@ -5,6 +5,7 @@ const ALLOWED_ORIGIN = "https://famousnadroj-sys.github.io";
 const CONFIGURED_MODEL = Deno.env.get("MALACHITE_AI_MODEL") || "";
 const MODEL = CONFIGURED_MODEL.startsWith("gemini-2.5-") ? "gemini-3.5-flash-lite" : (CONFIGURED_MODEL || "gemini-3.5-flash-lite");
 const API_KEY = Deno.env.get("GEMINI_API_KEY") || "";
+const RECEIPT_OCR_ENABLED = false; // Re-enable only after written privacy and transfer approval.
 
 function json(status: number, body: Record<string, unknown>, origin?: string | null) {
   const headers: Record<string, string> = {
@@ -247,7 +248,7 @@ Deno.serve(async (req: Request) => {
     catch { return json(503, { error: "operations_unavailable" }, origin); }
   }
   if (action === "analyze_payment_receipt") {
-    if (Deno.env.get("MALACHITE_AI_RECEIPT_OCR_ENABLED") !== "true") {
+    if (!RECEIPT_OCR_ENABLED) {
       return json(403, { error: "receipt_ocr_disabled_pending_privacy_review" }, origin);
     }
     const paymentId = typeof body.payment_id === "number" && Number.isSafeInteger(body.payment_id) && body.payment_id > 0 ? body.payment_id : 0;
