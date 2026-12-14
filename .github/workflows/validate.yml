@@ -40,6 +40,13 @@ jobs:
           deno check supabase/functions/malachite-jaas-token/index.ts
           deno check supabase/functions/malachite-call-push/index.ts
           deno check supabase/functions/malachite-ad-creative/index.ts
+      - name: Smoke-test production and staging Supabase Edge Function security
+        env:
+          SUPABASE_URL: https://tscsmemsvgacqioncash.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0
+          STAGING_SUPABASE_URL: https://sbawknyxcjslvhknomkd.supabase.co
+          STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
+        run: node scripts/smoke-edge-security.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
