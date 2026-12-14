@@ -30,7 +30,7 @@ if (!html.includes('href="./app-core.js?v=20261214-chat-compact-v191" fetchprior
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v199') ||
+if (!startupWorker.includes('malachite-static-v202') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -865,8 +865,8 @@ if (callsSource.includes('class="mal-call-entry"') || !callsSource.includes('win
   throw new Error('Call controls must not duplicate a large Match panel and must remain connected to the secure call provider.');
 }
 
-if (!html.includes('./malachite-user-experience.js?v=20261214-chat-compact-v4') ||
-    !sw.includes('./malachite-user-experience.js?v=20261214-chat-compact-v4')) {
+if (!html.includes('./malachite-user-experience.js?v=20261214-settings-sync-v6') ||
+    !sw.includes('./malachite-user-experience.js?v=20261214-settings-sync-v6')) {
   throw new Error('The mobile header layout fix must be loaded and cached under its current asset version.');
 }
 if (!memberExperience.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
@@ -1086,7 +1086,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v199') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v202') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
@@ -1195,7 +1195,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v199')) {
+    !sw.includes('malachite-static-v202')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 
