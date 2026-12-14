@@ -11,32 +11,28 @@ for (const required of ['coalesce(p.profile_private, false) = false', 'not priva
 if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPreviewDefinition)) throw new Error('Referral preview must not expose contact details or private profile fields.');
 const html = fs.readFileSync('index.html', 'utf8');
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
-if (!coreSource.includes("var items=[['home','Découvrir'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['me','Profil']]")) {
-  throw new Error('Primary navigation must stay limited to five clear destinations.');
+if (!coreSource.includes("var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['payment','Paiement'],['offres','Offres'],['me','Moi']]")) {
+  throw new Error('The full Malachite navigation must retain Match, Payments, Offers and My Profile.');
 }
-if (!coreSource.includes('var secondaryTabs=[\'match\',\'rdv\',\'offres\'];') ||
-    !coreSource.includes('class="mal-quick-links"') ||
-    !coreSource.includes('aria-label="Accès rapides"')) {
-  throw new Error('Secondary discovery destinations must remain reachable from the home hub.');
+if (!coreSource.includes("payment:offres") || !coreSource.includes('class="mal-invite-row"') ||
+    !coreSource.includes('window.malShareOpen')) {
+  throw new Error('Payment access must remain connected to the offers/payment page and member invitations must remain available.');
 }
-if (!coreSource.includes('function hearts(){/* Les effets flottants sont volontairement désactivés pour une expérience sobre. */}') ||
-    !coreSource.includes('className=\'wel mal-welcome-professional\'')) {
-  throw new Error('Welcome and celebration UI must use the professional, non-childish presentation.');
+if (!coreSource.includes("function hearts(){for(var i=0;i<18;i++)") ||
+    !coreSource.includes("className='wel'") ||
+    !coreSource.includes('MALACHITE · HAUT-KATANGA') ||
+    !coreSource.includes('mal-discover-photo-strip')) {
+  throw new Error('The original illustrated discovery experience and welcome effects must remain available.');
 }
 const shareSource = fs.readFileSync('malachite-share.js', 'utf8');
-if (!coreSource.includes('class="mal-invite-row"') || !coreSource.includes('window.malShareOpen') ||
-    !shareSource.includes('#17634c') || shareSource.includes('#D81B60')) {
-  throw new Error('The discovery hub must provide an honest member invitation action using the professional Malachite share sheet.');
+if (!shareSource.includes('#D81B60') || shareSource.includes('#17634c')) {
+  throw new Error('The share sheet must use Malachite original rose identity.');
 }
-if (!html.includes('id="malachite-professional-experience-v193"') ||
-    !html.includes('nav#nav button.on{background:var(--mal-pro-accent-soft)') ||
-    !html.includes('.mal-discover-photo-strip{display:none!important}')) {
-  throw new Error('Professional visual system and reduced-distraction discovery layout must be present.');
-}
-if (!html.includes('id="malachite-professional-public-auth-v1"') ||
-    !html.includes('#malachite-companion,.ml-public-art,.ml-portrait-scene,.mal-signup-photos{display:none!important}') ||
-    !html.includes('content="#17634c"')) {
-  throw new Error('Public, sign-in and registration screens must use the professional Malachite identity without decorative mascot/stock portrait clutter.');
+if (!html.includes('id="malachite-original-experience-v194"') ||
+    !html.includes('content="#D81B60"') ||
+    html.includes('malachite-professional-experience-v193') ||
+    html.includes('malachite-professional-public-auth-v1')) {
+  throw new Error('Original rose identity and illustrated public/auth experience must be restored.');
 }
 
 const supabaseCdnUrls = [
@@ -49,12 +45,12 @@ for (const url of supabaseCdnUrls) {
 if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
   throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
 }
-for (const asset of ['./app-core.js?v=20261214-professional-experience-v193', './calls.js?v=20261214-call-accept-cleanup-v195']) {
+for (const asset of ['./app-core.js?v=20261214-original-experience-v194', './calls.js?v=20261214-call-accept-cleanup-v195']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261214-professional-experience-v193" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261214-original-experience-v194" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261214-call-accept-cleanup-v195" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -64,7 +60,7 @@ if (!updateAppCore.includes('window.malCheckForServiceWorkerUpdate=function()') 
   throw new Error('Manual refresh must be able to request a fresh Service Worker update check.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v205') ||
+if (!startupWorker.includes('malachite-static-v206') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>')) {
@@ -917,7 +913,7 @@ for (const item of ['function persistAppSettings()', 'function loadRemoteAppSett
 }
 if (!html.includes('malachite-user-experience.js?v=20261214-manual-update-check-v1') ||
     !sw.includes('./malachite-user-experience.js?v=20261214-manual-update-check-v1') ||
-    !sw.includes('malachite-static-v205')) {
+    !sw.includes('malachite-static-v206')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1162,7 +1158,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v205') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v206') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY')) throw new Error('Persistent refresh progress UI must be rendered by the cached app core.');
@@ -1195,7 +1191,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('secondaryResults=await Promise.allSettled') || !fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('A secondary request failure must not abort the remaining profile, discovery, appointment and Match loading tasks.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261214-professional-experience-v193"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('The fast-refresh app core must be precached under the runtime asset URL.');
 }
 
@@ -1278,7 +1274,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v205')) {
+    !sw.includes('malachite-static-v206')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 
