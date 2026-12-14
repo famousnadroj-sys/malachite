@@ -100,6 +100,12 @@ if (!callAuthSource.includes("var access=await sb.rpc('malachite_ai_manager_is_a
   throw new Error('Deferred admin realtime must retain server-side authorization and payments must remain disabled.');
 }
 
+const androidReleaseWorkflow = fs.readFileSync('.github/workflows/android-debug.yml', 'utf8');
+if (!androidReleaseWorkflow.includes('publish_release:') ||
+    !androidReleaseWorkflow.includes("inputs.publish_release == true") ||
+    androidReleaseWorkflow.includes("github.event_name == 'push'")) {
+  throw new Error('A signed Android release must require an explicit manual workflow dispatch confirmation.');
+}
 const nativeAndroidActivity = fs.readFileSync('app/src/main/java/com/malachite/app/MainActivity.kt', 'utf8');
 if (!nativeAndroidActivity.includes('downloadStallTimeoutMs = 120_000L') ||
     !nativeAndroidActivity.includes('lastDownloadProgressAt') ||
