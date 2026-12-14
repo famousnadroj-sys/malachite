@@ -847,6 +847,26 @@ for (const item of ['private.is_blocked_with(p_callee_id)', "raise exception 'ca
 }
 
 const memberExperience = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (!appCore.includes('class="mal-chat-more"') ||
+    !appCore.includes('mal-chat-details') ||
+    !appCore.includes('chatDetailsOpen') ||
+    !appCore.includes('chatCameraInput') ||
+    !appCore.includes('chatImageInput') ||
+    !appCore.includes('chatVideoInput') ||
+    !appCore.includes('chatDocumentInput') ||
+    !appCore.includes('recStart()')) {
+  throw new Error('Conversation must keep message actions, a compact overflow menu, media attachments and voice recording.');
+}
+if (!memberExperience.includes('body.mal-chat-mode>nav#nav{display:none!important}') ||
+    !memberExperience.includes('position:fixed!important;top:var(--mal-chat-top,0px)!important') ||
+    !memberExperience.includes('send.chat-composer') ||
+    !memberExperience.includes('setProperty(\'--mal-chat-vh\'')) {
+  throw new Error('Mobile conversation must use the full viewport and keep its composer above the keyboard.');
+}
+if (callsSource.includes('mal-call-entry') || !callsSource.includes('window.call=function(mode)')) {
+  throw new Error('Call controls must not duplicate a large Match panel and must remain connected to the secure call provider.');
+}
+
 if (!html.includes('./malachite-user-experience.js?v=20261214-chat-compact-v4') ||
     !sw.includes('./malachite-user-experience.js?v=20261214-chat-compact-v4')) {
   throw new Error('The mobile header layout fix must be loaded and cached under its current asset version.');
