@@ -59,7 +59,7 @@
     if (!badge) return;
     badge.textContent = String(inbox.unread);
     badge.hidden = inbox.unread < 1;
-    button.setAttribute('aria-label', inbox.unread ? 'Ouvrir le menu, ' + inbox.unread + ' notification(s) non lue(s)' : 'Ouvrir le menu utilisateur');
+    button.setAttribute('aria-label', inbox.unread ? 'Ouvrir les réglages, ' + inbox.unread + ' notification(s) non lue(s)' : 'Ouvrir les réglages et notifications');
   }
 
   function ensureRefreshButton(header) {
@@ -114,8 +114,8 @@
       button.id = 'malUserMenuTrigger';
       button.type = 'button';
       button.className = 'mal-user-menu-trigger';
-      button.innerHTML = '<span class="mal-user-menu-icon" aria-hidden="true">🔔</span><span class="mal-user-menu-label">Menu</span><span class="mal-notif-badge" hidden>0</span>';
-      button.addEventListener('click', function () { openInbox('notifications'); });
+      button.innerHTML = '<span class="mal-user-menu-icon" aria-hidden="true">⚙️</span><span class="mal-user-menu-label">Réglages</span><span class="mal-notif-badge" hidden>0</span>';
+      button.addEventListener('click', function () { openInbox('settings'); });
       header.appendChild(button);
     }
     updateBell();
@@ -438,7 +438,7 @@
     var tabs = '<div class="mal-notif-tabs">' +
       '<button type="button" data-tab="notifications" class="' + (inbox.tab === 'notifications' ? 'active' : '') + '">Notifications</button>' +
       '<button type="button" data-tab="payments" class="' + (inbox.tab === 'payments' ? 'active' : '') + '">Paiements</button>' +
-      '<button type="button" data-tab="settings" class="' + (inbox.tab === 'settings' ? 'active' : '') + '">Préférences</button></div>';
+      '<button type="button" data-tab="settings" class="' + (inbox.tab === 'settings' ? 'active' : '') + '">Réglages</button></div>';
     var body = '';
     if (inbox.tab === 'notifications') {
       body = '<div class="mal-notif-filters">' +
@@ -454,7 +454,7 @@
     }
     inbox.drawer.innerHTML = '<section class="mal-notif-panel" role="dialog" aria-modal="true" aria-label="Menu utilisateur">' +
       '<header class="mal-notif-panel-head"><div><small>MALACHITE · ESPACE MEMBRE</small><h2>' +
-      (inbox.tab === 'notifications' ? 'Notifications' : inbox.tab === 'payments' ? 'Paiements' : 'Préférences et aide') +
+      (inbox.tab === 'notifications' ? 'Notifications' : inbox.tab === 'payments' ? 'Paiements' : 'Réglages et aide') +
       '</h2></div><button type="button" data-action="close" aria-label="Fermer">×</button></header>' +
       tabs + '<div class="mal-notif-panel-body">' + body + '</div>' +
       '<footer class="mal-notif-panel-foot"><button type="button" data-action="back-to-site">← Retour au site</button></footer></section>';
