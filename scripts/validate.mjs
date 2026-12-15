@@ -1186,7 +1186,7 @@ if (!updateServiceWorker.includes('malachite-static-v232')) {
   throw new Error('Static cache version must change when a new release is prepared.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
-for (const marker of ['malSwUpdateNotice','reg.waiting.postMessage({type:\'SKIP_WAITING\'})','navigator.serviceWorker.addEventListener(\'controllerchange\'','setInterval(function(){reg.update()','data.type!==\'MAL_UPDATE_PROGRESS\'','Mise à jour terminée · redémarrage…']) {
+for (const marker of ['malSwUpdateNotice','reg.waiting.postMessage({type:\'SKIP_WAITING\'})','navigator.serviceWorker.addEventListener(\'controllerchange\'','function schedulePeriodicUpdateCheck()','data.type!==\'MAL_UPDATE_PROGRESS\'','Mise à jour terminée · redémarrage…']) {
   if (!updateClient.includes(marker)) throw new Error('Reliable update prompt missing: ' + marker);
 }
 if (!html.includes('malachite-update-notice-v2') || !html.includes('#malSwUpdateNotice button')) {
