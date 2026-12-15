@@ -17,10 +17,9 @@ function setup() {
   const calls = [];
   const nav = { listeners: {}, contains: (el) => !!el && el.insideNav, addEventListener(type, fn) { this.listeners[type] = fn; }, querySelectorAll() { return []; } };
   const document = {
-    __malStableNavigationBound: false,
     addEventListener(type, handler, capture) { handlers[type] = { handler, capture }; }
   };
-  const window = { addEventListener(type, handler, capture) { handlers[type] = { handler, capture }; } };
+  const window = { __malStableNavigationBound: false, addEventListener(type, handler, capture) { handlers[type] = { handler, capture }; } };
   const context = {
     document, window, me: { id: 'member' }, malStartupPending: false,
     go: (key) => calls.push(key), $: () => nav,
