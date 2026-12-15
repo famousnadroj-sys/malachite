@@ -346,13 +346,13 @@ async function loadInternal(force){
   }
   return {data:null,error:error};
  });
- var personalResults=await Promise.allSettled([
-  boundProfileQuery(sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle()),
-  boundProfileQuery(sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle())
- ]);
+ // The member profile is the critical path. Never make it wait for private metadata.
+ var privateDataPromise=Promise.resolve().then(function(){return boundProfileQuery(sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle())}).catch(function(error){return {data:null,error:error}});
+ var self;
+ try{self=await boundProfileQuery(sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle())}
+ catch(selfError){self={data:null,error:selfError}}
  if(seq!==loadSeq||!me||me.id!==uid)return;
- var q=personalResults[0].status==='fulfilled'?personalResults[0].value:{data:null,error:personalResults[0].reason};
- var self=personalResults[1].status==='fulfilled'?personalResults[1].value:{data:null,error:personalResults[1].reason};
+ var q={data:priv||{},error:null};
  var cachedMine=mine,directMine=!self.error&&self.data?self.data:null;
  if(mine&&profileListStatus==='ready'&&!profs.some(function(p){return p&&p.id===uid}))profs.unshift(mine);
  if(directMine)mine=directMine;
@@ -395,6 +395,13 @@ async function loadInternal(force){
   if(pendingSignupPhoto&&pendingSignupEmail&&me.email===pendingSignupEmail){pendingProfileFile=pendingSignupPhoto;pendingProfilePreview=pendingSignupPreview}
  }
  loadedUid=uid;profilesLoadedAt=Date.now();if(tab==='me')draw(true);
+ // Private metadata is optional for first paint; merge it after the profile is visible.
+ privateDataPromise.then(function(result){
+  if(seq!==loadSeq||!me||me.id!==uid)return;
+  if(result&&result.error){msg='Certaines informations privées sont momentanément indisponibles.';privLoadFailed=true;console.warn('Lecture des informations privées différée impossible',result.error);return}
+  priv=result&&result.data||{};privLoadFailed=false;
+  if(mine){mine.prefs=priv.prefs||{};if(mine.profile_private){var privateFields=(priv.prefs&&priv.prefs.profile_private)||{};['age','genre','commune','quartier','profession','bio','interets','prompts'].forEach(function(k){if(privateFields[k]!==undefined)mine[k]=privateFields[k]});if(Array.isArray(privateFields.photos))mine.photos=privateFields.photos.slice()}if(tab==='me')draw(true)}
+ }).catch(function(error){console.warn('Chargement différé des informations privées',error)});
  // Do not hold the profile screen while discovery, messages and secondary data load.
  var backgroundTimer=window.setTimeout(function(){
   if(seq!==loadSeq||!me||me.id!==uid||tab==='me')return;
