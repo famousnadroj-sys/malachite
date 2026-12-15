@@ -1180,8 +1180,26 @@ function initSW(){
   window.addEventListener('online',function(){reg.update().then(function(){offerUpdate(reg)}).catch(function(){})});
   window.addEventListener('focus',function(){if(waitingRegistration)applyWaitingUpdate(waitingRegistration)});
   document.addEventListener('focusout',function(){if(waitingRegistration)setTimeout(function(){applyWaitingUpdate(waitingRegistration)},250)});
-  window.addEventListener('visibilitychange',function(){if(!document.hidden&&waitingRegistration)applyWaitingUpdate(waitingRegistration)});
-  setInterval(function(){reg.update().then(function(){offerUpdate(reg)}).catch(function(){})},300000);
+  var updateCheckTimer=null,updateCheckBusy=false;
+  function runPeriodicUpdateCheck(){
+   if(document.hidden||updateCheckBusy)return;
+   updateCheckBusy=true;
+   reg.update().then(function(){offerUpdate(reg)}).catch(function(){}).finally(function(){
+    updateCheckBusy=false;
+    schedulePeriodicUpdateCheck();
+   });
+  }
+  function schedulePeriodicUpdateCheck(){
+   if(updateCheckTimer){clearTimeout(updateCheckTimer);updateCheckTimer=null}
+   if(document.hidden)return;
+   updateCheckTimer=window.setTimeout(function(){updateCheckTimer=null;runPeriodicUpdateCheck()},300000);
+  }
+  window.addEventListener('visibilitychange',function(){
+   if(document.hidden){if(updateCheckTimer){clearTimeout(updateCheckTimer);updateCheckTimer=null}return}
+   if(waitingRegistration)applyWaitingUpdate(waitingRegistration);
+   runPeriodicUpdateCheck();
+  });
+  schedulePeriodicUpdateCheck();
  }).catch(function(error){console.warn('Mise à jour Malachite indisponible',error)});
 }
 initSW();
