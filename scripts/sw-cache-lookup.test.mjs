@@ -61,7 +61,9 @@ test('manual refresh waits for the active view and bypasses warm cache', () => {
   assert.match(app, /if\(!force&&loadedUid===uid&&profileListStatus==='ready'/);
   assert.match(app, /loadInternal\(!!force\)/);
   assert.match(app, /function go\(t,forceRefresh\)/);
-  assert.match(app, /refreshTask=load\(!!forceRefresh\)\.then\(renderIfCurrent\)/);
+  assert.match(app, /refreshTask=load\(!!forceRefresh\)\.then\(function\(\)\{if\(tab!==t\|\|generation!==malNavigationGeneration\)return;if\(t==='me'\)return loadMyAvis\(\)\}\)\.then\(renderIfCurrent\)/);
+  assert.match(app, /Promise\.allSettled\(\[loadAns\(\),loadMatchData\(\)\]\)/);
+  assert.match(app, /var malLastRenderedHTML=null,malLastRenderedTab=null/);
   assert.match(app, /generation===malNavigationGeneration/);
   assert.match(ux, /window\.go\(window\.tab \|\| 'home', true\)/);
   assert.match(app, /refreshTask=Promise\.resolve\(loadChat\(\)\)/);

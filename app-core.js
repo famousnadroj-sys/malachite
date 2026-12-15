@@ -346,7 +346,9 @@ async function loadInternal(force){
  }
  loadedUid=uid;profilesLoadedAt=Date.now();if(tab==='me')draw(true);
  // Do not hold the profile screen while discovery, messages and secondary data load.
- var background=(async function(){
+ var backgroundTimer=window.setTimeout(function(){
+  if(seq!==loadSeq||!me||me.id!==uid)return;
+  var background=(async function(){
   var otherProfiles=profs.filter(function(p){return p.id!==uid});
   var othersPhotos=window.resolveProfilePhotosBatch?window.resolveProfilePhotosBatch(otherProfiles):Promise.all(otherProfiles.map(resolveProfilePhotos));
   var taskResults=await Promise.allSettled([
@@ -361,14 +363,13 @@ async function loadInternal(force){
   st={};(tasks[2].data||[]).forEach(function(x){st[x.user_id]=x});NUM='';ORANGE='';(tasks[3].data||[]).forEach(function(x){if(x.cle==='airtel')NUM=x.valeur||'';if(x.cle==='orange')ORANGE=x.valeur||''});
   if(taskResults.some(function(result){return result.status==='rejected'}))console.warn('Certaines données secondaires Malachite seront rechargées à la prochaine actualisation.');
   if(tab==='home')malFastHomePending=false;if(tab==='home'||tab==='search')draw(true);
-  var secondaryResults=await Promise.allSettled([othersPhotos,loadRdv(),loadAns(),loadMyAvis()]);
+  var secondaryResults=await Promise.allSettled([othersPhotos]);
   secondaryResults.forEach(function(result){if(result.status==='rejected')console.warn('Une section secondaire Malachite reste indisponible',result.reason)});
-  var matchResult=await Promise.allSettled([loadMatchData()]);
-  if(matchResult[0].status==='rejected')console.warn('Chargement des Matchs différé',matchResult[0].reason);
   if(seq!==loadSeq||!me||me.id!==uid)return;
   if(tab==='home'||tab==='search')draw(true);
  })();
  background.catch(function(err){if(seq===loadSeq)console.warn('Chargement secondaire Malachite',err)});
+  },350);
  sub();
 }
 function authView(){
@@ -1668,6 +1669,7 @@ function founderDashboard(){
  '<h2>Décision actuelle</h2><div class="card"><b>Le site est publié, mais il n’est pas encore certifié prêt au lancement.</b><p class="note">Les contrôles CI et les vérifications de ressources publiées sont utiles, mais les essais réels à deux comptes, la restauration et l’activation du garde-fou d’expiration en production restent des points distincts.</p></div>'+
  '<p class="note" style="text-align:center;margin:16px 0">Dernier état vérifié : 1 décembre 2026 · Les données privées des membres ne sont pas affichées dans ce tableau.</p>';
 }
+var malLastRenderedHTML=null,malLastRenderedTab=null;
 function draw(keep){if(malNavigationRenderHold&&malNavigationRenderHold===malNavigationGeneration){malNavigationRenderQueued=true;return}if(!me){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){if(malAdminLastConfirmedFor!==me.id)malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v');if(root)root.innerHTML=malStartupView();malRenderNavigation();return}malRenderNavigation();var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'&&open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
 var malPageHTML;
 if(!me)malPageHTML=authView();
@@ -1678,7 +1680,7 @@ else{
  malPageHTML=((tab==='chat'&&open)?'':banner())+malPageContent;
  if(tab==='home')malSaveFastHome(malPageContent);
 }
-$('v').innerHTML=malPageHTML;if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
+var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML));if(pageChanged){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(pageChanged&&!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
 var malNavigationGeneration=0,malNavigationRenderHold=0,malNavigationRenderQueued=false;
 function go(t,forceRefresh){
  if(t!=='chat')closeTypingChannel();
@@ -1699,9 +1701,9 @@ function go(t,forceRefresh){
   malNavigationRenderHold=generation;
  }
  if(t==='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}else if(t==='home'||t==='search'||t==='me'){
-  refreshTask=load(!!forceRefresh).then(renderIfCurrent);
+  refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;if(t==='me')return loadMyAvis()}).then(renderIfCurrent);
  }else if(t==='match'){
-  refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return loadMatchData()}).then(renderIfCurrent);
+  refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return Promise.allSettled([loadAns(),loadMatchData()])}).then(renderIfCurrent);
  }else if(t==='calls'){
   refreshTask=Promise.resolve().then(function(){if(tab==='calls'&&generation===malNavigationGeneration&&window.malRefreshCallCenter)return window.malRefreshCallCenter()});
  }else if(t==='rdv'){
