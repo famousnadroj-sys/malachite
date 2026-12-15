@@ -1,4 +1,4 @@
-// v230: harden profile data rendering, bound optional personal requests, and serve cached static assets immediately.
+// v230: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
 const CACHE = "malachite-static-v230";
