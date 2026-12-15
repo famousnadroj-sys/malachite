@@ -152,7 +152,7 @@ if (!backgroundTaskBlock.includes('function stopBackgroundTaskTimers()') ||
     !backgroundTaskBlock.includes("scheduleBackgroundTask('poll',poll,120000)") ||
     !backgroundTaskBlock.includes("scheduleBackgroundTask('match',function(){if(tab!=='chat')matchPoll()},180000)") ||
     !backgroundTaskBlock.includes("scheduleBackgroundTask('beat',beat,120000)") ||
-    /setInterval\\s*\\(/.test(backgroundTaskBlock)) {
+    /setInterval\s*\(/.test(backgroundTaskBlock)) {
   throw new Error('Background polling and presence timers must pause while Malachite is hidden and resume when visible.');
 }
 const subscriptionBlock = coreSource.slice(coreSource.indexOf('function sub(){'), coreSource.indexOf('var cel={'));
