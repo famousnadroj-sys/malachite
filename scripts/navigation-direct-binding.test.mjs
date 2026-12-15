@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const source = readFileSync('app-core.js', 'utf8');
 const start = source.indexOf('function malSyncNavigationState()');
 const end = source.indexOf('function online(', start);
-assert.ok(start >= 0 && end > start, 'document-level navigation delegate must exist');
+assert.ok(start >= 0 && end > start, 'window and nav navigation delegates must exist');
 const navigationSource = source.slice(start, end);
 
 function button(key, disabled = false) {
@@ -15,53 +15,60 @@ function button(key, disabled = false) {
 function setup() {
   const handlers = {};
   const calls = [];
-  const nav = { contains: (el) => !!el && el.insideNav };
+  const nav = { listeners: {}, contains: (el) => !!el && el.insideNav, addEventListener(type, fn) { this.listeners[type] = fn; }, querySelectorAll() { return []; } };
   const document = {
-    __malStableNavigationBound: false,
     addEventListener(type, handler, capture) { handlers[type] = { handler, capture }; }
   };
+  const window = { __malStableNavigationBound: false, addEventListener(type, handler, capture) { handlers[type] = { handler, capture }; } };
   const context = {
-    document, me: { id: 'member' }, malStartupPending: false,
-    go: (key) => calls.push(key), $: () => ({ querySelectorAll: () => [] }),
+    document, window, me: { id: 'member' }, malStartupPending: false,
+    go: (key) => calls.push(key), $: () => nav,
     Date: { now: () => 1000 }
   };
   vm.runInNewContext(navigationSource, context);
   context.malBindStableNavigation();
-  return { handlers, calls, context, bind: context.malBindStableNavigation };
+  return { handlers, calls, context, nav, bind: context.malBindStableNavigation };
 }
 function event(type, target, extra = {}) {
   return { type, target, pointerType: 'touch', detail: 1, prevented: false, stopped: false,
     preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; }, stopImmediatePropagation() { this.immediateStopped = true; }, ...extra };
 }
 
-test('document capture handles touch, pointer and click even before nav is created', () => {
+test('window capture resolves Android SVG/text taps and handles click before nav is recreated', () => {
   const { handlers, calls } = setup();
   assert.deepEqual(Object.keys(handlers), ['click']);
-  for (const h of Object.values(handlers)) assert.equal(h.capture, true);
+  assert.equal(handlers.click.capture, true);
   const tab = button('match'); tab.insideNav = true;
   const target = { closest: (selector) => selector === 'nav#nav button[data-k]' ? tab : null };
-  handlers.click.handler(event('click', target));
+  handlers.click.handler(event('click', target, { composedPath: () => [target, tab] }));
   assert.deepEqual(calls, ['match']);
 });
 
-test('document listener survives replacement of nav and tab buttons', () => {
+test('window listener survives replacement of nav and tab buttons', () => {
   const { handlers, calls, bind } = setup();
   const tab = button('calls'); tab.insideNav = true;
   bind();
-  handlers.click.handler(event('click', { closest: () => tab }, { detail: 0 }));
+  handlers.click.handler(event('click', { closest: () => tab }, { detail: 0, composedPath: () => [tab] }));
   assert.deepEqual(calls, ['calls']);
   assert.equal(Object.keys(handlers).length, 1);
+});
+
+test('live nav has a direct delegated fallback when the host drops window capture', () => {
+  const { nav, calls } = setup();
+  const tab = button('search'); tab.insideNav = true;
+  nav.listeners.click(event('click', { closest: () => tab }, { composedPath: () => [] }));
+  assert.deepEqual(calls, ['search']);
 });
 
 test('startup, disabled admin and outside clicks are ignored', () => {
   const { handlers, calls, context } = setup();
   const disabled = button('adm', true); disabled.insideNav = true;
-  handlers.click.handler(event('click', { closest: () => disabled }, { detail: 0 }));
+  handlers.click.handler(event('click', { closest: () => disabled }, { detail: 0, composedPath: () => [disabled] }));
   context.malStartupPending = true;
   const active = button('home'); active.insideNav = true;
-  handlers.click.handler(event('click', { closest: () => active }, { detail: 0 }));
+  handlers.click.handler(event('click', { closest: () => active }, { detail: 0, composedPath: () => [active] }));
   context.malStartupPending = false;
-  handlers.click.handler(event('click', { closest: () => null }, { detail: 0 }));
+  handlers.click.handler(event('click', { closest: () => null }, { detail: 0, composedPath: () => [] }));
   assert.deepEqual(calls, []);
 });
 
