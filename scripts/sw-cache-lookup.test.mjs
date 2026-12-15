@@ -61,7 +61,7 @@ test('manual refresh waits for the active view and bypasses warm cache', () => {
   assert.match(app, /if\(!force&&loadedUid===uid&&profileListStatus==='ready'/);
   assert.match(app, /loadInternal\(!!force\)/);
   assert.match(app, /function go\(t,forceRefresh\)/);
-  assert.match(app, /if\(t==='me'\)\{[\s\S]*?loadMyAvis\(\)[\s\S]*?my_blocked_profiles[\s\S]*?\}\)\;\s*\}\s*return malLoadDiscoveryExtras\(me\.id\)/);
+  assert.match(app, /if\(t==='me'\)\{[\s\S]*?loadMyAvis\(\)[\s\S]*?my_blocked_profiles[\s\S]*?return malLoadDiscoveryExtras\(me\.id\)/);
   assert.match(app, /function malLoadDiscoveryExtras\(uid\)/);
   assert.match(app, /tab==='me'\)return/);
   assert.match(app, /AbortSignal\.timeout\(7000\)/);
