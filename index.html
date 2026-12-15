@@ -1928,5 +1928,146 @@ main#v .mal-step-content{
 }
 </style>
 
+
+<style id="malachite-quiet-romantic-polish-v1">
+/* A warmer, more editorial finish without moving the app shell or adding runtime work. */
+:root{
+ --mal-rose-deep:#a91d50;
+ --mal-rose-soft:#fff1f6;
+ --mal-border:#efd7e1;
+ --mal-shadow:0 10px 28px rgba(73,24,45,.065);
+}
+body{
+ background:
+  radial-gradient(ellipse at 92% 3%,rgba(255,221,234,.42),transparent 34%),
+  linear-gradient(180deg,#fff 0%,#fffafb 58%,#fff 100%);
+}
+main#v h2{
+ color:#39192a;
+ letter-spacing:-.025em;
+}
+main#v .card,
+main#v .box,
+main#v .plan,
+main#v .row,
+main#v .dcard,
+main#v .conv,
+main#v .wall{
+ border-color:var(--mal-border)!important;
+ box-shadow:var(--mal-shadow)!important;
+}
+main#v .card,
+main#v .box,
+main#v .plan,
+main#v .row,
+main#v .conv{
+ background:rgba(255,255,255,.97)!important;
+}
+main#v .hero,
+main#v .ml-home-hero,
+main#v .ml-search-intro,
+main#v .mascot-hint{
+ border:1px solid #f0d2df!important;
+ background:linear-gradient(120deg,#fff1f6 0%,#fff 62%,#fbf4ff 100%)!important;
+ box-shadow:0 12px 32px rgba(100,28,58,.065)!important;
+}
+main#v .hero h1,
+main#v .ml-home-hero h1,
+main#v .ml-auth-story h1,
+main#v .ml-search-intro h2{
+ color:#351728;
+ letter-spacing:-.035em;
+}
+main#v .hero h1 i,
+main#v .ml-home-hero h1 i{
+ color:var(--pink);
+}
+main#v .mal-profile-card{
+ border:1px solid var(--mal-border)!important;
+ background:#fff!important;
+ box-shadow:0 12px 30px rgba(73,24,45,.075)!important;
+}
+main#v .mal-card-cover{
+ background:linear-gradient(145deg,#f8d5e2,#eee5f5 58%,#fff0f5);
+}
+main#v .mal-card-heading .nm,
+main#v .nm{
+ color:#3b1b2b;
+}
+main#v .sub,
+main#v .note,
+main#v .rs,
+main#v .ml-search-intro p,
+main#v .ml-home-hero p{
+ color:#765d6a!important;
+}
+main#v .chip,
+main#v .pill{
+ border:1px solid #f0d7e2;
+ background:#fff3f7;
+ color:#873452;
+}
+main#v .pill.on{
+ background:#d81b60;
+ border-color:#d81b60;
+ color:#fff;
+}
+main#v button:not(nav#nav button),
+main#v .btn{
+ border-radius:13px;
+}
+main#v .b1,
+main#v button.b1{
+ background:linear-gradient(125deg,#c91857,#e94d83)!important;
+ color:#fff!important;
+ box-shadow:0 5px 14px rgba(201,24,87,.16);
+}
+main#v input,
+main#v select,
+main#v textarea{
+ border-color:#ead4de!important;
+}
+main#v input:focus-visible,
+main#v select:focus-visible,
+main#v textarea:focus-visible,
+main#v button:focus-visible,
+main#v a:focus-visible{
+ outline:3px solid rgba(216,27,96,.55)!important;
+ outline-offset:3px!important;
+}
+main#v .chat{
+ background:linear-gradient(180deg,#fff7fa,#fff0f5)!important;
+}
+main#v .m.out{
+ background:linear-gradient(135deg,#c91857,#e94d83)!important;
+}
+main#v .m.in{
+ background:#fff!important;
+ border-color:#f0dce4!important;
+}
+main#v .sbar,
+main#v .sendbar,
+main#v .chtop{
+ border-color:var(--mal-border)!important;
+}
+main#v .toast{
+ border-color:var(--mal-border)!important;
+ border-left-color:var(--pink)!important;
+}
+@media(max-width:600px){
+ main#v .hero,
+ main#v .ml-home-hero,
+ main#v .ml-search-intro{
+  border-radius:22px!important;
+ }
+ main#v .mal-profile-card{
+  border-radius:19px!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
+</style>
+
 </body>
 </html>
