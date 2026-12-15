@@ -1,7 +1,7 @@
-// v229: harden profile data rendering, bound optional personal requests, and serve cached static assets immediately.
+// v230: harden profile data rendering, bound optional personal requests, and serve cached static assets immediately.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
-const CACHE = "malachite-static-v229";
+const CACHE = "malachite-static-v230";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"];
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261214-call-accept-refined-icons-v196", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-user-experience.js?v=20261214-global-settings-icons-v3", "./app-core.js?v=20261215-typing-reconnect-v214", "./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1", "./malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 async function notifyUpdateProgress(percent,label){
@@ -123,10 +123,12 @@ self.addEventListener("fetch", (event) => {
     }).catch(() => null);
     event.waitUntil(refresh.then(() => undefined));
     event.respondWith(
-      cachedExact.then(async (cached) => {
-        if (cached) return cached;
-        const fresh = await refresh;
+      refresh.then(async (fresh) => {
+        // A successful network response always wins, even when an older exact
+        // cache entry exists. Cached files are only an offline fallback.
         if (fresh) return fresh;
+        const cached = await cachedExact;
+        if (cached) return cached;
         const cache = await cachePromise;
         const staleFallback = cache ? await cache.match(request, { ignoreSearch: true }) : null;
         return staleFallback || Response.error();
