@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261214-call-accept-refined-icons-v196";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v217";
+const staticCacheMarker = "malachite-static-v218";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -34,7 +34,7 @@ if (isPullRequest) {
   if (!ux.includes("mal-user-menu-icon svg") || !ux.includes("mal-call-icon") || !ux.includes("--mal-text-scale")) {
     throw new Error("PR candidate must use refined vector icons and apply display preferences throughout conversations.");
   }
-  if (!html.includes("./app-core.js?v=20261214-stable-navigation-v204") ||
+  if (!html.includes("./app-core.js?v=20261215-post-update-navigation-v205") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -45,8 +45,8 @@ if (isPullRequest) {
       !app.includes("if(!same){") ||
       !html.includes('id="malachite-navigation-quiet-v3"') ||
       !html.includes("nav#nav,nav#nav *{animation:none!important;transition:none!important;transform:none!important") ||
-      !app.includes("document.addEventListener('click',malActivateNavigation,true)") ||
-      !app.includes("target.closest('nav#nav button[data-k]')") ||
+      !app.includes("window.addEventListener('click',malActivateNavigation,true)") ||
+      !app.includes("node.matches('nav#nav button[data-k]')") ||
       !app.includes("document.__malStableNavigationBound") ||
       app.includes("document.addEventListener('touchend',malActivateNavigation") ||
       app.includes("document.addEventListener('pointerup',malActivateNavigation") ||
@@ -112,7 +112,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261214-stable-navigation-v204";
+const appCoreAsset = "app-core.js?v=20261215-post-update-navigation-v205";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
@@ -154,8 +154,8 @@ if (!isPullRequest && (!app.includes("function malFailStartup(message)") || !app
 if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includes("function malUpdateProgressUI(") || !app.includes("var malUpdateState=null;") || app.includes("MAL_UPDATE_PROGRESS_KEY") || !app.includes("MAL_UPDATE_PROGRESS") || !app.includes("MAL_UPDATE_FAILED"))) throw new Error("Live app core is missing isolated service-worker update progress.");
  if (!isPullRequest && (!app.includes("window.requestAnimationFrame(function(){window.setTimeout(function(){try{draw(true)}") || /malUpdateProgress(?:Step|Complete)\((?:45|58|68|76)|malUpdateProgressComplete\('Session vérifiée/.test(app))) throw new Error("Live session restoration must remain independent from service-worker update progress.");
 
-if (!isPullRequest && (!app.includes("document.addEventListener('click',malActivateNavigation,true)") ||
-    !app.includes("target.closest('nav#nav button[data-k]')") ||
+if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivateNavigation,true)") ||
+    !app.includes("node.matches('nav#nav button[data-k]')") ||
     !app.includes("document.__malStableNavigationBound") ||
     app.includes("document.addEventListener('touchend',malActivateNavigation") ||
     app.includes("document.addEventListener('pointerup',malActivateNavigation") ||
@@ -166,7 +166,7 @@ if (!isPullRequest && (!app.includes("document.addEventListener('click',malActiv
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261214-stable-navigation-v204")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261215-post-update-navigation-v205")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
