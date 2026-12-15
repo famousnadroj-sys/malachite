@@ -25,12 +25,12 @@ function assertLocalAssetExists(raw, origin) {
   const target = normalized === '.' || normalized === './' ? 'index.html' : normalized.replace(/^\.\//, '');
   if (!fs.existsSync(target)) throw new Error('Missing local runtime asset referenced by ' + origin + ': ' + raw + ' (' + target + ')');
 }
-for (const match of html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+for (const match of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
   assertLocalAssetExists(match[1], 'index.html');
 }
-for (const match of html.matchAll(/<link\\b[^>]*\\bhref=["']([^"']+)["'][^>]*>/gi)) {
+for (const match of html.matchAll(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)) {
   const tag = match[0];
-  if (/\\brel=["'](?:stylesheet|icon|manifest|preload|modulepreload)["']/i.test(tag)) assertLocalAssetExists(match[1], 'index.html');
+  if (/\brel=["'](?:stylesheet|icon|manifest|preload|modulepreload)["']/i.test(tag)) assertLocalAssetExists(match[1], 'index.html');
 }
 const workerSourceForAssets = fs.readFileSync('sw.js', 'utf8');
 const appShellBlock = workerSourceForAssets.match(/const APP_SHELL = \[([\s\S]*?)\];/);
