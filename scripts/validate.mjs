@@ -123,12 +123,12 @@ for (const url of supabaseCdnUrls) {
 if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
   throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
 }
-for (const asset of ['./app-core.js?v=20261215-typing-reconnect-v216', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
+for (const asset of ['./app-core.js?v=20261215-typing-reconnect-v217', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261215-typing-reconnect-v216" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261215-typing-reconnect-v217" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261214-call-accept-refined-icons-v196" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -145,8 +145,25 @@ if (!swUpdateLifecycle.includes('function schedulePeriodicUpdateCheck()') ||
     swUpdateLifecycle.includes('setInterval(function(){reg.update()')) {
   throw new Error('Periodic service-worker update checks must pause while the page is hidden and resume without overlapping timers.');
 }
+const backgroundTaskBlock = coreSource.slice(coreSource.indexOf('var backgroundTaskTimers='), coreSource.indexOf('function sub(){'));
+if (!backgroundTaskBlock.includes('function stopBackgroundTaskTimers()') ||
+    !backgroundTaskBlock.includes('if(!me||document.hidden)return;') ||
+    !backgroundTaskBlock.includes('function startBackgroundTaskTimers()') ||
+    !backgroundTaskBlock.includes("scheduleBackgroundTask('poll',poll,120000)") ||
+    !backgroundTaskBlock.includes("scheduleBackgroundTask('match',function(){if(tab!=='chat')matchPoll()},180000)") ||
+    !backgroundTaskBlock.includes("scheduleBackgroundTask('beat',beat,120000)") ||
+    /setInterval\s*\(/.test(backgroundTaskBlock)) {
+  throw new Error('Background polling and presence timers must pause while Malachite is hidden and resume when visible.');
+}
+const subscriptionBlock = coreSource.slice(coreSource.indexOf('function sub(){'), coreSource.indexOf('var cel={'));
+if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
+    !subscriptionBlock.includes('stopBackgroundTaskTimers()') ||
+    subscriptionBlock.includes('setInterval(poll,120000)') ||
+    subscriptionBlock.includes('setInterval(beat,120000)')) {
+  throw new Error('Background task lifecycle must be visibility-aware and avoid permanent intervals.');
+}
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v232') ||
+if (!startupWorker.includes('malachite-static-v233') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('refresh.then(async (fresh) =>') ||
@@ -694,7 +711,7 @@ if (!appCore.includes('class="mal-chat-call-action"') ||
 if (!appCore.includes('window.malEnableCallNotifications&&window.malEnableCallNotifications()')) throw new Error('Call alert opt-in must be available from the compact conversation menu.');
 if (!appCore.includes("if(keepWarmCache){sub();return;}")) throw new Error('Warm profile cache must avoid repeat full profile reloads.');
 if (!appCore.includes("if(tab!=='chat'&&!msgRealtimeReady)")) throw new Error('Message polling must be fallback-only when realtime is unavailable.');
-if (!appCore.includes('setInterval(poll,120000)') || !appCore.includes('setInterval(beat,120000)')) throw new Error('Background polling must use reduced intervals.');
+if (!appCore.includes("scheduleBackgroundTask('poll',poll,120000)") || !appCore.includes("scheduleBackgroundTask('beat',beat,120000)")) throw new Error('Background polling must use reduced intervals.');
 if (!performanceGuard.includes('html.mal-low-power *{animation:none!important')) throw new Error('Low-power devices must disable costly visual effects.');
 
 const sw = fs.readFileSync('sw.js', 'utf8');
@@ -757,7 +774,7 @@ if (!frontend.includes('async function resolveMessagesMedia(rows)') || !frontend
 if (!frontend.includes("filter:'a=eq.'+me.id") || !frontend.includes("filter:'de=eq.'+me.id")) throw new Error('Realtime messages must be filtered to the signed-in user.');
 if (!frontend.includes("preload=\"none\"")) throw new Error('Chat videos must not preload all media data.');
 if (!frontend.includes('async function loadOlderMessages()')) throw new Error('Chat history must load older messages incrementally.');
-if (!frontend.includes("setInterval(poll,120000)")) throw new Error('Background message polling must not overload the chat view.');
+if (!frontend.includes("scheduleBackgroundTask('poll',poll,120000)")) throw new Error('Background message polling must not overload the chat view.');
 if (!frontend.includes("if(tab!=='chat'&&!msgRealtimeReady){\n   var query=sb.from('messages')") || !frontend.includes('messageTask=query')) throw new Error('Realtime chat must avoid duplicate full message polling.');
 if (!frontend.includes("chatLoadBusyKeys[key]")) throw new Error('Opening another chat must not wait for a different conversation request.');
 if (!frontend.includes("appendChatRows([temp])") || !frontend.includes("pendingNode.replaceWith(holder.firstElementChild)")) throw new Error('Sending text must not redraw and interrupt media playback.');
@@ -1029,7 +1046,7 @@ if (!memberExperience.includes('button.parentNode !== header') ||
 
 if (!html.includes('malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
     !sw.includes('./malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
-    !sw.includes('malachite-static-v232')) {
+    !sw.includes('malachite-static-v233')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1182,7 +1199,7 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
     updateServiceWorker.includes('client.navigate(client.url)')) {
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
-if (!updateServiceWorker.includes('malachite-static-v232')) {
+if (!updateServiceWorker.includes('malachite-static-v233')) {
   throw new Error('Static cache version must change when a new release is prepared.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
@@ -1211,7 +1228,7 @@ if (!headMarkup.includes('rel="stylesheet" href="https://fonts.googleapis.com/cs
     headMarkup.includes('rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces')) {
   throw new Error('Optional Google Fonts must remain non-render-blocking with the system-font fallback.');
 }
-if (!serviceWorker.includes('malachite-static-v232')) {
+if (!serviceWorker.includes('malachite-static-v233')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
@@ -1274,13 +1291,13 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.45.4/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v232') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v233') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
 const installShellEnd = fastRefreshWorker.indexOf('];', installShellStart);
 const installShellSource = installShellStart >= 0 && installShellEnd > installShellStart ? fastRefreshWorker.slice(installShellStart, installShellEnd) : '';
-if (!installShellSource.includes('"./app-core.js?v=20261215-typing-reconnect-v216"') ||
+if (!installShellSource.includes('"./app-core.js?v=20261215-typing-reconnect-v217"') ||
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
@@ -1315,7 +1332,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('await Promise.allSettled([othersPhotos])') || !fastRefreshSource.includes('Promise.allSettled([loadAns(),loadMatchData()])') || fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('Secondary data must remain failure-isolated while Match requests are lazy-loaded only when its tab opens.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261215-typing-reconnect-v216"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261215-typing-reconnect-v217"')) {
   throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
 }
 
@@ -1406,7 +1423,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v232')) {
+    !sw.includes('malachite-static-v233')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 
