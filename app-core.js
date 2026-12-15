@@ -3,7 +3,7 @@
 var malCallPreviewHost=window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/');
 var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
 var malReferralId=(function(){try{var v=new URLSearchParams(window.location.search).get('ref')||'';return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v)?v:null}catch(e){return null}})(),malReferralPreviewStarted=false;
-var malSessionReadPromise=null,malStartupPending=true,malStartupMessage='',malAvatarTouched=false,malAvatar3dDraft=null,profilesLoadedAt=0,me=null,mine=null,profileDraft={},signupDraft={},signupStep=1,pendingSignupAvatar=null,pendingSignupPhoto=null,pendingSignupPreview='',pendingSignupEmail='',loginPrefillEmail='',phUrls=[],loadSeq=0,loadedUid=null,profileEditing=false,pendingProfileFile=null,pendingProfilePreview='',profileSaving=false,privLoadFailed=false,admSuspensions=[],malAdminAuthorized=false,malAdminCheckedFor=null,malAdminLastConfirmedFor=null,malAdminRetryAfter=0,malAdminCheckPromise=null,malAdminCheckFor=null,av2=null,mutual=false,ct=null,lastSig='',rdvFor=null,fresh=false,adm=[],admPage=0,admTotal=0,admSearch='',admPaymentStatus='attente',admPaymentPeriod='today',sigs=[],referralRows=[],blocked=[],blockedProfiles=[],profileListStatus='idle',matchNoticeChecked={},blockedCurrent=false,blockedCheckedFor=null,NUM='',ORANGE='',rdvs=[],pos='',priv={},profs=[],st={},tab='home',open=null,msgs=[],convs=[],chatCursor=null,chatCursorId=0,chatCursorFor=null,chatLoadBusy=false,chatLoadQueued=false,chatSending=false,chatBeforeId=0,chatHasOlder=false,chatOlderBusy=false,chatInitialLoading=false,chatLoadBusyKeys=Object.create(null),chatLoadQueuedKeys=Object.create(null),msgRealtimeReady=false,chatMediaUrlCache=Object.create(null),receiptByMessage=Object.create(null),msgChannel=null,subUserId=null,backgroundTimersStarted=false,presenceChannel=null,presenceUserId=null,presenceReady=false,onlineIds=Object.create(null),typingChannel=null,typingTarget=null,typingStopTimer=null,typingHideTimer=null,typingActive=false,ph=[],msg='',F={g:'',c:'',a:18,b:99},timer,mode='landing';
+var malSessionReadPromise=null,malStartupPending=true,malStartupMessage='',malAvatarTouched=false,malAvatar3dDraft=null,profilesLoadedAt=0,me=null,mine=null,profileDraft={},signupDraft={},signupStep=1,pendingSignupAvatar=null,pendingSignupPhoto=null,pendingSignupPreview='',pendingSignupEmail='',loginPrefillEmail='',phUrls=[],loadSeq=0,loadedUid=null,profileEditing=false,pendingProfileFile=null,pendingProfilePreview='',profileSaving=false,privLoadFailed=false,admSuspensions=[],malAdminAuthorized=false,malAdminCheckedFor=null,malAdminLastConfirmedFor=null,malAdminRetryAfter=0,malAdminCheckPromise=null,malAdminCheckFor=null,av2=null,mutual=false,ct=null,lastSig='',rdvFor=null,fresh=false,adm=[],admPage=0,admTotal=0,admSearch='',admPaymentStatus='attente',admPaymentPeriod='today',sigs=[],referralRows=[],blocked=[],blockedProfiles=[],profileListStatus='idle',matchNoticeChecked={},blockedCurrent=false,blockedCheckedFor=null,NUM='',ORANGE='',rdvs=[],pos='',priv={},profs=[],st={},tab='home',open=null,msgs=[],convs=[],chatCursor=null,chatCursorId=0,chatCursorFor=null,chatLoadBusy=false,chatLoadQueued=false,chatSending=false,chatBeforeId=0,chatHasOlder=false,chatOlderBusy=false,chatInitialLoading=false,chatLoadBusyKeys=Object.create(null),chatLoadQueuedKeys=Object.create(null),msgRealtimeReady=false,chatMediaUrlCache=Object.create(null),receiptByMessage=Object.create(null),msgChannel=null,subUserId=null,backgroundTimersStarted=false,presenceChannel=null,presenceUserId=null,presenceReady=false,presenceReconnectTimer=null,presenceReconnectAttempt=0,onlineIds=Object.create(null),typingChannel=null,typingTarget=null,typingStopTimer=null,typingHideTimer=null,typingActive=false,ph=[],msg='',F={g:'',c:'',a:18,b:99},timer,mode='landing';
 var $=function(i){return document.getElementById(i)};
 if(malReferralId){mode='up';signupStep=1;}
 function malTogglePassword(button){var input=button&&button.previousElementSibling;if(!input)return;var show=input.type==='password';input.type=show?'text':'password';button.textContent=show?'Masquer':'Afficher';button.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe')}
@@ -972,7 +972,7 @@ function sub(){
  if(msgChannel){var previousChannel=msgChannel;msgChannel=null;sb.removeChannel(previousChannel)}
  subOn=true;subUserId=me.id;msgRealtimeReady=false;
  if(!backgroundTimersStarted){
-  backgroundTimersStarted=true;setInterval(poll,120000);poll();if(tab!=='chat')matchPoll();setInterval(function(){if(tab!=='chat')matchPoll()},180000);initSW();setInterval(beat,120000);beat();document.addEventListener('visibilitychange',function(){if(document.hidden){beat(true);if(presenceChannel)presenceChannel.untrack().catch(function(e){console.warn('Arrêt de présence',e)})}else{if(me&&!msgRealtimeReady){subOn=false;sub()}trackPresence();beat();poll();matchPoll();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après retour',e)});if(tab==='chat'&&open)markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après retour au premier plan',e)})}});window.addEventListener('pagehide',function(){beat(true)});window.addEventListener('online',function(){if(me&&!msgRealtimeReady){subOn=false;sub()}trackPresence();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après reconnexion',e)});if(tab==='chat'&&open){loadChat();markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après reconnexion',e)})}});
+  backgroundTimersStarted=true;setInterval(poll,120000);poll();if(tab!=='chat')matchPoll();setInterval(function(){if(tab!=='chat')matchPoll()},180000);initSW();setInterval(beat,120000);beat();document.addEventListener('visibilitychange',function(){if(document.hidden){beat(true);if(presenceChannel)presenceChannel.untrack().catch(function(e){console.warn('Arrêt de présence',e)})}else{if(me&&!msgRealtimeReady){subOn=false;sub()}if(me&&!presenceReady)restartPresence();trackPresence();beat();poll();matchPoll();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après retour',e)});if(tab==='chat'&&open)markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après retour au premier plan',e)})}});window.addEventListener('pagehide',function(){beat(true)});window.addEventListener('online',function(){if(me&&!msgRealtimeReady){subOn=false;sub()}if(me&&!presenceReady)restartPresence();trackPresence();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après reconnexion',e)});if(tab==='chat'&&open){loadChat();markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après reconnexion',e)})}});
  }
  startPresence();
  var channel=sb.channel('msgs-'+me.id);
@@ -1378,8 +1378,50 @@ function refreshPresenceUI(){
  else if(tab==='chat')draw(true);
 }
 function trackPresence(){if(!presenceChannel||!me||document.hidden)return;presenceChannel.track({user_id:me.id,online:true}).catch(function(error){console.warn('Présence Malachite non publiée',error)})}
-function startPresence(){if(!me)return;if(presenceChannel&&presenceUserId===me.id)return;if(presenceChannel){sb.removeChannel(presenceChannel);presenceChannel=null}presenceUserId=me.id;presenceReady=false;onlineIds=Object.create(null);presenceChannel=sb.channel('malachite-online-v1').on('presence',{event:'sync'},refreshPresenceUI).on('presence',{event:'join'},refreshPresenceUI).on('presence',{event:'leave'},refreshPresenceUI).subscribe(function(status,error){if(status==='SUBSCRIBED'){refreshPresenceUI();trackPresence()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')console.warn('Canal de présence indisponible : '+status,error||'')})}
-function stopPresence(){if(presenceChannel){sb.removeChannel(presenceChannel);presenceChannel=null}presenceUserId=null;presenceReady=false;onlineIds=Object.create(null)}
+function schedulePresenceReconnect(){
+ presenceReady=false;
+ if(presenceReconnectTimer)return;
+ var delay=Math.min(30000,1000*Math.pow(2,Math.min(presenceReconnectAttempt,5)));
+ presenceReconnectAttempt=Math.min(presenceReconnectAttempt+1,5);
+ presenceReconnectTimer=setTimeout(function(){
+  presenceReconnectTimer=null;
+  if(!me||me.id!==presenceUserId)return;
+  if(document.hidden){schedulePresenceReconnect();return}
+  restartPresence();
+ },delay);
+}
+function restartPresence(){
+ if(presenceReconnectTimer){clearTimeout(presenceReconnectTimer);presenceReconnectTimer=null}
+ if(presenceChannel){var previousChannel=presenceChannel;presenceChannel=null;sb.removeChannel(previousChannel)}
+ presenceUserId=null;
+ startPresence();
+}
+function startPresence(){
+ if(!me)return;
+ if(presenceChannel&&presenceUserId===me.id)return;
+ if(presenceChannel){var previousChannel=presenceChannel;presenceChannel=null;sb.removeChannel(previousChannel)}
+ presenceUserId=me.id;presenceReady=false;onlineIds=Object.create(null);
+ var channel=sb.channel('malachite-online-v1');presenceChannel=channel;
+ channel.on('presence',{event:'sync'},function(){if(presenceChannel===channel)refreshPresenceUI()})
+  .on('presence',{event:'join'},function(){if(presenceChannel===channel)refreshPresenceUI()})
+  .on('presence',{event:'leave'},function(){if(presenceChannel===channel)refreshPresenceUI()})
+  .subscribe(function(status,error){
+   if(presenceChannel!==channel)return;
+   if(status==='SUBSCRIBED'){
+    presenceReconnectAttempt=0;
+    if(presenceReconnectTimer){clearTimeout(presenceReconnectTimer);presenceReconnectTimer=null}
+    refreshPresenceUI();trackPresence();
+   }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+    presenceReady=false;console.warn('Canal de présence indisponible : '+status,error||'');schedulePresenceReconnect();
+   }
+  });
+}
+function stopPresence(){
+ if(presenceReconnectTimer){clearTimeout(presenceReconnectTimer);presenceReconnectTimer=null}
+ presenceReconnectAttempt=0;
+ if(presenceChannel){var previousChannel=presenceChannel;presenceChannel=null;sb.removeChannel(previousChannel)}
+ presenceUserId=null;presenceReady=false;onlineIds=Object.create(null);
+}
 function startTypingChannel(id){if(!me||!id)return;if(typingChannel){stopTyping();sb.removeChannel(typingChannel);typingChannel=null}typingTarget=id;var pair=[me.id,id].sort().join(':');typingChannel=sb.channel('malachite-typing-'+pair).on('broadcast',{event:'typing'},function(event){var payload=event&&event.payload||{};if(payload.user_id===me.id)return;var node=$('chatTyping');if(!node)return;node.hidden=!payload.typing;clearTimeout(typingHideTimer);if(payload.typing)typingHideTimer=setTimeout(function(){var current=$('chatTyping');if(current)current.hidden=true},2200)}).subscribe(function(status,error){if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Canal de saisie indisponible',error||status)})}
 function setTyping(){if(!typingChannel||!me||typingTarget!==open)return;var input=$('mi');if(!input||!input.value.trim()){stopTyping();return}if(!typingActive){typingActive=true;typingChannel.send({type:'broadcast',event:'typing',payload:{user_id:me.id,typing:true}})}clearTimeout(typingStopTimer);typingStopTimer=setTimeout(stopTyping,1400)}
 function stopTyping(){clearTimeout(typingStopTimer);if(typingChannel&&typingActive&&me)typingChannel.send({type:'broadcast',event:'typing',payload:{user_id:me.id,typing:false}});typingActive=false}
