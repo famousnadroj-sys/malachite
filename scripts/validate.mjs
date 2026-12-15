@@ -33,7 +33,7 @@ for (const match of html.matchAll(/<link\\b[^>]*\\bhref=["']([^"']+)["'][^>]*>/g
   if (/\\brel=["'](?:stylesheet|icon|manifest|preload|modulepreload)["']/i.test(tag)) assertLocalAssetExists(match[1], 'index.html');
 }
 const workerSourceForAssets = fs.readFileSync('sw.js', 'utf8');
-const appShellBlock = workerSourceForAssets.match(/const APP_SHELL = \\[([\\s\\S]*?)\\];/);
+const appShellBlock = workerSourceForAssets.match(/const APP_SHELL = \[([\s\S]*?)\];/);
 if (!appShellBlock) throw new Error('Service-worker static asset list is missing.');
 for (const match of appShellBlock[1].matchAll(/["']([^"']+)["']/g)) {
   assertLocalAssetExists(match[1], 'sw.js');
