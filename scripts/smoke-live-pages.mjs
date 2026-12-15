@@ -47,7 +47,7 @@ if (isPullRequest) {
       !html.includes("nav#nav,nav#nav *{animation:none!important;transition:none!important;transform:none!important") ||
       !app.includes("window.addEventListener('click',malActivateNavigation,true)") ||
       !app.includes("node.matches('nav#nav button[data-k]')") ||
-      !app.includes("document.__malStableNavigationBound") ||
+      !app.includes("window.__malStableNavigationBound") ||
       app.includes("document.addEventListener('touchend',malActivateNavigation") ||
       app.includes("document.addEventListener('pointerup',malActivateNavigation") ||
       !app.includes("malBindStableNavigation();") ||
@@ -156,7 +156,7 @@ if (!isPullRequest && (!app.includes("malUpdateProgressComplete") || !app.includ
 
 if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivateNavigation,true)") ||
     !app.includes("node.matches('nav#nav button[data-k]')") ||
-    !app.includes("document.__malStableNavigationBound") ||
+    !app.includes("window.__malStableNavigationBound") ||
     app.includes("document.addEventListener('touchend',malActivateNavigation") ||
     app.includes("document.addEventListener('pointerup',malActivateNavigation") ||
     !app.includes("malBindStableNavigation();") ||
