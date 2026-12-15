@@ -1,3 +1,4 @@
+// v218: refresh the installed HTML shell with the stricter no-motion navigation styles.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
 const CACHE = "malachite-static-v217";
