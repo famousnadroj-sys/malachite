@@ -75,6 +75,8 @@ async function resolveProfilePhotos(p){
    });
   }catch(error){console.warn('Chargement groupé des photos de profil ('+bucket+')',error)}
  }));
+ var currentPhotos=Array.isArray(p.photos)?p.photos:[];
+ if(currentPhotos.length!==photos.length||photos.some(function(photo,index){return photo!==currentPhotos[index]}))return;
  p.photoUrls=resolved.filter(Boolean);p._photoGalleryResolved=true;
  if(avatarPath&&!p.avatar.imageUrl){
   var cachedAvatar=profilePhotoSignedCache['profile-photos|'+avatarPath];
@@ -400,7 +402,18 @@ async function loadInternal(force){
   if(seq!==loadSeq||!me||me.id!==uid)return;
   if(result&&result.error){msg='Certaines informations privées sont momentanément indisponibles.';privLoadFailed=true;console.warn('Lecture des informations privées différée impossible',result.error);return}
   priv=result&&result.data||{};privLoadFailed=false;
-  if(mine){mine.prefs=priv.prefs||{};if(mine.profile_private){var privateFields=(priv.prefs&&priv.prefs.profile_private)||{};['age','genre','commune','quartier','profession','bio','interets','prompts'].forEach(function(k){if(privateFields[k]!==undefined)mine[k]=privateFields[k]});if(Array.isArray(privateFields.photos))mine.photos=privateFields.photos.slice()}if(tab==='me')draw(true)}
+  if(mine){
+   mine.prefs=priv.prefs||{};
+   if(mine.profile_private){
+    var privateFields=(priv.prefs&&priv.prefs.profile_private)||{};
+    var previousPhotos=Array.isArray(mine.photos)?mine.photos.slice():[];
+    var privatePhotos=Array.isArray(privateFields.photos)?privateFields.photos.slice():null;
+    var privatePhotosChanged=!!(privatePhotos&&(previousPhotos.length!==privatePhotos.length||previousPhotos.some(function(photo,index){return photo!==privatePhotos[index]})));
+    ['age','genre','commune','quartier','profession','bio','interets','prompts'].forEach(function(k){if(privateFields[k]!==undefined)mine[k]=privateFields[k]});
+    if(privatePhotos){mine.photos=privatePhotos;if(privatePhotosChanged){mine.photoUrls=[];ph=privatePhotos.slice();phUrls=[];var privatePhotoTarget=mine,privatePhotoUid=uid;Promise.resolve().then(function(){return resolveProfilePhotos(privatePhotoTarget)}).then(function(){if(seq===loadSeq&&me&&me.id===privatePhotoUid&&mine===privatePhotoTarget){ph=(mine.photos||[]).slice();phUrls=(mine.photoUrls||[]).slice();if(tab==='me')draw(true)}}).catch(function(error){console.warn('Actualisation des photos privées du profil',error)})}}
+   }
+   if(tab==='me')draw(true);
+  }
  }).catch(function(error){console.warn('Chargement différé des informations privées',error)});
  // Do not hold the profile screen while discovery, messages and secondary data load.
  var backgroundTimer=window.setTimeout(function(){
