@@ -1,4 +1,4 @@
-// v221: harden profile data rendering, bound optional personal requests, and serve cached static assets immediately.
+// v222: harden profile data rendering, bound optional personal requests, and serve cached static assets immediately.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
 const CACHE = "malachite-static-v222";
