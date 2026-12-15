@@ -354,6 +354,7 @@ async function loadInternal(force){
  var q=personalResults[0].status==='fulfilled'?personalResults[0].value:{data:null,error:personalResults[0].reason};
  var self=personalResults[1].status==='fulfilled'?personalResults[1].value:{data:null,error:personalResults[1].reason};
  var cachedMine=mine,directMine=!self.error&&self.data?self.data:null;
+ if(mine&&profileListStatus==='ready'&&!profs.some(function(p){return p&&p.id===uid}))profs.unshift(mine);
  if(directMine)mine=directMine;
  else if(cachedMine)mine=cachedMine;
  else if(self.error){
