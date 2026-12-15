@@ -15,6 +15,19 @@ for (const required of ['coalesce(p.profile_private, false) = false', 'not priva
 if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPreviewDefinition)) throw new Error('Referral preview must not expose contact details or private profile fields.');
 const html = fs.readFileSync('index.html', 'utf8');
 
+if (!html.includes('id="malachite-quiet-romantic-polish-v1"') ||
+    !html.includes('--mal-rose-deep:#a91d50') ||
+    !html.includes('prefers-reduced-motion:reduce') ||
+    !html.includes('main#v .mal-profile-card') ||
+    !html.includes('main#v .m.out')) {
+  throw new Error('The quiet romantic visual polish must preserve the rose identity, profile/chat styling and reduced-motion accessibility.');
+}
+const polishBlock = html.split('id="malachite-quiet-romantic-polish-v1"')[1]?.split('</style>')[0] || '';
+if (!polishBlock || /@keyframes|animation:\s*[^n]|transition:\s*[^n]|transform:\s*(?:translate|scale|rotate)/i.test(polishBlock)) {
+  throw new Error('The visual polish must remain static and must not reintroduce decorative motion or layout movement.');
+}
+
+
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
 if (!coreSource.includes('function scheduleMessageChannelReconnect()') ||
     !coreSource.includes('Math.min(30000,1000*Math.pow(2,Math.min(msgReconnectAttempt,5)))') ||
