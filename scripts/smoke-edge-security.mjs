@@ -3,11 +3,27 @@ import assert from "node:assert/strict";
 const supabaseUrl = process.env.SUPABASE_URL;
 const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
 const allowedOrigin = "https://famousnadroj-sys.github.io";
+
+async function fetchWithTransientRetry(url, init, label) {
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      return await fetch(url, { ...init, signal: AbortSignal.timeout(45000) });
+    } catch (error) {
+      lastError = error;
+      const transient = error?.name === "TimeoutError" || error?.name === "AbortError" || error instanceof TypeError;
+      if (!transient || attempt === 3) throw error;
+      console.warn(label + " transient network failure; retry " + (attempt + 1) + "/3");
+      await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+    }
+  }
+  throw lastError;
+}
 assert.ok(supabaseUrl, "SUPABASE_URL is required");
 assert.ok(publishableKey, "SUPABASE_PUBLISHABLE_KEY is required");
 
 async function call(slug, method, { origin = allowedOrigin, body, headers = {} } = {}) {
-  return fetch(new URL("/functions/v1/" + slug, supabaseUrl), {
+  return fetchWithTransientRetry(new URL("/functions/v1/" + slug, supabaseUrl), {
     method,
     headers: {
       apikey: publishableKey,
@@ -20,8 +36,7 @@ async function call(slug, method, { origin = allowedOrigin, body, headers = {} }
       ...headers,
     },
     ...(body !== undefined ? { body } : {}),
-    signal: AbortSignal.timeout(30000),
-  });
+    }, slug + " " + method);
 }
 
 for (const slug of [
@@ -64,7 +79,7 @@ if (Boolean(stagingUrl) !== Boolean(stagingPublishableKey)) {
 }
 if (stagingUrl && stagingPublishableKey) {
   async function callStaging(method, { origin = allowedOrigin, body } = {}) {
-    return fetch(new URL("/functions/v1/username-login", stagingUrl), {
+    return fetchWithTransientRetry(new URL("/functions/v1/username-login", stagingUrl), {
       method,
       headers: {
         apikey: stagingPublishableKey,
@@ -76,8 +91,7 @@ if (stagingUrl && stagingPublishableKey) {
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       },
       ...(body !== undefined ? { body } : {}),
-      signal: AbortSignal.timeout(30000),
-    });
+      }, "staging username-login " + method);
   }
   const stagingPreflight = await callStaging("OPTIONS");
   assert.ok(stagingPreflight.status === 200 || stagingPreflight.status === 204, "staging username-login must accept the production CORS preflight");
