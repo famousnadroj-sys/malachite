@@ -21,3 +21,17 @@ test('network return and foreground resume recreate an unavailable message chann
   assert.match(app, /document\.addEventListener\('visibilitychange',function\(\)\{if\(document\.hidden\)[\s\S]*?if\(me&&!msgRealtimeReady\)\{subOn=false;sub\(\)\}/);
   assert.match(app, /if\(tab==='chat'&&open\)\{loadChat\(\);/);
 });
+
+test('member presence channels recover after closure and ignore stale callbacks', () => {
+  assert.match(app, /function schedulePresenceReconnect\(\)/);
+  assert.match(app, /Math\.min\(30000,1000\*Math\.pow\(2,Math\.min\(presenceReconnectAttempt,5\)\)\)/);
+  assert.match(app, /if\(presenceChannel!==channel\)return/);
+  assert.match(app, /status==='CHANNEL_ERROR'\|\|status==='TIMED_OUT'\|\|status==='CLOSED'[\s\S]*?schedulePresenceReconnect\(\)/);
+  assert.match(app, /function restartPresence\(\)/);
+});
+
+test('presence recovery runs after connectivity returns and foreground resume', () => {
+  assert.match(app, /if\(me&&!presenceReady\)restartPresence\(\)/);
+  assert.match(app, /presenceReconnectAttempt=0/);
+  assert.match(app, /function stopPresence\(\)[\s\S]*?clearTimeout\(presenceReconnectTimer\)/);
+});
