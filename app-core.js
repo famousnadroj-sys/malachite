@@ -1177,7 +1177,7 @@ function initSW(){
    worker.addEventListener('statechange',function(){if(worker.state==='installed')offerUpdate(reg)});
   });
   reg.update().then(function(){offerUpdate(reg)}).catch(function(){});
-  window.addEventListener('online',function(){reg.update().then(function(){offerUpdate(reg)}).catch(function(){})});
+  window.addEventListener('online',function(){runPeriodicUpdateCheck()});
   window.addEventListener('focus',function(){if(waitingRegistration)applyWaitingUpdate(waitingRegistration)});
   document.addEventListener('focusout',function(){if(waitingRegistration)setTimeout(function(){applyWaitingUpdate(waitingRegistration)},250)});
   var updateCheckTimer=null,updateCheckBusy=false;
