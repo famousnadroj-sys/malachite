@@ -319,31 +319,51 @@ async function loadInternal(force){
   profileListStatus='loading';loadedUid=null;profilesLoadedAt=0;
  }
  var profileColumns='id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private';
- var results;
  var loadSignal=typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(20000):null;
  function boundProfileQuery(query){return loadSignal&&query&&typeof query.abortSignal==='function'?query.abortSignal(loadSignal):query}
- try{
-  results=await Promise.all([
-   boundProfileQuery(sb.from('profiles').select(profileColumns).order('created_at',{ascending:false}).limit(60)),
-   boundProfileQuery(sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle()),
-   boundProfileQuery(sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle())
-  ]);
- }catch(fetchError){
-  if(seq!==loadSeq||!me||me.id!==uid)return;
-  profileListStatus=preserveCachedProfiles?'ready':'error';
-  msg='Connexion interrompue pendant le chargement des profils. Vérifie ta connexion puis réessaie.';
+ // Discovery is independent: a slow or failed feed must not block the member's own profile.
+ var discoveryListPromise=Promise.resolve().then(function(){return boundProfileQuery(sb.from('profiles').select(profileColumns).order('created_at',{ascending:false}).limit(60))}).then(function(result){
+  if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
+  if(result.error){
+   profileListStatus=preserveCachedProfiles?'ready':'error';
+   if(!preserveCachedProfiles)profs=mine?[mine]:[];
+   msg='Découverte momentanément indisponible. Ton profil personnel reste accessible.';
+   console.warn('Liste de découverte indisponible',result.error);
+  }else{
+   profs=Array.isArray(result.data)?result.data:[];
+   profileListStatus='ready';
+   if(mine&&!profs.some(function(p){return p&&p.id===uid}))profs.unshift(mine);
+  }
   if(tab==='home'||tab==='search')draw(true);
-  console.warn('Chargement des profils interrompu',fetchError);
+  return result;
+ }).catch(function(error){
+  if(seq===loadSeq&&me&&me.id===uid){
+   profileListStatus=preserveCachedProfiles?'ready':'error';
+   if(!preserveCachedProfiles)profs=mine?[mine]:[];
+   msg='Découverte momentanément indisponible. Ton profil personnel reste accessible.';
+   console.warn('Chargement de la découverte interrompu',error);
+   if(tab==='home'||tab==='search')draw(true);
+  }
+  return {data:null,error:error};
+ });
+ var personalResults=await Promise.allSettled([
+  boundProfileQuery(sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle()),
+  boundProfileQuery(sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle())
+ ]);
+ if(seq!==loadSeq||!me||me.id!==uid)return;
+ var q=personalResults[0].status==='fulfilled'?personalResults[0].value:{data:null,error:personalResults[0].reason};
+ var self=personalResults[1].status==='fulfilled'?personalResults[1].value:{data:null,error:personalResults[1].reason};
+ var cachedMine=mine,directMine=!self.error&&self.data?self.data:null;
+ if(directMine)mine=directMine;
+ else if(cachedMine)mine=cachedMine;
+ else if(self.error){
+  profileListStatus=preserveCachedProfiles?'ready':'error';
+  msg='Impossible de charger ton profil pour le moment. Tes données enregistrées ne sont pas supprimées.';
+  console.warn('Lecture du profil personnel impossible',self.error);
+  if(tab==='me')draw(true);
   return;
  }
- if(seq!==loadSeq||!me||me.id!==uid)return;
- var r=results[0],q=results[1],self=results[2];
- if(r.error){profileListStatus=preserveCachedProfiles?'ready':'error';msg='Impossible de charger les profils : '+r.error.message;if(tab==='home'||tab==='search')draw(true);return}
- profs=r.data||[];profileListStatus='ready';if(tab==='home'||tab==='search')draw(true);
- var refreshedMine=profs.filter(function(p){return p.id===uid})[0]||(!self.error?self.data:null);
- if(refreshedMine)mine=refreshedMine;else if(!preserveCachedProfiles)mine=null;
- if(mine&&!profs.some(function(p){return p.id===uid}))profs.unshift(mine);
- if(!mine&&self.error){msg='Impossible de vérifier ton profil : '+self.error.message;return}if(mine&&mine.avatar&&(mine.avatar.type==='pro-vector'||mine.avatar.type==='pro-photo')&&mine.avatar.config){var savedAvatar=Object.assign({},mine.avatar.config);if(savedAvatar.gender==='female')savedAvatar.gender='woman';if(savedAvatar.gender==='male')savedAvatar.gender='man';Object.keys(malAvatarState).forEach(function(k){if(savedAvatar[k]!==undefined)malAvatarState[k]=savedAvatar[k]})}malAvatarTouched=false;
+ if(mine&&mine.avatar&&(mine.avatar.type==='pro-vector'||mine.avatar.type==='pro-photo')&&mine.avatar.config){var savedAvatar=Object.assign({},mine.avatar.config);if(savedAvatar.gender==='female')savedAvatar.gender='woman';if(savedAvatar.gender==='male')savedAvatar.gender='man';Object.keys(malAvatarState).forEach(function(k){if(savedAvatar[k]!==undefined)malAvatarState[k]=savedAvatar[k]})}malAvatarTouched=false;
  if(!mine){
   var signupMeta=me.user_metadata||{};
   if(pendingSignupPhoto&&pendingSignupEmail&&me.email===pendingSignupEmail)pendingProfileFile=pendingSignupPhoto;
@@ -377,7 +397,7 @@ async function loadInternal(force){
  // Do not hold the profile screen while discovery, messages and secondary data load.
  var backgroundTimer=window.setTimeout(function(){
   if(seq!==loadSeq||!me||me.id!==uid||tab==='me')return;
-  malLoadDiscoveryExtras(uid).catch(function(err){if(seq===loadSeq)console.warn('Chargement secondaire Malachite',err)});
+  discoveryListPromise.then(function(){if(seq===loadSeq&&me&&me.id===uid&&tab!=='me')return malLoadDiscoveryExtras(uid)}).catch(function(err){if(seq===loadSeq)console.warn('Chargement secondaire Malachite',err)});
  },350);
  sub();
 }
