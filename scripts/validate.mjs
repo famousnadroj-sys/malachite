@@ -108,7 +108,7 @@ if (!startupAuthRecovery.includes('async function malReadSessionWithRetry()') ||
 }
 if (!startupAuthRecovery.includes("window.addEventListener('click',malActivateNavigation,true)") ||
     !startupAuthRecovery.includes("node.matches('nav#nav button[data-k]')") ||
-    !startupAuthRecovery.includes('document.__malStableNavigationBound') ||
+    !startupAuthRecovery.includes('window.__malStableNavigationBound') ||
     startupAuthRecovery.includes("document.addEventListener('touchend',malActivateNavigation") ||
     startupAuthRecovery.includes("document.addEventListener('pointerup',malActivateNavigation") ||
     !startupAuthRecovery.includes('malBindStableNavigation();') ||
@@ -748,7 +748,7 @@ if (!navRender.includes("data-k") ||
     !html.includes("nav#nav,nav#nav *{animation:none!important;transition:none!important;transform:none!important") ||
     !appCoreSource.includes("window.addEventListener('click',malActivateNavigation,true)") ||
     !appCoreSource.includes("node.matches('nav#nav button[data-k]')") ||
-    !appCoreSource.includes("document.__malStableNavigationBound") ||
+    !appCoreSource.includes("window.__malStableNavigationBound") ||
     appCoreSource.includes("button.addEventListener('touchend',malActivateNavigation") ||
     appCoreSource.includes("button.addEventListener('pointerup',malActivateNavigation") ||
     !navRender.includes("malBindStableNavigation();") ||
@@ -1231,7 +1231,7 @@ if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&(tab==='ad
 }
 if (!fastRefreshSource.includes("window.addEventListener('click',malActivateNavigation,true)") ||
     !fastRefreshSource.includes("node.matches('nav#nav button[data-k]')") ||
-    !fastRefreshSource.includes("document.__malStableNavigationBound") ||
+    !fastRefreshSource.includes("window.__malStableNavigationBound") ||
     !fastRefreshSource.includes('malBindStableNavigation();') ||
     fastRefreshSource.includes('function malBindNavigationButton(button)') ||
     fastRefreshSource.includes('Array.from(nav.querySelectorAll(\'button[data-k]\')).forEach(malBindNavigationButton)') ||
