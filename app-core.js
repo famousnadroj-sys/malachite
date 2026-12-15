@@ -347,6 +347,7 @@ async function loadInternal(force){
  loadedUid=uid;profilesLoadedAt=Date.now();if(tab==='me')draw(true);
  // Do not hold the profile screen while discovery, messages and secondary data load.
  var backgroundTimer=window.setTimeout(function(){
+  if(seq!==loadSeq||!me||me.id!==uid)return;
   var background=(async function(){
   var otherProfiles=profs.filter(function(p){return p.id!==uid});
   var othersPhotos=window.resolveProfilePhotosBatch?window.resolveProfilePhotosBatch(otherProfiles):Promise.all(otherProfiles.map(resolveProfilePhotos));
@@ -1679,7 +1680,7 @@ else{
  malPageHTML=((tab==='chat'&&open)?'':banner())+malPageContent;
  if(tab==='home')malSaveFastHome(malPageContent);
 }
-var pageRoot=$('v');if(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML)){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
+var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML));if(pageChanged){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(pageChanged&&!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
 var malNavigationGeneration=0,malNavigationRenderHold=0,malNavigationRenderQueued=false;
 function go(t,forceRefresh){
  if(t!=='chat')closeTypingChannel();
