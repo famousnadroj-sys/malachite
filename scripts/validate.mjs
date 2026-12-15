@@ -84,8 +84,9 @@ const startupWorker = fs.readFileSync('sw.js', 'utf8');
 if (!startupWorker.includes('malachite-static-v220') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
-    !startupWorker.includes('refresh.then(async (fresh) =>')) {
-  throw new Error('The service worker must load fresh HTML and versioned assets before using cached fallbacks.');
+    !startupWorker.includes('cachedExact.then(async (cached) =>') ||
+    !startupWorker.includes('if (cached) return cached;')) {
+  throw new Error('The service worker must refresh HTML, serve exact cached static assets immediately, and retain offline fallbacks.');
 }
 if (startupWorker.includes('supabase.min.js') || !startupWorker.includes('dist/umd/supabase.js')) {
   throw new Error('The service worker must cache the valid Supabase UMD asset path.');
