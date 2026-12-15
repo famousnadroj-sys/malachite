@@ -58,7 +58,7 @@ const productionAssets = [
   ["calls.js?v=20261214-call-accept-refined-icons-v196", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261214-global-settings-icons-v3", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v229"],
+  ["sw.js", "malachite-static-v230"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -69,9 +69,14 @@ const productionAssets = [
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v229");
+const deployedWorker = await get("sw.js", "malachite-static-v230");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
+}
+if (!deployedWorker.includes("refresh.then(async (fresh) =>") ||
+    !deployedWorker.includes("if (fresh) return fresh;") ||
+    !deployedWorker.includes("if (cached) return cached;")) {
+  throw new Error("Deployed service worker must prioritize current online assets and use cached files only as an offline fallback.");
 }
 
 

@@ -7,23 +7,22 @@ const app = fs.readFileSync('app-core.js', 'utf8');
 const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
-test('versioned assets serve cached content immediately and refresh in the background', () => {
+test('versioned assets prefer the current network release and use cache only offline', () => {
   const start = worker.indexOf('const staticPaths');
   const source = start >= 0 ? worker.slice(start) : '';
   const exact = source.indexOf('const cachedExact = cachePromise.then');
   const network = source.indexOf('const refresh = fetch(request, {');
-  const response = source.indexOf('cachedExact.then(async (cached) =>');
-  const cached = source.indexOf('if (cached) return cached;', response);
-  const networkFallback = source.indexOf('const fresh = await refresh;', response);
+  const response = source.indexOf('refresh.then(async (fresh) =>');
   const fresh = source.indexOf('if (fresh) return fresh;', response);
+  const cached = source.indexOf('if (cached) return cached;', response);
   const stale = source.indexOf('cache.match(request, { ignoreSearch: true })', response);
-  assert.ok(exact >= 0, 'exact versioned cache entry is available for offline fallback');
-  assert.ok(network > exact, 'background network refresh is started');
-  assert.ok(response > network && cached > response, 'exact cached content is served immediately');
-  assert.ok(networkFallback > cached && fresh > networkFallback, 'network is used when exact cache is missing');
-  assert.ok(stale > fresh, 'ignoreSearch remains the final offline fallback');
+  assert.ok(exact >= 0, 'exact versioned cache entry remains available for offline fallback');
+  assert.ok(network > exact, 'network refresh is started');
+  assert.ok(response > network && fresh > response, 'successful network content wins over stale cache');
+  assert.ok(cached > fresh, 'exact cache is consulted only after network failure');
+  assert.ok(stale > cached, 'ignoreSearch remains the final offline fallback');
   assert.match(worker, /cache: "no-cache"/);
-  assert.match(worker, /AbortSignal\.timeout\(12000\)/);
+  assert.ok(worker.includes('AbortSignal.timeout(12000)'));
   assert.match(worker, /event\.waitUntil\(refresh\.then\(\(\) => undefined\)\)/);
 });
 
