@@ -123,12 +123,12 @@ for (const url of supabaseCdnUrls) {
 if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
   throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
 }
-for (const asset of ['./app-core.js?v=20261215-typing-reconnect-v215', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
+for (const asset of ['./app-core.js?v=20261215-typing-reconnect-v216', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261215-typing-reconnect-v215" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261215-typing-reconnect-v216" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261214-call-accept-refined-icons-v196" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -1280,7 +1280,7 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
 const installShellEnd = fastRefreshWorker.indexOf('];', installShellStart);
 const installShellSource = installShellStart >= 0 && installShellEnd > installShellStart ? fastRefreshWorker.slice(installShellStart, installShellEnd) : '';
-if (!installShellSource.includes('"./app-core.js?v=20261215-typing-reconnect-v215"') ||
+if (!installShellSource.includes('"./app-core.js?v=20261215-typing-reconnect-v216"') ||
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
@@ -1315,7 +1315,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('await Promise.allSettled([othersPhotos])') || !fastRefreshSource.includes('Promise.allSettled([loadAns(),loadMatchData()])') || fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('Secondary data must remain failure-isolated while Match requests are lazy-loaded only when its tab opens.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261215-typing-reconnect-v215"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261215-typing-reconnect-v216"')) {
   throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
 }
 
