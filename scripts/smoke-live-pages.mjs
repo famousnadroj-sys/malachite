@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261214-call-accept-refined-icons-v196";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v219";
+const staticCacheMarker = "malachite-static-v220";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -34,7 +34,7 @@ if (isPullRequest) {
   if (!ux.includes("mal-user-menu-icon svg") || !ux.includes("mal-call-icon") || !ux.includes("--mal-text-scale")) {
     throw new Error("PR candidate must use refined vector icons and apply display preferences throughout conversations.");
   }
-  if (!html.includes("./app-core.js?v=20261215-moi-lightweight-v206") ||
+  if (!html.includes("./app-core.js?v=20261215-profile-render-v207") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -113,7 +113,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261215-moi-lightweight-v206";
+const appCoreAsset = "app-core.js?v=20261215-profile-render-v207";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
@@ -167,7 +167,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261215-moi-lightweight-v206")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261215-profile-render-v207")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
