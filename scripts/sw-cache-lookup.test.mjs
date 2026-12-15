@@ -54,7 +54,10 @@ test('profile refresh does not clear the last successful member list', () => {
   assert.match(app, /profileListStatus=preserveCachedProfiles\?'ready':'error'/);
   assert.match(app, /if\(!preserveCachedProfiles\)\{/);
   assert.match(app, /if\(!preserveCachedProfiles\)priv=\{\}/);
-  assert.match(app, /if\(refreshedMine\)mine=refreshedMine;else if\(!preserveCachedProfiles\)mine=null/);
+  assert.match(app, /var cachedMine=mine,directMine=!self\.error&&self\.data\?self\.data:null/);
+  assert.match(app, /if\(directMine\)mine=directMine;\s*else if\(cachedMine\)mine=cachedMine/);
+  assert.match(app, /var personalResults=await Promise\.allSettled\(\[/);
+  assert.match(app, /var discoveryListPromise=Promise\.resolve\(\)/);
 });
 
 test('manual refresh waits for the active view and bypasses warm cache', () => {
