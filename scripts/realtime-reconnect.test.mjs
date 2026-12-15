@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const app = fs.readFileSync('app-core.js', 'utf8');
+
+test('message realtime channels recover after a closed or timed-out subscription', () => {
+  assert.match(app, /function scheduleMessageChannelReconnect\(\)/);
+  assert.match(app, /Math\.min\(30000,1000\*Math\.pow\(2,Math\.min\(msgReconnectAttempt,5\)\)\)/);
+  assert.match(app, /status==='CHANNEL_ERROR'\|\|status==='TIMED_OUT'\|\|status==='CLOSED'[\s\S]*?scheduleMessageChannelReconnect\(\)/);
+});
+
+test('realtime recovery ignores stale channel callbacks and resets backoff on success', () => {
+  assert.match(app, /if\(msgChannel!==channel\)return/);
+  assert.match(app, /msgRealtimeReady=true;msgReconnectAttempt=0/);
+  assert.match(app, /if\(msgReconnectTimer\)\{clearTimeout\(msgReconnectTimer\);msgReconnectTimer=null\}/);
+});
+
+test('network return and foreground resume recreate an unavailable message channel', () => {
+  assert.match(app, /window\.addEventListener\('online',function\(\)\{if\(me&&!msgRealtimeReady\)\{subOn=false;sub\(\)\}/);
+  assert.match(app, /document\.addEventListener\('visibilitychange',function\(\)\{if\(document\.hidden\)[\s\S]*?if\(me&&!msgRealtimeReady\)\{subOn=false;sub\(\)\}/);
+  assert.match(app, /if\(tab==='chat'&&open\)\{loadChat\(\);/);
+});
