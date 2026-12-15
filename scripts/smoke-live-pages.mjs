@@ -41,6 +41,9 @@ if (isPullRequest) {
       !app.includes("function malRetrySession()")) {
     throw new Error("PR candidate HTML and app-core must include bounded auth-session recovery.");
   }
+  if (!app.includes("function malSafeProfilePart(label,renderer)") || !app.includes("typeof x==='string'&&x.indexOf('🗣')<0") || !app.includes("typeof p==='object'&&!Array.isArray(p)&&p.id") || !app.includes("Date indisponible")) {
+    throw new Error("Moi profile rendering must isolate optional sections and ignore malformed profile, blocked-member and feedback values.");
+  }
   if (!app.includes('function malLoadDiscoveryExtras(uid)') || !app.includes('async function loadMyAvis()') || !app.includes("tab==='me')return") ||
       !app.includes("var existing=Array.from(nav.querySelectorAll('button[data-k]'))") ||
       !app.includes("if(!same){") ||
