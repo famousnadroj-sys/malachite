@@ -77,6 +77,7 @@ if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes
 
 const appCore = await get("app-core.js?v=20261215-profile-render-v209", "rpc('update_my_preferences'");
 if (!appCore.includes('function malLoadDiscoveryExtras(uid)') || !appCore.includes('async function loadMyAvis()')) throw new Error('Moi tab must defer discovery-only loading and bound its personal reviews request.');
+if (!appCore.includes('var discoveryListPromise=') || !appCore.includes('var personalResults=await Promise.allSettled([') || !appCore.includes('Ton profil personnel reste accessible.')) throw new Error('Moi must load its own profile independently of the discovery feed.');
 if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.includes("function malRetrySession()")) {
   throw new Error("The deployed app core must include v170 auth-session retry and explicit recovery.");
 }
