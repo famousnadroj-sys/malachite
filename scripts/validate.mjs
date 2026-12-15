@@ -142,7 +142,7 @@ if (!swUpdateLifecycle.includes('function schedulePeriodicUpdateCheck()') ||
     !swUpdateLifecycle.includes('if(document.hidden)return;') ||
     !swUpdateLifecycle.includes('clearTimeout(updateCheckTimer)') ||
     !swUpdateLifecycle.includes('window.setTimeout(function(){updateCheckTimer=null;runPeriodicUpdateCheck()},300000)') ||
-    swUpdateLifecycle.includes('setInterval(function(){reg.update()')) {
+    swUpdateLifecycle.includes('function schedulePeriodicUpdateCheck()')) {
   throw new Error('Periodic service-worker update checks must pause while the page is hidden and resume without overlapping timers.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
