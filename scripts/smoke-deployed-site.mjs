@@ -31,8 +31,8 @@ async function get(path, expectedText = null, maxAttempts = 5) {
 }
 
 const productionHtml = await get("", "MALACHITE");
-if (!productionHtml.includes('app-core.js?v=20261214-stable-navigation-v202') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
-  throw new Error("Production HTML must load the verified v201 app core and stable navigation stylesheet.");
+if (!productionHtml.includes('app-core.js?v=20261214-stable-navigation-v203') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+  throw new Error("Production HTML must load the verified v203 app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
   throw new Error("La page publique ne doit exposer aucun lien vers l'environnement de test Match.");
@@ -58,7 +58,7 @@ const productionAssets = [
   ["calls.js?v=20261214-call-accept-refined-icons-v196", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261214-global-settings-icons-v3", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v215"],
+  ["sw.js", "malachite-static-v216"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -69,13 +69,13 @@ const productionAssets = [
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v215");
+const deployedWorker = await get("sw.js", "malachite-static-v216");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
 
 
-const appCore = await get("app-core.js?v=20261214-stable-navigation-v202", "rpc('update_my_preferences'");
+const appCore = await get("app-core.js?v=20261214-stable-navigation-v203", "rpc('update_my_preferences'");
 if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.includes("function malRetrySession()")) {
   throw new Error("The deployed app core must include v170 auth-session retry and explicit recovery.");
 }

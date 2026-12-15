@@ -1692,7 +1692,12 @@ function go(t,forceRefresh){
  // while their independent requests completed. Hold intermediate draws and
  // paint the destination once with the final data snapshot.
  var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;
- malNavigationRenderHold=coalesceRender?generation:0;
+ malNavigationRenderHold=0;
+ if(coalesceRender){
+  // Paint the destination immediately from the current snapshot; network refreshes follow.
+  draw(true);
+  malNavigationRenderHold=generation;
+ }
  if(t==='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}else if(t==='home'||t==='search'||t==='me'){
   refreshTask=load(!!forceRefresh).then(renderIfCurrent);
  }else if(t==='match'){
