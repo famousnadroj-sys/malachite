@@ -16,6 +16,29 @@ if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPrevie
 const html = fs.readFileSync('index.html', 'utf8');
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
 
+// Keep the deployed shell and its service-worker routing list aligned with real files.
+function assertLocalAssetExists(raw, origin) {
+  if (!raw || /^(?:[a-z]+:|\/\/|#|data:)/i.test(raw)) return;
+  const pathname = raw.split(/[?#]/, 1)[0];
+  if (!pathname) return;
+  const normalized = path.posix.normalize(path.posix.join(path.posix.dirname(origin), pathname));
+  const target = normalized === '.' || normalized === './' ? 'index.html' : normalized.replace(/^\.\//, '');
+  if (!fs.existsSync(target)) throw new Error('Missing local runtime asset referenced by ' + origin + ': ' + raw + ' (' + target + ')');
+}
+for (const match of html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+  assertLocalAssetExists(match[1], 'index.html');
+}
+for (const match of html.matchAll(/<link\\b[^>]*\\bhref=["']([^"']+)["'][^>]*>/gi)) {
+  const tag = match[0];
+  if (/\\brel=["'](?:stylesheet|icon|manifest|preload|modulepreload)["']/i.test(tag)) assertLocalAssetExists(match[1], 'index.html');
+}
+const workerSourceForAssets = fs.readFileSync('sw.js', 'utf8');
+const appShellBlock = workerSourceForAssets.match(/const APP_SHELL = \\[([\\s\\S]*?)\\];/);
+if (!appShellBlock) throw new Error('Service-worker static asset list is missing.');
+for (const match of appShellBlock[1].matchAll(/["']([^"']+)["']/g)) {
+  assertLocalAssetExists(match[1], 'sw.js');
+}
+
 if (!coreSource.includes('var malLastRenderedHTML=null,malLastRenderedTab=null;') ||
     !coreSource.includes('malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML')) {
   throw new Error('Identical page snapshots must not replace the live DOM and restart layout/entrance work.');
@@ -81,7 +104,7 @@ if (!updateAppCore.includes('window.malCheckForServiceWorkerUpdate=function()') 
   throw new Error('Manual refresh must be able to request a fresh Service Worker update check.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v224') ||
+if (!startupWorker.includes('malachite-static-v225') ||
     !startupWorker.includes('cache: "no-cache"') ||
     !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
     !startupWorker.includes('cachedExact.then(async (cached) =>') ||
