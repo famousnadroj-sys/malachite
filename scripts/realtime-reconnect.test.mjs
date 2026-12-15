@@ -35,3 +35,15 @@ test('presence recovery runs after connectivity returns and foreground resume', 
   assert.match(app, /presenceReconnectAttempt=0/);
   assert.match(app, /function stopPresence\(\)[\s\S]*?clearTimeout\(presenceReconnectTimer\)/);
 });
+
+test('typing indicators recover after channel errors with bounded retries', () => {
+  assert.match(app, /function scheduleTypingReconnect\(id\)/);
+  assert.match(app, /Math\.min\(30000,1000\*Math\.pow\(2,Math\.min\(typingReconnectAttempt,5\)\)\)/);
+  assert.match(app, /status==='CHANNEL_ERROR'\|\|status==='TIMED_OUT'\|\|status==='CLOSED'[\s\S]*?scheduleTypingReconnect\(id\)/);
+  assert.match(app, /if\(typingChannel!==channel\)return/);
+});
+
+test('typing reconnect stops when the conversation closes and resumes on foreground or network return', () => {
+  assert.match(app, /function closeTypingChannel\(\)[\s\S]*?clearTimeout\(typingReconnectTimer\)/);
+  assert.match(app, /if\(me&&tab==='chat'&&open&&typingTarget===open&&!typingChannel\)startTypingChannel\(open\)/);
+});
