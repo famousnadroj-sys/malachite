@@ -1904,5 +1904,29 @@ main#v .card:hover,main#v .plan:hover,main#v .row:hover,main#v .dcard:hover,main
 @media(max-width:360px){nav#nav button span svg{width:16px!important;height:16px!important}nav#nav button small{font-size:7px!important}}
 </style>
 
+
+<style id="malachite-motion-lock-v1">
+/* Keep the app shell visually still while switching tabs and refreshing data. */
+body:not(.mal-chat-mode)>header,
+body:not(.mal-chat-mode)>header *,
+nav#nav,nav#nav *,
+main#v,main#v *,
+main#v::before,main#v::after,
+main#v *::before,main#v *::after{
+ animation:none!important;
+ transition:none!important;
+ scroll-behavior:auto!important;
+}
+main#v .mal-card-cover img,
+main#v .mal-profile-card,
+main#v .hero,
+main#v .ml-hero,
+main#v .ml-reveal,
+main#v .mal-step-content{
+ animation:none!important;
+ transition:none!important;
+}
+</style>
+
 </body>
 </html>
