@@ -21,7 +21,7 @@ if (!coreSource.includes('var malLastRenderedHTML=null,malLastRenderedTab=null;'
   throw new Error('Identical page snapshots must not replace the live DOM and restart layout/entrance work.');
 }
 const startupBackground = coreSource.slice(coreSource.indexOf('var backgroundTimer=window.setTimeout(function(){'), coreSource.indexOf('background.catch(function(err){if(seq===loadSeq)console.warn(\'Chargement secondaire Malachite\',err)});'));
-if (!startupBackground || /loadRdv\\(\\)|loadAns\\(\\)|loadMyAvis\\(\\)|loadMatchData\\(\\)/.test(startupBackground)) {
+if (!startupBackground || ['loadRdv()','loadAns()','loadMyAvis()','loadMatchData()'].some(function(call){return startupBackground.includes(call)})) {
   throw new Error('Startup must defer non-current-tab data requests instead of competing with first interaction.');
 }
 if (!coreSource.includes('Promise.allSettled([loadAns(),loadMatchData()])') ||
