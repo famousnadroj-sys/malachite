@@ -107,3 +107,11 @@ test('Supabase CDN fallback uses the published UMD filename', () => {
   assert.ok(worker.includes('https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'));
   assert.doesNotMatch(worker, /supabase\.min\.js/);
 });
+
+ 
+test('an open conversation refreshes messages immediately after network reconnection', () => {
+  const start = app.indexOf("window.addEventListener('online',function(){");
+  assert.ok(start >= 0, 'the app must handle network reconnection');
+  const handler = app.slice(start, start + 600);
+  assert.match(handler, /if\(tab==='chat'&&open\)\{loadChat\(\);/);
+});
