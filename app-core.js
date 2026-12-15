@@ -1246,19 +1246,45 @@ function malSyncNavigationState(){var nav=$('nav');if(!nav)return;Array.from(nav
 function goTab(k){if(!k||!me||malStartupPending)return;if(k==='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k);malSyncNavigationState()}
 // One delegated click path only: native touch already produces a click.
 // Avoid competing touchend/pointerup/click handlers that can trigger two renders.
+function malNavigationButtonFromEvent(event){
+ var path=event&&typeof event.composedPath==='function'?event.composedPath():[];
+ for(var i=0;i<path.length;i++){
+  var node=path[i];
+  if(node&&node.matches&&node.matches('nav#nav button[data-k]'))return node;
+ }
+ var target=event&&event.target;
+ if(target&&target.nodeType===3)target=target.parentElement;
+ return target&&target.closest?target.closest('nav#nav button[data-k]'):null;
+}
 function malActivateNavigation(event){
- if(event.type!=='click')return;
- var target=event.target;
- var button=target&&target.closest?target.closest('nav#nav button[data-k]'):null;
- if(!button||button.disabled||malStartupPending||!me)return;
+ if(!event||event.type!=='click'||event.__malNavigationHandled)return;
+ var button=malNavigationButtonFromEvent(event);
+ if(!button)return;
+ event.__malNavigationHandled=true;
+ if(button.disabled||malStartupPending||!me)return;
  var key=button.getAttribute('data-k');if(!key)return;
- event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+ event.preventDefault();event.stopPropagation();
  goTab(key);
 }
 function malBindStableNavigation(){
- if(document.__malStableNavigationBound)return;
- document.__malStableNavigationBound=true;
- document.addEventListener('click',malActivateNavigation,true);
+ // Window capture survives nav replacement and catches SVG/text taps on Android WebView.
+ if(!window.__malStableNavigationBound){
+  window.__malStableNavigationBound=true;
+  window.addEventListener('click',malActivateNavigation,true);
+ }
+ // Keep a second, local route on the live nav as a fallback if a host/WebView
+ // drops the window-level click while restoring a page after service-worker reload.
+ var nav=$('nav');
+ if(nav&&!nav.__malLocalNavigationBound){
+  nav.__malLocalNavigationBound=true;
+  nav.addEventListener('click',malActivateNavigation,true);
+ }
+ var buttons=nav?nav.querySelectorAll('button[data-k]'):[];
+ Array.prototype.forEach.call(buttons,function(button){
+  if(button.__malDirectNavigationBound)return;
+  button.__malDirectNavigationBound=true;
+  button.addEventListener('click',malActivateNavigation,true);
+ });
 }
 function online(p){if(!p||!p.id)return false;if(presenceReady)return !!onlineIds[p.id];return !!(p.derniere_vue&&Date.now()-new Date(p.derniere_vue)<120000)}
 function presence(p){
@@ -1725,7 +1751,7 @@ sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupP
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-malResumeAt<1500)return;malResumeBusy=true;malResumeAt=Date.now();try{var r=await malReadSessionWithRetry();if(r.error)throw r.error;var next=r.data&&r.data.session?r.data.session.user:null;var sameWarmUser=!!(next&&me&&next.id===me.id&&loadedUid===next.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<60000);me=next;if(me){restoreMalView();if(sameWarmUser){draw(true);if(tab==='chat'&&open)loadChat();return}await load();if(tab==='chat'&&open)await loadChat()}else{open=null;msgs=[]}draw(true)}catch(e){console.warn('Malachite session refresh failed',e);draw(true)}finally{malResumeBusy=false}}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)malResumeSession()});
-window.addEventListener('pageshow',function(e){if(e.persisted)malResumeSession()});
+window.addEventListener('pageshow',function(e){if(e.persisted)malResumeSession();window.setTimeout(function(){if(!malStartupPending&&me){malBindStableNavigation();malRenderNavigation();malSyncNavigationState()}},0)});
 draw();
 window.__malStartupWatchdogTimer=window.setTimeout(function(){
  if(!malStartupPending)return;
