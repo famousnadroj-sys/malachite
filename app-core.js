@@ -965,6 +965,31 @@ function scheduleMessageChannelReconnect(){
   sub();
  },delay);
 }
+var backgroundTaskTimers={poll:null,match:null,beat:null};
+function stopBackgroundTaskTimers(){
+ Object.keys(backgroundTaskTimers).forEach(function(key){
+  if(backgroundTaskTimers[key])clearTimeout(backgroundTaskTimers[key]);
+  backgroundTaskTimers[key]=null;
+ });
+}
+function scheduleBackgroundTask(key,task,delay){
+ if(!me||document.hidden)return;
+ if(backgroundTaskTimers[key])clearTimeout(backgroundTaskTimers[key]);
+ backgroundTaskTimers[key]=setTimeout(function(){
+  backgroundTaskTimers[key]=null;
+  if(!me||document.hidden)return;
+  Promise.resolve().then(task).catch(function(error){console.warn('Tâche de fond Malachite',key,error)}).finally(function(){
+   if(me&&!document.hidden)scheduleBackgroundTask(key,task,delay);
+  });
+ },delay);
+}
+function startBackgroundTaskTimers(){
+ stopBackgroundTaskTimers();
+ if(!me||document.hidden)return;
+ scheduleBackgroundTask('poll',poll,120000);
+ scheduleBackgroundTask('match',function(){if(tab!=='chat')matchPoll()},180000);
+ scheduleBackgroundTask('beat',beat,120000);
+}
 function sub(){
  if(!me)return;
  if(subOn&&subUserId===me.id)return;
@@ -972,7 +997,7 @@ function sub(){
  if(msgChannel){var previousChannel=msgChannel;msgChannel=null;sb.removeChannel(previousChannel)}
  subOn=true;subUserId=me.id;msgRealtimeReady=false;
  if(!backgroundTimersStarted){
-  backgroundTimersStarted=true;setInterval(poll,120000);poll();if(tab!=='chat')matchPoll();setInterval(function(){if(tab!=='chat')matchPoll()},180000);initSW();setInterval(beat,120000);beat();document.addEventListener('visibilitychange',function(){if(document.hidden){beat(true);if(presenceChannel)presenceChannel.untrack().catch(function(e){console.warn('Arrêt de présence',e)})}else{if(me&&!msgRealtimeReady){subOn=false;sub()}if(me&&!presenceReady)restartPresence();if(me&&tab==='chat'&&open&&typingTarget===open&&!typingChannel)startTypingChannel(open);trackPresence();beat();poll();matchPoll();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après retour',e)});if(tab==='chat'&&open)markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après retour au premier plan',e)})}});window.addEventListener('pagehide',function(){beat(true)});window.addEventListener('online',function(){if(me&&!msgRealtimeReady){subOn=false;sub()}if(me&&!presenceReady)restartPresence();if(me&&tab==='chat'&&open&&typingTarget===open&&!typingChannel)startTypingChannel(open);trackPresence();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après reconnexion',e)});if(tab==='chat'&&open){loadChat();markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après reconnexion',e)})}});
+  backgroundTimersStarted=true;startBackgroundTaskTimers();poll();if(tab!=='chat')matchPoll();initSW();beat();document.addEventListener('visibilitychange',function(){if(document.hidden){stopBackgroundTaskTimers();beat(true);if(presenceChannel)presenceChannel.untrack().catch(function(e){console.warn('Arrêt de présence',e)})}else{startBackgroundTaskTimers();if(me&&!msgRealtimeReady){subOn=false;sub()}if(me&&!presenceReady)restartPresence();if(me&&tab==='chat'&&open&&typingTarget===open&&!typingChannel)startTypingChannel(open);trackPresence();beat();poll();matchPoll();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après retour',e)});if(tab==='chat'&&open)markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après retour au premier plan',e)})}});window.addEventListener('pagehide',function(){beat(true)});window.addEventListener('online',function(){if(me&&!msgRealtimeReady){subOn=false;sub()}if(me&&!presenceReady)restartPresence();if(me&&tab==='chat'&&open&&typingTarget===open&&!typingChannel)startTypingChannel(open);trackPresence();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après reconnexion',e)});if(tab==='chat'&&open){loadChat();markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après reconnexion',e)})}});
  }
  startPresence();
  var channel=sb.channel('msgs-'+me.id);
