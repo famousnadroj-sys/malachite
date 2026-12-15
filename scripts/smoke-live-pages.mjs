@@ -65,8 +65,9 @@ if (isPullRequest) {
       !html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
     throw new Error("PR candidate is missing responsive mobile header and visible active-tab styling.");
   }
-  if (!worker.includes('networkPage.then((fresh) => fresh || cachedPage)') || !worker.includes('refresh.then(async (fresh) =>')) {
-    throw new Error("PR candidate service worker must use network-first startup with an offline cache fallback.");
+  if (!worker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
+      !worker.includes('cachedExact.then(async (cached) =>') || !worker.includes('if (cached) return cached;')) {
+    throw new Error("PR candidate service worker must preserve network-first HTML recovery and serve cached static assets immediately.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
     throw new Error("PR candidate service worker is not aligned to the website call assets and cache v180.");
