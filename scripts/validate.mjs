@@ -348,7 +348,7 @@ const requiredFrontend = [
   'function mascotHint()',
   "persistSession:true",
   "function malStartupView()",
-  "malAvatarPanel()+blockedPanel()+",
+  "malSafeProfilePart('avatar',malAvatarPanel)+malSafeProfilePart('membres bloqués',blockedPanel)+",
   "avatar:avatarForSave",
   "mal-discover-avatar",
   'manifest.webmanifest',
