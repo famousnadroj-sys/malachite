@@ -22,8 +22,8 @@ test('versioned assets prefer the current network release and use cache only off
   assert.ok(cached > fresh, 'exact cache is consulted only after network failure');
   assert.ok(stale > cached, 'ignoreSearch remains the final offline fallback');
   assert.match(worker, /cache: "no-cache"/);
-  assert.match(worker, /AbortSignal\\.timeout\\(12000\\)/);
-  assert.match(worker, /event\\.waitUntil\\(refresh\\.then\\(\\(\\) => undefined\\)\\)/);
+  assert.match(worker, /AbortSignal\.timeout\(12000\)/);
+  assert.match(worker, /event\.waitUntil\(refresh\.then\(\(\) => undefined\)\)/);
 });
 
 test('critical shell installation retries once with a bounded timeout', () => {
