@@ -928,7 +928,7 @@ async function trt(id,ok){
 }async function moderate(id,status){if(!me||!await malCheckAdminAccess())return;var r=await sb.from('signalements').update({statut:status,traite_par:me.id,traite_le:new Date().toISOString()}).eq('id',id);if(r.error){alert('Impossible de traiter le signalement : '+r.error.message);return}loadAdm()}
 async function suspendMember(id){if(!me||!await malCheckAdminAccess())return;var reason=prompt('Motif de suspension (300 caractères maximum) :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>300){alert('Le motif est obligatoire et limité à 300 caractères.');return}if(!confirm('Confirmer la suspension de ce compte ?'))return;var r=await sb.functions.invoke('admin-user-moderation',{body:{user_id:id,action:'suspend',reason:reason}});if(r.error){alert('Suspension impossible : '+(r.data&&r.data.error?r.data.error:r.error.message));return}alert('Suspension enregistrée et transmise à Auth.');await loadAdm()}
 async function toggleBlock(id){var isBlocked=blocked.indexOf(id)>-1;if(!confirm(isBlocked?'Débloquer ce membre ?':'Bloquer ce membre ? Il ne pourra plus voir ton profil ni t’envoyer de messages.'))return;var r=isBlocked?await sb.from('blocages').delete().eq('user_id',me.id).eq('cible',id):await sb.from('blocages').insert({user_id:me.id,cible:id});if(r.error){alert('Action impossible : '+r.error.message);return}await load();if(!isBlocked&&open===id){open=null;go('home')}else{if(open===id){blockedCheckedFor=null;await loadChat()}draw(true)}}
-var payOpen=false,subOn=false;
+var payOpen=false,subOn=false,msgReconnectTimer=null,msgReconnectAttempt=0;
 function handleOwnMessageEvent(payload){
  var row=payload&&payload.new;if(!row||!me||(row.de!==me.id&&row.a!==me.id))return;
  var other=row.de===me.id?row.a:row.de,incoming=row.a===me.id&&row.de!==me.id;
@@ -953,24 +953,43 @@ function handleOwnMessageEvent(payload){
   else updNav();
  }else if(incoming)updNav();
 }
+function scheduleMessageChannelReconnect(){
+ msgRealtimeReady=false;subOn=false;
+ if(msgReconnectTimer)return;
+ var delay=Math.min(30000,1000*Math.pow(2,Math.min(msgReconnectAttempt,5)));
+ msgReconnectAttempt=Math.min(msgReconnectAttempt+1,5);
+ msgReconnectTimer=setTimeout(function(){
+  msgReconnectTimer=null;
+  if(!me||me.id!==subUserId)return;
+  if(document.hidden){scheduleMessageChannelReconnect();return}
+  sub();
+ },delay);
+}
 function sub(){
  if(!me)return;
  if(subOn&&subUserId===me.id)return;
- if(msgChannel){sb.removeChannel(msgChannel);msgChannel=null}
+ if(msgReconnectTimer){clearTimeout(msgReconnectTimer);msgReconnectTimer=null}
+ if(msgChannel){var previousChannel=msgChannel;msgChannel=null;sb.removeChannel(previousChannel)}
  subOn=true;subUserId=me.id;msgRealtimeReady=false;
  if(!backgroundTimersStarted){
-  backgroundTimersStarted=true;setInterval(poll,120000);poll();if(tab!=='chat')matchPoll();setInterval(function(){if(tab!=='chat')matchPoll()},180000);initSW();setInterval(beat,120000);beat();document.addEventListener('visibilitychange',function(){if(document.hidden){beat(true);if(presenceChannel)presenceChannel.untrack().catch(function(e){console.warn('Arrêt de présence',e)})}else{trackPresence();beat();poll();matchPoll();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après retour',e)});if(tab==='chat'&&open)markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après retour au premier plan',e)})}});window.addEventListener('pagehide',function(){beat(true)});window.addEventListener('online',function(){trackPresence();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après reconnexion',e)});if(tab==='chat'&&open){loadChat();markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après reconnexion',e)})}});
+  backgroundTimersStarted=true;setInterval(poll,120000);poll();if(tab!=='chat')matchPoll();setInterval(function(){if(tab!=='chat')matchPoll()},180000);initSW();setInterval(beat,120000);beat();document.addEventListener('visibilitychange',function(){if(document.hidden){beat(true);if(presenceChannel)presenceChannel.untrack().catch(function(e){console.warn('Arrêt de présence',e)})}else{if(me&&!msgRealtimeReady){subOn=false;sub()}trackPresence();beat();poll();matchPoll();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après retour',e)});if(tab==='chat'&&open)markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après retour au premier plan',e)})}});window.addEventListener('pagehide',function(){beat(true)});window.addEventListener('online',function(){if(me&&!msgRealtimeReady){subOn=false;sub()}trackPresence();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après reconnexion',e)});if(tab==='chat'&&open){loadChat();markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après reconnexion',e)})}});
  }
  startPresence();
- msgChannel=sb.channel('msgs-'+me.id)
+ var channel=sb.channel('msgs-'+me.id);
+ msgChannel=channel;
+ channel
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'a=eq.'+me.id},handleOwnMessageEvent)
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'de=eq.'+me.id},handleOwnMessageEvent)
   .on('postgres_changes',{event:'*',schema:'public',table:'message_receipts',filter:'sender_id=eq.'+me.id},handleReceiptEvent)
   .subscribe(function(status,error){
+   if(msgChannel!==channel)return;
    if(status==='SUBSCRIBED'){
-    msgRealtimeReady=true;if(tab==='chat'&&open)loadChat();
+    msgRealtimeReady=true;msgReconnectAttempt=0;
+    if(msgReconnectTimer){clearTimeout(msgReconnectTimer);msgReconnectTimer=null}
+    if(tab==='chat'&&open)loadChat();
    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
     msgRealtimeReady=false;console.warn('Canal de messagerie Realtime indisponible : '+status,error||'');
+    scheduleMessageChannelReconnect();
    }
   });
  syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation des accusés',e)});
