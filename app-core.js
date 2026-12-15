@@ -1750,7 +1750,14 @@ function go(t,forceRefresh){
   malNavigationRenderHold=generation;
  }
  if(t==='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}else if(t==='home'||t==='search'||t==='me'){
-  refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;if(t==='me')return loadMyAvis();return malLoadDiscoveryExtras(me.id)}).then(renderIfCurrent);
+  refreshTask=load(!!forceRefresh).then(function(){
+  if(tab!==t||generation!==malNavigationGeneration)return;
+  if(t==='me'){
+   var profileUid=me.id;
+   return Promise.allSettled([loadMyAvis(),sb.rpc('my_blocked_profiles').then(function(r){if(me&&me.id===profileUid&&!r.error)blockedProfiles=r.data||[];else if(r.error)console.warn('Liste des membres bloqués indisponible',r.error)})]);
+  }
+  return malLoadDiscoveryExtras(me.id);
+ }).then(renderIfCurrent);
  }else if(t==='match'){
   refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return malLoadDiscoveryExtras(me.id)}).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return Promise.allSettled([loadAns(),loadMatchData()])}).then(renderIfCurrent);
  }else if(t==='calls'){
