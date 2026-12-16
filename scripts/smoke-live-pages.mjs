@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261214-call-accept-refined-icons-v196";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v245";
+const staticCacheMarker = "malachite-static-v246";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -122,8 +122,8 @@ async function get(path, expected, cacheBust = false) {
 const appCoreAsset = "app-core.js?v=20261216-android-resume-recovery-v9";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
-  "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js",
 ]) {
   if (!html.includes(url)) throw new Error("Live page is not using the valid Supabase UMD asset path: " + url);
 }
