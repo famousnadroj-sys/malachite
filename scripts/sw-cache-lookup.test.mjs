@@ -52,7 +52,7 @@ test('profile refresh does not clear the last successful member list', () => {
   assert.match(app, /var cachedMine=mine,directMine=!self\.error&&self\.data\?self\.data:null/);
   assert.match(app, /if\(directMine\)mine=directMine;\s*else if\(cachedMine\)mine=cachedMine/);
   assert.match(app, /var privateDataPromise=Promise\.resolve\(\)/);
-  assert.match(app, /self=await retryProfileQuery\(function\(\)\{return sb\.from\('profiles'\)\.select\(profileColumns\)\.eq\('id',uid\)\.maybeSingle\(\)\},7000\)/);
+  assert.match(app, /self=await retryProfileQuery\(function\(\)\{return sb\.from\('profiles'\)\.select\(profileColumns\)\.eq\('id',uid\)\.maybeSingle\(\)\},5500\)/);
   assert.match(app, /var discoveryListPromise=Promise\.resolve\(\)/);
 });
 
@@ -100,7 +100,7 @@ test('foreground resume invalidates stale profile reads and rebuilds realtime co
 test('profile and notification refreshes have bounded network waits', () => {
   assert.match(app, /async function retryProfileQuery\(makeQuery,timeoutMs\)/);
   assert.match(app, /for\(var attempt=0;attempt<2;attempt\+\+\)/);
-  assert.match(app, /AbortSignal\.timeout\(timeoutMs\|\|7000\)/);
+  assert.match(app, /AbortSignal\.timeout\(timeoutMs\|\|5500\)/);
   assert.match(app, /if\(r\.error\)\{msg='Impossible de charger les rendez-vous/);
   assert.match(ux, /AbortSignal\.timeout\(15000\)/);
   assert.match(ux, /query\.abortSignal\(notificationSignal\)/);
