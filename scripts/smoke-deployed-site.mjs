@@ -46,8 +46,8 @@ if (productionHtml.includes("MALACHITE · ENVIRONNEMENT DE TEST") ||
 }
 
 for (const url of [
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
-  "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js",
 ]) {
   if (!productionHtml.includes(url)) throw new Error("Production page is not using the valid Supabase UMD asset path: " + url);
 }
@@ -58,7 +58,7 @@ const productionAssets = [
   ["calls.js?v=20261214-call-accept-refined-icons-v196", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261214-global-settings-icons-v3", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v245"],
+  ["sw.js", "malachite-static-v246"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -69,7 +69,7 @@ const productionAssets = [
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v245");
+const deployedWorker = await get("sw.js", "malachite-static-v246");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
