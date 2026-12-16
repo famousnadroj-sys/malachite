@@ -1073,7 +1073,8 @@ if (!currentUser() || typeof window.go !== 'function') {
     galleryObserver.observe(document.body, { childList: true, subtree: true });
   }
   if (currentUser()) refreshInbox(true);
-  window.setInterval(function () { if (!document.hidden && currentUser()) refreshInbox(true); }, 30000);
+  // Respect the inbox cache: the 30s wake-up must not force two database reads each time.
+  window.setInterval(function () { if (!document.hidden && currentUser()) refreshInbox(false); }, 30000);
   window.addEventListener('pageshow', function () { if (currentUser()) ensureBell(); });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && currentUser()) { ensureBell(); refreshInbox(true); }
