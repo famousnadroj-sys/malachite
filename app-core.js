@@ -321,10 +321,22 @@ async function loadInternal(force){
   profileListStatus='loading';loadedUid=null;profilesLoadedAt=0;
  }
  var profileColumns='id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private';
- var loadSignal=typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(20000):null;
- function boundProfileQuery(query){return loadSignal&&query&&typeof query.abortSignal==='function'?query.abortSignal(loadSignal):query}
+ async function retryProfileQuery(makeQuery,timeoutMs){
+  var lastError=null;
+  for(var attempt=0;attempt<2;attempt++){
+   try{
+    var query=makeQuery(),signal=typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(timeoutMs||7000):null;
+    if(signal&&query&&typeof query.abortSignal==='function')query=query.abortSignal(signal);
+    var result=await query;
+    if(!result.error)return result;
+    lastError=result.error;
+   }catch(error){lastError=error}
+   if(attempt===0)await new Promise(function(resolve){window.setTimeout(resolve,250)});
+  }
+  return {data:null,error:lastError||new Error('Lecture du profil impossible après une nouvelle tentative.')};
+ }
  // Discovery is independent: a slow or failed feed must not block the member's own profile.
- var discoveryListPromise=Promise.resolve().then(function(){return boundProfileQuery(sb.from('profiles').select(profileColumns).order('created_at',{ascending:false}).limit(60))}).then(function(result){
+ var discoveryListPromise=Promise.resolve().then(function(){return retryProfileQuery(function(){return sb.from('profiles').select(profileColumns).order('created_at',{ascending:false}).limit(60)},7000)}).then(function(result){
   if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
   if(result.error){
    profileListStatus=preserveCachedProfiles?'ready':'error';
@@ -349,9 +361,9 @@ async function loadInternal(force){
   return {data:null,error:error};
  });
  // The member profile is the critical path. Never make it wait for private metadata.
- var privateDataPromise=Promise.resolve().then(function(){return boundProfileQuery(sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle())}).catch(function(error){return {data:null,error:error}});
+ var privateDataPromise=Promise.resolve().then(function(){return retryProfileQuery(function(){return sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle()},7000)}).catch(function(error){return {data:null,error:error}});
  var self;
- try{self=await boundProfileQuery(sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle())}
+ try{self=await retryProfileQuery(function(){return sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle()},7000)}
  catch(selfError){self={data:null,error:selfError}}
  if(seq!==loadSeq||!me||me.id!==uid)return;
  var q={data:priv||{},error:null};
