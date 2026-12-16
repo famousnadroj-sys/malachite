@@ -31,7 +31,7 @@ async function get(path, expectedText = null, maxAttempts = 5) {
 }
 
 const productionHtml = await get("", "MALACHITE");
-if (!productionHtml.includes('app-core.js?v=20261216-android-resume-recovery-v10') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!productionHtml.includes('app-core.js?v=20261216-startup-budget-v11') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the verified v203 app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -58,7 +58,7 @@ const productionAssets = [
   ["calls.js?v=20261214-call-accept-refined-icons-v196", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261214-global-settings-icons-v3", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v248"],
+  ["sw.js", "malachite-static-v249"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -69,7 +69,7 @@ const productionAssets = [
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v248");
+const deployedWorker = await get("sw.js", "malachite-static-v249");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -81,7 +81,7 @@ if (!deployedWorker.includes('Serve it immediately') ||
 }
 
 
-const appCore = await get("app-core.js?v=20261216-android-resume-recovery-v10", "rpc('update_my_preferences'");
+const appCore = await get("app-core.js?v=20261216-startup-budget-v11", "rpc('update_my_preferences'");
 if (!appCore.includes('function malLoadDiscoveryExtras(uid)') || !appCore.includes('async function loadMyAvis()')) throw new Error('Moi tab must defer discovery-only loading and bound its personal reviews request.');
 if (!appCore.includes('var discoveryListPromise=') || !appCore.includes('var privateDataPromise=Promise.resolve()') && !appCore.includes('var personalResults=await Promise.allSettled([') || !appCore.includes('Ton profil personnel reste accessible.')) throw new Error('Moi must load its own profile independently of the discovery feed.');
 if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.includes("function malRetrySession()")) {
