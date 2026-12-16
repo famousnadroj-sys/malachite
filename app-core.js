@@ -321,6 +321,7 @@ async function loadInternal(force){
   profileListStatus='loading';loadedUid=null;profilesLoadedAt=0;
  }
  var profileColumns='id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private';
+ // Each critical profile read gets its own bounded retry instead of sharing a single startup deadline.
  async function retryProfileQuery(makeQuery,timeoutMs){
   var lastError=null;
   for(var attempt=0;attempt<2;attempt++){
