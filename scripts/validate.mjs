@@ -1315,7 +1315,7 @@ if (!supabaseLoader.includes('script.crossOrigin="anonymous"') ||
     !supabaseLoader.includes('https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js')) {
   throw new Error('Supabase SDK loader must reuse the preload request and preserve its CDN fallback.');
 }
-if (!supabaseLoader.includes('window.setTimeout(failed,8000') ||
+if (!supabaseLoader.includes('window.setTimeout(failed,16000') ||
     !supabaseLoader.includes('if(script.parentNode)script.parentNode.removeChild(script)') ||
     !supabaseLoader.includes('cdns.forEach(function(url)') ||
     !supabaseLoader.includes('var pending=cdns.length,settled=false,scripts=[];') ||
