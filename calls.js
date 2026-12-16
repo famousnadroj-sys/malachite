@@ -920,7 +920,7 @@ async function startPaymentRealtime(){
   },0);
  };
  var originalGo=window.go;
- if(typeof originalGo==='function')window.go=function(t){originalGo(t);if(t==='offres')setTimeout(loadMyPayments,0)};
+ if(typeof originalGo==='function')window.go=function(t,forceRefresh){originalGo(t,forceRefresh);if(t==='offres')setTimeout(loadMyPayments,0)};
 
 
  var callCenterBusy=false,callCenterRows=[],callCenterTimerStarted=false;
