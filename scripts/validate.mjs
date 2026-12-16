@@ -729,12 +729,12 @@ if (swCheck.status !== 0) {
   process.exit(swCheck.status || 1);
 }
 if (!sw.includes('./malachite-ai.js') || !sw.includes('malachite-static-v62')) throw new Error('AI Manager module must be cached and static cache version bumped.');
-if (!sw.includes('Network-first prevents a stale HTML shell from booting against newer assets.') ||
-    !sw.includes('cache: "no-cache"') ||
-    !sw.includes('AbortSignal.timeout(12000)') ||
-    !sw.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
-    !sw.includes('event.waitUntil(networkPage.then(() => undefined))')) {
-  throw new Error('Navigation must use network-first startup with a cached offline fallback and bounded timeout.');
+if (!sw.includes('Serve it immediately') ||
+    !sw.includes('const cached = await cache.match("./")') ||
+    !sw.includes('Serve cached files immediately') ||
+    !sw.includes('const cached = await cache.match(request)') ||
+    !sw.includes('await cache.put(request, response.clone())')) {
+  throw new Error('Navigation and static assets must use the verified release cache first and fetch only on cache misses.');
 }
 for (const asset of ['app-core.js','malachite-avatar-ui.js','malachite-chat-ui.js','malachite-avatar-helper.js','malachite-living-engine.js','malachite-premium-profiles.js']) if (!sw.includes(asset)) throw new Error('Deferred application asset missing from service-worker cache: '+asset);
 if (!sw.includes('storage') || !sw.includes('Authorization')) throw new Error('Service worker must bypass Supabase private APIs.');
@@ -1059,7 +1059,7 @@ if (!memberExperience.includes('button.parentNode !== header') ||
 
 if (!html.includes('malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
     !sw.includes('./malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
-    !sw.includes('malachite-static-v246')) {
+    !sw.includes('malachite-static-v247')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1212,7 +1212,7 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
     updateServiceWorker.includes('client.navigate(client.url)')) {
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
-if (!updateServiceWorker.includes('malachite-static-v246')) {
+if (!updateServiceWorker.includes('malachite-static-v247')) {
   throw new Error('Static cache version must change when a new release is prepared.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
@@ -1241,7 +1241,7 @@ if (!headMarkup.includes('rel="stylesheet" href="https://fonts.googleapis.com/cs
     headMarkup.includes('rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces')) {
   throw new Error('Optional Google Fonts must remain non-render-blocking with the system-font fallback.');
 }
-if (!serviceWorker.includes('malachite-static-v246')) {
+if (!serviceWorker.includes('malachite-static-v247')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
@@ -1304,7 +1304,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.120.1/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v246') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v247') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
@@ -1436,7 +1436,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v246')) {
+    !sw.includes('malachite-static-v247')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 
