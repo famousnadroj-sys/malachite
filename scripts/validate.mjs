@@ -169,6 +169,16 @@ if (!backgroundTaskBlock.includes('function stopBackgroundTaskTimers()') ||
     /setInterval\s*\(/.test(backgroundTaskBlock)) {
   throw new Error('Background polling and presence timers must pause while Malachite is hidden and resume when visible.');
 }
+const discoveryExtras = coreSource.slice(coreSource.indexOf('function malLoadDiscoveryExtras(uid){'), coreSource.indexOf('async function loadInternal(force){'));
+if (!discoveryExtras.includes('Photo signing is non-critical') ||
+    discoveryExtras.includes('await Promise.allSettled([othersPhotos])')) {
+  throw new Error('Discovery photo signing must remain asynchronous and must not block tab readiness.');
+}
+const notificationSource = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (!notificationSource.includes('refreshInbox(false); }, 30000);') ||
+    notificationSource.includes('refreshInbox(true); }, 30000);') {
+  throw new Error('Periodic notification refresh must respect the inbox cache instead of forcing duplicate database reads.');
+}
 const subscriptionBlock = coreSource.slice(coreSource.indexOf('function sub(){'), coreSource.indexOf('var cel={'));
 if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
     !subscriptionBlock.includes('stopBackgroundTaskTimers()') ||
