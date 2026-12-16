@@ -1529,6 +1529,8 @@ if (!foregroundRecoverySource.includes('loadSeq++;malProfileLoadPromise=null;mal
     !foregroundRecoverySource.includes('return task.finally(function(){if(malProfileLoadPromise===task)') ||
     !foregroundRecoverySource.includes('subOn=false;msgRealtimeReady=false;\n  restartPresence();sub();startBackgroundTaskTimers();') ||
     !foregroundRecoverySource.includes('await load(true);') ||
-    !foregroundRecoverySource.includes("window.addEventListener('pageshow',function(e){malResumeSession();")) {
+    !foregroundRecoverySource.includes("window.addEventListener('pageshow',function(e){malResumeSession();") ||
+    !foregroundRecoverySource.includes("window.addEventListener('focus',function(){malResumeSession()})") ||
+    !foregroundRecoverySource.includes("window.addEventListener('online',function(){malResumeSession()})")) {
   throw new Error('Foreground resume must refresh the session/profile and rebuild stale realtime connections after mobile tab suspension.');
 }
