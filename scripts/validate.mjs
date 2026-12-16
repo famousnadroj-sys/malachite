@@ -467,7 +467,7 @@ for (const item of [
 ]) {
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
 }
-if (!callsSource.includes("if(typeof originalSub==='function')window.sub=function(){originalSub();startInbox();startPaymentRealtime();startUserNotifications();refreshCallProviderStatus()};")) throw new Error('JaaS provider status must refresh after authentication and profile loading.');
+if (!callsSource.includes("var originalSub=window.sub;") || !callsSource.includes('Keep optional call/notification services out of the profile-load and auth callback stack.') || !callsSource.includes('startInbox();startPaymentRealtime();startUserNotifications();refreshCallProviderStatus();') || !callsSource.includes('if(!me||me.id!==uid)return;')) throw new Error('JaaS provider status and optional call services must start after authentication and profile loading without blocking the startup stack.');
 if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
     !callsSource.includes("if(window.MAL_PAYMENTS_ENABLED!==true)") ||
     !callsSource.includes("Paiements temporairement désactivés.")) {
