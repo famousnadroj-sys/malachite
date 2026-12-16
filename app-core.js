@@ -1021,7 +1021,7 @@ function startBackgroundTaskTimers(){
  stopBackgroundTaskTimers();
  if(!me||document.hidden)return;
  scheduleBackgroundTask('poll',poll,120000);
- scheduleBackgroundTask('match',function(){if(tab!=='chat')matchPoll()},180000);
+ scheduleBackgroundTask('match',function(){if(tab!=='chat')matchPoll()},300000);
  scheduleBackgroundTask('beat',beat,120000);
 }
 function sub(){
