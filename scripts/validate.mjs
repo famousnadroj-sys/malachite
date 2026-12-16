@@ -488,31 +488,23 @@ const serviceWorker = fs.readFileSync('sw.js', 'utf8');
 const navigationStart = serviceWorker.indexOf('if (request.mode === "navigate") {');
 const navigationEnd = serviceWorker.indexOf('const staticPaths', navigationStart);
 const navigationSource = navigationStart >= 0 && navigationEnd > navigationStart ? serviceWorker.slice(navigationStart, navigationEnd) : '';
-if (!navigationSource.includes('const cachedPage = cachePromise.then') ||
-    navigationSource.indexOf('event.waitUntil(networkPage.then(() => undefined))') < 0 ||
-    navigationSource.indexOf('event.waitUntil(networkPage.then(() => undefined))') > navigationSource.indexOf('event.respondWith(')) {
-  throw new Error('Navigation cache refresh must be registered before respondWith and remain inside the fetch event lifetime.');
+if (!navigationSource.includes('const cached = await cache.match("./")') ||
+    !navigationSource.includes('if (cached) return cached;') ||
+    !navigationSource.includes('Serve it immediately') ||
+    navigationSource.includes('AbortSignal.timeout(12000)')) {
+  throw new Error('Navigation must serve the verified release shell from cache immediately without a network wait on every launch.');
 }
 const staticLookupStart = serviceWorker.indexOf('const staticPaths');
 const staticLookupSource = staticLookupStart >= 0 ? serviceWorker.slice(staticLookupStart) : '';
-const staticRefreshStart = staticLookupSource.indexOf('const refresh = fetch(request, {');
-const staticRefreshEnd = staticLookupSource.indexOf('event.waitUntil(refresh.then(() => undefined))', staticRefreshStart);
-const staticRefreshSource = staticRefreshStart >= 0 && staticRefreshEnd > staticRefreshStart
-  ? staticLookupSource.slice(staticRefreshStart, staticRefreshEnd)
-  : '';
-if (!staticRefreshSource.includes('cache: "no-cache"') ||
-    !staticRefreshSource.includes('AbortSignal.timeout(12000)') ||
-    !staticRefreshSource.includes('cache.put(request, response.clone())') ||
-    !staticLookupSource.includes('const cachedExact = cachePromise.then') ||
-    !staticLookupSource.includes('refresh.then(async (fresh) =>') ||
-    !staticLookupSource.includes('if (fresh) return fresh;') ||
+if (!staticLookupSource.includes('const cached = await cache.match(request)') ||
     !staticLookupSource.includes('if (cached) return cached;') ||
-    !staticLookupSource.includes('cache.match(request, { ignoreSearch: true })') ||
-    !staticLookupSource.includes('return staleFallback || Response.error();') ||
+    !staticLookupSource.includes('await cache.put(request, response.clone())') ||
+    !staticLookupSource.includes('const response = await fetch(request, { cache: "no-cache" })') ||
+    !staticLookupSource.includes('Serve cached files immediately') ||
     !serviceWorker.includes('AbortSignal.timeout(30000)') ||
     !serviceWorker.includes('attempt < 2') ||
     !serviceWorker.includes('await self.skipWaiting();')) {
-  throw new Error('Static assets must prefer the current network release, retain exact and stale cache fallbacks for offline use, and retry critical installation assets before automatic activation.');
+  throw new Error('Static assets must be served from the verified release cache immediately and fetched only on cache misses; critical shell installation remains bounded and verified.');
 }
 if (!serviceWorker.includes('(auth|rest|storage|functions)') || !serviceWorker.includes('url.pathname')) {
   throw new Error('Supabase API and private data requests must stay outside the static asset cache.');
