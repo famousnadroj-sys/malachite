@@ -845,7 +845,7 @@ if (!frontend.includes("appendChatRows([temp])") || !frontend.includes("pendingN
 if (!frontend.includes("String(m.display_url).indexOf('blob:')===0")) throw new Error('Uploaded local media previews must still be replaced with private signed URLs.');
 if (frontend.includes("sb.channel('msgs').on('postgres_changes'")) throw new Error('Unfiltered global message realtime subscriptions are forbidden.');
 if (!frontend.includes("refreshTask=Promise.resolve(loadChat())") ||
-    !frontend.includes("if(open)return refreshTask.catch(function(error){console.warn('Chargement de la conversation impossible',error);if(tab==='chat')draw(true)})") ||
+    !frontend.includes("if(open)refreshTask=refreshTask.catch(function(error){console.warn('Chargement de la conversation impossible',error);if(tab==='chat')draw(true)})") ||
     !frontend.includes("if(tab==='chat'&&!document.hidden)loadChat()},20000)")) {
   throw new Error('Chat navigation must load messages, contain failed reads and retain a conditional fallback sync.');
 }
