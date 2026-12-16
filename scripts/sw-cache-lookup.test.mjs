@@ -80,8 +80,9 @@ test('manual refresh waits for the active view and bypasses warm cache', () => {
 });
 
 test('profile and notification refreshes have bounded network waits', () => {
-  assert.match(app, /AbortSignal\.timeout\(20000\)/);
-  assert.match(app, /query\.abortSignal\(loadSignal\)/);
+  assert.match(app, /async function retryProfileQuery\(makeQuery,timeoutMs\)/);
+  assert.match(app, /for\(var attempt=0;attempt<2;attempt\+\+\)/);
+  assert.match(app, /AbortSignal\.timeout\(timeoutMs\|\|7000\)/);
   assert.match(app, /if\(r\.error\)\{msg='Impossible de charger les rendez-vous/);
   assert.match(ux, /AbortSignal\.timeout\(15000\)/);
   assert.match(ux, /query\.abortSignal\(notificationSignal\)/);
