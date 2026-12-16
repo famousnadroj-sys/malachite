@@ -1124,9 +1124,21 @@ function prefsBox(){if(!mine)return '<div class="box" style="margin-top:14px">En
 async function savePrefs(){var pr={genre:$('xg').value,amin:+$('xa').value||18,amax:+$('xb').value||99,communes:vals('xc'),ints:vals('xi'),rel:vals('xr'),desc:$('xd').value.trim()};var r=await sb.rpc('update_my_preferences',{p_preferences:pr});if(r.error||!r.data){msg='Préférences non enregistrées : '+(r.error?r.error.message:'réponse non confirmée');return draw()}priv.prefs=r.data;mine.prefs=r.data;await loadMatchData();radar()}
 function radar(){var n=others().filter(function(p){return fit(mine.prefs,p)>=60}).length,d=document.createElement('div');d.className='wel';d.innerHTML='<div><div class="rdr"><i></i><i></i><i></i><span>💘</span></div><h2 id="rt">Recherche de personnes compatibles…</h2></div>';document.body.appendChild(d);setTimeout(function(){var t=$('rt');if(!t)return;if(!n){t.textContent='Personne pour l’instant. Invite tes amis !';return}t.innerHTML='🎉 <b id="cn">0</b> personne'+(n>1?'s te correspondent':' te correspond')+' !';var i=0,iv=setInterval(function(){i++;var c=$('cn');if(c)c.textContent=i;if(i>=n)clearInterval(iv)},140);hearts()},1700);setTimeout(function(){d.remove();go('home')},4300)}
 var allMsgs=[],lastMsgId=0,pollInit=false,rseen=null,mset=null,swr=null,seen={},notified={};try{seen=JSON.parse(localStorage.getItem('seen')||'{}')}catch(e){}
-function markSeen(id){seen[id]=Date.now();try{localStorage.setItem('seen',JSON.stringify(seen))}catch(e){}}
-function unr(o){return allMsgs.filter(function(m){return m.de==o&&new Date(m.created_at)>(seen[o]||0)}).length}
-function bdg(k){var n=0;if(k=='chat')n=allMsgs.filter(function(m){return m.de!=me.id&&new Date(m.created_at)>(seen[m.de]||0)}).length;else if(k=='rdv')n=rdvs.filter(function(x){return x.a==me.id&&x.statut=='attente'}).length;return n?'<em class="bd">'+(n>9?'9+':n)+'</em>':''}
+function markSeen(id){
+ // Use the server timestamp of messages actually rendered in this conversation.
+ // Device clocks can drift; Date.now() made already-read messages look unread again.
+ var latest=0;
+ (msgs||[]).forEach(function(m){
+  if(m&&m.de==id&&m.a===me.id&&m.created_at){
+   var stamp=new Date(m.created_at).getTime();
+   if(Number.isFinite(stamp)&&stamp>latest)latest=stamp;
+  }
+ });
+ if(latest>(Number(seen[id])||0))seen[id]=latest;
+ try{localStorage.setItem('seen',JSON.stringify(seen))}catch(e){}
+}
+function unr(o){return allMsgs.filter(function(m){return m.a===me.id&&m.de==o&&new Date(m.created_at).getTime()>(Number(seen[o])||0)}).length}
+function bdg(k){var n=0;if(k=='chat')n=allMsgs.filter(function(m){return m.a===me.id&&m.de!==me.id&&new Date(m.created_at).getTime()>(Number(seen[m.de])||0)}).length;else if(k=='rdv')n=rdvs.filter(function(x){return x.a==me.id&&x.statut=='attente'}).length;return n?'<em class="bd">'+(n>9?'9+':n)+'</em>':''}
 function updNav(){document.querySelectorAll('nav button').forEach(function(el){var s=el.querySelector('span'),e=s&&s.querySelector('.bd');if(e)e.remove();if(s&&el.dataset.k&&me)s.insertAdjacentHTML('beforeend',bdg(el.dataset.k))})}
 function beep(){try{var a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.04;o.start();o.stop(a.currentTime+.12)}catch(e){}}
 function toast(t,b,dest,id){var d=document.createElement('div');d.className='toast';d.innerHTML='<b>'+esc(t)+'</b><span>'+esc(b)+'</span>';d.onclick=function(){d.remove();if(dest=='chat'){open=id||null;go('chat')}else go(dest)};document.body.appendChild(d);setTimeout(function(){d.remove()},5500)}
@@ -1944,7 +1956,7 @@ function founderDashboard(){
 }
 window.dispatchEvent(new Event("malachite:founder-dashboard-ready"));
 var malLastRenderedHTML=null,malLastRenderedTab=null;
-function draw(keep){if(malNavigationRenderHold&&malNavigationRenderHold===malNavigationGeneration){malNavigationRenderQueued=true;return}if(!me){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){if(malAdminLastConfirmedFor!==me.id)malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v');if(root)root.innerHTML=malStartupView();malRenderNavigation();return}malRenderNavigation();var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'&&open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
+function draw(keep){if(!me){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){if(malAdminLastConfirmedFor!==me.id)malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v');if(root)root.innerHTML=malStartupView();malRenderNavigation();return}malRenderNavigation();var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'&&open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
 var malPageHTML;
 if(!me)malPageHTML=authView();
 else if(malFastHomeUse)malPageHTML=banner()+malFastHomeSnapshot.html;
@@ -1953,37 +1965,28 @@ else{
  var malPageContent;
  try{malPageContent=malPageFn()}catch(renderError){
   console.error('Rendu de la page Malachite impossible',tab,renderError);
-  if(tab!=='me')throw renderError;
-  malPageContent='<section class="card" role="alert"><h2>Mon espace</h2><p>Ton espace personnel rencontre un problème d’affichage temporaire.</p><button class="b1" type="button" onclick="go(\'me\',true)">Réessayer</button></section>';
+  var failedTab=tab;
+  var failedLabel=({home:'Découvrir',match:'Match',search:'Recherche',chat:'Messages',calls:'Appels',rdv:'Rendez-vous',offres:'Offres',me:'Mon espace',adm:'Administration'})[failedTab]||'Cette rubrique';
+  malPageContent='<section class="card" role="alert"><h2>'+esc(failedLabel)+'</h2><p>Cette interface a rencontré une erreur pendant son affichage. Les autres rubriques restent accessibles.</p><button class="b1" type="button" onclick="go(\''+esc(failedTab)+'\',true)">Réessayer</button></section>';
  }
  malPageHTML=((tab==='chat'&&open)?'':banner())+malPageContent;
  if(tab==='home')malSaveFastHome(malPageContent);
 }
 var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML));if(pageChanged){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(pageChanged&&!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
-var malNavigationGeneration=0,malNavigationRenderHold=0,malNavigationRenderQueued=false,malNavigationReleaseTimer=null;
+var malNavigationGeneration=0;
 function go(t,forceRefresh){
  if(t!=='chat')closeTypingChannel();
  document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});
  tab=t;
  var generation=++malNavigationGeneration;
  persistMalView();msg='';lastSig='';clearInterval(timer);
- if(malNavigationReleaseTimer){window.clearTimeout(malNavigationReleaseTimer);malNavigationReleaseTimer=null}
- malNavigationRenderHold=0;malNavigationRenderQueued=false;
  var refreshTask=null;
  function renderIfCurrent(){if(tab===t&&generation===malNavigationGeneration)draw(true)}
  // Les photos personnelles sont déjà résolues une seule fois par load().
  // Chat failures are contained so they cannot interrupt the navigation lifecycle.
  // Coalesce rapid network-driven paints, but never let a slow request lock navigation.
  var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;
- if(coalesceRender){
-  draw(true);
-  malNavigationRenderHold=generation;
-  malNavigationReleaseTimer=window.setTimeout(function(){
-   if(malNavigationRenderHold!==generation)return;
-   malNavigationRenderHold=0;malNavigationReleaseTimer=null;
-   if(tab===t&&generation===malNavigationGeneration){malNavigationRenderQueued=false;draw(true)}
-  },1800);
- }
+ if(coalesceRender)draw(true);
  if(t==='chat'){
   refreshTask=Promise.resolve(loadChat());
   timer=setInterval(function(){if(tab==='chat'&&!document.hidden)loadChat()},20000);
@@ -2013,11 +2016,8 @@ function go(t,forceRefresh){
   console.warn('Chargement de la rubrique Malachite interrompu ('+t+')',error);
   if(tab===t&&generation===malNavigationGeneration){msg='Certaines données ne sont pas encore disponibles. Tu peux continuer à utiliser Malachite.';draw(true)}
  }).finally(function(){
-  if(malNavigationRenderHold===generation){
-   malNavigationRenderHold=0;
-   if(malNavigationReleaseTimer){window.clearTimeout(malNavigationReleaseTimer);malNavigationReleaseTimer=null}
-   if(tab===t&&generation===malNavigationGeneration){malNavigationRenderQueued=false;draw(true)}
-  }
+  // Refresh only the still-active tab; never hold navigation while data is loading.
+  if(tab===t&&generation===malNavigationGeneration)draw(true);
  });
  return safeRefresh;
 }

@@ -71,10 +71,19 @@ test('manual refresh waits for the active view and bypasses warm cache', () => {
   assert.match(ux, /window\.go\(window\.tab \|\| 'home', true\)/);
   assert.match(app, /refreshTask=Promise\.resolve\(loadChat\(\)\)/);
   assert.match(app, /return safeRefresh;/);
-  assert.match(app, /malNavigationReleaseTimer=window\.setTimeout\(function\(\)/);
-  assert.match(app, /\},1800\);/);
+  assert.doesNotMatch(app, /malNavigationReleaseTimer|malNavigationRenderHold/);
+  assert.match(app, /if\(coalesceRender\)draw\(true\);/);
+  assert.match(app, /if\(tab===t&&generation===malNavigationGeneration\)draw\(true\);/);
   assert.match(ux, /Promise\.all\(\[navigationTask, refreshInbox\(true\)\]\)/);
   assert.doesNotMatch(ux, /setTimeout\(function \(\) \{ button\.disabled = false/);
+});
+
+test('unread message badges use recipient-scoped server timestamps, not the device clock', () => {
+  assert.match(app, /Use the server timestamp of messages actually rendered in this conversation/);
+  assert.match(app, /new Date\(m\.created_at\)\.getTime\(\)/);
+  assert.match(app, /m\.a===me\.id&&m\.de!==me\.id/);
+  assert.match(app, /m\.a===me\.id&&m\.de==o/);
+  assert.doesNotMatch(app, /function markSeen\(id\)\{seen\[id\]=Date\.now\(\)/);
 });
 
 test('foreground resume invalidates stale profile reads and rebuilds realtime connections', () => {
