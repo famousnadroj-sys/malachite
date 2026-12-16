@@ -853,15 +853,17 @@ if (!navRender.includes("data-k") ||
   throw new Error('Navigation must use one persistent delegated click listener, render before page content, respect the restored tab, and keep startup placeholders hidden.');
 }
 const navigationGo = appCoreSource.slice(appCoreSource.indexOf('function go('), appCoreSource.indexOf('sb.auth.onAuthStateChange'));
-if (!appCoreSource.includes('var malNavigationGeneration=0,malNavigationRenderHold=0,malNavigationRenderQueued=false,malNavigationReleaseTimer=null;') ||
-    !appCoreSource.includes('if(malNavigationRenderHold&&malNavigationRenderHold===malNavigationGeneration){malNavigationRenderQueued=true;return}') ||
+if (appCoreSource.includes('malNavigationRenderHold') ||
+    appCoreSource.includes('malNavigationReleaseTimer') ||
     !navigationGo.includes("var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;") ||
-    !navigationGo.includes('malNavigationRenderHold=0;malNavigationRenderQueued=false;') ||
-    !navigationGo.includes('draw(true);\n  malNavigationRenderHold=generation;') ||
-    !navigationGo.includes('malNavigationReleaseTimer=window.setTimeout(function(){') ||
-    !navigationGo.includes('},1800);') ||
-    !navigationGo.includes('if(tab===t&&generation===malNavigationGeneration){malNavigationRenderQueued=false;draw(true)}')) {
-  throw new Error('Data-backed tab changes must coalesce briefly but always release the render hold after a bounded delay.');
+    !navigationGo.includes('if(coalesceRender)draw(true);') ||
+    !navigationGo.includes('if(tab===t&&generation===malNavigationGeneration)draw(true);') ||
+    !appCoreSource.includes('Use the server timestamp of messages actually rendered in this conversation.') ||
+    !appCoreSource.includes('m.a===me.id&&m.de!==me.id') ||
+    !appCoreSource.includes('m.a===me.id&&m.de==o') ||
+    !appCoreSource.includes('var failedTab=tab;') ||
+    !appCoreSource.includes('Cette interface a rencontré une erreur pendant son affichage.')) {
+  throw new Error('Navigation must render immediately without a timed hold, unread message badges must use recipient-scoped server timestamps, and every tab must fail gracefully if its renderer throws.');
 }
 if (!previewHtmlSource.includes('malachite-navigation-polish-v176') ||
     !previewHtmlSource.includes('background:linear-gradient(125deg,#a91249 0%,#d81b60 54%,#ff6b9d 100%)!important') ||
