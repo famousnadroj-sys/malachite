@@ -170,6 +170,11 @@ if (!backgroundTaskBlock.includes('function stopBackgroundTaskTimers()') ||
   throw new Error('Background polling and presence timers must pause while Malachite is hidden and resume when visible.');
 }
 const discoveryExtras = coreSource.slice(coreSource.indexOf('function malLoadDiscoveryExtras(uid){'), coreSource.indexOf('async function loadInternal(force){'));
+const rdvLoader = coreSource.slice(coreSource.indexOf('async function loadRdv(){'), coreSource.indexOf('\nfunction rdv(){'));
+if (!rdvLoader.includes(".select('id,de,a,quand,statut,lieu,lien_carte,message')") ||
+    !rdvLoader.includes(".limit(100)")) {
+  throw new Error('Appointment polling must select only rendered fields and use a bounded result set.');
+}
 if (!discoveryExtras.includes('Photo signing is non-critical') ||
     discoveryExtras.includes('await Promise.allSettled([othersPhotos])')) {
   throw new Error('Discovery photo signing must remain asynchronous and must not block tab readiness.');
