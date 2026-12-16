@@ -149,7 +149,7 @@ const dependencyLoader = html.split('<script id="malachite-dependency-loader">')
 if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('cdns.forEach(function(url)') ||
     !dependencyLoader.includes('var pending=cdns.length,settled=false,scripts=[];') ||
-    !dependencyLoader.includes('window.setTimeout(failed,8000)') ||
+    !dependencyLoader.includes('window.setTimeout(failed,16000)') ||
     !dependencyLoader.includes('if(pending===0)') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
