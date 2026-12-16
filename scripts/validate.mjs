@@ -14,6 +14,13 @@ for (const required of ['coalesce(p.profile_private, false) = false', 'not priva
 }
 if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPreviewDefinition)) throw new Error('Referral preview must not expose contact details or private profile fields.');
 const html = fs.readFileSync('index.html', 'utf8');
+if (!html.includes('id="mal-public-first-paint"') ||
+    !html.includes('Présentation publique de MALACHITE') ||
+    !html.includes('id="mal-startup-recovery-note"') ||
+    !html.includes('timer=window.setTimeout(failed,16000)')) {
+  throw new Error('The public presentation must remain visible during dependency and session recovery, with a bounded CDN fallback window.');
+}
+
 
 if (!html.includes('id="malachite-quiet-romantic-polish-v1"') ||
     !html.includes('--mal-rose-deep:#a91d50') ||
