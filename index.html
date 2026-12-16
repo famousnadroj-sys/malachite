@@ -809,17 +809,43 @@ body:not(.mal-chat-mode)>header #malUserMenuTrigger .mal-user-menu-icon,body:not
     core.onerror=function(){if(window.malShowStartupRecovery)window.malShowStartupRecovery("Le fichier principal de MALACHITE n’a pas pu être chargé. Réessaie après avoir vérifié ta connexion.");};
     document.head.appendChild(core);
   }
-  function loadLibrary(index){
+  function loadLibrary(){
     if(attemptStarted)return;attemptStarted=true;
-    var script=document.createElement("script"),finished=false;
-    function fallback(){if(finished)return;finished=true;script.onload=script.onerror=null;if(script.parentNode)script.parentNode.removeChild(script);if(index+1<cdns.length){attemptStarted=false;loadLibrary(index+1)}else if(window.malShowStartupRecovery){window.malShowStartupRecovery("La bibliothèque de connexion n’a pas pu être téléchargée depuis les serveurs disponibles. Vérifie Internet puis réessaie.");}}
-    script.src=cdns[index];script.crossOrigin="anonymous";script.fetchPriority="high";
-    script.onload=function(){if(finished)return;if(window.supabase&&typeof window.supabase.createClient==="function"){finished=true;startCore();}else fallback();};
-    script.onerror=fallback;
-    document.head.appendChild(script);
-    window.setTimeout(fallback,8000);
+    var pending=cdns.length,settled=false,scripts=[];
+    function fail(script,timer){
+      if(settled)return;
+      if(timer)window.clearTimeout(timer);
+      script.onload=script.onerror=null;
+      if(script.parentNode)script.parentNode.removeChild(script);
+      pending--;
+      if(pending===0){
+        settled=true;
+        if(window.malShowStartupRecovery)window.malShowStartupRecovery("La bibliothèque de connexion n’a pas pu être téléchargée depuis les serveurs disponibles. Vérifie Internet puis réessaie.");
+      }
+    }
+    cdns.forEach(function(url){
+      var script=document.createElement("script"),timer=null,done=false;
+      scripts.push(script);
+      function failed(){
+        if(done||settled)return;
+        done=true;fail(script,timer);
+      }
+      script.src=url;script.crossOrigin="anonymous";script.fetchPriority="high";
+      script.onload=function(){
+        if(done||settled)return;
+        if(window.supabase&&typeof window.supabase.createClient==="function"){
+          done=true;settled=true;
+          if(timer)window.clearTimeout(timer);
+          scripts.forEach(function(other){if(other!==script){other.onload=other.onerror=null;if(other.parentNode)other.parentNode.removeChild(other);}});
+          startCore();
+        }else failed();
+      };
+      script.onerror=failed;
+      document.head.appendChild(script);
+      timer=window.setTimeout(failed,8000);
+    });
   }
-  loadLibrary(0);
+  loadLibrary();
 })();
 </script>
 <style>
