@@ -21,6 +21,15 @@
 :root{color-scheme:light;--ink:#281923;--muted:#76636e;--pink:#D81B60;--pink2:#FF6B9D;--line:#f0dce5;--soft:#fff2f7}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(900px 430px at 95% 0,#ffe5ee 0,transparent 60%),#fff;color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{width:min(1060px,calc(100% - 36px));margin:auto}a{color:inherit}.nav{height:72px;display:flex;align-items:center;justify-content:space-between}.brand{font-family:Georgia,serif;font-size:25px;font-weight:700;font-style:italic;color:var(--pink);text-decoration:none;letter-spacing:-.04em}.nav a:last-child{font-size:14px;font-weight:700;text-decoration:none;padding:10px 16px;border:1px solid var(--line);border-radius:99px;background:#fff}.hero{padding:72px 0 86px}.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:54px;align-items:center}.eyebrow{color:var(--pink);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.hero h1{font:600 clamp(42px,7vw,72px)/1.02 Georgia,serif;letter-spacing:-.045em;margin:18px 0}.hero h1 em{color:var(--pink);font-style:italic}.lead{max-width:610px;color:var(--muted);font-size:18px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:99px;padding:14px 20px;text-decoration:none;font-weight:750;font-size:14px}.primary{background:linear-gradient(135deg,var(--pink),var(--pink2));color:#fff;box-shadow:0 10px 25px #d81b6028}.secondary{background:#fff;border:1px solid var(--line)}.visual{border:1px solid var(--line);border-radius:30px;padding:28px;background:#fff;box-shadow:0 24px 70px #4b183015}.visual-top{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:700}.mock{margin-top:18px;border-radius:23px;padding:22px;color:#fff;background:linear-gradient(145deg,#c91558,#ff83ad);min-height:270px;display:flex;flex-direction:column;justify-content:space-between}.mock .heart{font-size:44px}.mock h2{font:600 30px/1.1 Georgia,serif;margin:10px 0}.mock p{margin:0;color:#fffE}.pill{display:inline-block;border:1px solid #ffffff75;background:#ffffff20;border-radius:99px;padding:5px 10px;font-size:12px}.section{padding:72px 0}.white{background:#fff}.head{max-width:690px;margin-bottom:30px}.head h2{font:600 clamp(30px,4vw,46px)/1.1 Georgia,serif;letter-spacing:-.035em;margin:10px 0}.head p,.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{border:1px solid var(--line);border-radius:22px;padding:22px;background:#fff}.card .n{color:var(--pink);font-size:12px;font-weight:850;letter-spacing:.1em}.card h3{font-size:19px;margin:12px 0 6px}.card p{font-size:14px;color:var(--muted);margin:0}.pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.price{border:1px solid var(--line);border-radius:22px;padding:22px;background:#fff}.price strong{display:block;font:600 32px/1.2 Georgia,serif;color:var(--pink);margin:8px 0}.price p{font-size:14px;color:var(--muted);margin:0}.notice{border:1px solid #f0d2df;background:var(--soft);border-radius:18px;padding:18px;color:#6e2946;font-size:14px}.cta{border-radius:28px;padding:34px;background:#2c1923;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:24px}.cta p{color:#e8dbe1;margin-bottom:0}.footer{padding:28px 0 40px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.footer a{color:var(--pink);font-weight:700;text-decoration:none}.small{font-size:12px;color:var(--muted)}@media(max-width:760px){.hero{padding:46px 0 58px}.hero-grid{grid-template-columns:1fr;gap:28px}.grid,.pricing{grid-template-columns:1fr}.section{padding:54px 0}.cta{display:block;padding:26px}.cta .btn{margin-top:18px}.lead{font-size:16px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
+<style id="malachite-promo-video-v1">
+.promo-video-section{padding:64px 0}
+.promo-video-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.75fr);gap:38px;align-items:center}
+.promo-video-frame{width:min(100%,350px);justify-self:center;border:1px solid var(--line);border-radius:26px;padding:10px;background:#fff;box-shadow:0 18px 55px #4b183018}
+.promo-video-frame video{display:block;width:100%;max-height:560px;aspect-ratio:9/16;object-fit:contain;background:#21151b;border-radius:19px}
+.promo-video-copy h2{font:600 clamp(28px,4vw,42px)/1.12 Georgia,serif;letter-spacing:-.035em;margin:10px 0}
+.promo-video-copy p{color:var(--muted);max-width:520px}
+@media(max-width:760px){.promo-video-section{padding:48px 0}.promo-video-grid{grid-template-columns:1fr;gap:24px}.promo-video-frame{width:min(100%,300px)}.promo-video-copy{text-align:center}}
+</style>
 </head>
 <body>
 <nav class="wrap nav" aria-label="Navigation principale">
@@ -43,6 +52,12 @@
 </aside>
 </div>
 </section>
+<section class="promo-video-section">
+<div class="wrap promo-video-grid">
+<div class="promo-video-copy"><div class="eyebrow">DÉCOUVRIR MALACHITE</div><h2>Une communauté qui rapproche les personnes.</h2><p>Découvre l’esprit MALACHITE et l’expérience pensée pour créer des liens sincères, simplement, depuis ton téléphone.</p><a class="btn primary" href="./">Rejoindre MALACHITE</a></div>
+<div class="promo-video-frame"><video controls playsinline preload="none" aria-label="Présentation vidéo de MALACHITE"><source src="https://tscsmemsvgacqioncash.supabase.co/storage/v1/object/public/malachite-campaign-media/presentation.mp4" type="video/mp4">Ton navigateur ne peut pas lire cette vidéo.</video></div>
+</div>
+</section>
 <section class="section white">
 <div class="wrap">
 <div class="head"><div class="eyebrow">L'expérience</div><h2>Faire connaissance, sans compliquer les choses.</h2><p>MALACHITE réunit les étapes essentielles d'une rencontre en ligne dans une expérience mobile.</p></div>
@@ -51,6 +66,12 @@
 <article class="card"><div class="n">02 · CONNECTER</div><h3>Exprime ton intérêt</h3><p>Montre ton intérêt et laisse une connexion se construire lorsque l'intérêt est réciproque.</p></article>
 <article class="card"><div class="n">03 · ÉCHANGER</div><h3>Poursuis la conversation</h3><p>Échange avec tes connexions et découvre les options d'appel proposées par la plateforme.</p></article>
 </div>
+</div>
+</section>
+<section class="promo-video-section">
+<div class="wrap promo-video-grid">
+<div class="promo-video-frame"><video controls playsinline preload="none" aria-label="Vidéo sur les rencontres sincères"><source src="https://tscsmemsvgacqioncash.supabase.co/storage/v1/object/public/malachite-campaign-media/romantique.mp4" type="video/mp4">Ton navigateur ne peut pas lire cette vidéo.</video></div>
+<div class="promo-video-copy"><div class="eyebrow">DES RENCONTRES SINCÈRES</div><h2>Chaque belle histoire commence par une connexion.</h2><p>Prends le temps de découvrir, de discuter et de construire une relation dans le respect et la confiance.</p></div>
 </div>
 </section>
 <section class="section" id="offres">
