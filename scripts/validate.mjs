@@ -167,13 +167,13 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261216-chat-nav-render-v15', './calls.js?v=20261216-call-service-lifecycle-v197']) {
+for (const asset of ['./app-core.js?v=20261216-chat-nav-render-v15', './calls.js?v=20261216-call-service-lifecycle-v198']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
 if (!html.includes('href="./app-core.js?v=20261216-chat-nav-render-v15" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261216-call-service-lifecycle-v197" fetchpriority="low"')) {
+    !html.includes('href="./calls.js?v=20261216-call-service-lifecycle-v198" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const updateAppCore = fs.readFileSync('app-core.js', 'utf8');
@@ -222,7 +222,7 @@ if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
   throw new Error('Background task lifecycle must be visibility-aware and avoid permanent intervals.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v256') ||
+if (!startupWorker.includes('malachite-static-v257') ||
     !startupWorker.includes('Serve it immediately') ||
     !startupWorker.includes('Serve cached files immediately') ||
     !startupWorker.includes('const cached = await cache.match(request)') ||
@@ -632,7 +632,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261216-call-service-lifecycle-v197"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261216-call-service-lifecycle-v198"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes('malNativeAudio(') ||
     calls.includes('malPrepareNativeCallAudio(') ||
     calls.includes('setAudioInputDevice(') ||
@@ -1123,7 +1123,7 @@ if (!memberExperience.includes('button.parentNode !== header') ||
 
 if (!html.includes('malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
     !sw.includes('./malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
-    !sw.includes('malachite-static-v256')) {
+    !sw.includes('malachite-static-v257')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1276,7 +1276,7 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
     updateServiceWorker.includes('client.navigate(client.url)')) {
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
-if (!updateServiceWorker.includes('malachite-static-v256')) {
+if (!updateServiceWorker.includes('malachite-static-v257')) {
   throw new Error('Static cache version must change when a new release is prepared.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
@@ -1305,7 +1305,7 @@ if (!headMarkup.includes('rel="stylesheet" href="https://fonts.googleapis.com/cs
     headMarkup.includes('rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces')) {
   throw new Error('Optional Google Fonts must remain non-render-blocking with the system-font fallback.');
 }
-if (!serviceWorker.includes('malachite-static-v256')) {
+if (!serviceWorker.includes('malachite-static-v257')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
@@ -1370,7 +1370,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.120.1/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v256') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v257') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
@@ -1502,7 +1502,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v256')) {
+    !sw.includes('malachite-static-v257')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 
