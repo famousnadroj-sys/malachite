@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261214-call-accept-refined-icons-v196";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v246";
+const staticCacheMarker = "malachite-static-v247";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -68,11 +68,12 @@ if (isPullRequest) {
       !html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
     throw new Error("PR candidate is missing responsive mobile header and visible active-tab styling.");
   }
-  if (!worker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
-      !worker.includes('refresh.then(async (fresh) =>') ||
-      !worker.includes('if (fresh) return fresh;') ||
+  if (!worker.includes('const cached = await cache.match("./")') ||
+      !worker.includes('Serve it immediately') ||
+      !worker.includes('const cached = await cache.match(request)') ||
+      !worker.includes('Serve cached files immediately') ||
       !worker.includes('if (cached) return cached;')) {
-    throw new Error("PR candidate service worker must use network-first delivery for HTML and static assets, with cache fallback only.");
+    throw new Error("PR candidate service worker must serve the verified release shell and static assets from cache immediately.");
   }
   if (!worker.includes(staticCacheMarker) || !worker.includes("./calls.js?v=" + callCacheKey)) {
     throw new Error("PR candidate service worker is not aligned to the website call assets and current static cache.");
