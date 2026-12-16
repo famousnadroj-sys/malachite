@@ -104,6 +104,10 @@ if (!coreSource.includes("sb.from('messages').select('de,a,texte,created_at,medi
 if (!coreSource.includes('chatListLoading?') || !coreSource.includes('chatListLoadError?') || !coreSource.includes('chatListLoading=true;chatListLoadError=false;')) {
   throw new Error('The conversation list must distinguish loading, empty and failed states.');
 }
+const chatNavigation = coreSource.slice(coreSource.indexOf('function go(t,forceRefresh)'), coreSource.indexOf("sb.auth.onAuthStateChange"));
+if (!chatNavigation.includes("if(open)refreshTask=refreshTask.catch(") || chatNavigation.includes("if(open)return refreshTask.catch(")) {
+  throw new Error('Opening a conversation must paint its loading state immediately and pass through shared navigation error/finalization handling.');
+}
 if (!coreSource.includes("document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'))")) {
   throw new Error('The floating mascot must stay out of the entire Messages area, including the conversation list.');
 }
