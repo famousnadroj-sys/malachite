@@ -74,7 +74,7 @@ test('manual refresh waits for the active view and bypasses warm cache', () => {
   assert.match(app, /generation===malNavigationGeneration/);
   assert.match(ux, /window\.go\(window\.tab \|\| 'home', true\)/);
   assert.match(app, /refreshTask=Promise\.resolve\(loadChat\(\)\)/);
-  assert.match(app, /return refreshTask\|\|Promise\.resolve\(\)/);
+  assert.match(app, /return safeRefresh;/);\n  assert.match(app, /malNavigationReleaseTimer=window\.setTimeout\(function\(\)/);\n  assert.match(app, /\},1800\);/);
   assert.match(ux, /Promise\.all\(\[navigationTask, refreshInbox\(true\)\]\)/);
   assert.doesNotMatch(ux, /setTimeout\(function \(\) \{ button\.disabled = false/);
 });
