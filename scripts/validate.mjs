@@ -526,11 +526,11 @@ if (!frontend.includes("msgs.length-4") || !frontend.includes("fetchpriority") |
 }
 const discoveryStart = frontend.indexOf('function discoverCard(p){');
 const discoveryEnd = frontend.indexOf('function home()', discoveryStart);
-const discoverySource = discoveryStart >= 0 && discoveryEnd > discoveryStart ? frontend.slice(discoveryStart, discoveryEnd) : '';
-if (!discoverySource.includes('class="mal-discover-cover"') ||
-    !discoverySource.includes('loading="lazy"') ||
-    !discoverySource.includes('decoding="async"') ||
-    discoverySource.includes('background-image:url(')) {
+const discoveryCardSource = discoveryStart >= 0 && discoveryEnd > discoveryStart ? frontend.slice(discoveryStart, discoveryEnd) : '';
+if (!discoveryCardSource.includes('class="mal-discover-cover"') ||
+    !discoveryCardSource.includes('loading="lazy"') ||
+    !discoveryCardSource.includes('decoding="async"') ||
+    discoveryCardSource.includes('background-image:url(')) {
   throw new Error('Discovery profile photos must use native lazy-loaded images rather than eager CSS backgrounds.');
 }
 const i18n = fs.readFileSync('i18n.js', 'utf8');
