@@ -720,9 +720,11 @@ if (!performanceGuard.includes('mal-low-power') || !performanceGuard.includes('n
 
 if (!frontend.includes('async function resolveProfilePhotosBatch(profiles)') ||
     !frontend.includes('Signature groupée des photos de profil') ||
-    !frontend.includes('await Promise.allSettled([othersPhotos])') ||
+    !frontend.includes('Photo signing is non-critical') ||
+    !frontend.includes('Promise.resolve(othersPhotos).then(function(){') ||
+    frontend.includes('await Promise.allSettled([othersPhotos])') ||
     !frontend.includes("if(tab==='home'||tab==='search')draw(true);")) {
-  throw new Error('Discovery must render before the grouped profile-photo signing finishes.');
+  throw new Error('Discovery must render independently while grouped profile-photo signing continues in the background.');
 }
 if (frontend.includes("if(t==='me'&&mine&&me){var uid=me.id,target=mine;resolveProfilePhotos(target)") ||
     !frontend.includes("Les photos personnelles sont déjà résolues une seule fois par load()")) {
