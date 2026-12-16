@@ -1483,3 +1483,20 @@ if (!founderFinanceSource.includes('malachite:founder-dashboard-ready') ||
     !stableAppCore.includes('malachite:founder-dashboard-ready')) {
   throw new Error('Founder finance setup must wait for the core-ready event instead of polling every 250 ms on every visit.');
 }
+
+
+const navigationRecoverySource = fs.readFileSync('app-core.js', 'utf8');
+const navigationRecoveryStart = navigationRecoverySource.indexOf('function go(t,forceRefresh){');
+const navigationRecoveryEnd = navigationRecoverySource.indexOf("sb.auth.onAuthStateChange(function(e,s){", navigationRecoveryStart);
+const navigationRecoveryBlock = navigationRecoverySource.slice(navigationRecoveryStart, navigationRecoveryEnd);
+if (navigationRecoveryStart < 0 || navigationRecoveryEnd <= navigationRecoveryStart ||
+    !navigationRecoverySource.includes('malNavigationReleaseTimer') ||
+    !navigationRecoveryBlock.includes('},1800);') ||
+    !navigationRecoveryBlock.includes('Chargement de la rubrique Malachite interrompu')) {
+  throw new Error('A slow secondary request must never hold MALACHITE navigation indefinitely.');
+}
+if (!navigationRecoverySource.includes('profileQuery.abortSignal(AbortSignal.timeout(8000))') ||
+    !navigationRecoverySource.includes('Promise.race([photoTask,new Promise(function(resolve){window.setTimeout(resolve,2500)})])') ||
+    !navigationRecoverySource.includes('Ce profil est momentanément indisponible. Vérifie ta connexion puis réessaie.')) {
+  throw new Error('Profile viewing must have bounded database/photo loading and a recoverable fallback.');
+}

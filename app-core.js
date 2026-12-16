@@ -1667,7 +1667,26 @@ async function viewProf(id,startIndex){
   if(typeof window!=='undefined'&&typeof window.malOpenProfile==='function')return window.malOpenProfile(id,startIndex);
   console.warn('Lecteur de profil Malachite pas encore initialisé');
 }
-window.malOpenProfile=async function(id,startIndex){if(!me)return;var p=prof(id);if(!p){var q=await sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').eq('id',id).maybeSingle();if(q.error||!q.data){alert('Ce profil est indisponible.');return}p=q.data;await resolveProfilePhotos(p);profs.push(p)}else if(!p._photoGalleryResolved)await resolveProfilePhotos(p);var owner=p.id===me.id,locked=!!p.profile_private&&!owner,photos=locked?[]:(p.photoUrls||[]).filter(Boolean),a=p.avatar||{},avatar=(a.type==='humanforge-3d'&&a.imageUrl)?'<img class="mal-profile-3d-image" src="'+esc(a.imageUrl)+'" alt="Avatar 3D">':a.emoji?'<span class="mal-legacy-avatar">'+esc(a.emoji)+'</span>':'<span>'+esc((p.prenom||'M')[0])+'</span>',hero=photos.length&&!(a&&(a.type==='pro-vector'||a.type==='pro-photo')&&a.config&&a.config.useAsProfilePhoto!==false)?'<img id="malProfileHeroImage" src="'+esc(photos[0])+'" alt="Photo de '+esc(p.prenom||'membre')+'">':'<div class="mal-profile-no-photo mal-profile-avatar-hero">'+avatar+'</div>',facts=locked?'<div class="mal-profile-section"><p>Ce membre a choisi de garder les informations de son profil privées.</p></div>':'<div class="mal-profile-facts">'+(p.age?'<div><small>ÂGE</small><b>'+esc(p.age)+' ans</b></div>':'')+(p.commune?'<div><small>COMMUNE</small><b>'+esc(p.commune)+'</b></div>':'')+(p.profession?'<div><small>ACTIVITÉ</small><b>'+esc(p.profession)+'</b></div>':'')+(p.genre?'<div><small>PROFIL</small><b>'+(p.genre==='H'?'Homme':'Femme')+'</b></div>':'')+'</div>'+(p.bio?'<section class="mal-profile-section"><small>À PROPOS</small><p>'+esc(p.bio)+'</p></section>':'')+((p.interets||[]).length?'<section class="mal-profile-section"><small>CENTRES D’INTÉRÊT</small><div class="mal-profile-tags">'+p.interets.map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</div></section>':'')+qaHtml(p);malProfileViewerUser=p;malProfileViewerPhotos=photos;malProfileViewerIndex=0;var html='<section id="malProfileOverlay" class="mal-profile-overlay" role="dialog" aria-modal="true" aria-label="Profil de '+esc(p.prenom||'membre')+'"><button class="mal-profile-close" type="button" onclick="closeMalProfile()" aria-label="Fermer">×</button><div class="mal-profile-hero">'+hero+'<div class="mal-profile-hero-shade"></div><div class="mal-profile-hero-caption"><span>MALACHITE · PROFIL</span><h1>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</h1><p>'+esc(locked?'Profil privé':(p.commune||'Membre Malachite'))+'</p></div>'+(photos.length>1?'<button class="mal-profile-arrow prev" type="button" onclick="malProfilePhoto(malProfileViewerIndex-1)" aria-label="Photo précédente">‹</button><button class="mal-profile-arrow next" type="button" onclick="malProfilePhoto(malProfileViewerIndex+1)" aria-label="Photo suivante">›</button><span id="malProfilePhotoCount" class="mal-profile-photo-count">1 / '+photos.length+'</span>':'')+'</div><div class="mal-profile-body"><div class="mal-profile-presence">'+(online(p)?'● En ligne':'Membre Malachite')+'</div>'+(photos.length>1?'<div class="mal-profile-thumbs">'+photos.map(function(u,i){return '<button type="button" class="mal-profile-thumb '+(i===0?'active':'')+'" onclick="malProfilePhoto('+i+')"><img src="'+esc(u)+'" alt="Photo '+(i+1)+'"></button>'}).join('')+'</div>':'')+facts+'<div class="mal-profile-actions">'+(owner?'<button type="button" class="b1" onclick="closeMalProfile();goTab(\'me\')">Modifier mon profil</button>':(!locked?'<button type="button" class="b1" onclick="closeMalProfile();talk(\''+p.id+'\')">Écrire à '+esc(p.prenom||'ce membre')+'</button>':'') )+'<button type="button" onclick="closeMalProfile()">Fermer</button></div></div></section>';var old=$('malProfileOverlay');if(old)old.remove();document.body.insertAdjacentHTML('beforeend',html);var layer=$('malProfileOverlay');if(layer){layer.className='mal-profile-viewer';layer.classList.add('mal-profile-overlay')}document.body.classList.add('mal-profile-open');document.body.style.overflow='hidden';if(photos.length)malProfilePhoto(Math.max(0,Math.min(photos.length-1,Number(startIndex)||0)));};
+window.malOpenProfile=async function(id,startIndex){
+ if(!me)return;
+ var p=prof(id);
+ try{
+  if(!p){
+   var profileQuery=sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').eq('id',id).maybeSingle();
+   if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'&&profileQuery&&typeof profileQuery.abortSignal==='function')profileQuery=profileQuery.abortSignal(AbortSignal.timeout(8000));
+   var q=await profileQuery;
+   if(q.error||!q.data){alert('Ce profil est momentanément indisponible. Vérifie ta connexion puis réessaie.');return}
+   p=q.data;profs.push(p);
+  }
+  if(!p._photoGalleryResolved){
+   var photoTask=resolveProfilePhotos(p);
+   await Promise.race([photoTask,new Promise(function(resolve){window.setTimeout(resolve,2500)})]);
+  }
+ }catch(profileError){
+  console.warn('Ouverture du profil interrompue',profileError);
+  if(!p){alert('Ce profil est momentanément indisponible. Vérifie ta connexion puis réessaie.');return}
+ }
+ var owner=p.id===me.id,locked=!!p.profile_private&&!owner,photos=locked?[]:(p.photoUrls||[]).filter(Boolean),a=p.avatar||{},avatar=(a.type==='humanforge-3d'&&a.imageUrl)?'<img class="mal-profile-3d-image" src="'+esc(a.imageUrl)+'" alt="Avatar 3D">':a.emoji?'<span class="mal-legacy-avatar">'+esc(a.emoji)+'</span>':'<span>'+esc((p.prenom||'M')[0])+'</span>',hero=photos.length&&!(a&&(a.type==='pro-vector'||a.type==='pro-photo')&&a.config&&a.config.useAsProfilePhoto!==false)?'<img id="malProfileHeroImage" src="'+esc(photos[0])+'" alt="Photo de '+esc(p.prenom||'membre')+'">':'<div class="mal-profile-no-photo mal-profile-avatar-hero">'+avatar+'</div>',facts=locked?'<div class="mal-profile-section"><p>Ce membre a choisi de garder les informations de son profil privées.</p></div>':'<div class="mal-profile-facts">'+(p.age?'<div><small>ÂGE</small><b>'+esc(p.age)+' ans</b></div>':'')+(p.commune?'<div><small>COMMUNE</small><b>'+esc(p.commune)+'</b></div>':'')+(p.profession?'<div><small>ACTIVITÉ</small><b>'+esc(p.profession)+'</b></div>':'')+(p.genre?'<div><small>PROFIL</small><b>'+(p.genre==='H'?'Homme':'Femme')+'</b></div>':'')+'</div>'+(p.bio?'<section class="mal-profile-section"><small>À PROPOS</small><p>'+esc(p.bio)+'</p></section>':'')+((p.interets||[]).length?'<section class="mal-profile-section"><small>CENTRES D’INTÉRÊT</small><div class="mal-profile-tags">'+p.interets.map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</div></section>':'')+qaHtml(p);malProfileViewerUser=p;malProfileViewerPhotos=photos;malProfileViewerIndex=0;var html='<section id="malProfileOverlay" class="mal-profile-overlay" role="dialog" aria-modal="true" aria-label="Profil de '+esc(p.prenom||'membre')+'"><button class="mal-profile-close" type="button" onclick="closeMalProfile()" aria-label="Fermer">×</button><div class="mal-profile-hero">'+hero+'<div class="mal-profile-hero-shade"></div><div class="mal-profile-hero-caption"><span>MALACHITE · PROFIL</span><h1>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</h1><p>'+esc(locked?'Profil privé':(p.commune||'Membre Malachite'))+'</p></div>'+(photos.length>1?'<button class="mal-profile-arrow prev" type="button" onclick="malProfilePhoto(malProfileViewerIndex-1)" aria-label="Photo précédente">‹</button><button class="mal-profile-arrow next" type="button" onclick="malProfilePhoto(malProfileViewerIndex+1)" aria-label="Photo suivante">›</button><span id="malProfilePhotoCount" class="mal-profile-photo-count">1 / '+photos.length+'</span>':'')+'</div><div class="mal-profile-body"><div class="mal-profile-presence">'+(online(p)?'● En ligne':'Membre Malachite')+'</div>'+(photos.length>1?'<div class="mal-profile-thumbs">'+photos.map(function(u,i){return '<button type="button" class="mal-profile-thumb '+(i===0?'active':'')+'" onclick="malProfilePhoto('+i+')"><img src="'+esc(u)+'" alt="Photo '+(i+1)+'"></button>'}).join('')+'</div>':'')+facts+'<div class="mal-profile-actions">'+(owner?'<button type="button" class="b1" onclick="closeMalProfile();goTab(\'me\')">Modifier mon profil</button>':(!locked?'<button type="button" class="b1" onclick="closeMalProfile();talk(\''+p.id+'\')">Écrire à '+esc(p.prenom||'ce membre')+'</button>':'') )+'<button type="button" onclick="closeMalProfile()">Fermer</button></div></div></section>';var old=$('malProfileOverlay');if(old)old.remove();document.body.insertAdjacentHTML('beforeend',html);var layer=$('malProfileOverlay');if(layer){layer.className='mal-profile-viewer';layer.classList.add('mal-profile-overlay')}document.body.classList.add('mal-profile-open');document.body.style.overflow='hidden';if(photos.length)malProfilePhoto(Math.max(0,Math.min(photos.length-1,Number(startIndex)||0)));};
 function closeMalProfile(){var el=$('malProfileOverlay');if(el)el.remove();document.body.classList.remove('mal-profile-open');document.body.style.overflow='';}
 var HP='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z',FC='M11.5 6 20 11 28.5 6M4 13.5h32M4 13.5 20 35 36 13.5M13 13.5 20 11 27 13.5 20 35z';
 function logo(z){return '<svg class="logo" viewBox="0 0 40 40" width="'+z+'" height="'+z+'" aria-hidden="true"><path d="'+HP+'" fill="url(#lg)"/><path d="'+FC+'" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-linejoin="round"/><path d="M33 1v6M30 4h6" stroke="#C9A227" stroke-width="1.1" stroke-linecap="round"/></svg>'}
@@ -1908,34 +1927,43 @@ else{
  if(tab==='home')malSaveFastHome(malPageContent);
 }
 var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML));if(pageChanged){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(pageChanged&&!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
-var malNavigationGeneration=0,malNavigationRenderHold=0,malNavigationRenderQueued=false;
+var malNavigationGeneration=0,malNavigationRenderHold=0,malNavigationRenderQueued=false,malNavigationReleaseTimer=null;
 function go(t,forceRefresh){
  if(t!=='chat')closeTypingChannel();
  document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});
  tab=t;
  var generation=++malNavigationGeneration;
  persistMalView();msg='';lastSig='';clearInterval(timer);
+ if(malNavigationReleaseTimer){window.clearTimeout(malNavigationReleaseTimer);malNavigationReleaseTimer=null}
+ malNavigationRenderHold=0;malNavigationRenderQueued=false;
  var refreshTask=null;
  function renderIfCurrent(){if(tab===t&&generation===malNavigationGeneration)draw(true)}
- // Profile, Match, appointments and admin pages used to redraw several times
- // while their independent requests completed. Hold intermediate draws and
- // paint the destination once with the final data snapshot.
+ // Coalesce rapid network-driven paints, but never let a slow request lock navigation.
  var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;
- malNavigationRenderHold=0;
  if(coalesceRender){
-  // Paint the destination immediately from the current snapshot; network refreshes follow.
   draw(true);
   malNavigationRenderHold=generation;
+  malNavigationReleaseTimer=window.setTimeout(function(){
+   if(malNavigationRenderHold!==generation)return;
+   malNavigationRenderHold=0;malNavigationReleaseTimer=null;
+   if(tab===t&&generation===malNavigationGeneration){malNavigationRenderQueued=false;draw(true)}
+  },1800);
  }
- if(t==='chat'){refreshTask=Promise.resolve(loadChat());timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);if(open)return refreshTask}else if(t==='home'||t==='search'||t==='me'){
+ if(t==='chat'){
+  refreshTask=Promise.resolve(loadChat());
+  timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);
+  if(open)return refreshTask.catch(function(error){console.warn('Chargement de la conversation impossible',error);if(tab==='chat')draw(true)});
+ }else if(t==='home'||t==='search'||t==='me'){
   refreshTask=load(!!forceRefresh).then(function(){
-  if(tab!==t||generation!==malNavigationGeneration)return;
-  if(t==='me'){
-   var profileUid=me.id;
-   var personalTask=Promise.allSettled([loadMyAvis(),sb.rpc('my_blocked_profiles').then(function(r){if(me&&me.id===profileUid&&!r.error)blockedProfiles=Array.isArray(r.data)?r.data:[];else if(r.error)console.warn('Liste des membres bloqués indisponible',r.error)})]);personalTask.then(renderIfCurrent);return Promise.race([personalTask,new Promise(function(resolve){window.setTimeout(resolve,3500)})]);
-  }
-  return malLoadDiscoveryExtras(me.id);
- }).then(renderIfCurrent);
+   if(tab!==t||generation!==malNavigationGeneration)return;
+   if(t==='me'){
+    var profileUid=me.id;
+    var personalTask=Promise.allSettled([loadMyAvis(),sb.rpc('my_blocked_profiles').then(function(r){if(me&&me.id===profileUid&&!r.error)blockedProfiles=Array.isArray(r.data)?r.data:[];else if(r.error)console.warn('Liste des membres bloqués indisponible',r.error)})]);
+    personalTask.then(renderIfCurrent);
+    return Promise.race([personalTask,new Promise(function(resolve){window.setTimeout(resolve,3500)})]);
+   }
+   return malLoadDiscoveryExtras(me.id);
+  }).then(renderIfCurrent);
  }else if(t==='match'){
   refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return malLoadDiscoveryExtras(me.id)}).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return Promise.allSettled([loadAns(),loadMatchData()])}).then(renderIfCurrent);
  }else if(t==='calls'){
@@ -1945,15 +1973,18 @@ function go(t,forceRefresh){
  }else if(t==='adm'){
   refreshTask=Promise.resolve(loadAdm()).then(renderIfCurrent);
  }
- // Les photos personnelles sont déjà résolues une seule fois par load(). Ne pas relancer une seconde signature Storage concurrente à l’ouverture de Moi.
  if(!coalesceRender)draw();
- if(coalesceRender){
-  return Promise.resolve(refreshTask||undefined).finally(function(){
-   if(malNavigationRenderHold===generation)malNavigationRenderHold=0;
+ var safeRefresh=Promise.resolve(refreshTask||undefined).catch(function(error){
+  console.warn('Chargement de la rubrique Malachite interrompu ('+t+')',error);
+  if(tab===t&&generation===malNavigationGeneration){msg='Certaines données ne sont pas encore disponibles. Tu peux continuer à utiliser Malachite.';draw(true)}
+ }).finally(function(){
+  if(malNavigationRenderHold===generation){
+   malNavigationRenderHold=0;
+   if(malNavigationReleaseTimer){window.clearTimeout(malNavigationReleaseTimer);malNavigationReleaseTimer=null}
    if(tab===t&&generation===malNavigationGeneration){malNavigationRenderQueued=false;draw(true)}
-  });
- }
- return refreshTask||Promise.resolve();
+  }
+ });
+ return safeRefresh;
 }
 sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
 var malResumeBusy=false,malResumeAt=0;
