@@ -155,7 +155,7 @@ const swUpdateLifecycle = coreSource.slice(coreSource.indexOf('function initSW()
 if (!swUpdateLifecycle.includes('function schedulePeriodicUpdateCheck()') ||
     !swUpdateLifecycle.includes('if(document.hidden)return;') ||
     !swUpdateLifecycle.includes('clearTimeout(updateCheckTimer)') ||
-    !swUpdateLifecycle.includes('window.setTimeout(function(){updateCheckTimer=null;runPeriodicUpdateCheck()},300000)') ||
+    !swUpdateLifecycle.includes('window.setTimeout(function(){updateCheckTimer=null;runPeriodicUpdateCheck()},900000)') ||
     swUpdateLifecycle.includes('setInterval(function(){reg.update()')) {
   throw new Error('Periodic service-worker update checks must pause while the page is hidden and resume without overlapping timers.');
 }
@@ -177,12 +177,12 @@ if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
   throw new Error('Background task lifecycle must be visibility-aware and avoid permanent intervals.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v246') ||
-    !startupWorker.includes('cache: "no-cache"') ||
-    !startupWorker.includes('networkPage.then((fresh) => fresh || cachedPage)') ||
-    !startupWorker.includes('refresh.then(async (fresh) =>') ||
-    !startupWorker.includes('if (fresh) return fresh;')) {
-  throw new Error('The service worker must refresh HTML and static assets from the network first, retaining cache only as an offline fallback.');
+if (!startupWorker.includes('malachite-static-v247') ||
+    !startupWorker.includes('Serve it immediately') ||
+    !startupWorker.includes('Serve cached files immediately') ||
+    !startupWorker.includes('const cached = await cache.match(request)') ||
+    !startupWorker.includes('const response = await fetch(request, { cache: "no-cache" })')) {
+  throw new Error('The service worker must serve the verified release cache immediately and fetch assets only on cache misses.');
 }
 if (startupWorker.includes('supabase.min.js') || !startupWorker.includes('dist/umd/supabase.js')) {
   throw new Error('The service worker must cache the valid Supabase UMD asset path.');
