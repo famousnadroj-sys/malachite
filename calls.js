@@ -866,9 +866,15 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
   if(userNotificationPendingFor===uid)return;
   userNotificationPendingFor=uid;
   try{
-   await sb.rpc('check_my_entitlement_expirations');
+   // Expiry checks and notification-state refresh are best-effort. A temporary
+   // failure in either must never prevent the realtime inbox from subscribing.
+   try{await sb.rpc('check_my_entitlement_expirations')}
+   catch(error){console.warn('Vérification des avantages avant notifications indisponible',error)}
    if(!me||me.id!==uid)return;
-   if(typeof window.malRefreshNotificationState==='function')await window.malRefreshNotificationState();
+   if(typeof window.malRefreshNotificationState==='function'){
+    try{await window.malRefreshNotificationState()}
+    catch(error){console.warn('Actualisation de l’état des notifications indisponible',error)}
+   }
    if(!me||me.id!==uid)return;
    if(userNotificationChannel&&userNotificationUserId!==uid)stopUserNotifications();
    if(!userNotificationChannel){
@@ -878,7 +884,7 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
   }catch(e){console.warn('Notifications Malachite',e)}
   finally{if(userNotificationPendingFor===uid)userNotificationPendingFor=null}
  }
- async function startPaymentRealtime(){
+async function startPaymentRealtime(){
   if(!me)return;
   var uid=me.id;
   if(adminPaymentChannel&&adminPaymentUserId===uid)return;
