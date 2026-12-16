@@ -232,7 +232,9 @@ if (!startupAuthRecovery.includes('async function malReadSessionWithRetry()') ||
     !startupAuthRecovery.includes("malFailStartup('La vérification de ta session prend trop de temps. Vérifie ta connexion puis réessaie.')") ||
     !startupAuthRecovery.includes('Connexion non vérifiée. Vérifie Internet puis réessaie.') ||
     !startupAuthRecovery.includes('onclick="window.location.reload()"') ||
-    !startupAuthRecovery.includes("malStartupPending=true;malStartupMessage=message||'Connexion non vérifiée. Vérifie Internet puis réessaie.';malAuthBooted=false;")) {
+    !startupAuthRecovery.includes("if(!me&&mode==='landing'){") ||
+    !startupAuthRecovery.includes('malStartupPending=false;malAuthBooted=true;') ||
+    !startupAuthRecovery.includes('malStartupPending=true;malAuthBooted=false;')) {
   throw new Error('Supabase session restoration must have a bounded timeout and a reload recovery instead of waiting forever or showing a false signed-out state.');
 }
 if (!startupAuthRecovery.includes("window.addEventListener('click',malActivateNavigation,true)") ||
