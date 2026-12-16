@@ -140,3 +140,19 @@ La fonction de connexion utilise désormais uniquement l'adresse IP transmise pa
 Le test statique de sécurité vérifie désormais le refus des en-têtes IP non fiables. Le workflow GitHub doit encore terminer les validations de cette révision ; aucun test de connexion avec des identifiants de membre n'a été effectué.
 
 **Aucun de ces contrôles ne clôt les obligations Auth propriétaire, légales, de sauvegarde/restauration, de conservation/suppression ou de test physique. Verdict reste NO-GO.**
+
+
+## Revalidation — 16 December 2026
+
+A fresh production catalog check found that the browser subscribed to `public.messages`, but that table was not included in the `supabase_realtime` publication. The similarly named `realtime.messages` entry belongs to Supabase's internal Broadcast machinery and does not satisfy the application's Postgres Changes subscription.
+
+- Migration `20261216104208_enable_public_messages_realtime` was applied successfully to production.
+- Live catalog read-back confirms `public.messages` is now included in `supabase_realtime`.
+- The table still has RLS enabled and its existing two policies; the migration changes publication membership only. No table rows, grants, policies, or message data were changed.
+- The bounded polling fallback remains in place (active conversation refresh and inbox polling) so temporary Realtime outages do not strand messages.
+
+Storage was also rechecked. The production project has six buckets: five private buckets and one intentionally public bucket, `malachite-campaign-media`, containing only the three promotional MP4 files (`animation-accueil.mp4`, `presentation.mp4`, `romantique.mp4`). Its public-read setting is required for the public welcome media; its accepted MIME types remain MP4/WebM and its upload limit is 65 MiB. The earlier “zero public buckets” result above is the historical state at the time of that earlier audit, not the current state.
+
+The 16 December Security Advisor recheck returned no Health findings. Remaining warnings are still tracked: 15 RLS-enabled internal tables have no policies (default-deny), 21 indexes have not yet been used in the small current dataset, the referral-preview SECURITY DEFINER is intentionally callable by anon and returns limited public profile fields, 13 authenticated SECURITY DEFINER RPCs require ongoing per-function authorization review, and leaked-password protection remains disabled pending an owner-controlled Auth setting change.
+
+No member rows or credentials were read or modified during this revalidation. Production data volume remains too small to prove behavior under thousands of concurrent users; a synthetic load test and real-device regression test are still required. This revalidation does not clear the legal, backup-restore, account-deletion/retention, Auth-owner, or physical-device launch blockers. **Verdict remains NO-GO for general public launch.**
