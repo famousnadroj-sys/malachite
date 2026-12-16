@@ -28,6 +28,16 @@ if (!polishBlock || /@keyframes|animation:\s*[^n]|transition:\s*[^n]|transform:\
 }
 
 
+const usernameLoginSource = fs.readFileSync('supabase/functions/username-login/index.ts', 'utf8');
+const expectedBearerParser = String.raw`authHeader.replace(/^Bearer\s+/i, "")`;
+const malformedBearerParser = String.raw`authHeader.replace(/^Bearer\\s+/i, "")`;
+const bearerToken = new RegExp(String.raw`^Bearer\s+(.+)$`, 'i').exec('Bearer malachite-test')?.[1];
+if (!usernameLoginSource.includes(expectedBearerParser) ||
+    usernameLoginSource.includes(malformedBearerParser) ||
+    bearerToken !== 'malachite-test') {
+  throw new Error('Username availability checks must correctly extract a Bearer token so members can keep their own username.');
+}
+
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
 if (!coreSource.includes('autoplay loop muted playsinline preload="metadata"') || !coreSource.includes('Activer le son')) throw new Error('Welcome video must autoplay muted in a loop with an optional sound control.');
 const discoverySource = fs.readFileSync('decouvrir.html', 'utf8');

@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
     if (found.error) return reply(503, { error: "Vérification indisponible." }, origin);
     let callerId: string | null = null;
     const authHeader = req.headers.get("authorization") ?? "";
-    const token = authHeader.replace(/^Bearer\\s+/i, "");
+    const token = authHeader.replace(/^Bearer\s+/i, "");
     if (token && token !== publishable) {
       const caller = await admin.auth.getUser(token);
       callerId = caller.data.user?.id ?? null;
