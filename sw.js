@@ -13,7 +13,7 @@ async function notifyUpdateProgress(percent,label){
 
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261214-call-accept-refined-icons-v196", "./i18n.js", "./app-core.js?v=20261216-rdv-throttle-v12"];
+const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261214-call-accept-refined-icons-v196", "./i18n.js", "./app-core.js?v=20261216-rdv-scope-v13"];
 
 async function fetchRequiredAsset(path) {
   let lastError;
