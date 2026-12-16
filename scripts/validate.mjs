@@ -43,7 +43,7 @@ if (!coreSource.includes('function scheduleMessageChannelReconnect()') ||
 if (!coreSource.includes('function schedulePresenceReconnect()') ||
     !coreSource.includes('Math.min(30000,1000*Math.pow(2,Math.min(presenceReconnectAttempt,5)))') ||
     !coreSource.includes('if(presenceChannel!==channel)return') ||
-    !coreSource.includes('if(me&&!presenceReady)restartPresence()')) {
+    !coreSource.includes("subOn=false;msgRealtimeReady=false;\n  restartPresence();sub();startBackgroundTaskTimers();")) {
   throw new Error('Member presence must recover closed channels with bounded backoff and ignore stale channel callbacks.');
 }
 if (!coreSource.includes('function scheduleTypingReconnect(id)') ||
