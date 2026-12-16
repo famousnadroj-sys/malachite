@@ -187,7 +187,7 @@ if (!discoveryExtras.includes('Photo signing is non-critical') ||
 }
 const notificationSource = fs.readFileSync('malachite-user-experience.js', 'utf8');
 if (!notificationSource.includes('refreshInbox(false); }, 30000);') ||
-    notificationSource.includes('refreshInbox(true); }, 30000);') {
+    notificationSource.includes('refreshInbox(true); }, 30000);')) {
   throw new Error('Periodic notification refresh must respect the inbox cache instead of forcing duplicate database reads.');
 }
 const subscriptionBlock = coreSource.slice(coreSource.indexOf('function sub(){'), coreSource.indexOf('var cel={'));
