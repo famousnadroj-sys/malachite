@@ -1501,10 +1501,12 @@ const navigationRecoveryStart = navigationRecoverySource.indexOf('function go(t,
 const navigationRecoveryEnd = navigationRecoverySource.indexOf("sb.auth.onAuthStateChange(function(e,s){", navigationRecoveryStart);
 const navigationRecoveryBlock = navigationRecoverySource.slice(navigationRecoveryStart, navigationRecoveryEnd);
 if (navigationRecoveryStart < 0 || navigationRecoveryEnd <= navigationRecoveryStart ||
-    !navigationRecoverySource.includes('malNavigationReleaseTimer') ||
-    !navigationRecoveryBlock.includes('},1800);') ||
+    navigationRecoverySource.includes('malNavigationReleaseTimer') ||
+    navigationRecoverySource.includes('malNavigationRenderHold') ||
+    !navigationRecoveryBlock.includes('if(coalesceRender)draw(true);') ||
+    !navigationRecoveryBlock.includes('if(tab===t&&generation===malNavigationGeneration)draw(true);') ||
     !navigationRecoveryBlock.includes('Chargement de la rubrique Malachite interrompu')) {
-  throw new Error('A slow secondary request must never hold MALACHITE navigation indefinitely.');
+  throw new Error('A slow secondary request must never hold MALACHITE navigation; the active tab must render immediately and refresh when its own data settles.');
 }
 if (!navigationRecoverySource.includes('profileQuery.abortSignal(AbortSignal.timeout(8000))') ||
     !navigationRecoverySource.includes('Promise.race([photoTask,new Promise(function(resolve){window.setTimeout(resolve,2500)})])') ||
