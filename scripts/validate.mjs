@@ -29,9 +29,12 @@ if (!polishBlock || /@keyframes|animation:\s*[^n]|transition:\s*[^n]|transform:\
 
 
 const usernameLoginSource = fs.readFileSync('supabase/functions/username-login/index.ts', 'utf8');
-if (!usernameLoginSource.includes('authHeader.replace(/^Bearer\\s+/i, "")') ||
-    usernameLoginSource.includes('authHeader.replace(/^Bearer\\\\s+/i, "")') ||
-    /^Bearer\\s+(.+)$/i.exec('Bearer malachite-test')?.[1] !== 'malachite-test') {
+const expectedBearerParser = String.raw`authHeader.replace(/^Bearer\s+/i, "")`;
+const malformedBearerParser = String.raw`authHeader.replace(/^Bearer\\s+/i, "")`;
+const bearerToken = new RegExp(String.raw`^Bearer\s+(.+)$`, 'i').exec('Bearer malachite-test')?.[1];
+if (!usernameLoginSource.includes(expectedBearerParser) ||
+    usernameLoginSource.includes(malformedBearerParser) ||
+    bearerToken !== 'malachite-test') {
   throw new Error('Username availability checks must correctly extract a Bearer token so members can keep their own username.');
 }
 
