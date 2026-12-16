@@ -412,7 +412,7 @@ async function loadInternal(force){
  // Private metadata is optional for first paint; merge it after the profile is visible.
  privateDataPromise.then(function(result){
   if(seq!==loadSeq||!me||me.id!==uid)return;
-  if(result&&result.error){msg='Certaines informations privées sont momentanément indisponibles.';privLoadFailed=true;console.warn('Lecture des informations privées différée impossible',result.error);return}
+  if(result&&result.error){msg='Certaines informations privées sont momentanément indisponibles.';privLoadFailed=true;console.warn('Lecture des informations privées différée impossible',result.error);if(tab==='me')draw(true);return}
   priv=result&&result.data||{};privLoadFailed=false;
   if(mine){
    mine.prefs=priv.prefs||{};
