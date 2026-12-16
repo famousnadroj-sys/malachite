@@ -149,7 +149,7 @@ for (const asset of ['./app-core.js?v=20261216-rdv-scope-v13', './calls.js?v=202
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261216-rdv-throttle-v12" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261216-rdv-scope-v13" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261214-call-accept-refined-icons-v196" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
