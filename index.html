@@ -755,7 +755,10 @@ body:not(.mal-chat-mode)>header #malUserMenuTrigger .mal-user-menu-icon,body:not
 
 
 
-<div class="mal-startup" role="status"><span class="mal-startup-mark">♥</span><span>Ouverture de MALACHITE…</span></div></main><nav id="nav"></nav>
+<div id="mal-public-first-paint" class="ml-public-entry" aria-label="Présentation publique de MALACHITE">
+<section class="ml-public-hero"><div class="ml-public-copy"><span class="ml-auth-kicker">MALACHITE · LUBUMBASHI</span><h1>Les rencontres sincères commencent <i>par une découverte.</i></h1><p>Prends le temps de découvrir l’univers Malachite avant de créer ton compte. Explore les fonctionnalités, comprends comment la plateforme fonctionne et rejoins-nous quand tu es prêt.</p><div class="ml-public-actions"><button type="button" class="ml-public-primary" disabled>Créer mon compte <span>→</span></button><button type="button" class="ml-public-secondary" disabled>J’ai déjà un compte</button></div><a class="ml-public-explore" href="#ml-public-features">Découvrir les fonctionnalités ↓</a></div><div class="ml-public-art" aria-hidden="true"><div class="ml-public-orbit orbit-one"></div><div class="ml-public-orbit orbit-two"></div><div class="ml-public-glass"><span>♡</span><b>Une connexion.<br>Une vraie histoire.</b><small>DÉCOUVRIR · CONNECTER · ÉCHANGER</small></div><div class="ml-public-chip chip-one">✦ Rencontres sincères</div><div class="ml-public-chip chip-two">♡ À ton rythme</div></div></section>
+<section id="ml-public-features" class="ml-public-features"><div class="ml-public-section-head"><span class="ml-auth-kicker">L’EXPÉRIENCE MALACHITE</span><h2>Tout commence par un premier pas.</h2><p>Les outils essentiels pour faire connaissance et construire une relation dans un espace unique.</p></div><div class="ml-public-feature-grid"><article><span>01</span><b>Découvrir</b><p>Parcours les profils et découvre des personnes qui partagent tes centres d’intérêt.</p></article><article><span>02</span><b>Match</b><p>Exprime ton intérêt et découvre les connexions lorsque l’intérêt est réciproque.</p></article><article><span>03</span><b>Messages</b><p>Discute avec tes Matchs, partage des photos et poursuis les conversations.</p></article><article><span>04</span><b>Appels</b><p>Les appels audio et vidéo sont intégrés à Malachite. Leur fiabilité est en cours de validation avant ouverture complète.</p></article></div></section>
+<section class="ml-public-bottom"><div><span class="ml-auth-kicker">À TOI DE JOUER</span><h2>Prêt à faire connaissance&nbsp;?</h2><p>La création de compte est réservée aux personnes de 18 ans et plus.</p></div><button type="button" class="ml-public-primary" disabled>Rejoindre Malachite <span>→</span></button></section><p class="ml-public-foot">Respect · Confidentialité · Rencontres à ton rythme</p><p style="text-align:center;color:#927a86;font-size:11px">Chargement des services Malachite…</p></div></main><nav id="nav"></nav>
 <script id="malachite-stability-guard">
 (function(){
   "use strict";
@@ -769,6 +772,19 @@ body:not(.mal-chat-mode)>header #malUserMenuTrigger .mal-user-menu-icon,body:not
     recovered=true;
     var root=document.getElementById("v");
     if(!root)return;
+    var firstPaint=root.querySelector("#mal-public-first-paint");
+    if(firstPaint){
+      var notice=document.createElement("section");
+      notice.id="mal-startup-recovery-note";
+      notice.setAttribute("role","alert");
+      notice.style.cssText="margin:0 0 18px;padding:14px;border:1px solid #f0b7c9;border-radius:14px;background:#fff5f8;color:#7a3150;text-align:center;font:13px/1.5 system-ui";
+      var copy=document.createElement("p");copy.textContent=message||"Les services mettent plus de temps que prévu à répondre.";copy.style.margin="0 0 10px";
+      var retry=document.createElement("button");retry.type="button";retry.textContent="Réessayer";retry.style.cssText="background:#E6195E;color:white;border:0;border-radius:12px;padding:10px 18px;font:700 14px system-ui";
+      retry.addEventListener("click",function(){window.location.reload()});
+      notice.append(copy,retry);
+      firstPaint.insertBefore(notice,firstPaint.firstChild);
+      return;
+    }
     var panel=document.createElement("section");
     panel.setAttribute("role","alert");
     panel.style.cssText="max-width:520px;margin:12vh auto;padding:26px 20px;text-align:center;font:15px/1.55 system-ui;color:#3A1224;background:#fff;border:1px solid #F3CCDA;border-radius:20px";
@@ -842,7 +858,7 @@ body:not(.mal-chat-mode)>header #malUserMenuTrigger .mal-user-menu-icon,body:not
       };
       script.onerror=failed;
       document.head.appendChild(script);
-      timer=window.setTimeout(failed,8000);
+      timer=window.setTimeout(failed,16000);
     });
   }
   loadLibrary();
