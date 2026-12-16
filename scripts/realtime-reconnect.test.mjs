@@ -29,6 +29,9 @@ test('chat, polling and match requests have bounded waits so stale network calls
   assert.match(app, /blockedTask=malChatRequest\(sb\.rpc\('is_blocked_with',[\s\S]*?8000\)/);
   assert.match(app, /var c=await malChatRequest\(sb\.from\('messages'\)[\s\S]*?12000\)/);
   assert.match(app, /messageTask=malChatRequest\(query,12000\)/);
+  assert.match(app, /if\(tab!=='chat'\)\{/);
+  assert.match(app, /if\(tab==='chat'&&open&&!document\.hidden\)loadChat\(\)/);
+  assert.match(app, /if\(tab==='chat'&&!document\.hidden\)loadChat\(\)/);
   assert.ok(app.includes("var results=await Promise.all(ids.map(function(id){return malChatRequest(sb.rpc('est_match',{p_autre:id}),8000)}));"));
   assert.match(app, /var result=await malChatRequest\(sb\.from\('messages'\)\.insert\(safePayload\)[\s\S]*?15000\)/);
 });
