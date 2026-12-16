@@ -1068,6 +1068,10 @@ const appSettingsMigration = fs.readFileSync('supabase/migrations/20261214112745
 for (const item of ['get_my_app_settings', 'update_my_app_settings', 'auth.uid()', 'security invoker', 'revoke all on function', 'grant execute on function']) {
   if (!appSettingsMigration.includes(item)) throw new Error('Secure account settings migration requirement missing: ' + item);
 }
+const appSettingsRpcHardening = fs.readFileSync('supabase/migrations/20261216131600_secure_owner_app_settings_rpc.sql', 'utf8').toLowerCase();
+for (const item of ['alter function public.update_my_app_settings(jsonb) security definer', "set search_path = ''", 'auth.uid()', 'revoke all on function public.update_my_app_settings(jsonb) from public, anon', 'grant execute on function public.update_my_app_settings(jsonb) to authenticated, service_role']) {
+  if (!appSettingsRpcHardening.includes(item)) throw new Error('Owner-scoped app settings RPC must execute with narrowly scoped definer rights: ' + item);
+}
 for (const item of ['function persistAppSettings()', 'function loadRemoteAppSettings()', 'update_my_app_settings', 'get_my_app_settings', 'malSettingsSyncStatus', 'data_saver', 'reduced_effects']) {
   if (!memberExperience.includes(item)) throw new Error('Account-synced settings UI requirement missing: ' + item);
 }
