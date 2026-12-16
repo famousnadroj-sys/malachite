@@ -53,6 +53,7 @@ const callsSource = readFileSync(new URL("../calls.js", import.meta.url), "utf8"
 const appCallback = extractCallback(appSource, "sb.auth.onAuthStateChange(function(e,s){");
 const appRecovery = extractCallback(appSource, "function malRecoverInitialSession(session)");
 const callsCallback = extractCallback(callsSource, "sb.auth.onAuthStateChange(function(event,session){");
+const callsNotificationStarter = extractCallback(callsSource, "async function startUserNotifications(){");
 
 function appHarness() {
   const queue = [], effects = [], supabase = [];
@@ -99,6 +100,39 @@ function callsHarness() {
   };
   const callback = vm.runInNewContext("(" + callsCallback + ")", context);
   return { callback, queue, effects, supabase };
+}
+
+function notificationHarness(options = {}) {
+  const events = [];
+  const channel = {
+    on() { events.push("on"); return this; },
+    subscribe() { events.push("subscribe"); return this; }
+  };
+  const context = {
+    me: { id: "user-a" },
+    userNotificationChannel: null,
+    userNotificationUserId: null,
+    userNotificationPendingFor: null,
+    sb: {
+      async rpc() {
+        events.push("expiry-rpc");
+        if (options.rpcReject) throw new Error("expiry RPC unavailable");
+        return { error: null };
+      },
+      channel(name) { events.push("channel:" + name); return channel; },
+      removeChannel() { events.push("remove-channel"); }
+    },
+    window: {
+      async malRefreshNotificationState() {
+        events.push("refresh-notifications");
+        if (options.refreshReject) throw new Error("notification refresh unavailable");
+      }
+    },
+    console: { warn() {} },
+    showUserNotification() {}
+  };
+  const start = vm.runInNewContext("(" + callsNotificationStarter + ")", context);
+  return { start, context, events };
 }
 
 test("app INITIAL_SESSION without a user also defers the landing render", () => {
@@ -173,6 +207,29 @@ test("calls.js repeated same-user notifications do not start a second inbox", ()
   assert.deepEqual(h.effects, []);
   flush(h.queue);
   assert.equal(h.effects.filter(x => x === "startInbox").length, 1);
+});
+
+test("user notifications still subscribe when entitlement expiry RPC fails", async () => {
+  const h = notificationHarness({ rpcReject: true });
+  await h.start();
+  assert.equal(h.context.userNotificationUserId, "user-a");
+  assert.ok(h.events.includes("subscribe"), "realtime subscription must not depend on the expiry RPC");
+  assert.equal(h.context.userNotificationPendingFor, null);
+});
+
+test("user notifications still subscribe when notification-state refresh fails", async () => {
+  const h = notificationHarness({ refreshReject: true });
+  await h.start();
+  assert.equal(h.context.userNotificationUserId, "user-a");
+  assert.ok(h.events.includes("subscribe"), "realtime subscription must survive a failed state refresh");
+  assert.equal(h.context.userNotificationPendingFor, null);
+});
+
+test("repeated user-notification startup is idempotent for the same user", async () => {
+  const h = notificationHarness();
+  await h.start();
+  await h.start();
+  assert.equal(h.events.filter(x => x === "subscribe").length, 1);
 });
 
 test("the regression guard detects a direct Supabase call before deferral", () => {
