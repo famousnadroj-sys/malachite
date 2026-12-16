@@ -89,6 +89,7 @@ function callsHarness() {
     window: makeWindow(queue),
     sb: makeSupabaseSpy(supabase),
     callInboxUserId: "previous-user", adminPaymentUserId: "previous-user",
+    userNotificationChannel: null, userNotificationUserId: null, userNotificationPendingFor: null,
     callState: { id: "active-call" },
     stopCallInbox() { effects.push("stopCallInbox"); context.callInboxUserId = null; },
     stopPaymentRealtime() { effects.push("stopPaymentRealtime"); context.adminPaymentUserId = null; },
