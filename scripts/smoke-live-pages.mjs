@@ -90,7 +90,7 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
   if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("ensureMediaUnmuted") || !calls.includes("callDiag('microphone-auto-unmute-result'")) throw new Error("PR candidate is missing guarded microphone auto-unmute or direct Videobridge startup.");
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: index.html, calls.js, call-runtime.js and sw.js are aligned to auth-lock-v187/runtime-v8/cache-v187; authenticated provider gate retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: app-core v15, calls v199, call-runtime v8 and static cache v258 are aligned; authenticated provider gate retained.");
   process.exit(0);
 }
 
