@@ -1249,7 +1249,7 @@ function initSW(){
   function schedulePeriodicUpdateCheck(){
    if(updateCheckTimer){clearTimeout(updateCheckTimer);updateCheckTimer=null}
    if(document.hidden)return;
-   updateCheckTimer=window.setTimeout(function(){updateCheckTimer=null;runPeriodicUpdateCheck()},300000);
+   updateCheckTimer=window.setTimeout(function(){updateCheckTimer=null;runPeriodicUpdateCheck()},900000);
   }
   window.addEventListener('visibilitychange',function(){
    if(document.hidden){if(updateCheckTimer){clearTimeout(updateCheckTimer);updateCheckTimer=null}return}
