@@ -37,7 +37,7 @@ if (!coreSource.includes('function scheduleMessageChannelReconnect()') ||
     !coreSource.includes('Math.min(30000,1000*Math.pow(2,Math.min(msgReconnectAttempt,5)))') ||
     !coreSource.includes("if(msgChannel!==channel)return;") ||
     !coreSource.includes("scheduleMessageChannelReconnect();") ||
-    !coreSource.includes("if(me&&!msgRealtimeReady){subOn=false;sub()}")) {
+    !coreSource.includes("subOn=false;msgRealtimeReady=false;\n  restartPresence();sub();startBackgroundTaskTimers();")) {
   throw new Error('Realtime messaging must recover closed channels with bounded backoff and avoid stale channel callbacks.');
 }
 if (!coreSource.includes('function schedulePresenceReconnect()') ||
