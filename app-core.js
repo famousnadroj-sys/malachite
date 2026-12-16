@@ -1289,7 +1289,7 @@ async function poll(){
    query=pollInit?query.gt('id',lastMsgId).order('id',{ascending:true}).limit(100):query.order('id',{ascending:false}).limit(200);
    messageTask=malChatRequest(query,12000);
   }
-  var shouldRefreshRdv=tab==='rdv'||Date.now()-rdvPolledAt>120000;
+  var shouldRefreshRdv=tab==='rdv'||Date.now()-rdvPolledAt>300000;
   var tasks=await Promise.all([messageTask||Promise.resolve(null),shouldRefreshRdv?loadRdv():Promise.resolve(null)]);
   if(!me||document.hidden)return;
   var r=tasks[0];
