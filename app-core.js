@@ -2012,7 +2012,7 @@ function go(t,forceRefresh){
  if(t==='chat'){
   refreshTask=Promise.resolve(loadChat());
   timer=setInterval(function(){if(tab==='chat'&&!document.hidden)loadChat()},20000);
-  if(open)return refreshTask.catch(function(error){console.warn('Chargement de la conversation impossible',error);if(tab==='chat')draw(true)});
+  if(open)refreshTask=refreshTask.catch(function(error){console.warn('Chargement de la conversation impossible',error);if(tab==='chat')draw(true)});
  }else if(t==='home'||t==='search'||t==='me'){
   refreshTask=load(!!forceRefresh).then(function(){
    if(tab!==t||generation!==malNavigationGeneration)return;
