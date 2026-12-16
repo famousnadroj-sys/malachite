@@ -54,6 +54,7 @@ const appCallback = extractCallback(appSource, "sb.auth.onAuthStateChange(functi
 const appRecovery = extractCallback(appSource, "function malRecoverInitialSession(session)");
 const callsCallback = extractCallback(callsSource, "sb.auth.onAuthStateChange(function(event,session){");
 const callsNotificationStarter = "async " + extractCallback(callsSource, "async function startUserNotifications(){");
+const callsProviderStatus = "async " + extractCallback(callsSource, "async function refreshCallProviderStatus(force){");
 
 function appHarness() {
   const queue = [], effects = [], supabase = [];
@@ -257,4 +258,39 @@ test("the regression guard detects a direct Supabase call before deferral", () =
 
 test("calls.js preserves the forced-refresh argument through its navigation wrapper", () => {
   assert.match(callsSource, /window\.go=function\(t,forceRefresh\)\{originalGo\(t,forceRefresh\)/);
+});
+
+test("call-provider status checks coalesce concurrent navigation triggers and cache success", async () => {
+  let resolveInvoke;
+  let invocations = 0;
+  const invokePromise = new Promise(resolve => { resolveInvoke = resolve; });
+  const context = {
+    me: { id: "user-a" },
+    callProviderStatusPromise: null,
+    callProviderStatusFor: null,
+    callProviderStatusCheckedAt: 0,
+    callProviderStatusResult: false,
+    sb: { functions: { invoke() { invocations++; return invokePromise; } } },
+    window: { CALL_PROVIDER_ENABLED: false, MAL_PAYMENTS_ENABLED: false },
+    CALL_PROVIDER_ENABLED: false,
+    JAAS_PUBLIC_APP_ID: "",
+    jaasEdgeWarmAt: 0,
+    PRIX: {},
+    tab: "home",
+    startInbox() {},
+    stopCallInbox() {},
+    draw() {},
+    console: { warn() {} },
+    Date,
+    Promise
+  };
+  const refresh = vm.runInNewContext("(" + callsProviderStatus + ")", context);
+  const first = refresh();
+  const second = refresh();
+  await Promise.resolve();
+  assert.equal(invocations, 1, "parallel navigation triggers must share one provider request");
+  resolveInvoke({ error: null, data: { enabled: true, configured: true, app_id: "vpaas-magic-cookie-" + "a".repeat(32) } });
+  assert.deepEqual(await Promise.all([first, second]), [true, true]);
+  assert.equal(await refresh(), true, "a successful status check should be reused during its cooldown");
+  assert.equal(invocations, 1, "a cached successful status must not issue another request");
 });
