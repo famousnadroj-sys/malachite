@@ -1951,6 +1951,7 @@ function go(t,forceRefresh){
  var refreshTask=null;
  function renderIfCurrent(){if(tab===t&&generation===malNavigationGeneration)draw(true)}
  // Les photos personnelles sont déjà résolues une seule fois par load().
+ // Chat failures are contained so they cannot interrupt the navigation lifecycle.
  // Coalesce rapid network-driven paints, but never let a slow request lock navigation.
  var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;
  if(coalesceRender){
