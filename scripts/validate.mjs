@@ -134,8 +134,14 @@ const supabaseCdnUrls = [
 for (const url of supabaseCdnUrls) {
   if (!html.includes(url)) throw new Error('Supabase startup must use the published UMD asset path: ' + url);
 }
-if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
-  throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
+const dependencyLoader = html.split('<script id="malachite-dependency-loader">')[1]?.split('</script>')[0] || '';
+if (html.includes('supabase.min.js') ||
+    !dependencyLoader.includes('cdns.forEach(function(url)') ||
+    !dependencyLoader.includes('var pending=cdns.length,settled=false,scripts=[];') ||
+    !dependencyLoader.includes('window.setTimeout(failed,8000)') ||
+    !dependencyLoader.includes('if(pending===0)') ||
+    !dependencyLoader.includes('startCore();')) {
+  throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
 for (const asset of ['./app-core.js?v=20261216-android-resume-recovery-v10', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
@@ -168,6 +174,21 @@ if (!backgroundTaskBlock.includes('function stopBackgroundTaskTimers()') ||
     !backgroundTaskBlock.includes("scheduleBackgroundTask('beat',beat,120000)") ||
     /setInterval\s*\(/.test(backgroundTaskBlock)) {
   throw new Error('Background polling and presence timers must pause while Malachite is hidden and resume when visible.');
+}
+const discoveryExtras = coreSource.slice(coreSource.indexOf('function malLoadDiscoveryExtras(uid){'), coreSource.indexOf('async function loadInternal(force){'));
+const rdvLoader = coreSource.slice(coreSource.indexOf('async function loadRdv(){'), coreSource.indexOf('\nfunction rdv(){'));
+if (!rdvLoader.includes(".select('id,de,a,quand,statut,lieu,lien_carte,message')") ||
+    !rdvLoader.includes(".limit(100)")) {
+  throw new Error('Appointment polling must select only rendered fields and use a bounded result set.');
+}
+if (!discoveryExtras.includes('Photo signing is non-critical') ||
+    discoveryExtras.includes('await Promise.allSettled([othersPhotos])')) {
+  throw new Error('Discovery photo signing must remain asynchronous and must not block tab readiness.');
+}
+const notificationSource = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (!notificationSource.includes('refreshInbox(false); }, 30000);') ||
+    notificationSource.includes('refreshInbox(true); }, 30000);')) {
+  throw new Error('Periodic notification refresh must respect the inbox cache instead of forcing duplicate database reads.');
 }
 const subscriptionBlock = coreSource.slice(coreSource.indexOf('function sub(){'), coreSource.indexOf('var cel={'));
 if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
@@ -699,9 +720,11 @@ if (!performanceGuard.includes('mal-low-power') || !performanceGuard.includes('n
 
 if (!frontend.includes('async function resolveProfilePhotosBatch(profiles)') ||
     !frontend.includes('Signature groupée des photos de profil') ||
-    !frontend.includes('await Promise.allSettled([othersPhotos])') ||
+    !frontend.includes('Photo signing is non-critical') ||
+    !frontend.includes('Promise.resolve(othersPhotos).then(function(){') ||
+    frontend.includes('await Promise.allSettled([othersPhotos])') ||
     !frontend.includes("if(tab==='home'||tab==='search')draw(true);")) {
-  throw new Error('Discovery must render before the grouped profile-photo signing finishes.');
+  throw new Error('Discovery must render independently while grouped profile-photo signing continues in the background.');
 }
 if (frontend.includes("if(t==='me'&&mine&&me){var uid=me.id,target=mine;resolveProfilePhotos(target)") ||
     !frontend.includes("Les photos personnelles sont déjà résolues une seule fois par load()")) {
@@ -1275,10 +1298,12 @@ if (!supabaseLoader.includes('script.crossOrigin="anonymous"') ||
     !supabaseLoader.includes('https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js')) {
   throw new Error('Supabase SDK loader must reuse the preload request and preserve its CDN fallback.');
 }
-if (!supabaseLoader.includes('window.setTimeout(fallback,8000') ||
+if (!supabaseLoader.includes('window.setTimeout(failed,8000') ||
     !supabaseLoader.includes('if(script.parentNode)script.parentNode.removeChild(script)') ||
+    !supabaseLoader.includes('cdns.forEach(function(url)') ||
+    !supabaseLoader.includes('var pending=cdns.length,settled=false,scripts=[];') ||
     !headMarkup.includes('href="https://unpkg.com"')) {
-  throw new Error('Mobile startup fallback must be bounded, release failed script nodes, and preconnect to the fallback CDN.');
+  throw new Error('Mobile startup fallback must race CDNs in parallel, use bounded timeouts, and release failed script nodes.');
 }
 
 
@@ -1345,7 +1370,7 @@ if (!fastRefreshSource.includes('var discoveryListPromise=') || !fastRefreshSour
 if (!fastRefreshSource.includes('privatePhotosChanged') || !fastRefreshSource.includes('Actualisation des photos privées du profil') || !fastRefreshSource.includes('var currentPhotos=Array.isArray(p.photos)?p.photos:[]') || !fastRefreshSource.includes('photos.some(function(photo,index){return photo!==currentPhotos[index]}')) throw new Error('Late private-profile photo metadata must invalidate stale signed URLs and prevent older photo requests from overwriting the current gallery.');
 if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSource.includes('Impossible de finaliser ton profil pour le moment')) throw new Error('Signup profile provisioning failures must be caught and surfaced instead of leaving account setup unhandled.');
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
-if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('await Promise.allSettled([othersPhotos])') || !fastRefreshSource.includes('Promise.allSettled([loadAns(),loadMatchData()])') || fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('Secondary data must remain failure-isolated while Match requests are lazy-loaded only when its tab opens.');
+if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('Promise.resolve(othersPhotos).then(function(){') || fastRefreshSource.includes('await Promise.allSettled([othersPhotos])') || !fastRefreshSource.includes('Promise.allSettled([loadAns(),loadMatchData()])') || fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('Secondary data must remain failure-isolated, photos must not block discovery, and Match requests must remain lazy-loaded only when its tab opens.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
 if (!fastRefreshWorker.includes('"./app-core.js?v=20261216-android-resume-recovery-v10"')) {
   throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
