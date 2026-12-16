@@ -23,6 +23,16 @@ test('network return and foreground resume recreate an unavailable message chann
   assert.match(app, /if\(tab==='chat'&&open\)await loadChat\(\)/);
 });
 
+test('chat, polling and match requests have bounded waits so stale network calls cannot lock the UI', () => {
+  assert.match(app, /function malChatRequest\(query,timeoutMs\)[\s\S]*?query\.abortSignal\(controller\.signal\)[\s\S]*?Promise\.race\([\s\S]*?controller\.abort\(\)/);
+  assert.match(app, /var r=await malChatRequest\(query,12000\)/);
+  assert.match(app, /blockedTask=malChatRequest\(sb\.rpc\('is_blocked_with',[\s\S]*?8000\)/);
+  assert.match(app, /var c=await malChatRequest\(sb\.from\('messages'\)[\s\S]*?12000\)/);
+  assert.match(app, /messageTask=malChatRequest\(query,12000\)/);
+  assert.match(app, /var results=await Promise\.all\(ids\.map\(function\(id\)\{return malChatRequest\(sb\.rpc\('est_match',[\s\S]*?8000\)\}\)\)/);
+  assert.match(app, /var result=await malChatRequest\(sb\.from\('messages'\)\.insert\(safePayload\)[\s\S]*?15000\)/);
+});
+
 test('member presence channels recover after closure and ignore stale callbacks', () => {
   assert.match(app, /function schedulePresenceReconnect\(\)/);
   assert.match(app, /Math\.min\(30000,1000\*Math\.pow\(2,Math\.min\(presenceReconnectAttempt,5\)\)\)/);
