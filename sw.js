@@ -1,7 +1,7 @@
-// v230: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
+// v231: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
-const CACHE = "malachite-static-v246";
+const CACHE = "malachite-static-v247";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261214-call-accept-refined-icons-v196", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-user-experience.js?v=20261214-global-settings-icons-v3", "./app-core.js?v=20261216-android-resume-recovery-v9", "./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1", "./malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 async function notifyUpdateProgress(percent,label){
@@ -89,51 +89,37 @@ self.addEventListener("fetch", (event) => {
   if (/\/(auth|rest|storage|functions)\/v1\//.test(url.pathname)) return;
   if (request.headers.has("Authorization")) return;
   if (request.mode === "navigate") {
-    // Network-first prevents a stale HTML shell from booting against newer assets.
-    // The cached page is used only when the network is unavailable or times out.
-    const cachePromise = caches.open(CACHE).catch(() => null);
-    const cachedPage = cachePromise.then((cache) => cache ? cache.match("./") : null);
-    const networkPage = fetch(request, {
-      cache: "no-cache",
-      signal: AbortSignal.timeout(12000)
-    }).then((response) => {
-      if (!response || !response.ok) throw new Error("Navigation refresh failed");
-      return cachePromise.then((cache) => cache ? cache.put("./", response.clone()) : undefined)
-        .then(() => response);
-    }).catch(() => null);
-    event.waitUntil(networkPage.then(() => undefined));
-    event.respondWith(
-      networkPage.then((fresh) => fresh || cachedPage).then((response) => response || Response.error())
-    );
+    // The installed release shell is already verified during SW installation.
+    // Serve it immediately; a changed sw.js installs the next shell and triggers
+    // the normal controlled update/reload flow. No per-navigation network wait.
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match("./");
+      if (cached) return cached;
+      const response = await fetch(request, { cache: "no-cache" });
+      if (response && response.ok) await cache.put("./", response.clone());
+      return response;
+    })().catch(() => Response.error()));
     return;
   }
   const staticPaths = APP_SHELL.map((path) => new URL(path, self.registration.scope).pathname);
   if (staticPaths.includes(url.pathname)) {
-    // Network-first ensures a just-published script replaces an old cached copy
-    // on the very first launch. Cached files remain an offline fallback.
-    const cachePromise = caches.open(CACHE).catch(() => null);
-    const cachedExact = cachePromise.then((cache) => cache ? cache.match(request) : null);
-    const refresh = fetch(request, {
-      cache: "no-cache",
-      signal: AbortSignal.timeout(12000)
-    }).then((response) => {
-      if (!response || !response.ok) throw new Error("Static asset refresh failed");
-      return cachePromise.then((cache) => cache ? cache.put(request, response.clone()) : undefined)
-        .then(() => response);
-    }).catch(() => null);
-    event.waitUntil(refresh.then(() => undefined));
-    event.respondWith(
-      refresh.then(async (fresh) => {
-        // A successful network response always wins, even when an older exact
-        // cache entry exists. Cached files are only an offline fallback.
-        if (fresh) return fresh;
-        const cached = await cachedExact;
-        if (cached) return cached;
-        const cache = await cachePromise;
-        const staleFallback = cache ? await cache.match(request, { ignoreSearch: true }) : null;
-        return staleFallback || Response.error();
-      })
-    );
+    // App assets are immutable for a published release: the release cache is
+    // replaced when sw.js changes. Serve cached files immediately; fetch only
+    // on a cache miss, then retain the verified response for later launches.
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request, { cache: "no-cache" });
+      if (!response || !response.ok) throw new Error("Static asset fetch failed: " + url.pathname);
+      await cache.put(request, response.clone());
+      return response;
+    })().catch(async () => {
+      const cache = await caches.open(CACHE).catch(() => null);
+      const fallback = cache ? await cache.match(request) : null;
+      return fallback || Response.error();
+    }));
   }
 });
 
