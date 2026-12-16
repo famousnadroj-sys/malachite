@@ -88,6 +88,9 @@ for (const match of appShellBlock[1].matchAll(/["']([^"']+)["']/g)) {
 }
 
 if (!coreSource.includes('Date.now()-rdvPolledAt>300000')) throw new Error('Background rendezvous polling must be throttled to five minutes outside the RDV tab.');
+if (!coreSource.includes("sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id)")) {
+  throw new Error('Background message polling must explicitly scope reads to the current sender or recipient.');
+}
 if (!coreSource.includes('var malLastRenderedHTML=null,malLastRenderedTab=null;') ||
     !coreSource.includes('malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML')) {
   throw new Error('Identical page snapshots must not replace the live DOM and restart layout/entrance work.');

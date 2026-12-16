@@ -1285,7 +1285,7 @@ async function poll(){
  try{
   var messageTask=null;
   if(tab!=='chat'){
-   var query=sb.from('messages').select('id,de,a,texte,created_at,media_type');
+   var query=sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id);
    query=pollInit?query.gt('id',lastMsgId).order('id',{ascending:true}).limit(100):query.order('id',{ascending:false}).limit(200);
    messageTask=malChatRequest(query,12000);
   }
