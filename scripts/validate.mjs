@@ -87,6 +87,7 @@ for (const match of appShellBlock[1].matchAll(/["']([^"']+)["']/g)) {
   assertLocalAssetExists(match[1], 'sw.js');
 }
 
+if (!coreSource.includes("scheduleBackgroundTask('match',function(){if(tab!=='chat')matchPoll()},300000);")) throw new Error('Background match checks must be throttled to five minutes.');
 if (!coreSource.includes('Date.now()-rdvPolledAt>300000')) throw new Error('Background rendezvous polling must be throttled to five minutes outside the RDV tab.');
 if (!coreSource.includes('var malLastRenderedHTML=null,malLastRenderedTab=null;') ||
     !coreSource.includes('malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML')) {
@@ -144,7 +145,7 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261216-rdv-throttle-v12', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
+for (const asset of ['./app-core.js?v=20261216-match-poll-v13', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
@@ -199,7 +200,7 @@ if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
   throw new Error('Background task lifecycle must be visibility-aware and avoid permanent intervals.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v250') ||
+if (!startupWorker.includes('malachite-static-v251') ||
     !startupWorker.includes('Serve it immediately') ||
     !startupWorker.includes('Serve cached files immediately') ||
     !startupWorker.includes('const cached = await cache.match(request)') ||
