@@ -321,10 +321,13 @@ function malLoadDiscoveryExtras(uid){
   NUM='';ORANGE='';(tasks[3].data||[]).forEach(function(x){if(x.cle==='airtel')NUM=x.valeur||'';if(x.cle==='orange')ORANGE=x.valeur||''});
   if(tab==='home')malFastHomePending=false;
   if(tab==='home'||tab==='search')draw(true);
-  await Promise.allSettled([othersPhotos]);
   if(!me||me.id!==uid||loadedUid!==uid)return;
   malDiscoveryExtrasReadyFor=uid;
-  if(tab==='home'||tab==='search')draw(true);
+  // Photo signing is non-critical: never hold discovery readiness or tab navigation for it.
+  Promise.resolve(othersPhotos).then(function(){
+   if(!me||me.id!==uid||loadedUid!==uid)return;
+   if(tab==='home'||tab==='search')draw(true);
+  }).catch(function(error){console.warn('Chargement différé des photos de découverte',error)});
  })();
  malDiscoveryExtrasPromise=task;
  return task.finally(function(){if(malDiscoveryExtrasPromise===task){malDiscoveryExtrasPromise=null;malDiscoveryExtrasUid=null}});
@@ -1030,7 +1033,7 @@ function sub(){
  if(!backgroundTimersStarted){
   backgroundTimersStarted=true;initSW();document.addEventListener('visibilitychange',function(){if(document.hidden){stopBackgroundTaskTimers();beat(true);if(presenceChannel)presenceChannel.untrack().catch(function(e){console.warn('Arrêt de présence',e)})}else{malResumeSession()}});window.addEventListener('pagehide',function(){stopBackgroundTaskTimers();beat(true)});window.addEventListener('online',function(){malResumeSession()});
  }
- startBackgroundTaskTimers();poll();if(tab!=='chat')matchPoll();beat();
+ startBackgroundTaskTimers();poll();beat();
  startPresence();
  var channel=sb.channel('msgs-'+me.id);
  msgChannel=channel;
