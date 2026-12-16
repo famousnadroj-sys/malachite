@@ -209,7 +209,7 @@ if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
   throw new Error('Background task lifecycle must be visibility-aware and avoid permanent intervals.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v251') ||
+if (!startupWorker.includes('malachite-static-v252') ||
     !startupWorker.includes('Serve it immediately') ||
     !startupWorker.includes('Serve cached files immediately') ||
     !startupWorker.includes('const cached = await cache.match(request)') ||
@@ -1101,7 +1101,7 @@ if (!memberExperience.includes('button.parentNode !== header') ||
 
 if (!html.includes('malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
     !sw.includes('./malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
-    !sw.includes('malachite-static-v251')) {
+    !sw.includes('malachite-static-v252')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1254,7 +1254,7 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
     updateServiceWorker.includes('client.navigate(client.url)')) {
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
-if (!updateServiceWorker.includes('malachite-static-v251')) {
+if (!updateServiceWorker.includes('malachite-static-v252')) {
   throw new Error('Static cache version must change when a new release is prepared.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
@@ -1283,7 +1283,7 @@ if (!headMarkup.includes('rel="stylesheet" href="https://fonts.googleapis.com/cs
     headMarkup.includes('rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces')) {
   throw new Error('Optional Google Fonts must remain non-render-blocking with the system-font fallback.');
 }
-if (!serviceWorker.includes('malachite-static-v251')) {
+if (!serviceWorker.includes('malachite-static-v252')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
@@ -1348,7 +1348,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.120.1/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v251') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v252') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
@@ -1480,7 +1480,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v251')) {
+    !sw.includes('malachite-static-v252')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 
