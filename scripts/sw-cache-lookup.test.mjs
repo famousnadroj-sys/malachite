@@ -123,8 +123,9 @@ test('Supabase CDN fallback uses the published UMD filename', () => {
 
  
 test('an open conversation refreshes messages immediately after network reconnection', () => {
-  const start = app.indexOf("window.addEventListener('online',function(){");
-  assert.ok(start >= 0, 'the app must handle network reconnection');
-  const handler = app.slice(start, start + 600);
-  assert.match(handler, /if\(tab==='chat'&&open\)\{loadChat\(\);/);
+  assert.match(app, /window\.addEventListener\('online',function\(\)\{malResumeSession\(\)\}/);
+  const start = app.indexOf('async function malResumeSession(){');
+  const end = app.indexOf("document.addEventListener('visibilitychange',function(){if(!document.hidden)malResumeSession()", start);
+  assert.ok(start >= 0 && end > start, 'foreground recovery must be a bounded, explicit lifecycle handler');
+  assert.match(app.slice(start, end), /if\(tab==='chat'&&open\)await loadChat\(\)/);
 });
