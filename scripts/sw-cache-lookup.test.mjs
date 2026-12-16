@@ -86,7 +86,10 @@ test('foreground resume invalidates stale profile reads and rebuilds realtime co
   assert.match(app, /return task\.finally\(function\(\)\{if\(malProfileLoadPromise===task\)/);
   assert.match(app, /async function malResumeSession\(\)[\s\S]*?subOn=false;msgRealtimeReady=false;[\s\S]*?restartPresence\(\);sub\(\);startBackgroundTaskTimers\(\);[\s\S]*?await load\(true\)/);
   assert.match(app, /window\.addEventListener\('pageshow',function\(e\)\{malResumeSession\(\)/);
+  assert.match(app, /window\.addEventListener\('focus',function\(\)\{malResumeSession\(\)\}/);
   assert.match(app, /document\.addEventListener\('visibilitychange',function\(\)\{if\(!document\.hidden\)malResumeSession\(\)\}/);
+  assert.match(app, /window\.addEventListener\('online',function\(\)\{malResumeSession\(\)\}/);
+  assert.match(app, /window\.addEventListener\('pagehide',function\(\)\{stopBackgroundTaskTimers\(\);beat\(true\)\}/);
 });
 
 test('profile and notification refreshes have bounded network waits', () => {
