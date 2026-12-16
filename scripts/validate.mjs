@@ -851,12 +851,15 @@ if (!navRender.includes("data-k") ||
   throw new Error('Navigation must use one persistent delegated click listener, render before page content, respect the restored tab, and keep startup placeholders hidden.');
 }
 const navigationGo = appCoreSource.slice(appCoreSource.indexOf('function go('), appCoreSource.indexOf('sb.auth.onAuthStateChange'));
-if (!appCoreSource.includes('var malNavigationGeneration=0,malNavigationRenderHold=0,malNavigationRenderQueued=false;') ||
+if (!appCoreSource.includes('var malNavigationGeneration=0,malNavigationRenderHold=0,malNavigationRenderQueued=false,malNavigationReleaseTimer=null;') ||
     !appCoreSource.includes('if(malNavigationRenderHold&&malNavigationRenderHold===malNavigationGeneration){malNavigationRenderQueued=true;return}') ||
     !navigationGo.includes("var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;") ||
-    !navigationGo.includes('malNavigationRenderHold=0;\n if(coalesceRender){\n  // Paint the destination immediately from the current snapshot; network refreshes follow.\n  draw(true);\n  malNavigationRenderHold=generation;\n }') ||
+    !navigationGo.includes('malNavigationRenderHold=0;malNavigationRenderQueued=false;') ||
+    !navigationGo.includes('draw(true);\n  malNavigationRenderHold=generation;') ||
+    !navigationGo.includes('malNavigationReleaseTimer=window.setTimeout(function(){') ||
+    !navigationGo.includes('},1800);') ||
     !navigationGo.includes('if(tab===t&&generation===malNavigationGeneration){malNavigationRenderQueued=false;draw(true)}')) {
-  throw new Error('Data-backed tab changes must coalesce intermediate renders and paint only the latest destination.');
+  throw new Error('Data-backed tab changes must coalesce briefly but always release the render hold after a bounded delay.');
 }
 if (!previewHtmlSource.includes('malachite-navigation-polish-v176') ||
     !previewHtmlSource.includes('background:linear-gradient(125deg,#a91249 0%,#d81b60 54%,#ff6b9d 100%)!important') ||
