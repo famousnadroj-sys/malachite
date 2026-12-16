@@ -17,9 +17,10 @@ test('realtime recovery ignores stale channel callbacks and resets backoff on su
 });
 
 test('network return and foreground resume recreate an unavailable message channel', () => {
-  assert.match(app, /window\.addEventListener\('online',function\(\)\{if\(me&&!msgRealtimeReady\)\{subOn=false;sub\(\)\}/);
-  assert.match(app, /document\.addEventListener\('visibilitychange',function\(\)\{if\(document\.hidden\)[\s\S]*?if\(me&&!msgRealtimeReady\)\{subOn=false;sub\(\)\}/);
-  assert.match(app, /if\(tab==='chat'&&open\)\{loadChat\(\);/);
+  assert.match(app, /window\.addEventListener\('online',function\(\)\{malResumeSession\(\)\}/);
+  assert.match(app, /document\.addEventListener\('visibilitychange',function\(\)\{if\(document\.hidden\)[\s\S]*?else\{malResumeSession\(\)\}/);
+  assert.match(app, /subOn=false;msgRealtimeReady=false;[\s\S]*?restartPresence\(\);sub\(\);startBackgroundTaskTimers\(\)/);
+  assert.match(app, /if\(tab==='chat'&&open\)await loadChat\(\)/);
 });
 
 test('member presence channels recover after closure and ignore stale callbacks', () => {
@@ -31,7 +32,7 @@ test('member presence channels recover after closure and ignore stale callbacks'
 });
 
 test('presence recovery runs after connectivity returns and foreground resume', () => {
-  assert.match(app, /if\(me&&!presenceReady\)restartPresence\(\)/);
+  assert.match(app, /restartPresence\(\);sub\(\);startBackgroundTaskTimers\(\)/);
   assert.match(app, /presenceReconnectAttempt=0/);
   assert.match(app, /function stopPresence\(\)[\s\S]*?clearTimeout\(presenceReconnectTimer\)/);
 });
@@ -45,5 +46,5 @@ test('typing indicators recover after channel errors with bounded retries', () =
 
 test('typing reconnect stops when the conversation closes and resumes on foreground or network return', () => {
   assert.match(app, /function closeTypingChannel\(\)[\s\S]*?clearTimeout\(typingReconnectTimer\)/);
-  assert.match(app, /if\(me&&tab==='chat'&&open&&typingTarget===open&&!typingChannel\)startTypingChannel\(open\)/);
+  assert.match(app, /if\(tab==='chat'&&open\)startTypingChannel\(open\)/);
 });
