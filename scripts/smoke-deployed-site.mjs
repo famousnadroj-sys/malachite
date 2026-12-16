@@ -180,7 +180,7 @@ if (localSmoke) {
       previewCore.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
     throw new Error("The locally built Match preview must use only the isolated staging backend.");
   }
-  await get("match-preview/sw.js", "malachite-match-preview-static-v1");
+  await get("match-preview/sw.js", "malachite-match-preview-static-v2");
   await get("match-preview/manifest.webmanifest", '"display"');
   await get("match-preview/icons/malachite.svg", "<svg");
 } else {
