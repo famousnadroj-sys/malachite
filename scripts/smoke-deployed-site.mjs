@@ -31,6 +31,9 @@ async function get(path, expectedText = null, maxAttempts = 5) {
 }
 
 const productionHtml = await get("", "MALACHITE");
+if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
+  throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
+}
 if (!productionHtml.includes('app-core.js?v=20261216-rdv-scope-v13') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the verified v203 app core and stable navigation stylesheet.");
 }
