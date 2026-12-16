@@ -208,10 +208,10 @@ test('navigation buttons are reused when switching tabs and rerendering pages', 
 
 test('returning to an already-open chat still reaches shared navigation finalization', () => {
   const start = source.indexOf('function go(t,forceRefresh){');
-  const end = source.indexOf("\\nsb.auth.onAuthStateChange", start);
+  const end = source.indexOf("\nsb.auth.onAuthStateChange", start);
   assert.ok(start >= 0 && end > start, 'the shared navigation lifecycle must exist');
   const goSource = source.slice(start, end);
-  assert.match(goSource, /if\\(open\\)refreshTask=refreshTask\\.catch/);
-  assert.doesNotMatch(goSource, /if\\(open\\)return refreshTask\\.catch/);
-  assert.match(goSource, /finally\\(function\\(\\)/);
+  assert.match(goSource, /if\(open\)refreshTask=refreshTask\.catch/);
+  assert.doesNotMatch(goSource, /if\(open\)return refreshTask\.catch/);
+  assert.match(goSource, /finally\(function\(\)/);
 });
