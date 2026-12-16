@@ -7,23 +7,19 @@ const app = fs.readFileSync('app-core.js', 'utf8');
 const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
-test('versioned assets prefer the current network release and use cache only offline', () => {
-  const start = worker.indexOf('const staticPaths');
-  const source = start >= 0 ? worker.slice(start) : '';
-  const exact = source.indexOf('const cachedExact = cachePromise.then');
-  const network = source.indexOf('const refresh = fetch(request, {');
-  const response = source.indexOf('refresh.then(async (fresh) =>');
-  const fresh = source.indexOf('if (fresh) return fresh;', response);
-  const cached = source.indexOf('if (cached) return cached;', response);
-  const stale = source.indexOf('cache.match(request, { ignoreSearch: true })', response);
-  assert.ok(exact >= 0, 'exact versioned cache entry remains available for offline fallback');
-  assert.ok(network > exact, 'network refresh is started');
-  assert.ok(response > network && fresh > response, 'successful network content wins over stale cache');
-  assert.ok(cached > fresh, 'exact cache is consulted only after network failure');
-  assert.ok(stale > cached, 'ignoreSearch remains the final offline fallback');
-  assert.match(worker, /cache: "no-cache"/);
-  assert.ok(worker.includes('AbortSignal.timeout(12000)'));
-  assert.match(worker, /event\.waitUntil\(refresh\.then\(\(\) => undefined\)\)/);
+test('verified release assets load cache-first and fetch only on a cache miss', () => {
+  const navStart = worker.indexOf('if (request.mode === "navigate") {');
+  const staticStart = worker.indexOf('const staticPaths', navStart);
+  const nav = navStart >= 0 && staticStart > navStart ? worker.slice(navStart, staticStart) : '';
+  const source = staticStart >= 0 ? worker.slice(staticStart) : '';
+  assert.ok(nav.includes('const cached = await cache.match("./")'));
+  assert.ok(nav.includes('if (cached) return cached;'));
+  assert.ok(source.includes('const cached = await cache.match(request)'));
+  assert.ok(source.includes('if (cached) return cached;'));
+  assert.ok(source.includes('const response = await fetch(request, { cache: "no-cache" })'));
+  assert.ok(source.includes('await cache.put(request, response.clone())'));
+  assert.doesNotMatch(nav, /AbortSignal\.timeout\(12000\)/);
+  assert.doesNotMatch(source, /AbortSignal\.timeout\(12000\)/);
 });
 
 test('critical shell installation retries once with a bounded timeout', () => {
