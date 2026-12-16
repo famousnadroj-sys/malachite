@@ -98,6 +98,12 @@ if (!coreSource.includes('Date.now()-rdvPolledAt>300000')) throw new Error('Back
 if (!coreSource.includes("sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id)")) {
   throw new Error('Background message polling must explicitly scope reads to the current sender or recipient.');
 }
+if (!coreSource.includes("sb.from('messages').select('de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id).order('created_at',{ascending:false}).limit(200)")) {
+  throw new Error('Conversation list reads must be explicitly scoped to the current account.');
+}
+if (!coreSource.includes('chatListLoading?') || !coreSource.includes('chatListLoadError?') || !coreSource.includes('chatListLoading=true;chatListLoadError=false;')) {
+  throw new Error('The conversation list must distinguish loading, empty and failed states.');
+}
 if (!coreSource.includes('var malLastRenderedHTML=null,malLastRenderedTab=null;') ||
     !coreSource.includes('malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML')) {
   throw new Error('Identical page snapshots must not replace the live DOM and restart layout/entrance work.');
