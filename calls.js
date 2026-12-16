@@ -8,23 +8,43 @@
  if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
  window.CALL_PROVIDER_ENABLED=false;
  window.MAL_PAYMENTS_ENABLED=false;
- async function refreshCallProviderStatus(){
+ var callProviderStatusPromise=null,callProviderStatusFor=null,callProviderStatusCheckedAt=0,callProviderStatusResult=false;
+async function refreshCallProviderStatus(force){
+  var uid=me&&me.id;if(!uid)return false;
+  var now=Date.now();
+  if(callProviderStatusPromise&&callProviderStatusFor===uid)return callProviderStatusPromise;
+  var cooldown=callProviderStatusResult?30000:5000;
+  if(!force&&callProviderStatusFor===uid&&now-callProviderStatusCheckedAt<cooldown)return callProviderStatusResult;
+  callProviderStatusFor=uid;callProviderStatusCheckedAt=now;
+  var task=(async function(){
+   try{
+    if(!sb||!sb.functions||typeof sb.functions.invoke!=='function')throw new Error('Supabase Functions indisponible');
+    var result=await sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}});
+    if(!me||me.id!==uid)return false;
+    if(result.error||!result.data||result.data.enabled!==true||result.data.configured!==true||typeof result.data.app_id!=='string'||!/^vpaas-magic-cookie-[a-f0-9]{32}$/i.test(result.data.app_id))throw result.error||new Error('JaaS non configuré ou désactivé');
+    JAAS_PUBLIC_APP_ID=result.data.app_id;jaasEdgeWarmAt=Date.now();
+    CALL_PROVIDER_ENABLED=true;window.CALL_PROVIDER_ENABLED=true;
+    if(typeof PRIX==='object')PRIX.Appels=window.MAL_PAYMENTS_ENABLED===true?'1 $ / 7 jours':'Inclus dans Premium';
+    if(me&&me.id===uid)startInbox();
+    if(tab==='offres'&&typeof draw==='function')draw(true);
+    return true;
+   }catch(error){
+    if(me&&me.id===uid){
+     CALL_PROVIDER_ENABLED=false;window.CALL_PROVIDER_ENABLED=false;JAAS_PUBLIC_APP_ID='';stopCallInbox();
+     if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
+     if(tab==='offres'&&typeof draw==='function')draw(true);
+    }
+    console.warn('Fournisseur d’appels sécurisé indisponible',error);
+    return false;
+   }
+  })();
+  callProviderStatusPromise=task;
   try{
-   if(!sb||!sb.functions||typeof sb.functions.invoke!=='function')throw new Error('Supabase Functions indisponible');
-   var result=await sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}});
-   if(result.error||!result.data||result.data.enabled!==true||result.data.configured!==true||typeof result.data.app_id!=='string'||!/^vpaas-magic-cookie-[a-f0-9]{32}$/i.test(result.data.app_id))throw result.error||new Error('JaaS non configuré ou désactivé');
-   JAAS_PUBLIC_APP_ID=result.data.app_id;jaasEdgeWarmAt=Date.now();
-   CALL_PROVIDER_ENABLED=true;window.CALL_PROVIDER_ENABLED=true;
-   if(typeof PRIX==='object')PRIX.Appels=window.MAL_PAYMENTS_ENABLED===true?'1 $ / 7 jours':'Inclus dans Premium';
-   if(me)startInbox();
-   if(tab==='offres'&&typeof draw==='function')draw(true);
-   return true;
-  }catch(error){
-   CALL_PROVIDER_ENABLED=false;window.CALL_PROVIDER_ENABLED=false;JAAS_PUBLIC_APP_ID='';stopCallInbox();
-   if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
-   if(tab==='offres'&&typeof draw==='function')draw(true);
-   console.warn('Fournisseur d’appels sécurisé indisponible',error);
-   return false;
+   var value=await task;
+   if(me&&me.id===uid)callProviderStatusResult=value;
+   return value;
+  }finally{
+   if(callProviderStatusPromise===task)callProviderStatusPromise=null;
   }
  }
 
@@ -254,7 +274,7 @@ function dismissIncoming(id){
  function subscribeReady(ch){return new Promise(function(resolve,reject){var done=false,t=setTimeout(function(){if(!done){done=true;reject(new Error('Le service temps réel ne répond pas.'))}},12000);ch.subscribe(function(status,error){if(done)return;if(status==='SUBSCRIBED'){done=true;clearTimeout(t);resolve()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){done=true;clearTimeout(t);reject(error||new Error('Connexion Realtime impossible'))}})})}
  async function startCall(mode){
   unlockCallAudio();
-  if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert('Les appels audio et vidéo ne sont pas encore activés : le fournisseur JaaS sécurisé doit être configuré et vérifié.');return}
+  if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus(true))){alert('Les appels audio et vidéo ne sont pas encore activés : le fournisseur JaaS sécurisé doit être configuré et vérifié.');return}
   if(!me||!open){alert('Ouvre une conversation avant d’appeler.');return}
   if(mode!=='audio'&&mode!=='video')mode='audio';
   if(!mutual){alert('Appel impossible : un match réciproque est nécessaire.');return}
@@ -964,7 +984,7 @@ async function startPaymentRealtime(){
   finally{callCenterBusy=false}
  }
  async function callCenterGet(id){if(!me||!id)throw new Error('Session utilisateur absente.');var r=await sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,created_at,expires_at,ended_at').eq('id',id).maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('Cet appel n’est plus accessible.');return r.data}
- window.malCallCenterAnswer=async function(id){try{if(!(await refreshCallProviderStatus()))throw new Error('Le fournisseur d’appels est temporairement indisponible.');var row=await callCenterGet(id);if(row.callee_id!==me.id||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');incoming=row;await acceptIncoming()}catch(e){alert('Impossible de répondre : '+(e.message||'erreur réseau'));loadCallCenter()}};
+ window.malCallCenterAnswer=async function(id){try{if(!(await refreshCallProviderStatus(true)))throw new Error('Le fournisseur d’appels est temporairement indisponible.');var row=await callCenterGet(id);if(row.callee_id!==me.id||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');incoming=row;await acceptIncoming()}catch(e){alert('Impossible de répondre : '+(e.message||'erreur réseau'));loadCallCenter()}};
  window.malCallCenterReject=async function(id){try{var row=await callCenterGet(id);if(row.callee_id!==me.id||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');var r=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'rejected'});if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);closeUI();loadCallCenter()}catch(e){alert('Impossible de refuser : '+(e.message||'erreur réseau'))}};
  window.malCallCenterResume=async function(id){
   if(callState||callBusy){alert('Un autre appel est déjà ouvert. Termine-le avant de reprendre celui-ci.');return}
