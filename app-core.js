@@ -1016,7 +1016,7 @@ function sub(){
  if(msgChannel){var previousChannel=msgChannel;msgChannel=null;sb.removeChannel(previousChannel)}
  subOn=true;subUserId=me.id;msgRealtimeReady=false;
  if(!backgroundTimersStarted){
-  backgroundTimersStarted=true;initSW();document.addEventListener('visibilitychange',function(){if(document.hidden){stopBackgroundTaskTimers();beat(true);if(presenceChannel)presenceChannel.untrack().catch(function(e){console.warn('Arrêt de présence',e)})}else{startBackgroundTaskTimers();if(me&&!msgRealtimeReady){subOn=false;sub()}if(me&&!presenceReady)restartPresence();if(me&&tab==='chat'&&open&&typingTarget===open&&!typingChannel)startTypingChannel(open);trackPresence();beat();poll();matchPoll();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après retour',e)});if(tab==='chat'&&open)markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après retour au premier plan',e)})}});window.addEventListener('pagehide',function(){beat(true)});window.addEventListener('online',function(){if(me&&!msgRealtimeReady){subOn=false;sub()}if(me&&!presenceReady)restartPresence();if(me&&tab==='chat'&&open&&typingTarget===open&&!typingChannel)startTypingChannel(open);trackPresence();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après reconnexion',e)});if(tab==='chat'&&open){loadChat();markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après reconnexion',e)})}});
+  backgroundTimersStarted=true;initSW();document.addEventListener('visibilitychange',function(){if(document.hidden){stopBackgroundTaskTimers();beat(true);if(presenceChannel)presenceChannel.untrack().catch(function(e){console.warn('Arrêt de présence',e)})}else{malResumeSession()}});window.addEventListener('pagehide',function(){stopBackgroundTaskTimers();beat(true)});window.addEventListener('online',function(){malResumeSession()});
  }
  startBackgroundTaskTimers();poll();if(tab!=='chat')matchPoll();beat();
  startPresence();
@@ -2038,6 +2038,7 @@ async function malResumeSession(){
  finally{malResumeBusy=false}
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden)malResumeSession()});
+window.addEventListener('focus',function(){malResumeSession()});
 window.addEventListener('pageshow',function(e){malResumeSession();window.setTimeout(function(){if(!malStartupPending&&me){malBindStableNavigation();malRenderNavigation();malSyncNavigationState()}},0)});
 draw();
 window.__malStartupWatchdogTimer=window.setTimeout(function(){
