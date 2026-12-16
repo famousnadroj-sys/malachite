@@ -277,10 +277,16 @@ var malProfileLoadPromise=null,malProfileLoadUid=null;
 function load(force){
  var uid=me&&me.id;if(!uid)return Promise.resolve();
  if(!force&&loadedUid===uid&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000){sub();return Promise.resolve()}
- if(malProfileLoadPromise&&malProfileLoadUid===uid)return malProfileLoadPromise;
+ if(malProfileLoadPromise&&malProfileLoadUid===uid){
+  if(!force)return malProfileLoadPromise;
+  // A suspended tab may return with a request that never completed. Invalidate it
+  // and start a new generation; late results from the old request are ignored.
+  loadSeq++;malProfileLoadPromise=null;malProfileLoadUid=null;
+ }
  malProfileLoadUid=uid;
- malProfileLoadPromise=loadInternal(!!force);
- return malProfileLoadPromise.finally(function(){if(malProfileLoadUid===uid){malProfileLoadPromise=null;malProfileLoadUid=null}});
+ var task=loadInternal(!!force);
+ malProfileLoadPromise=task;
+ return task.finally(function(){if(malProfileLoadPromise===task){malProfileLoadPromise=null;malProfileLoadUid=null}});
 }
 var malDiscoveryExtrasPromise=null,malDiscoveryExtrasUid=null,malDiscoveryExtrasReadyFor=null;
 function malLoadDiscoveryExtras(uid){
@@ -1010,8 +1016,9 @@ function sub(){
  if(msgChannel){var previousChannel=msgChannel;msgChannel=null;sb.removeChannel(previousChannel)}
  subOn=true;subUserId=me.id;msgRealtimeReady=false;
  if(!backgroundTimersStarted){
-  backgroundTimersStarted=true;startBackgroundTaskTimers();poll();if(tab!=='chat')matchPoll();initSW();beat();document.addEventListener('visibilitychange',function(){if(document.hidden){stopBackgroundTaskTimers();beat(true);if(presenceChannel)presenceChannel.untrack().catch(function(e){console.warn('Arrêt de présence',e)})}else{startBackgroundTaskTimers();if(me&&!msgRealtimeReady){subOn=false;sub()}if(me&&!presenceReady)restartPresence();if(me&&tab==='chat'&&open&&typingTarget===open&&!typingChannel)startTypingChannel(open);trackPresence();beat();poll();matchPoll();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après retour',e)});if(tab==='chat'&&open)markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après retour au premier plan',e)})}});window.addEventListener('pagehide',function(){beat(true)});window.addEventListener('online',function(){if(me&&!msgRealtimeReady){subOn=false;sub()}if(me&&!presenceReady)restartPresence();if(me&&tab==='chat'&&open&&typingTarget===open&&!typingChannel)startTypingChannel(open);trackPresence();syncIncomingDeliveries().catch(function(e){console.warn('Synchronisation après reconnexion',e)});if(tab==='chat'&&open){loadChat();markIncomingReceipts(msgs,true).catch(function(e){console.warn('Lecture après reconnexion',e)})}});
+  backgroundTimersStarted=true;initSW();document.addEventListener('visibilitychange',function(){if(document.hidden){stopBackgroundTaskTimers();beat(true);if(presenceChannel)presenceChannel.untrack().catch(function(e){console.warn('Arrêt de présence',e)})}else{malResumeSession()}});window.addEventListener('pagehide',function(){stopBackgroundTaskTimers();beat(true)});window.addEventListener('online',function(){malResumeSession()});
  }
+ startBackgroundTaskTimers();poll();if(tab!=='chat')matchPoll();beat();
  startPresence();
  var channel=sb.channel('msgs-'+me.id);
  msgChannel=channel;
@@ -2004,9 +2011,35 @@ function go(t,forceRefresh){
 }
 sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
 var malResumeBusy=false,malResumeAt=0;
-async function malResumeSession(){if(malResumeBusy||!malAuthBooted||Date.now()-malResumeAt<1500)return;malResumeBusy=true;malResumeAt=Date.now();try{var r=await malReadSessionWithRetry();if(r.error)throw r.error;var next=r.data&&r.data.session?r.data.session.user:null;var sameWarmUser=!!(next&&me&&next.id===me.id&&loadedUid===next.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<60000);me=next;if(me){restoreMalView();if(sameWarmUser){draw(true);if(tab==='chat'&&open)loadChat();return}await load();if(tab==='chat'&&open)await loadChat()}else{open=null;msgs=[]}draw(true)}catch(e){console.warn('Malachite session refresh failed',e);draw(true)}finally{malResumeBusy=false}}
+async function malResumeSession(){
+ if(malResumeBusy||!malAuthBooted||document.hidden||Date.now()-malResumeAt<1500)return;
+ malResumeBusy=true;malResumeAt=Date.now();
+ try{
+  var r=await malReadSessionWithRetry();if(r.error)throw r.error;
+  var next=r.data&&r.data.session?r.data.session.user:null,previousId=me&&me.id;
+  if(!next){
+   stopBackgroundTaskTimers();stopPresence();closeTypingChannel();
+   if(msgReconnectTimer){clearTimeout(msgReconnectTimer);msgReconnectTimer=null}
+   if(msgChannel){var oldChannel=msgChannel;msgChannel=null;sb.removeChannel(oldChannel)}
+   me=null;subOn=false;subUserId=null;msgRealtimeReady=false;open=null;msgs=[];draw(true);return;
+  }
+  me=next;restoreMalView();
+  // Mobile browsers can freeze a tab while its socket still looks SUBSCRIBED.
+  // Always rebuild transports and refresh the member data when the page returns.
+  subOn=false;msgRealtimeReady=false;
+  restartPresence();sub();startBackgroundTaskTimers();
+  if(tab==='chat'&&open)startTypingChannel(open);
+  if(previousId!==next.id){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}
+  draw(true);
+  await load(true);
+  if(tab==='chat'&&open)await loadChat();
+  draw(true);
+ }catch(e){console.warn('Malachite session refresh failed',e);draw(true)}
+ finally{malResumeBusy=false}
+}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)malResumeSession()});
-window.addEventListener('pageshow',function(e){if(e.persisted)malResumeSession();window.setTimeout(function(){if(!malStartupPending&&me){malBindStableNavigation();malRenderNavigation();malSyncNavigationState()}},0)});
+window.addEventListener('focus',function(){malResumeSession()});
+window.addEventListener('pageshow',function(e){malResumeSession();window.setTimeout(function(){if(!malStartupPending&&me){malBindStableNavigation();malRenderNavigation();malSyncNavigationState()}},0)});
 draw();
 window.__malStartupWatchdogTimer=window.setTimeout(function(){
  if(!malStartupPending)return;
