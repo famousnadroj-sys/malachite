@@ -1673,7 +1673,7 @@ window.malOpenProfile=async function(id,startIndex){
  try{
   if(!p){
    var profileQuery=sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').eq('id',id).maybeSingle();
-   if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'&&profileQuery&&typeof profileQuery.abortSignal==='function')profileQuery=profileQuery.abortSignal(8000);
+   if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'&&profileQuery&&typeof profileQuery.abortSignal==='function')profileQuery=profileQuery.abortSignal(AbortSignal.timeout(8000));
    var q=await profileQuery;
    if(q.error||!q.data){alert('Ce profil est momentanément indisponible. Vérifie ta connexion puis réessaie.');return}
    p=q.data;profs.push(p);
