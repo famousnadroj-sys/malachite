@@ -74,9 +74,19 @@ test('manual refresh waits for the active view and bypasses warm cache', () => {
   assert.match(app, /generation===malNavigationGeneration/);
   assert.match(ux, /window\.go\(window\.tab \|\| 'home', true\)/);
   assert.match(app, /refreshTask=Promise\.resolve\(loadChat\(\)\)/);
-  assert.match(app, /return safeRefresh;/);\n  assert.match(app, /malNavigationReleaseTimer=window\.setTimeout\(function\(\)/);\n  assert.match(app, /\},1800\);/);
+  assert.match(app, /return safeRefresh;/);
+  assert.match(app, /malNavigationReleaseTimer=window\.setTimeout\(function\(\)/);
+  assert.match(app, /\},1800\);/);
   assert.match(ux, /Promise\.all\(\[navigationTask, refreshInbox\(true\)\]\)/);
   assert.doesNotMatch(ux, /setTimeout\(function \(\) \{ button\.disabled = false/);
+});
+
+test('foreground resume invalidates stale profile reads and rebuilds realtime connections', () => {
+  assert.match(app, /if\(malProfileLoadPromise&&malProfileLoadUid===uid\)\{[\s\S]*?if\(!force\)return malProfileLoadPromise;[\s\S]*?loadSeq\+\+;malProfileLoadPromise=null;malProfileLoadUid=null;/);
+  assert.match(app, /return task\.finally\(function\(\)\{if\(malProfileLoadPromise===task\)/);
+  assert.match(app, /async function malResumeSession\(\)[\s\S]*?subOn=false;msgRealtimeReady=false;[\s\S]*?restartPresence\(\);sub\(\);startBackgroundTaskTimers\(\);[\s\S]*?await load\(true\)/);
+  assert.match(app, /window\.addEventListener\('pageshow',function\(e\)\{malResumeSession\(\)/);
+  assert.match(app, /document\.addEventListener\('visibilitychange',function\(\)\{if\(!document\.hidden\)malResumeSession\(\)\}/);
 });
 
 test('profile and notification refreshes have bounded network waits', () => {
