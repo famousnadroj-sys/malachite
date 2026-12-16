@@ -1691,6 +1691,7 @@ window.malOpenProfile=async function(id,startIndex){
    p=q.data;profs.push(p);
   }
   if(!p._photoGalleryResolved){
+   // Show profile details even when signed-photo resolution is slow.
    var photoTask=resolveProfilePhotos(p);
    await Promise.race([photoTask,new Promise(function(resolve){window.setTimeout(resolve,2500)})]);
   }
