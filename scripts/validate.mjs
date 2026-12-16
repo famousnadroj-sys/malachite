@@ -460,7 +460,7 @@ if (profileDirectMutations.length !== 1 || !profileDirectMutations[0][0].include
 for (const item of [
   'var CALL_PROVIDER_ENABLED=false',
   'if(!CALL_PROVIDER_ENABLED)return false;',
-  'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(',
+  'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus(true))){alert(',
   "if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)",
   "CALL_PROVIDER_ENABLED?'<option value=\"Appels\">Pass Appels — 1 USD / 7 jours</option>",
   'Temporairement indisponible',
@@ -468,6 +468,7 @@ for (const item of [
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
 }
 if (!callsSource.includes("var originalSub=window.sub;") || !callsSource.includes('Keep optional call/notification services out of the profile-load and auth callback stack.') || !callsSource.includes('startInbox();startPaymentRealtime();startUserNotifications();refreshCallProviderStatus();') || !callsSource.includes('if(!me||me.id!==uid)return;')) throw new Error('JaaS provider status and optional call services must start after authentication and profile loading without blocking the startup stack.');
+if (!callsSource.includes('var callProviderStatusPromise=null') || !callsSource.includes('callProviderStatusResult?30000:5000') || !callsSource.includes('if(callProviderStatusPromise&&callProviderStatusFor===uid)return callProviderStatusPromise;')) throw new Error('Call-provider status checks must be coalesced and cached to avoid repeated network requests on navigation.');
 if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
     !callsSource.includes("if(window.MAL_PAYMENTS_ENABLED!==true)") ||
     !callsSource.includes("Paiements temporairement désactivés.")) {
@@ -475,7 +476,7 @@ if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
 }
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src=scriptUrl") || !runtimeSource.includes("https://8x8.vc/'+appId+'/external_api.js") ||
-    !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
+    !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus(true))){alert(') ||
     !callsSource.includes('prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:true") || !callsSource.includes('disableInitialGUM:false') || callsSource.includes('disableInitialGUM:true') || !callsSource.includes("startAudioOnly:state.mode==='audio'") || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('window.malEnableCallNotifications') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') || !callsSource.includes('mal-wa-control') || !callsSource.includes('malFlipCamera') || !callsSource.includes('malFlipCameraBtn') || !callsSource.includes('toggleCamera') || !callsSource.includes('malAudioSpeaker') || !callsSource.includes('malToggleSpeaker') || !callsSource.includes('setAudioOutputDevice') || !callsSource.includes('getCurrentDevices') || !callsSource.includes('malAudioOutput') || !callsSource.includes('Accepter</button>') || !callsSource.includes('#16a34a') || !callsSource.includes("startCallStatusPolling(id);") || !callsSource.includes("event:'UPDATE',schema:'public',table:'call_sessions',filter:'caller_id=eq.'+uid") || !callsSource.includes("event:'UPDATE',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+uid") || !callsSource.includes('getNumberOfParticipants()<=1') || !callsSource.includes('remoteLeaveTimer') || !callsSource.includes('},15000)') || !callsSource.includes('Appel vidéo privé · Malachite') || !callsSource.includes("Date.parse(x.expires_at)>Date.now()") || !callsSource.includes('Fermer la session') || !callsSource.includes('remoteParticipantConnected') || !callsSource.includes('startCallClock()') || !callsSource.includes("'participantJoined'") || !callsSource.includes("'peerConnectionFailure'") || !callsSource.includes("'errorOccurred'") || callsSource.includes("'connectionInterrupted'") || callsSource.includes("'connectionRestored'") || !callsSource.includes('hydrateCallAvatar') || !callsSource.includes('malIncomingAvatar') || !callsSource.includes('malOutgoingAvatar') || !callsSource.includes('malConnectedAvatar') || !callsSource.includes("if(!row||!me||callBusy)return;callBusy=true") || !callsSource.includes("if(result.error)throw result.error;clearCallNotification(row.id)") || !callsSource.includes("Refus non confirmé · vérifie la connexion et réessaie") || !callsSource.includes('#malCallOverlay.mal-video-mode .mal-call-actions{gap:8px!important') || !callsSource.includes('flipBtn.disabled=!videoAvailable||videoMuted') || !callsSource.includes('await api.isVideoMuted()') || !callsSource.includes('startCallMediaStatsPolling') || !callsSource.includes('classifyLocalTransport') || !callsSource.includes('malMediaDiagnostics') || !callsSource.includes('RTP sortant détecté') ||
     callsSource.includes('prejoinPageEnabled')) {
   throw new Error('JaaS calls must use the current authenticated provider and supported prejoin configuration.');
@@ -649,7 +650,7 @@ if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
 }
 if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
     !calls.includes('if(!CALL_PROVIDER_ENABLED)return false;') ||
-    !calls.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
+    !calls.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus(true))){alert(') ||
     !calls.includes("CALL_PROVIDER_ENABLED?'<option value=\"Appels\">") ||
     !calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
     !calls.includes("s.src=scriptUrl") || !runtimeSource.includes("https://8x8.vc/'+appId+'/external_api.js") ||
