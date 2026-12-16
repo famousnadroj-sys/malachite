@@ -253,3 +253,8 @@ test("the regression guard detects a direct Supabase call before deferral", () =
     assert.equal(syncCalls[0].method, "rpc");
   }
 });
+
+
+test("calls.js preserves the forced-refresh argument through its navigation wrapper", () => {
+  assert.match(callsSource, /window\\.go=function\\(t,forceRefresh\\)\\{originalGo\\(t,forceRefresh\\)/);
+});
