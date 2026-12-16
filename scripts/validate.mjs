@@ -134,8 +134,14 @@ const supabaseCdnUrls = [
 for (const url of supabaseCdnUrls) {
   if (!html.includes(url)) throw new Error('Supabase startup must use the published UMD asset path: ' + url);
 }
-if (html.includes('supabase.min.js') || !html.includes('window.setTimeout(fallback,8000)')) {
-  throw new Error('Supabase CDN fallback must use the valid UMD filename and allow slow mobile networks to respond.');
+const dependencyLoader = html.split('<script id="malachite-dependency-loader">')[1]?.split('</script>')[0] || '';
+if (html.includes('supabase.min.js') ||
+    !dependencyLoader.includes('cdns.forEach(function(url)') ||
+    !dependencyLoader.includes('var pending=cdns.length,settled=false,scripts=[];') ||
+    !dependencyLoader.includes('window.setTimeout(failed,8000)') ||
+    !dependencyLoader.includes('if(pending===0)') ||
+    !dependencyLoader.includes('startCore();')) {
+  throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
 for (const asset of ['./app-core.js?v=20261216-android-resume-recovery-v10', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
