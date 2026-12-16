@@ -1,3 +1,11 @@
+
+const previewIndexHtml = fs.readFileSync('index.html', 'utf8');
+if (!previewIndexHtml.includes('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js') ||
+    !previewIndexHtml.includes('https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js') ||
+    previewIndexHtml.includes('supabase.min.js') ||
+    previewIndexHtml.includes('@supabase/supabase-js@2.45.4')) {
+  throw new Error('The isolated Match preview must load the pinned valid Supabase UMD client from both CDNs.');
+}
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
