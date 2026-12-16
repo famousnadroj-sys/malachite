@@ -144,7 +144,7 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261216-rdv-throttle-v12', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
+for (const asset of ['./app-core.js?v=20261216-rdv-scope-v13', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
@@ -179,7 +179,7 @@ if (!backgroundTaskBlock.includes('function stopBackgroundTaskTimers()') ||
 const discoveryExtras = coreSource.slice(coreSource.indexOf('function malLoadDiscoveryExtras(uid){'), coreSource.indexOf('async function loadInternal(force){'));
 const rdvLoader = coreSource.slice(coreSource.indexOf('async function loadRdv(){'), coreSource.indexOf('\nfunction rdv(){'));
 if (!rdvLoader.includes(".select('id,de,a,quand,statut,lieu,lien_carte,message')") ||
-    !rdvLoader.includes(".limit(100)")) {
+    !rdvLoader.includes(".limit(100)") || !rdvLoader.includes(".or('de.eq.'+uid+',a.eq.'+uid)")) {
   throw new Error('Appointment polling must select only rendered fields and use a bounded result set.');
 }
 if (!discoveryExtras.includes('Photo signing is non-critical') ||
@@ -199,7 +199,7 @@ if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
   throw new Error('Background task lifecycle must be visibility-aware and avoid permanent intervals.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v250') ||
+if (!startupWorker.includes('malachite-static-v251') ||
     !startupWorker.includes('Serve it immediately') ||
     !startupWorker.includes('Serve cached files immediately') ||
     !startupWorker.includes('const cached = await cache.match(request)') ||
