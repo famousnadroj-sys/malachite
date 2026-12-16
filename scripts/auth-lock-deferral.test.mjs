@@ -53,7 +53,7 @@ const callsSource = readFileSync(new URL("../calls.js", import.meta.url), "utf8"
 const appCallback = extractCallback(appSource, "sb.auth.onAuthStateChange(function(e,s){");
 const appRecovery = extractCallback(appSource, "function malRecoverInitialSession(session)");
 const callsCallback = extractCallback(callsSource, "sb.auth.onAuthStateChange(function(event,session){");
-const callsNotificationStarter = extractCallback(callsSource, "async function startUserNotifications(){");
+const callsNotificationStarter = "async " + extractCallback(callsSource, "async function startUserNotifications(){");
 
 function appHarness() {
   const queue = [], effects = [], supabase = [];
