@@ -768,8 +768,6 @@ function dismissIncoming(id){
 if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
  var oldThread=window.thread;
  if(typeof oldThread==='function')window.thread=function(){return oldThread.apply(this,arguments)};
- var oldSub=window.sub;
- if(typeof oldSub==='function')window.sub=function(){oldSub();startInbox()};
  window.startCallInbox=startInbox;
 
  function refreshOfferPremiumStatus(){
@@ -845,10 +843,14 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
   alert(ok?'Paiement validé. L’avantage correspondant est activé.':'Paiement refusé. Le membre recevra le motif.');
   if(typeof loadAdm==='function')await loadAdm();
  };
- var adminPaymentChannel=null,adminPaymentUserId=null,adminPaymentPendingFor=null,userNotificationChannel=null,seenNotificationIds=Object.create(null);
+ var adminPaymentChannel=null,adminPaymentUserId=null,adminPaymentPendingFor=null,userNotificationChannel=null,userNotificationUserId=null,userNotificationPendingFor=null,seenNotificationIds=Object.create(null);
  function stopPaymentRealtime(){
   if(adminPaymentChannel){try{sb.removeChannel(adminPaymentChannel)}catch(e){}}
   adminPaymentChannel=null;adminPaymentUserId=null;adminPaymentPendingFor=null;
+ }
+ function stopUserNotifications(){
+  if(userNotificationChannel){try{sb.removeChannel(userNotificationChannel)}catch(e){}}
+  userNotificationChannel=null;userNotificationUserId=null;userNotificationPendingFor=null;
  }
  function showUserNotification(row){
   if(!row||!row.id||seenNotificationIds[row.id])return;
@@ -858,13 +860,23 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
  }
  async function startUserNotifications(){
   if(!me)return;
+  var uid=me.id;
+  if(userNotificationChannel&&userNotificationUserId===uid)return;
+  if(userNotificationChannel&&userNotificationUserId!==uid)stopUserNotifications();
+  if(userNotificationPendingFor===uid)return;
+  userNotificationPendingFor=uid;
   try{
    await sb.rpc('check_my_entitlement_expirations');
+   if(!me||me.id!==uid)return;
    if(typeof window.malRefreshNotificationState==='function')await window.malRefreshNotificationState();
+   if(!me||me.id!==uid)return;
+   if(userNotificationChannel&&userNotificationUserId!==uid)stopUserNotifications();
+   if(!userNotificationChannel){
+    var channel=sb.channel('mal-user-notifications-'+uid).on('postgres_changes',{event:'INSERT',schema:'public',table:'user_notifications',filter:'user_id=eq.'+uid},function(ev){if(me&&me.id===uid)showUserNotification(ev&&ev.new)}).subscribe(function(status){if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){if(userNotificationChannel===channel){userNotificationChannel=null;userNotificationUserId=null}}});
+    userNotificationChannel=channel;userNotificationUserId=uid;
+   }
   }catch(e){console.warn('Notifications Malachite',e)}
-  if(!userNotificationChannel){
-   userNotificationChannel=sb.channel('mal-user-notifications-'+me.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'user_notifications',filter:'user_id=eq.'+me.id},function(ev){showUserNotification(ev&&ev.new)}).subscribe(function(status){if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')userNotificationChannel=null});
-  }
+  finally{if(userNotificationPendingFor===uid)userNotificationPendingFor=null}
  }
  async function startPaymentRealtime(){
   if(!me)return;
@@ -892,7 +904,15 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
   finally{if(adminPaymentPendingFor===uid)adminPaymentPendingFor=null}
  }
  var originalSub=window.sub;
- if(typeof originalSub==='function')window.sub=function(){originalSub();startInbox();startPaymentRealtime();startUserNotifications();refreshCallProviderStatus()};
+ if(typeof originalSub==='function')window.sub=function(){
+  originalSub();
+  var uid=me&&me.id;if(!uid)return;
+  // Keep optional call/notification services out of the profile-load and auth callback stack.
+  window.setTimeout(function(){
+   if(!me||me.id!==uid)return;
+   startInbox();startPaymentRealtime();startUserNotifications();refreshCallProviderStatus();
+  },0);
+ };
  var originalGo=window.go;
  if(typeof originalGo==='function')window.go=function(t){originalGo(t);if(t==='offres')setTimeout(loadMyPayments,0)};
 
@@ -964,6 +984,8 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
    var next=session&&session.user?session.user:null;
    if(callInboxUserId&&(!next||next.id!==callInboxUserId))stopCallInbox();
    if(adminPaymentUserId&&(!next||next.id!==adminPaymentUserId))stopPaymentRealtime();
+   if(userNotificationUserId&&(!next||next.id!==userNotificationUserId))stopUserNotifications();
+   if(!next&&userNotificationPendingFor)stopUserNotifications();
    if(!next&&callState)finishCall(true);
    if(next&&callInboxUserId!==next.id)startInbox();
    if(next)startPaymentRealtime();
@@ -971,5 +993,5 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
  });
  window.addEventListener('online',function(){if(me){refreshCallProviderStatus();startPaymentRealtime()}});
  document.addEventListener('visibilitychange',function(){if(!document.hidden&&me){refreshCallProviderStatus();startPaymentRealtime()}});
- if(me){refreshCallProviderStatus();startPaymentRealtime()};
+ if(me){var initialCallServicesUid=me.id;window.setTimeout(function(){if(me&&me.id===initialCallServicesUid){refreshCallProviderStatus();startPaymentRealtime()}},0)};
 })();
