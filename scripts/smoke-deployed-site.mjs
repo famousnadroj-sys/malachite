@@ -69,7 +69,7 @@ const productionAssets = [
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v250");
+const deployedWorker = await get("sw.js", "malachite-static-v251");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -81,7 +81,7 @@ if (!deployedWorker.includes('Serve it immediately') ||
 }
 
 
-const appCore = await get("app-core.js?v=20261216-rdv-throttle-v12", "rpc('update_my_preferences'");
+const appCore = await get("app-core.js?v=20261216-rdv-scope-v13", "rpc('update_my_preferences'");
 if (!appCore.includes('function malLoadDiscoveryExtras(uid)') || !appCore.includes('async function loadMyAvis()')) throw new Error('Moi tab must defer discovery-only loading and bound its personal reviews request.');
 if (!appCore.includes('var discoveryListPromise=') || !appCore.includes('var privateDataPromise=Promise.resolve()') && !appCore.includes('var personalResults=await Promise.allSettled([') || !appCore.includes('Ton profil personnel reste accessible.')) throw new Error('Moi must load its own profile independently of the discovery feed.');
 if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.includes("function malRetrySession()")) {
