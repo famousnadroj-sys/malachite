@@ -1929,7 +1929,22 @@ function malRecoverInitialSession(session){
 function malStartupView(){var failed=malStartupMessage==='Connexion non vérifiée. Vérifie Internet puis réessaie.'||malStartupMessage==='La vérification de la session prend trop de temps.';var snap=failed?null:malReadFastHome();if(snap&&snap.html)return '<div class="mal-fast-refresh-note" role="status" style="padding:8px 12px;text-align:center;font:12px system-ui;color:#8b6075;background:#fff4f8;border-bottom:1px solid #f1d2df">Actualisation rapide · restauration de ton interface…</div>'+snap.html;var status=malStartupMessage||'Restauration de ton interface…';return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt="Malachite"><p style="text-align:center;color:#8b6075;font-size:13px">'+status+'</p>'+(failed?'<button type="button" class="b1" onclick="window.location.reload()" style="margin:10px auto;min-width:150px">Réessayer</button>':'')+'</section>'}
 function malFailStartup(message){
  if(!malStartupPending)return;
- malStartupPending=true;malStartupMessage=message||'Connexion non vérifiée. Vérifie Internet puis réessaie.';malAuthBooted=false;
+ malStartupMessage=message||'Connexion non vérifiée. Vérifie Internet puis réessaie.';
+ if(!me&&mode==='landing'){
+  malStartupPending=false;malAuthBooted=true;
+  if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}
+  draw();
+  var entry=document.querySelector('.ml-public-entry');
+  if(entry&&!document.getElementById('mal-startup-recovery-note')){
+   var note=document.createElement('section');note.id='mal-startup-recovery-note';note.setAttribute('role','alert');
+   note.style.cssText='margin:0 0 18px;padding:14px;border:1px solid #f0b7c9;border-radius:14px;background:#fff5f8;color:#7a3150;text-align:center;font:13px/1.5 system-ui';
+   var copy=document.createElement('p');copy.textContent=malStartupMessage;copy.style.margin='0 0 10px';
+   var retry=document.createElement('button');retry.type='button';retry.className='b1';retry.textContent='Réessayer';retry.onclick=function(){window.location.reload()};
+   note.append(copy,retry);entry.insertBefore(note,entry.firstChild);
+  }
+  return;
+ }
+ malStartupPending=true;malAuthBooted=false;
  if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}
  // Dismiss the update overlay before touching the app root: rendering can be the blocked step.
  
