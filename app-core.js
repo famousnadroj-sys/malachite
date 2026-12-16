@@ -1269,7 +1269,7 @@ async function poll(){
  pollBusy=true;
  try{
   var messageTask=null;
-  if(tab!=='chat'&&!msgRealtimeReady){
+  if(tab!=='chat'){
    var query=sb.from('messages').select('id,de,a,texte,created_at,media_type');
    query=pollInit?query.gt('id',lastMsgId).order('id',{ascending:true}).limit(100):query.order('id',{ascending:false}).limit(200);
    messageTask=malChatRequest(query,12000);
@@ -1343,7 +1343,7 @@ async function call(){alert('Les appels vidéo sont temporairement désactivés 
 var TH=[['Rose bonbon','linear-gradient(180deg,#FFF5F9,#FFD9E8)','#7A5566'],['Lavande','linear-gradient(180deg,#F6F0FF,#DCCBFF)','#5B4B7A'],['Ciel','linear-gradient(180deg,#EFF8FF,#BFE3FF)','#3F6280'],['Menthe','linear-gradient(180deg,#F0FFF7,#BDF1D6)','#3C6B55'],['Pêche','linear-gradient(180deg,#FFF6EE,#FFD3B5)','#7A5A45'],['Coucher de soleil','linear-gradient(180deg,#FFB199,#FF0844)','#fff'],['Océan','linear-gradient(180deg,#43C6AC,#191654)','#fff'],['Nuit étoilée','linear-gradient(180deg,#232526,#414345)','#ddd'],['Or','linear-gradient(180deg,#FFF8E1,#F5C451)','#6B4E10'],['Cerise','linear-gradient(180deg,#E6195E,#7A0A33)','#fff']],cth=0,thOpen=false;
 try{cth=+localStorage.getItem('cth')||0}catch(e){}
 function setTh(i){cth=i;try{localStorage.setItem('cth',i)}catch(e){}thOpen=false;draw(true)}
-function openConv(id){if(!id||!me)return;if(id===me.id){msg='Conversation invalide : ton propre compte ne peut pas être destinataire.';return}closeTypingChannel();chatDetailsOpen=false;open=id;tab='chat';startTypingChannel(id);chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=true;blockedCurrent=false;blockedCheckedFor=null;msgs=[];lastSig='';replyDraft=null;msg='';clearInterval(timer);persistMalView();draw(true);loadChat();timer=setInterval(function(){if(tab==='chat'&&open&&!document.hidden&&!msgRealtimeReady)loadChat()},15000)}
+function openConv(id){if(!id||!me)return;if(id===me.id){msg='Conversation invalide : ton propre compte ne peut pas être destinataire.';return}closeTypingChannel();chatDetailsOpen=false;open=id;tab='chat';startTypingChannel(id);chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=true;blockedCurrent=false;blockedCheckedFor=null;msgs=[];lastSig='';replyDraft=null;msg='';clearInterval(timer);persistMalView();draw(true);loadChat();timer=setInterval(function(){if(tab==='chat'&&open&&!document.hidden)loadChat()},15000)}
 async function openLinkedMessage(userId,messageId){
  if(!me||!userId||!messageId)return;
  var target=String(userId),targetMessage=Number(messageId);
@@ -1986,7 +1986,7 @@ function go(t,forceRefresh){
  }
  if(t==='chat'){
   refreshTask=Promise.resolve(loadChat());
-  timer=setInterval(function(){if(tab==='chat'&&!document.hidden&&!msgRealtimeReady)loadChat()},20000);
+  timer=setInterval(function(){if(tab==='chat'&&!document.hidden)loadChat()},20000);
   if(open)return refreshTask.catch(function(error){console.warn('Chargement de la conversation impossible',error);if(tab==='chat')draw(true)});
  }else if(t==='home'||t==='search'||t==='me'){
   refreshTask=load(!!forceRefresh).then(function(){
