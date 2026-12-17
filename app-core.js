@@ -653,7 +653,7 @@ async function loadChat(){
    }
   }else{
    chatCursorFor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatInitialLoading=false;
-   var c=await malChatRequest(sb.from('messages').select('de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id).order('created_at',{ascending:false}).limit(200),12000);
+   var c=await malChatRequest(sb.from('messages').select('de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid).order('created_at',{ascending:false}).limit(200),12000);
    if(!me||me.id!==uid||tab!=='chat'||open)return;
    if(c.error)throw c.error;
    chatListLoading=false;chatListLoadError=false;
