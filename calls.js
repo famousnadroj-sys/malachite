@@ -259,7 +259,7 @@ function dismissIncoming(id){
    busy=true;
    try{
     var current=await sb.from('call_sessions').select('status').eq('id',id).maybeSingle();
-    if(!me||me.id!==uid||!callState||callState.id!==id)return;
+    if(!me||me.id!==uid||!callState||callState.id!==id||(callState.caller_id!==uid&&callState.callee_id!==uid))return;
     if(!current.error&&current.data){
      var status=current.data.status;callState.status=status;
      if(status==='accepted'&&callState.caller&&!jitsiApi&&joiningCallId!==id)joinJitsi(callState);
@@ -267,7 +267,7 @@ function dismissIncoming(id){
      else if(status==='ended'||status==='expired'){if(status==='expired'&&callState.caller)alert('Pas de réponse.');await finishCall(false)}
     }
    }catch(error){if(me&&me.id===uid&&callState&&callState.id===id)console.warn('Vérification de l’état de l’appel impossible',error)}
-   finally{if(me&&me.id===uid&&callState&&callState.id===id)busy=false}
+   finally{if(me&&me.id===uid&&callState&&callState.id===id&&(callState.caller_id===uid||callState.callee_id===uid))busy=false}
   };
   check();timer=setInterval(check,3500);callStatusPollTimer=timer;
  }
