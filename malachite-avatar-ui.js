@@ -110,7 +110,7 @@ async function malAttachPendingSignupAvatar(){
  }finally{malPendingAvatarAttachBusy=false}
 }
 window.addEventListener('message',async function(event){
- if(event.origin!==location.origin||!event.data||event.data.source!=='malachite-avatar-builder')return;
+ if(event.origin!==location.origin||!event.data||event.data.source!=='malachite-avatar-builder'||!malAvatarPreloadFrame||event.source!==malAvatarPreloadFrame.contentWindow)return;
  if(event.data.type==='progress'){malAvatarLoadingText=event.data.total?String(event.data.phase||'Chargement')+' · '+event.data.done+'/'+event.data.total:String(event.data.phase||'Chargement des ressources 3D…');var progress=$('malAvatarBuilderProgress');if(progress)progress.textContent=malAvatarLoadingText;return}
  if(event.data.type==='ready'){malAvatarPreloadReady=true;if(malAvatarWatchdog)clearTimeout(malAvatarWatchdog);malAvatarWatchdog=0;var loading=$('malAvatarBuilderLoading');if(loading)loading.remove();return}
  if(event.data.type==='error'){malAvatarPreloadReady=false;if(malAvatarWatchdog)clearTimeout(malAvatarWatchdog);malAvatarWatchdog=0;malShowAvatarLoadFailure(String(event.data.message||'Une ressource 3D n’a pas pu être chargée.'));return}
