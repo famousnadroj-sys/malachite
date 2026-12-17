@@ -21,10 +21,10 @@ test('call history and detail requests cannot leave the Calls tab loading foreve
 });
 
 test('accepted-call verification, call-center termination and push actions are bounded', () => {
-  assert.match(source, /var current=await malCallBoundedRequest\\(sb\\.from\\('call_sessions'\\)\\.select\\('status'\\)/);
-  assert.match(source, /malCallBoundedRequest\\(sb\\.rpc\\('update_my_call_session_status',\\{p_id:id,p_status:'ended'\\}\\),8000,'Fin de la session d’appel'\\)/);
-  assert.match(source, /malCallBoundedRequest\\(reg\\.pushManager\\.subscribe/);
-  assert.match(source, /malCallRequestResult\\(sb\\.from\\('call_sessions'\\)\\.select/);
+  assert.match(source, /var current=await malCallBoundedRequest\(sb\.from\('call_sessions'\)\.select\('status'\)/);
+  assert.match(source, /malCallBoundedRequest\(sb\.rpc\('update_my_call_session_status',\{p_id:id,p_status:'ended'\}\),8000,'Fin de la session d’appel'\)/);
+  assert.match(source, /malCallBoundedRequest\(reg\.pushManager\.subscribe/);
+  assert.match(source, /malCallRequestResult\(sb\.from\('call_sessions'\)\.select/);
 });
 
 test('push, payment history and payment moderation use bounded network requests', () => {
