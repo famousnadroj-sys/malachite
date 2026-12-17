@@ -61,7 +61,7 @@ tsh:{
 }
 };
 var originals=new WeakMap(),attrOriginals=new WeakMap();
-function current(){return window.malLang||localStorage.getItem('malachite_lang')||'fr'}
+function current(){if(window.malLang)return window.malLang;try{return localStorage.getItem('malachite_lang')||'fr'}catch(storageError){return 'fr'}}
 function excluded(node){
  var el=node.nodeType===1?node:node.parentElement;
  return !!(el&&el.closest('script,style,textarea,input,select,option,[contenteditable="true"],.chat,.mal-own-profile,.mal-profile-card,.mal-card-bio,.mal-own-bio,.mal-legal,.msg-action-quote'));
