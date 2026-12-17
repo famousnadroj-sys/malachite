@@ -776,12 +776,12 @@ async function compressChatImage(file){
  return {file:file,mime:file.type};
 }
 async function sendChatMediaFast(file,opts){
- var target=open;if(!target||!me||!file)return;
- if(target===me.id){setChatUploadStatus('Choisis une conversation avec un autre membre.');return}
+ var uid=me&&me.id,target=open;if(!uid||!target||!file)return;
+ if(target===uid){setChatUploadStatus('Choisis une conversation avec un autre membre.');return}
  var localUrl='',temp=null,path=opts.path,uploaded=false,row=null;
  try{
   localUrl=URL.createObjectURL(file);
-  temp={id:'pending-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),de:me.id,a:target,texte:opts.text,media_type:opts.type,media_url:path,display_url:localUrl,_local_preview:localUrl,created_at:new Date().toISOString(),_pending:true};
+  temp={id:'pending-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),de:uid,a:target,texte:opts.text,media_type:opts.type,media_url:path,display_url:localUrl,_local_preview:localUrl,created_at:new Date().toISOString(),_pending:true};
   if(open===target){
    msgs.push(temp);
    var box=$('msgs'),near=!box||box.scrollHeight-box.scrollTop-box.clientHeight<140;
@@ -792,20 +792,22 @@ async function sendChatMediaFast(file,opts){
   var uploadFile=file,uploadMime=opts.mime;
   if(opts.optimizeImage){
    setChatUploadStatus('Optimisation de la photo…');
-   var optimized=await compressChatImage(file);uploadFile=optimized.file;uploadMime=optimized.mime||uploadMime;
+   var optimized=await compressChatImage(file);if(!me||me.id!==uid){if(localUrl)URL.revokeObjectURL(localUrl);return null}uploadFile=optimized.file;uploadMime=optimized.mime||uploadMime;
    if(optimized.ext)path=path.replace(/\.[^.]+$/,'.'+optimized.ext);
    temp.media_url=path;
   }
-  await uploadChatAsset(path,uploadFile,uploadMime);uploaded=true;
+  await uploadChatAsset(path,uploadFile,uploadMime,uid);uploaded=true;
+  if(!me||me.id!==uid){if(localUrl)URL.revokeObjectURL(localUrl);return null}
   setChatUploadStatus('Enregistrement du message…');
-  if(target===me.id)throw new Error('self_message_blocked');
-  var result=await malChatRequest(sb.from('messages').insert({de:me.id,a:target,texte:opts.text,media_url:path,media_type:opts.type}).select('*').single(),15000);
+  if(target===uid)throw new Error('self_message_blocked');
+  var result=await malChatRequest(sb.from('messages').insert({de:uid,a:target,texte:opts.text,media_url:path,media_type:opts.type}).select('*').single(),15000);
   if(result.error){
-   var recovery=await malChatRequest(sb.from('messages').select('*').eq('de',me.id).eq('a',target).eq('media_url',path).order('id',{ascending:false}).limit(1).maybeSingle(),10000);
+   var recovery=await malChatRequest(sb.from('messages').select('*').eq('de',uid).eq('a',target).eq('media_url',path).order('id',{ascending:false}).limit(1).maybeSingle(),10000);
+   if(!me||me.id!==uid){if(localUrl)URL.revokeObjectURL(localUrl);return null}
    if(recovery.error||!recovery.data)throw result.error;
    row=recovery.data;
   }else row=result.data;
-  if(open!==target){if(localUrl)URL.revokeObjectURL(localUrl);return row}
+  if(!me||me.id!==uid||open!==target){if(localUrl)URL.revokeObjectURL(localUrl);return row}
   row.display_url=localUrl;row._local_preview=localUrl;
   var existingIndex=msgs.findIndex(function(m){return m.id!=null&&String(m.id)===String(row.id)});
   var pendingIndex=msgs.findIndex(function(m){return temp&&m.id===temp.id});
@@ -822,16 +824,17 @@ async function sendChatMediaFast(file,opts){
   }else draw(true);
   setChatUploadStatus('Envoyé ✓');
   resolveMessageMedia(row).then(function(){
-   if(open!==target)return;
+   if(!me||me.id!==uid||open!==target)return;
    var currentIndex=msgs.findIndex(function(m){return String(m.id)===String(row.id)});
    var oldNode=document.querySelector('[data-message-id="'+row.id+'"]');
    if(oldNode&&currentIndex>=0){var holder=document.createElement('div');holder.innerHTML=bub(row,currentIndex);var fresh=holder.firstElementChild;if(fresh)oldNode.replaceWith(fresh)}
    if(row._local_preview){URL.revokeObjectURL(row._local_preview);delete row._local_preview}
   }).catch(function(){});
-  setTimeout(function(){if(open===target)setChatUploadStatus('')},1800);
+  setTimeout(function(){if(me&&me.id===uid&&open===target)setChatUploadStatus('')},1800);
   return row;
  }catch(error){
   if(localUrl)URL.revokeObjectURL(localUrl);
+  if(!me||me.id!==uid){if(uploaded&&path&&me&&me.id===uid){try{await sb.storage.from('chat-media').remove([path])}catch(cleanup){}}return null}
   if(open===target){
    msgs=msgs.filter(function(m){return !temp||m.id!==temp.id});
    var node=temp?document.querySelector('[data-message-id="'+temp.id+'"]'):null;if(node)node.remove();
@@ -853,16 +856,18 @@ function loadTusClient(){
  });
  return malTusLoadPromise;
 }
-async function uploadChatAsset(path,file,forcedType){
+async function uploadChatAsset(path,file,forcedType,expectedUid){
+ var uid=expectedUid||me&&me.id;if(!uid||!me||me.id!==uid)throw new Error('La session a changé avant le transfert.');
  if(file.size<=6*1024*1024){
   var standard=await sb.storage.from('chat-media').upload(path,file,{contentType:forcedType||file.type||'application/octet-stream',upsert:false,cacheControl:'31536000'});
+  if(!me||me.id!==uid)throw new Error('La session a changé pendant le transfert.');
   if(standard.error)throw standard.error;
   return standard.data;
  }
- await loadTusClient();
+ await loadTusClient();if(!me||me.id!==uid)throw new Error('La session a changé pendant le chargement du module de transfert.');
  if(!window.tus||!window.tus.Upload)throw new Error('Le module de transfert vidéo fiable ne s’est pas chargé. Actualise la page et réessaie.');
  var sessionResult=await malReadSessionWithRetry(),session=sessionResult.data&&sessionResult.data.session;
- if(sessionResult.error||!session||!session.access_token)throw new Error('Session expirée. Reconnecte-toi puis réessaie.');
+ if(sessionResult.error||!session||!session.access_token||!session.user||session.user.id!==uid||!me||me.id!==uid)throw new Error('La session utilisateur a changé ou a expiré. Reconnecte-toi puis réessaie.');
  return await new Promise(function(resolve,reject){
   var upload=new window.tus.Upload(file,{
    endpoint:'https://tscsmemsvgacqioncash.storage.supabase.co/storage/v1/upload/resumable',
@@ -871,8 +876,8 @@ async function uploadChatAsset(path,file,forcedType){
    uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,chunkSize:6*1024*1024,
    metadata:{bucketName:'chat-media',objectName:path,contentType:forcedType||file.type||'application/octet-stream',cacheControl:'31536000'},
    onError:function(error){reject(error)},
-   onProgress:function(sent,total){var el=$('chatUploadStatus');if(el)el.textContent='Transfert… '+Math.round(sent/total*100)+'%'},
-   onSuccess:function(){resolve({path:path})}
+   onProgress:function(sent,total){if(!me||me.id!==uid){upload.abort(true);reject(new Error('La session a changé pendant le transfert.'));return}var el=$('chatUploadStatus');if(el)el.textContent='Transfert… '+Math.round(sent/total*100)+'%'},
+   onSuccess:function(){if(!me||me.id!==uid){reject(new Error('La session a changé pendant le transfert.'));return}resolve({path:path})}
   });
   upload.start();
  });
