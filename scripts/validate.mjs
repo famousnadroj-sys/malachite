@@ -1382,7 +1382,7 @@ if (!batchResolver.includes('if(index!==0||!raw)return;') ||
 
 const fastRefreshSource = fs.readFileSync('app-core.js', 'utf8');
 const fastRefreshWorker = fs.readFileSync('sw.js', 'utf8');
-if (!fastRefreshSource.includes('function malRecoverInitialSession(session)') || !fastRefreshSource.includes("if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}") || !fastRefreshSource.includes('window.setTimeout(function(){\n  if(!me){mode=\'landing\';draw();return}') || !fastRefreshSource.includes('Defer rendering and all Supabase queries until this callback has returned')) throw new Error('Supabase INITIAL_SESSION recovery must release the auth lock before rendering or starting Supabase queries.');
+if (!fastRefreshSource.includes('function malRecoverInitialSession(session)') || !fastRefreshSource.includes("if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}") || !fastRefreshSource.includes('window.setTimeout(function(){\n  if(!isCurrentInitialSession())return;\\n  if(!me){mode=\'landing\';draw();return}') || !fastRefreshSource.includes('Defer rendering and all Supabase queries until this callback has returned')) throw new Error('Supabase INITIAL_SESSION recovery must release the auth lock before rendering or starting Supabase queries.');
 if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
     !fastRefreshSource.includes('malFastHomePending') ||
     !fastRefreshSource.includes('malStartupNav()') ||
