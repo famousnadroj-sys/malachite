@@ -5,8 +5,8 @@ import vm from 'node:vm';
 
 const source = readFileSync('app-core.js', 'utf8');
 const start = source.indexOf('function malBoundedRequest(query,timeoutMs,label){');
-const end = source.indexOf('\nfunction malRequestResult', start);
-assert.ok(start >= 0 && end > start, 'shared bounded request helper must exist');
+const end = source.indexOf('\nfunction malBoundedFetch', start);
+assert.ok(start >= 0 && end > start, 'shared bounded request helper must exist before the fetch helper');
 const helper = source.slice(start, end).trim();
 const makeBounded = (withAbortController = true) => vm.runInNewContext(
   '(' + helper + ')',
