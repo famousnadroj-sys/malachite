@@ -1604,7 +1604,7 @@ async function recStart(){
  catch(e){stream.getTracks().forEach(function(t){t.stop()});msg='Impossible de démarrer l’enregistrement sur cet appareil.';return draw(true)}
  chunks=[];rcancel=false;rt=0;
  mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
- mr.onerror=function(){stream.getTracks().forEach(function(t){t.stop()});msg='Erreur pendant l’enregistrement vocal.';draw(true)};
+ mr.onerror=function(){stream.getTracks().forEach(function(t){t.stop()});if(window.malVoiceRecordingUserId===uid)window.malVoiceRecordingUserId=null;if(!me||me.id!==uid)return;msg='Erreur pendant l’enregistrement vocal.';draw(true)};
  mr.onstop=function(){
   stream.getTracks().forEach(function(t){t.stop()});if(window.malVoiceRecordingUserId===uid)window.malVoiceRecordingUserId=null;clearInterval(rtm);
   var bar=$('recbar');if(bar)bar.remove();
