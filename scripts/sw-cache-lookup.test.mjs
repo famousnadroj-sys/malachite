@@ -104,10 +104,10 @@ test('foreground resume invalidates stale profile reads and rebuilds realtime co
 });
 
 test('profile and notification refreshes have bounded network waits', () => {
-  assert.match(app, /async function retryProfileQuery\\(makeQuery,timeoutMs\\)/);
-  assert.match(app, /Promise\\.race\\(\\[Promise\\.resolve\\(query\\),timeoutPromise\\]\\)/);
-  assert.match(app, /reject\\(new Error\\('Lecture Supabase interrompue après '\\+timeout\\+' ms\\.'\\)\\)/);
-  assert.match(app, /if\\(controller\\)controller\\.abort\\(\\)/);
+  assert.ok(app.includes('async function retryProfileQuery(makeQuery,timeoutMs)'));
+  assert.ok(app.includes('Promise.race([Promise.resolve(query),timeoutPromise])'));
+  assert.ok(app.includes("reject(new Error('Lecture Supabase interrompue après '+timeout+' ms.'))"));
+  assert.ok(app.includes('if(controller)controller.abort();'));
   assert.match(app, /for\(var attempt=0;attempt<2;attempt\+\+\)/);
   assert.match(app, /if\(r\.error\)\{msg='Impossible de charger les rendez-vous/);
   assert.match(ux, /AbortSignal\.timeout\(15000\)/);
