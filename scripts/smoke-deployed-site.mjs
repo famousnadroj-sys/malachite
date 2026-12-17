@@ -60,8 +60,8 @@ const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["malachite-user-experience.js?v=20261217-auth-chat-match-admin-timeouts-v1", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v282"],
+  ["malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "action: 'checkForUpdates'"],
+  ["sw.js", "malachite-static-v283"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -69,10 +69,10 @@ const productionAssets = [
   ["malachite-performance.js", "mal-low-power"],
   ["malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "function matchBox()"],
   ["malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "function malAvatarSvg"],
-  ["malachite-founder-finance.js", "installFinanceDashboard"],
+  ["malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v282");
+const deployedWorker = await get("sw.js", "malachite-static-v283");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -114,7 +114,7 @@ const offerUi = await get("malachite-user-experience.js");
 if (avatarUi.includes("malAiAnalyzePayment") || avatarUi.includes("malAiAutoAnalyzePayments")) {
   throw new Error("The deployed administration UI must not analyze or automatically transfer payment receipt images to external AI.");
 }
-if (!productionHtml.includes("malachite-user-experience.js?v=20261217-auth-chat-match-admin-timeouts-v1") ||
+if (!productionHtml.includes("malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("Souscription suspendue") ||

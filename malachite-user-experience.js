@@ -60,7 +60,7 @@
       if (!currentUser() || currentUser().id !== userId) return;
       var snapshot = collectAppSettings();
       try {
-        var result = await window.sb.rpc('update_my_app_settings', { p_settings: snapshot });
+        var result = await malBoundedRequest(window.sb.rpc('update_my_app_settings', { p_settings: snapshot }),10000,'Synchronisation des réglages');
         if (result && result.error) throw result.error;
         if (!currentUser() || currentUser().id !== userId) return;
         setSettingsSyncStatus('Réglages synchronisés avec ton compte.');
@@ -83,7 +83,7 @@
     var revisionAtStart = appSettingsRevision;
     setSettingsSyncStatus('Chargement des réglages du compte…');
     try {
-      var result = await window.sb.rpc('get_my_app_settings');
+      var result = await malBoundedRequest(window.sb.rpc('get_my_app_settings'),10000,'Chargement des réglages');
       if (result && result.error) throw result.error;
       if (!currentUser() || currentUser().id !== user.id) return;
       // Never overwrite a slider/toggle change made after this request began.
@@ -277,22 +277,16 @@ if (!currentUser() || typeof window.go !== 'function') {
     inbox.error = null;
     if (inbox.drawer) renderInbox();
     try {
-      var notificationSignal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-        ? AbortSignal.timeout(15000) : null;
-      function boundNotificationQuery(query) {
-        return notificationSignal && query && typeof query.abortSignal === 'function'
-          ? query.abortSignal(notificationSignal) : query;
-      }
       var results = await Promise.all([
-        boundNotificationQuery(window.sb.from('user_notifications')
+        malBoundedRequest(window.sb.from('user_notifications')
           .select('id,kind,category,title,body,created_at,read_at,related_message_id,related_user_id,action_type,action_id')
           .eq('user_id', user.id)
           .order('created_at', { ascending: false })
-          .limit(100)),
-        boundNotificationQuery(window.sb.from('user_notifications')
+          .limit(100),15000,'Chargement des notifications'),
+        malBoundedRequest(window.sb.from('user_notifications')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', user.id)
-          .is('read_at', null))
+          .is('read_at', null),15000,'Comptage des notifications')
       ]);
       if (!currentUser() || currentUser().id !== user.id) return;
       if (results[0].error) throw results[0].error;
@@ -402,7 +396,7 @@ if (!currentUser() || typeof window.go !== 'function') {
         actionType = 'match';
         relatedUserId = String(id);
       }
-      window.sb.rpc('create_my_action_notification', {
+      malBoundedRequest(window.sb.rpc('create_my_action_notification', {
         p_category: category,
         p_title: textTitle,
         p_body: textBody,
@@ -410,15 +404,15 @@ if (!currentUser() || typeof window.go !== 'function') {
         p_action_type: actionType,
         p_action_id: id == null ? null : String(id),
         p_related_user_id: relatedUserId
-      }).then(async function (result) {
+      }),8000,'Création de la notification').then(async function (result) {
         if (result.error) {
           originalNotify.call(window, title, body, destination, id);
           return;
         }
         if (result.data) {
-          var row = await window.sb.from('user_notifications')
+          var row = await malRequestResult(window.sb.from('user_notifications')
             .select('id,kind,category,title,body,created_at,read_at,related_message_id,related_user_id,action_type,action_id')
-            .eq('id', result.data).maybeSingle();
+            .eq('id', result.data).maybeSingle(),8000,'Lecture de la notification créée');
           if (!row.error && row.data) announceNotification(row.data);
         }
       }).catch(function () {
@@ -441,11 +435,11 @@ if (!currentUser() || typeof window.go !== 'function') {
     inbox.unread = Math.max(0, inbox.unread - 1);
     updateBell();
     if (inbox.drawer) renderInbox();
-    var result = await window.sb.from('user_notifications')
+    var result = await malRequestResult(window.sb.from('user_notifications')
       .update({ read_at: stamp })
       .eq('id', row.id)
       .eq('user_id', user.id)
-      .is('read_at', null);
+      .is('read_at', null),8000,'Marquage de la notification');
     // A late response from the previous account must never roll back the new inbox.
     if (!currentUser() || currentUser().id !== user.id) return;
     if (result.error) {
@@ -464,9 +458,9 @@ if (!currentUser() || typeof window.go !== 'function') {
       ? inbox.rows.find(function (item) { return String(item.id) === String(id); })
       : null;
     if (!row) {
-      var fetched = await window.sb.from('user_notifications')
+      var fetched = await malRequestResult(window.sb.from('user_notifications')
         .select('id,kind,category,title,body,created_at,read_at,related_message_id,related_user_id,action_type,action_id')
-        .eq('id', id).eq('user_id', user.id).maybeSingle();
+        .eq('id', id).eq('user_id', user.id).maybeSingle(),8000,'Ouverture de la notification');
       // Do not execute a notification action after the initiating account changed.
       if (!currentUser() || currentUser().id !== user.id) return;
       if (!fetched.error && fetched.data) {
@@ -733,10 +727,10 @@ if (!currentUser() || typeof window.go !== 'function') {
     var user = currentUser();
     if (!user || !inbox.unread) return;
     var stamp = new Date().toISOString();
-    var result = await window.sb.from('user_notifications')
+    var result = await malRequestResult(window.sb.from('user_notifications')
       .update({ read_at: stamp })
       .eq('user_id', user.id)
-      .is('read_at', null);
+      .is('read_at', null),10000,'Marquage des notifications');
     // The server update is scoped to the initiating UID; keep local UI equally scoped.
     if (!currentUser() || currentUser().id !== user.id) return;
     if (result.error) {
@@ -764,12 +758,12 @@ if (!currentUser() || typeof window.go !== 'function') {
     if (button) { button.disabled = true; button.textContent = 'Publication…'; }
     try {
       var key = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : 'notice-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
-      var result = await window.sb.rpc('publish_user_announcement', {
+      var result = await malBoundedRequest(window.sb.rpc('publish_user_announcement', {
         p_category: category.value,
         p_title: t,
         p_body: b,
         p_dedupe_key: key
-      });
+      }),15000,'Publication de l’annonce');
       if (result.error) throw result.error;
       status.textContent = (Number(result.data) || 0) + ' membre(s) notifié(s).';
       title.value = '';

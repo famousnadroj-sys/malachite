@@ -8,7 +8,7 @@ const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
 test('published releases advance the cache key so installed clients fetch the new shell', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v282";/);
+  assert.match(worker, /const CACHE = "malachite-static-v283";/);
   assert.match(worker, /const APP_SHELL = \[/);
   assert.match(worker, /const INSTALL_SHELL = \[/);
 });
@@ -136,8 +136,8 @@ test('profile and notification refreshes have bounded network waits', () => {
   assert.ok(app.includes('if(controller)controller.abort();'));
   assert.match(app, /for\(var attempt=0;attempt<2;attempt\+\+\)/);
   assert.match(app, /if\(r\.error\)\{msg='Impossible de charger les rendez-vous/);
-  assert.match(ux, /AbortSignal\.timeout\(15000\)/);
-  assert.match(ux, /query\.abortSignal\(notificationSignal\)/);
+  assert.match(ux, /malBoundedRequest\(window\.sb\.from\('user_notifications'\)/);
+  assert.ok(ux.includes("15000,'Chargement des notifications'") && ux.includes("15000,'Comptage des notifications'"));
 });
 
 test('notification refresh distinguishes loading, empty and network failure', () => {

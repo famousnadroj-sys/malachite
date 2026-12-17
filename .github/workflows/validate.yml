@@ -46,6 +46,7 @@ jobs:
           node --test scripts/assets-version-sync.test.mjs
           node --test scripts/push-session-switch.test.mjs
           node --test scripts/notification-account-switch.test.mjs
+          node --test scripts/ai-notification-finance-timeouts.test.mjs
           node --check malachite-avatar-ui.js
           node --check app-core.js
           node --check sw.js
