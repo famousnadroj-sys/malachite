@@ -44,4 +44,5 @@ test('expired profile-photo URLs renew on image failure and update the shared ca
   assert.match(source, /img\.onerror=function\(\).*malRefreshProfilePhoto/);
   assert.match(source, /img\.dataset\.malRefreshAttempt===failedUrl/);
   assert.match(source, /img\.src!==failedUrl/);
+  assert.match(source, /img\.dataset\.malRefreshAttempts==='1'/);
 });
