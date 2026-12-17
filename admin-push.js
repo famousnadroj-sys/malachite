@@ -22,6 +22,7 @@ window.malEnableAdminPush=async function(){
   await navigator.serviceWorker.ready;
   if(!samePushUser(userId))return;
   var subscription=await registration.pushManager.getSubscription();
+  if(!samePushUser(userId))return;
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(MAL_VAPID_PUBLIC_KEY)});
   if(!samePushUser(userId))return;
   var result=await window.sb.functions.invoke("malachite-admin-push",{body:{action:"subscribe",subscription:subscription.toJSON(),device_label:(navigator.userAgent||"Appareil").slice(0,80)}});
@@ -29,7 +30,7 @@ window.malEnableAdminPush=async function(){
   if(result.error||!result.data||!result.data.ok)throw new Error((result.data&&result.data.error)||result.error&&result.error.message||"Enregistrement impossible");
   setStatus("Alertes activées sur cet appareil. Connecte-toi au même compte administrateur sur tes autres appareils et active-les aussi.");
   alert("Alertes Malachite activées sur cet appareil.");
- }catch(error){console.error("Activation push Malachite",error);setStatus("Activation impossible : "+(error.message||"erreur temporaire")+". Réessaie après avoir vérifié la connexion.");}
+ }catch(error){if(!samePushUser(userId))return;console.error("Activation push Malachite",error);setStatus("Activation impossible : "+(error.message||"erreur temporaire")+". Réessaie après avoir vérifié la connexion.");}
 };
 window.malTestAdminPush=async function(){
  var userId=currentPushUserId();
@@ -41,7 +42,7 @@ window.malTestAdminPush=async function(){
   if(result.error||!result.data||!result.data.ok)throw new Error((result.data&&result.data.error)||result.error&&result.error.message||"Test impossible");
   setStatus("Test envoyé à "+result.data.sent+" appareil(s). Vérifie la notification sur tes appareils.");
   alert("Test envoyé à "+result.data.sent+" appareil(s).");
- }catch(error){setStatus("Test non envoyé : "+(error.message||"erreur temporaire"));alert("Le test n’a pas abouti. Active d’abord les alertes sur cet appareil.");}
+ }catch(error){if(!samePushUser(userId))return;setStatus("Test non envoyé : "+(error.message||"erreur temporaire"));alert("Le test n’a pas abouti. Active d’abord les alertes sur cet appareil.");}
 };
 window.malRefreshAdminPushStatus=async function(){
  var userId=currentPushUserId();
@@ -67,13 +68,14 @@ window.malRemoveAdminPushDevice=async function(id){
   if(!samePushUser(userId))return;
   if(result.error||!result.data||!result.data.ok)throw new Error("Suppression impossible");
   await window.malRefreshAdminPushStatus();
- }catch(error){alert("Impossible de retirer cet appareil. Réessaie.");}
+ }catch(error){if(!samePushUser(userId))return;alert("Impossible de retirer cet appareil. Réessaie.");}
 };
 window.malDisableAdminPush=async function(){
  var userId=currentPushUserId();
  if(!userId||!window.ADM||window.me.email!==window.ADM){alert("Connexion administrateur requise.");return;}
  try{
   var registration=await navigator.serviceWorker.ready,subscription=await registration.pushManager.getSubscription();
+  if(!samePushUser(userId))return;
   if(!samePushUser(userId))return;
   if(!subscription){setStatus("Aucun abonnement push actif sur cet appareil.");return;}
   var result=await window.sb.functions.invoke("malachite-admin-push",{body:{action:"unsubscribe",endpoint:subscription.endpoint}});
@@ -82,7 +84,7 @@ window.malDisableAdminPush=async function(){
   await subscription.unsubscribe();
   if(!samePushUser(userId))return;
   setStatus("Alertes désactivées sur cet appareil uniquement.");
- }catch(error){console.error("Désactivation push Malachite",error);setStatus("Impossible de désactiver : "+(error.message||"erreur temporaire"));}
+ }catch(error){if(!samePushUser(userId))return;console.error("Désactivation push Malachite",error);setStatus("Impossible de désactiver : "+(error.message||"erreur temporaire"));}
 };
 
 window.malEnableCallPush=async function(){
@@ -95,16 +97,22 @@ window.malEnableCallPush=async function(){
  try{
   var permission=Notification.permission;
   if(permission!=="granted")permission=await Notification.requestPermission();
+  if(!samePushUser(userId))return;
   if(permission!=="granted"){alert("Autorise les notifications Malachite dans les paramètres du navigateur.");return;}
   var registration=await navigator.serviceWorker.register("./sw.js");
+  if(!samePushUser(userId))return;
   await navigator.serviceWorker.ready;
+  if(!samePushUser(userId))return;
   var subscription=await registration.pushManager.getSubscription();
+  if(!samePushUser(userId))return;
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(MAL_VAPID_PUBLIC_KEY)});
+  if(!samePushUser(userId))return;
   var result=await window.sb.functions.invoke("malachite-call-push",{body:{action:"subscribe",subscription:subscription.toJSON(),device_label:(navigator.userAgent||"Appareil").slice(0,80)}});
   if(!samePushUser(userId))return;
   if(result.error||!result.data||!result.data.ok)throw new Error((result.data&&result.data.error)||result.error&&result.error.message||"Enregistrement impossible");
   alert("Les alertes d’appels sont activées sur cet appareil. Vérifie aussi que les notifications Malachite sont autorisées dans les paramètres Android.");
  }catch(error){
+  if(!samePushUser(userId))return;
   console.error("Activation des alertes d’appels",error);
   alert("Activation impossible : "+(error.message||"erreur temporaire")+". Réessaie après avoir vérifié les autorisations du navigateur.");
  }
