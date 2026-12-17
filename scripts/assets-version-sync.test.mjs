@@ -10,12 +10,12 @@ const liveSmoke = read('scripts/smoke-live-pages.mjs');
 const artifactSmoke = read('scripts/smoke-deployed-site.mjs');
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261217-profile-photo-refresh-v21';
+  const appCoreKey = './app-core.js?v=20261217-bounded-tab-requests-v1';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261217-profile-photo-refresh-v21'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261217-bounded-tab-requests-v1'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261217-profile-photo-refresh-v21'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261217-bounded-tab-requests-v1'), 'artifact smoke missing current app-core URL');
   for (const file of [
     './malachite-user-experience.js?v=20261217-storage-fallback-v1',
     './malachite-avatar-ui.js?v=20261217-storage-fallback-v1'
@@ -35,5 +35,5 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v266'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v267'), file + ' has a stale release cache marker');
 });
