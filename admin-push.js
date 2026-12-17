@@ -1,6 +1,11 @@
 (function(){
 "use strict";
 var MAL_VAPID_PUBLIC_KEY="BGrzSJVFp8ZHIBud7THK0M-B6rwifY0kbB6nJFR2uTfPHvx4OSqfVJLFyee9jgg7_Wwff3SWQq4w-_cQOjnKfcc";
+function malPushBoundedRequest(request,timeoutMs,label){
+ var controller=typeof AbortController==="function"?new AbortController():null,pending=request,timer;
+ if(controller&&request&&typeof request.abortSignal==="function")pending=request.abortSignal(controller.signal);
+ return Promise.race([Promise.resolve(pending),new Promise(function(resolve,reject){timer=setTimeout(function(){if(controller)controller.abort();reject(new Error((label||"La requête")+' a expiré.'));},Math.max(1,timeoutMs||10000));})]).finally(function(){if(timer)clearTimeout(timer);});
+}
 function b64ToBytes(value){
  var pad="=".repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));
  var out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;
@@ -17,15 +22,15 @@ window.malEnableAdminPush=async function(){
   if(permission!=="granted")permission=await Notification.requestPermission();
   if(!samePushUser(userId))return;
   if(permission!=="granted"){setStatus("Notifications non autorisées. Autorise-les dans les paramètres du navigateur.");return;}
-  var registration=await navigator.serviceWorker.register("./sw.js");
+  var registration=await malPushBoundedRequest(navigator.serviceWorker.register("./sw.js"),10000,"Enregistrement du Service Worker");
   if(!samePushUser(userId))return;
-  await navigator.serviceWorker.ready;
+  await malPushBoundedRequest(navigator.serviceWorker.ready,10000,'Initialisation du Service Worker');
   if(!samePushUser(userId))return;
-  var subscription=await registration.pushManager.getSubscription();
+  var subscription=await malPushBoundedRequest(registration.pushManager.getSubscription(),8000,'Lecture de la souscription push');
   if(!samePushUser(userId))return;
-  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(MAL_VAPID_PUBLIC_KEY)});
+  if(!subscription)subscription=await malPushBoundedRequest(registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(MAL_VAPID_PUBLIC_KEY)}),12000,'Activation des notifications push');
   if(!samePushUser(userId))return;
-  var result=await window.sb.functions.invoke("malachite-admin-push",{body:{action:"subscribe",subscription:subscription.toJSON(),device_label:(navigator.userAgent||"Appareil").slice(0,80)}});
+  var result=await malPushBoundedRequest(window.sb.functions.invoke("malachite-admin-push",{body:{action:"subscribe",subscription:subscription.toJSON(),device_label:(navigator.userAgent||"Appareil").slice(0,80)}}),10000,"Enregistrement des notifications administrateur");
   if(!samePushUser(userId))return;
   if(result.error||!result.data||!result.data.ok)throw new Error((result.data&&result.data.error)||result.error&&result.error.message||"Enregistrement impossible");
   setStatus("Alertes activées sur cet appareil. Connecte-toi au même compte administrateur sur tes autres appareils et active-les aussi.");
@@ -37,7 +42,7 @@ window.malTestAdminPush=async function(){
  if(!userId||!window.ADM||window.me.email!==window.ADM){alert("Connexion administrateur requise.");return;}
  setStatus("Envoi du test en cours…");
  try{
-  var result=await window.sb.functions.invoke("malachite-admin-push",{body:{action:"test"}});
+  var result=await malPushBoundedRequest(window.sb.functions.invoke("malachite-admin-push",{body:{action:"test"}}),10000,"Envoi du test de notification");
   if(!samePushUser(userId))return;
   if(result.error||!result.data||!result.data.ok)throw new Error((result.data&&result.data.error)||result.error&&result.error.message||"Test impossible");
   setStatus("Test envoyé à "+result.data.sent+" appareil(s). Vérifie la notification sur tes appareils.");
@@ -48,7 +53,7 @@ window.malRefreshAdminPushStatus=async function(){
  var userId=currentPushUserId();
  if(!userId||!window.ADM||window.me.email!==window.ADM)return;
  try{
-  var result=await window.sb.functions.invoke("malachite-admin-push",{body:{action:"status"}});
+  var result=await malPushBoundedRequest(window.sb.functions.invoke("malachite-admin-push",{body:{action:"status"}}),10000,"Lecture du statut des notifications");
   if(!samePushUser(userId))return;
   if(!result.error&&result.data&&result.data.ok){
    var count=result.data.registered_devices||0;
@@ -64,7 +69,7 @@ window.malRemoveAdminPushDevice=async function(id){
  if(!userId||!window.ADM||window.me.email!==window.ADM)return;
  if(!confirm("Retirer cet appareil des notifications Malachite ?"))return;
  try{
-  var result=await window.sb.functions.invoke("malachite-admin-push",{body:{action:"unsubscribe",subscription_id:id}});
+  var result=await malPushBoundedRequest(window.sb.functions.invoke("malachite-admin-push",{body:{action:"unsubscribe",subscription_id:id}}),10000,"Retrait de l’appareil");
   if(!samePushUser(userId))return;
   if(result.error||!result.data||!result.data.ok)throw new Error("Suppression impossible");
   await window.malRefreshAdminPushStatus();
@@ -74,13 +79,13 @@ window.malDisableAdminPush=async function(){
  var userId=currentPushUserId();
  if(!userId||!window.ADM||window.me.email!==window.ADM){alert("Connexion administrateur requise.");return;}
  try{
-  var registration=await navigator.serviceWorker.ready,subscription=await registration.pushManager.getSubscription();
+  var registration=await malPushBoundedRequest(navigator.serviceWorker.ready,10000,"Initialisation du Service Worker"),subscription=await malPushBoundedRequest(registration.pushManager.getSubscription(),8000,"Lecture de la souscription push");
   if(!samePushUser(userId))return;
   if(!subscription){setStatus("Aucun abonnement push actif sur cet appareil.");return;}
-  var result=await window.sb.functions.invoke("malachite-admin-push",{body:{action:"unsubscribe",endpoint:subscription.endpoint}});
+  var result=await malPushBoundedRequest(window.sb.functions.invoke("malachite-admin-push",{body:{action:"unsubscribe",endpoint:subscription.endpoint}}),10000,"Désactivation des notifications");
   if(!samePushUser(userId))return;
   if(result.error||!result.data||!result.data.ok)throw new Error((result.data&&result.data.error)||"Désactivation impossible");
-  await subscription.unsubscribe();
+  await malPushBoundedRequest(subscription.unsubscribe(),8000,"Désabonnement de cet appareil");
   if(!samePushUser(userId))return;
   setStatus("Alertes désactivées sur cet appareil uniquement.");
  }catch(error){if(!samePushUser(userId))return;console.error("Désactivation push Malachite",error);setStatus("Impossible de désactiver : "+(error.message||"erreur temporaire"));}
@@ -106,7 +111,7 @@ window.malEnableCallPush=async function(){
   if(!samePushUser(userId))return;
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(MAL_VAPID_PUBLIC_KEY)});
   if(!samePushUser(userId))return;
-  var result=await window.sb.functions.invoke("malachite-call-push",{body:{action:"subscribe",subscription:subscription.toJSON(),device_label:(navigator.userAgent||"Appareil").slice(0,80)}});
+  var result=await malPushBoundedRequest(window.sb.functions.invoke("malachite-call-push",{body:{action:"subscribe",subscription:subscription.toJSON(),device_label:(navigator.userAgent||"Appareil").slice(0,80)}}),10000,"Activation des alertes d’appel");
   if(!samePushUser(userId))return;
   if(result.error||!result.data||!result.data.ok)throw new Error((result.data&&result.data.error)||result.error&&result.error.message||"Enregistrement impossible");
   alert("Les alertes d’appels sont activées sur cet appareil. Vérifie aussi que les notifications Malachite sont autorisées dans les paramètres Android.");
