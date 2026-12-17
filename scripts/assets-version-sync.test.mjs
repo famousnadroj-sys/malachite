@@ -17,15 +17,15 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
   assert.ok(artifactSmoke.includes('app-core.js?v=20261217-profile-save-request-timeouts-v1'), 'artifact smoke missing current app-core URL');
   for (const file of [
-    './malachite-user-experience.js?v=20261217-avatar-ui-bounded-requests-v1',
-    './malachite-avatar-ui.js?v=20261217-avatar-ui-bounded-requests-v1'
+    './malachite-user-experience.js?v=20261217-avatar-admin-push-timeouts-v1',
+    './malachite-avatar-ui.js?v=20261217-avatar-admin-push-timeouts-v1'
   ]) {
     assert.ok(html.includes(file), 'HTML missing ' + file);
     assert.ok(worker.includes(file), 'service worker missing ' + file);
     assert.ok(validation.includes(file), 'validation missing ' + file);
     assert.ok(artifactSmoke.includes(file.replace('./', '')), 'artifact smoke test missing ' + file);
   }
-  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261217-avatar-ui-bounded-requests-v1'));
+  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261217-avatar-admin-push-timeouts-v1'));
 });
 
 test('release cache marker is aligned across worker, validation and deployment smoke tests', () => {
@@ -35,5 +35,5 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v276'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v277'), file + ' has a stale release cache marker');
 });
