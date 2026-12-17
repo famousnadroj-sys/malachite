@@ -68,11 +68,11 @@ async function malPersistAvatar3d(config,image){
  if(!me||me.id!==userId)throw new Error('La session a changé. Relance l’enregistrement de ton avatar.');
  if(blob.size>5*1024*1024)throw new Error('L’image de l’avatar dépasse 5 Mo.');
  var path=userId+'/avatar-'+Date.now()+'.png';
- var upload=await sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',upsert:false});
+ var upload=await malRequestResult(sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',upsert:false}),20000,'Envoi de l’avatar 3D');
  if(upload.error)throw upload.error;
  var avatar={type:'humanforge-3d',version:1,config:config,imagePath:path};
  try{
-  if(!me||me.id!==userId){await sb.storage.from('profile-photos').remove([path]);throw new Error('La session a changé. Relance l’enregistrement de ton avatar.')}
+  if(!me||me.id!==userId){await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar');throw new Error('La session a changé. Relance l’enregistrement de ton avatar.')}
   if(mine&&mine.id===userId){
    var r=await malRequestResult(sb.rpc('update_my_avatar',{p_avatar:avatar}),10000,'Enregistrement de l’avatar 3D');
    if(r.error)throw r.error;if(!r.data)throw new Error('Profil introuvable.');
@@ -84,7 +84,7 @@ async function malPersistAvatar3d(config,image){
   else throw new Error('Le profil actif ne correspond plus à la session.');
   if(!me||me.id!==userId)return;
   malAvatarTouched=false;if(malAvatarPreloadFrame&&malAvatarPreloadFrame.contentWindow)malAvatarPreloadFrame.contentWindow.postMessage({source:'malachite-avatar-parent',type:'saved'},location.origin);closeMalAvatarBuilder();tab='me';profileEditing=false;msg='Ton avatar 3D est enregistré et affiché sur ton profil.';draw(false);
- }catch(e){if(me&&me.id===userId)await sb.storage.from('profile-photos').remove([path]);throw e}
+ }catch(e){if(me&&me.id===userId)await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar');throw e}
 }
 var malPendingAvatarAttachBusy=false;
 async function malAttachPendingSignupAvatar(){
@@ -101,12 +101,12 @@ async function malAttachPendingSignupAvatar(){
  if(!me||me.id!==userId)throw new Error('La session a changé; avatar en attente conservé.');
  if(blob.size>5*1024*1024)throw new Error('Avatar trop volumineux.');
  var path=userId+'/avatar-'+Date.now()+'.png';
- var up=await sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',upsert:false});
+ var up=await malRequestResult(sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',upsert:false}),20000,'Envoi de l’avatar en attente');
  if(up.error)throw up.error;
- if(!me||me.id!==userId){await sb.storage.from('profile-photos').remove([path]);throw new Error('La session a changé; avatar en attente conservé.')}
+ if(!me||me.id!==userId){await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar en attente');throw new Error('La session a changé; avatar en attente conservé.')}
  var avatar={type:'humanforge-3d',version:1,config:saved.config,imagePath:path};
  var result=await malRequestResult(sb.rpc('update_my_avatar',{p_avatar:avatar}),10000,'Enregistrement de l’avatar en attente');
- if(result.error||!result.data){await sb.storage.from('profile-photos').remove([path]);throw result.error||new Error('Profil non prêt.')}
+ if(result.error||!result.data){await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar en attente');throw result.error||new Error('Profil non prêt.')}
  if(!me||me.id!==userId)return;
  mine=Object.assign({},mine||{},result.data);await resolveProfilePhotos(mine);
  if(!me||me.id!==userId)return;
@@ -196,7 +196,7 @@ async function malUploadPaymentReceipt(file){
  if(!me||!me.id)return {error:'Session expirée. Reconnecte-toi.'};
  var token=window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
  var path=me.id+'/'+token+'.'+ext;
- var up=await sb.storage.from('payment-receipts').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'300'});
+ var up=await malRequestResult(sb.storage.from('payment-receipts').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'300'}),20000,'Envoi du justificatif privé');
  return up.error?{error:'Envoi du justificatif impossible : '+up.error.message}:{path:path};
 }
 async function malSubmitPayment(data){
@@ -207,12 +207,8 @@ async function malSubmitPayment(data){
  var payload={offre:data.offer,code:data.code,operateur:data.operator,receipt_path:receipt.path};
  if(data.target)payload.cible=data.target;
  var result;
- try{result=await sb.from('paiements').insert(payload)}
- catch(e){await sb.storage.from('payment-receipts').remove([receipt.path]);return {error:'Connexion interrompue. Le justificatif temporaire a été nettoyé si possible ; réessaie.'}}
- if(result.error){
-  await sb.storage.from('payment-receipts').remove([receipt.path]);
-  return {error:'Demande non enregistrée : '+result.error.message};
- }
+ result=await malRequestResult(sb.from('paiements').insert(payload),12000,'Enregistrement de la demande de paiement');
+ if(result.error){await malRequestResult(sb.storage.from('payment-receipts').remove([receipt.path]),5000,'Nettoyage du justificatif non associé');return {error:'Demande non enregistrée : '+result.error.message+'. Vérifie le suivi avant de réessayer.'}}
  return {ok:true};
 }
 async function pay(){
