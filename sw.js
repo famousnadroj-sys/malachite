@@ -1,9 +1,9 @@
 // v238: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
-const CACHE = "malachite-static-v276";
+const CACHE = "malachite-static-v277";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
-const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-user-experience.js?v=20261217-avatar-ui-bounded-requests-v1", "./app-core.js?v=20261217-profile-save-request-timeouts-v1", "./malachite-avatar-ui.js?v=20261217-avatar-ui-bounded-requests-v1", "./malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
+const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-user-experience.js?v=20261217-avatar-admin-push-timeouts-v1", "./app-core.js?v=20261217-profile-save-request-timeouts-v1", "./malachite-avatar-ui.js?v=20261217-avatar-admin-push-timeouts-v1", "./malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 async function notifyUpdateProgress(percent,label){
  try{
   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
