@@ -103,13 +103,13 @@ window.malEnableCallPush=async function(){
   if(permission!=="granted")permission=await Notification.requestPermission();
   if(!samePushUser(userId))return;
   if(permission!=="granted"){alert("Autorise les notifications Malachite dans les paramètres du navigateur.");return;}
-  var registration=await navigator.serviceWorker.register("./sw.js");
+  var registration=await malPushBoundedRequest(navigator.serviceWorker.register("./sw.js"),10000,"Enregistrement du Service Worker");
   if(!samePushUser(userId))return;
-  await navigator.serviceWorker.ready;
+  await malPushBoundedRequest(navigator.serviceWorker.ready,10000,"Initialisation du Service Worker");
   if(!samePushUser(userId))return;
-  var subscription=await registration.pushManager.getSubscription();
+  var subscription=await malPushBoundedRequest(registration.pushManager.getSubscription(),8000,"Lecture de la souscription push");
   if(!samePushUser(userId))return;
-  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(MAL_VAPID_PUBLIC_KEY)});
+  if(!subscription)subscription=await malPushBoundedRequest(registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(MAL_VAPID_PUBLIC_KEY)}),12000,"Activation des notifications push");
   if(!samePushUser(userId))return;
   var result=await malPushBoundedRequest(window.sb.functions.invoke("malachite-call-push",{body:{action:"subscribe",subscription:subscription.toJSON(),device_label:(navigator.userAgent||"Appareil").slice(0,80)}}),10000,"Activation des alertes d’appel");
   if(!samePushUser(userId))return;
