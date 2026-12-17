@@ -127,7 +127,7 @@ for (const retiredValue of [
   }
 }
 if (!appCore.includes("sb.from('config').select('cle,valeur').in('cle',['airtel','orange'])") ||
-    !appCore.includes("window.MAL_PAYMENTS_ENABLED===true?sb.from('config')") ||
+    !appCore.includes("window.MAL_PAYMENTS_ENABLED===true?malRequestResult(sb.from('config')") ||
     !appCore.includes("var uid=me&&me.id;if(!uid)return;")) {
   throw new Error("Payment destination labels must be fetched only after an authenticated user is present.");
 }
