@@ -7,7 +7,7 @@ const source = readFileSync(new URL('../admin-push.js', import.meta.url), 'utf8'
 test('push workflows capture and recheck the initiating account', () => {
   assert.equal((source.match(/var userId=currentPushUserId\(\);/g)||[]).length, 6);
   assert.ok(source.includes('function samePushUser(id){return !!id&&currentPushUserId()===id;}'));
-  assert.ok((source.match(/if\(!samePushUser\(userId\)\)return;/g)||[]).length >= 10);
+  assert.ok((source.match(/if\(!samePushUser\(userId\)\)return;/g)||[]).length >= 18);
 });
 
 test('push status and device mutations stop after an account switch', () => {
