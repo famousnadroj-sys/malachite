@@ -359,7 +359,7 @@ test("incoming calls expire and remote status changes stop the ringing screen", 
   assert.match(calls, /notificationBridge\.show=showIncomingCall/);
   assert.match(calls, /function bindNotificationMessages\(\)/);
   assert.match(calls, /malachite-call-notification-action/);
-  assert.match(calls, /eq\('callee_id',me\.id\)\.eq\('status','pending'\)/);
+  assert.match(calls, /eq\('callee_id',uid\)\.eq\('status','pending'\)/);
   assert.ok(calls.includes("['accepted','ended','rejected','expired'].indexOf(row.status)>=0)dismissIncoming(row.id)"));
 });
 
