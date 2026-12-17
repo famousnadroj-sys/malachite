@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../malachite-avatar-ui.js', import.meta.url), 'utf8');
+const builder = readFileSync(new URL('../avatar-builder.html', import.meta.url), 'utf8');
 
 test('avatar builder messages are accepted only from the active builder iframe', () => {
   assert.match(
@@ -13,4 +14,11 @@ test('avatar builder messages are accepted only from the active builder iframe',
 
 test('closing the avatar builder invalidates its message source', () => {
   assert.match(source, /malAvatarPreloadFrame\s*=\s*null\s*;\s*malAvatarPreloadReady\s*=\s*false/);
+});
+
+test('avatar builder accepts control messages only from its actual parent window', async () => {
+  assert.match(
+    builder,
+    /e\.origin\s*!==\s*location\.origin\s*\|\|\s*e\.source\s*!==\s*parent\s*\|\|\s*!e\.data\s*\|\|\s*e\.data\.source\s*!==\s*['"]malachite-avatar-parent['"]/
+  );
 });
