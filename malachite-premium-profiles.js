@@ -13,7 +13,7 @@
   if(a&&a.emoji)return '<div class="av" style="background:'+esc(a.color||'#DDF5E9')+';display:grid;place-items:center;font-size:30px">'+esc(a.emoji)+'</div>';
   return '<div class="av">'+esc(p&&p.prenom?p.prenom[0]:'?')+'</div>';
  };
- var activeViewer=null,activeIndex=0;
+ var activeViewer=null,activeIndex=0,profileOpenGeneration=0;
  function closeViewer(){
   if(activeViewer){activeViewer.remove();activeViewer=null;document.body.style.overflow='';}
   document.removeEventListener('keydown',viewerKeys);
@@ -46,10 +46,13 @@
  }
  window.malOpenProfile=async function(id,startIndex){
   if(!id)return;
+  var openGeneration=++profileOpenGeneration,viewerUserId=typeof me!=='undefined'&&me?me.id:null;
+  var isCurrentOpen=function(){return openGeneration===profileOpenGeneration&&viewerUserId===(typeof me!=='undefined'&&me?me.id:null)};
   var p=typeof prof==='function'?prof(id):null;
   try{
    if(typeof sb!=='undefined'&&sb&&sb.from){
     var fresh=await sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').eq('id',id).maybeSingle();
+    if(!isCurrentOpen())return;
     if(fresh&&fresh.data){
      p=Object.assign({},p||{},fresh.data);
      if(Array.isArray(profs)){var cachedIndex=profs.findIndex(function(x){return x.id===id});if(cachedIndex>=0)profs[cachedIndex]=p;else profs.push(p)}
@@ -62,10 +65,13 @@
     }
    }
    if(p&&typeof resolveProfilePhotos==='function')await resolveProfilePhotos(p);
+   if(!isCurrentOpen())return;
   }catch(profileError){
+   if(!isCurrentOpen())return;
    console.warn('Erreur pendant le chargement du profil',profileError);
    if(!p){alert('Impossible de charger ce profil pour le moment. Vérifie ta connexion puis réessaie.');return;}
   }
+  if(!isCurrentOpen())return;
   if(!p){alert('Profil introuvable.');return;}
   closeViewer();activeIndex=Math.max(0,Number(startIndex)||0);
   if(p.profile_private){
