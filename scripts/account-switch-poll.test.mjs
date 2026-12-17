@@ -84,6 +84,7 @@ test('conversation-list loading discards results from the previous account', asy
     convs: [{ o: 'account-b-existing' }], lastSig: 'new-account',
     sb: { from: () => q },
     malChatRequest: () => pending.promise,
+    draw() {},
     console: { warn() {} },
     Date, Promise, Object, Array
   };
