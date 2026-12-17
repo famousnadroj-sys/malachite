@@ -924,6 +924,10 @@ if (!navRender.includes("data-k") ||
     !appCoreSource.includes("malStartupNav(){return ''}")) {
   throw new Error('Navigation must use one persistent delegated click listener, render before page content, respect the restored tab, and keep startup placeholders hidden.');
 }
+if (!navDraw.includes("if(me&&tab=='search'){if(pageChanged)fqr();res()}") ||
+    navDraw.includes("if(me&&tab=='search'){fqr();res()}")) {
+  throw new Error('Search filter controls must not be rebuilt on every draw; rebuild them only when the search page is mounted.');
+}
 const navigationGo = appCoreSource.slice(appCoreSource.indexOf('function go('), appCoreSource.indexOf('sb.auth.onAuthStateChange'));
 if (appCoreSource.includes('malNavigationRenderHold') ||
     appCoreSource.includes('malNavigationReleaseTimer') ||
