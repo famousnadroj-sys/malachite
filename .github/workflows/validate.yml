@@ -30,6 +30,7 @@ jobs:
           node --test scripts/chat-list-refresh-render.test.mjs
           node --test scripts/chat-media-request-timeouts.test.mjs
           node --test scripts/ai-manager-request-timeouts.test.mjs
+          node --test scripts/photo-share-fetch-timeouts.test.mjs
           node --test scripts/member-action-request-timeouts.test.mjs
           node --test scripts/profile-save-request-timeouts.test.mjs
           node --test scripts/call-network-request-timeouts.test.mjs
