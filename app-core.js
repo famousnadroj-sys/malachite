@@ -220,17 +220,21 @@ function appendChatRows(rows){
  });
  if(near)box.scrollTop=box.scrollHeight;
 }
-function malChatRequest(query,timeoutMs){
+function malBoundedRequest(query,timeoutMs,label){
  var controller=typeof AbortController!=='undefined'?new AbortController():null,timeoutId=null,pending=query;
  if(controller&&query&&typeof query.abortSignal==='function')pending=query.abortSignal(controller.signal);
  var timeout=new Promise(function(resolve,reject){
   timeoutId=window.setTimeout(function(){
    if(controller)controller.abort();
-   reject(new Error('La requête de messagerie a expiré. Réessaie.'));
+   reject(new Error((label||'La requête Malachite')+' a expiré. Réessaie.'));
   },timeoutMs||12000);
  });
  return Promise.race([Promise.resolve(pending),timeout]).finally(function(){if(timeoutId!==null)window.clearTimeout(timeoutId)});
 }
+function malRequestResult(query,timeoutMs,label){
+ return malBoundedRequest(query,timeoutMs,label).catch(function(error){return {data:null,error:error}});
+}
+function malChatRequest(query,timeoutMs){return malBoundedRequest(query,timeoutMs,'La requête de messagerie');}
 
 async function loadOlderMessages(){
  if(chatOlderBusy||!chatHasOlder||!open||!me||!chatBeforeId||tab!=='chat')return;
@@ -774,7 +778,7 @@ async function sendSticker(emoji){
 }
 function talk(id){if(!id||!me)return;if(id===me.id){msg='Tu consultes ton propre profil : tu ne peux pas ouvrir une conversation avec toi-même.';return}if(blocked.indexOf(id)>-1){alert('Cette personne est bloquée. Débloque-la pour reprendre contact.');return}openConv(id)}
 var ST={attente:'En attente',confirme:'Confirmé ✔',refuse:'Refusé'};
-async function loadRdv(){var uid=me&&me.id;if(!uid)return;var query=sb.from('rendez_vous').select('id,de,a,quand,statut,lieu,lien_carte,message').or('de.eq.'+uid+',a.eq.'+uid).order('quand',{ascending:false}).limit(100);if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'&&query&&typeof query.abortSignal==='function')query=query.abortSignal(AbortSignal.timeout(15000));var r=await query;if(!me||me.id!==uid)return;if(r.error){msg='Impossible de charger les rendez-vous : '+r.error.message;return}rdvs=r.data||[]}
+async function loadRdv(){var uid=me&&me.id;if(!uid)return;var query=sb.from('rendez_vous').select('id,de,a,quand,statut,lieu,lien_carte,message').or('de.eq.'+uid+',a.eq.'+uid).order('quand',{ascending:false}).limit(100);var r=await malBoundedRequest(query,15000,'Chargement des rendez-vous');if(!me||me.id!==uid)return;if(r.error){msg='Impossible de charger les rendez-vous : '+r.error.message;return}rdvs=r.data||[]}
 function rdv(){var o=others();return '<h2>Mes rendez-vous</h2><div class="list">'+(rdvs.length?rdvs.map(function(x){var p=prof(x.de==me.id?x.a:x.de)||{},d=new Date(x.quand).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'});return '<div class="card"><div class="top">'+av(p)+'<div><div class="nm">'+esc(p.prenom||'Membre')+'</div><div class="sub">'+(x.de==me.id?'Tu as invité':'Invitation reçue')+' · '+ST[x.statut]+'</div></div></div><div>📅 '+esc(d)+'</div><div>📍 '+esc(x.lieu)+(/^https:\/\/maps\.google\.com\//.test(x.lien_carte||'')?' · <a href="'+esc(x.lien_carte)+'" target="_blank" rel="noopener">Voir sur la carte</a>':'')+'</div>'+(x.message?'<div class="note">'+esc(x.message)+'</div>':'')+(x.statut=='confirme'?'<button onclick="ics('+x.id+')">📆 Ajouter à mon calendrier</button>':'')+(x.a==me.id&&x.statut=='attente'?'<div class="acts"><button class="b1" onclick="repRdv('+x.id+',\'confirme\')">Confirmer</button><button onclick="repRdv('+x.id+',\'refuse\')">Refuser</button></div>':'')+'</div>'}).join(''):'<p class="note">Aucun rendez-vous.</p>')+'</div><h2>Créer un rendez-vous</h2><div class="box list"><p class="note" style="margin:0">Pour une première rencontre, choisis toujours un lieu public (restaurant, café).</p><label>Avec qui ?<select id="ra">'+o.map(function(p){return '<option value="'+p.id+'"'+(p.id==rdvFor?' selected':'')+'>'+esc(p.prenom)+'</option>'}).join('')+'</select></label><label>Date et heure<input id="rd" type="datetime-local"></label><label>Lieu (nom et quartier)<input id="rl" placeholder="Ex. Café du Centre, Lubumbashi"></label><label>Message<textarea id="rm" rows="2" maxlength="300"></textarea></label><button onclick="gps()">📍 Ajouter ma position</button><div class="note" style="color:var(--pink)" id="gp">'+esc(msg)+'</div><button class="b1" onclick="mkRdv()">Envoyer l’invitation</button></div>'}
 function gps(){navigator.geolocation.getCurrentPosition(function(p){pos='https://maps.google.com/?q='+p.coords.latitude+','+p.coords.longitude;$('gp').textContent='Position ajoutée ✔'},function(){$('gp').textContent='Position refusée.'})}
 async function mkRdv(){var a=$('ra').value,q=$('rd').value,l=$('rl').value.trim();if(!a||!q||!l){msg='Choisis la personne, la date et le lieu.';return draw()}var r=await sb.from('rendez_vous').insert({a:a,quand:new Date(q).toISOString(),lieu:l,message:$('rm').value.trim(),lien_carte:pos||null});msg=r.error?(/limite_rdv/.test(r.error.message)?'Les membres gratuits ont 1 rendez-vous par semaine. Passe en Premium (onglet Offres).':'Rendez-vous non créé.'):'Invitation envoyée ✔';pos='';await loadRdv();draw()}
@@ -977,11 +981,11 @@ async function loadAdm(){
    admLoadQueued=false;
    if(!me||me.id!==uid||!malAdminAuthorized||tab!=='adm')break;
    var results=await Promise.all([
-    sb.from('paiements').select('*').eq('statut','attente').order('created_at'),
-    sb.from('signalements').select('*').order('created_at',{ascending:false}).limit(100),
-    sb.from('suspensions').select('user_id,depuis,motif').order('depuis',{ascending:false}),
-    sb.from('avis_site').select('*').order('created_at',{ascending:false}).limit(50),
-    sb.rpc('admin_malachite_referrals')
+    malRequestResult(sb.from('paiements').select('*').eq('statut','attente').order('created_at'),10000,'Chargement des paiements'),
+    malRequestResult(sb.from('signalements').select('*').order('created_at',{ascending:false}).limit(100),10000,'Chargement des signalements'),
+    malRequestResult(sb.from('suspensions').select('user_id,depuis,motif').order('depuis',{ascending:false}),10000,'Chargement des suspensions'),
+    malRequestResult(sb.from('avis_site').select('*').order('created_at',{ascending:false}).limit(50),10000,'Chargement des avis'),
+    malRequestResult(sb.rpc('admin_malachite_referrals'),10000,'Chargement des parrainages')
    ]);
    if(!me||me.id!==uid||!malAdminAuthorized||tab!=='adm')break;
    var labels=['paiements','signalements','suspensions','avis_site','parrainages'];
@@ -1109,12 +1113,16 @@ function sub(){
 var cel={};
 function celebrate(id){var d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Nouveau Match');d.innerHTML='<div><div class="cup" style="font-size:60px"><span class="cb">😇🏹</span><span class="ar">➳</span><span class="ht">💘</span></div><h2>🎉 C’est un match !</h2><p>Vous vous plaisez tous les deux. Vous pouvez maintenant commencer à discuter.</p><button type="button" class="b1" onclick="event.stopPropagation();this.closest(\'.wel\').remove();talk(\''+esc(id)+'\')">Envoyer un message 💬</button><button type="button" onclick="event.stopPropagation();this.closest(\'.wel\').remove()">Plus tard</button></div>';d.onclick=function(){d.remove()};document.body.appendChild(d);hearts();setTimeout(function(){d.remove()},8000)}
 var ans={},ICE=['Salut ! Tu es de quelle commune ? 😊','Rumba ou Ndombolo ? 🎶','Ton plat congolais préféré ?','Un week-end idéal à Lubumbashi, ça ressemble à quoi ?','Karibu ! Comment s’est passée ta journée ?'];
-async function loadAns(){var uid=me&&me.id;if(!uid)return;var r=await sb.from('avis_match').select('autre,ok');if(!me||me.id!==uid)return;ans={};(r.data||[]).forEach(function(x){ans[x.autre]=x.ok})}
+async function loadAns(){var uid=me&&me.id;if(!uid)return;var r=await malBoundedRequest(sb.from('avis_match').select('autre,ok'),8000,'Chargement des réponses Match');if(!me||me.id!==uid)return;if(r.error){console.warn('Réponses Match indisponibles',r.error);return}ans={};(r.data||[]).forEach(function(x){ans[x.autre]=x.ok})}
 var matchQuota=null,receivedLikesData=null,matchCompatibleIds=null,matchCompatibilityReady=false,matchCompatibilityError=false,matchLikesBusy=false;
 async function loadMatchData(){
  var uid=me&&me.id;if(!uid)return;
  try{
-  var results=await Promise.all([sb.rpc('match_like_quota'),sb.rpc('match_received_likes'),sb.rpc('match_relation_compatible_ids')]);
+  var results=await Promise.all([
+   malBoundedRequest(sb.rpc('match_like_quota'),8000,'Chargement du quota Match'),
+   malBoundedRequest(sb.rpc('match_received_likes'),8000,'Chargement des likes reçus'),
+   malBoundedRequest(sb.rpc('match_relation_compatible_ids'),8000,'Vérification des compatibilités')
+  ]);
   if(!me||me.id!==uid)return;
   matchQuota=results[0]&&!results[0].error?results[0].data:null;
   receivedLikesData=results[1]&&!results[1].error?results[1].data:null;
@@ -1752,8 +1760,7 @@ async function loadMyAvis(){
  var uid=me&&me.id;if(!uid)return;
  try{
   var query=sb.from('avis_site').select('*').eq('user_id',uid).order('created_at',{ascending:false});
-  if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'&&query&&typeof query.abortSignal==='function')query=query.abortSignal(AbortSignal.timeout(7000));
-  var r=await query;
+  var r=await malBoundedRequest(query,7000,'Chargement des avis');
   if(!me||me.id!==uid)return;
   if(r.error)throw r.error;
   myAvis=Array.isArray(r.data)?r.data:[];
