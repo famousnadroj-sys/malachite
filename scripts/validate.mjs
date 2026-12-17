@@ -238,7 +238,7 @@ if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
   throw new Error('Background task lifecycle must be visibility-aware and avoid permanent intervals.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v278') ||
+if (!startupWorker.includes('malachite-static-v279') ||
     !startupWorker.includes('Serve it immediately') ||
     !startupWorker.includes('Serve cached files immediately') ||
     !startupWorker.includes('const cached = await cache.match(request)') ||
@@ -724,7 +724,7 @@ if (!copilots.includes('mode simulation') || !copilots.includes('Finance, Guardi
   throw new Error('Malachite autonomous mission simulation must coordinate all copilot specialties.');
 }
 
-const aiManager = fs.readFileSync('malachite-ai.js', 'utf8');
+const aiManager = fs.readFileSync('malachite-ai.js?v=20261217-ai-notification-finance-timeouts-v1', 'utf8');
 for (const item of ['malAiLoadDashboard', 'malAiInsights', 'malAiQuickPrompt', 'malachite-ai-manager', 'history.slice(-9,-1)']) {
   if (!aiManager.includes(item)) throw new Error('AI Manager dashboard capability missing: ' + item);
 }
@@ -804,7 +804,7 @@ if (swCheck.status !== 0) {
   process.stderr.write(swCheck.stderr || swCheck.stdout);
   process.exit(swCheck.status || 1);
 }
-if (!sw.includes('./malachite-ai.js') || !sw.includes('malachite-static-v62')) throw new Error('AI Manager module must be cached and static cache version bumped.');
+if (!sw.includes('./malachite-ai.js?v=20261217-ai-notification-finance-timeouts-v1') || !sw.includes('malachite-static-v62')) throw new Error('AI Manager module must be cached and static cache version bumped.');
 if (!sw.includes('Serve it immediately') ||
     !sw.includes('const cached = await cache.match("./")') ||
     !sw.includes('Serve cached files immediately') ||
@@ -1073,11 +1073,11 @@ if (performanceCheck.status !== 0) { process.stderr.write(performanceCheck.stder
 for (const item of ['malachite-performance.js', 'img.loading', 'img.decoding']) {
   if (!performanceModule.includes(item) && !frontend.includes(item)) throw new Error('Mobile performance requirement missing: ' + item);
 }
-if (!sw.includes('./malachite-performance.js') || !sw.includes('./malachite-founder-finance.js?v=1') || !sw.includes('malachite-static-v88')) {
+if (!sw.includes('./malachite-performance.js') || !sw.includes('./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1') || !sw.includes('malachite-static-v88')) {
   throw new Error('Performance and finance modules must be included in the updated PWA cache.');
 }
 
-const aiManagerModule = fs.readFileSync('malachite-ai.js', 'utf8');
+const aiManagerModule = fs.readFileSync('malachite-ai.js?v=20261217-ai-notification-finance-timeouts-v1', 'utf8');
 const aiTemp = path.join(os.tmpdir(), 'malachite-ai-manager.js');
 fs.writeFileSync(aiTemp, aiManagerModule);
 const aiCheck = spawnSync(process.execPath, ['--check', aiTemp], { encoding: 'utf8' });
@@ -1143,9 +1143,9 @@ if (!memberExperience.includes('button.parentNode !== header') ||
   throw new Error('Settings icon must be restored in the live header and navigation SVGs must remain visible with a clear active state.');
 }
 
-if (!html.includes('malachite-user-experience.js?v=20261217-auth-chat-match-admin-timeouts-v1') ||
-    !sw.includes('./malachite-user-experience.js?v=20261217-auth-chat-match-admin-timeouts-v1') ||
-    !sw.includes('malachite-static-v278')) {
+if (!html.includes('malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1') ||
+    !sw.includes('./malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1') ||
+    !sw.includes('malachite-static-v279')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1169,8 +1169,8 @@ if (callsSource.includes('class="mal-call-entry"') || !callsSource.includes('win
   throw new Error('Call controls must not duplicate a large Match panel and must remain connected to the secure call provider.');
 }
 
-if (!html.includes('./malachite-user-experience.js?v=20261217-auth-chat-match-admin-timeouts-v1') ||
-    !sw.includes('./malachite-user-experience.js?v=20261217-auth-chat-match-admin-timeouts-v1')) {
+if (!html.includes('./malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1') ||
+    !sw.includes('./malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1')) {
   throw new Error('The mobile header layout fix must be loaded and cached under its current asset version.');
 }
 if (!memberExperience.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
@@ -1298,7 +1298,7 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
     updateServiceWorker.includes('client.navigate(client.url)')) {
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
-if (!updateServiceWorker.includes('malachite-static-v278')) {
+if (!updateServiceWorker.includes('malachite-static-v279')) {
   throw new Error('Static cache version must change when a new release is prepared.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
@@ -1318,7 +1318,7 @@ const appShellStart = serviceWorker.indexOf('const APP_SHELL = [');
 const appShellEnd = serviceWorker.indexOf('];', appShellStart);
 const appShellSource = appShellStart >= 0 && appShellEnd > appShellStart ? serviceWorker.slice(appShellStart, appShellEnd) : '';
 if (!appShellSource.includes('"./malachite-share.js"') ||
-    !appShellSource.includes('"./malachite-founder-finance.js?v=1"')) {
+    !appShellSource.includes('"./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"')) {
   throw new Error('First-party share and founder finance entry scripts must be included in the versioned app shell cache.');
 }
 const headMarkup = html.slice(0, html.indexOf('</head>'));
@@ -1327,7 +1327,7 @@ if (!headMarkup.includes('rel="stylesheet" href="https://fonts.googleapis.com/cs
     headMarkup.includes('rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces')) {
   throw new Error('Optional Google Fonts must remain non-render-blocking with the system-font fallback.');
 }
-if (!serviceWorker.includes('malachite-static-v278')) {
+if (!serviceWorker.includes('malachite-static-v279')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
@@ -1392,7 +1392,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.120.1/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v278') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v279') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
@@ -1557,9 +1557,9 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
   throw new Error('Payment receipt OCR and receipt-image transfer to Gemini must remain removed until legal approval.');
 }
 
-if (!html.includes('malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1') ||
-    !sw.includes('./malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1') ||
-    !sw.includes('malachite-static-v278')) {
+if (!html.includes('malachite-avatar-ui.js?v=20261217-avatar-admin-push-timeouts-v1') ||
+    !sw.includes('./malachite-avatar-ui.js?v=20261217-avatar-admin-push-timeouts-v1') ||
+    !sw.includes('malachite-static-v279')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 
