@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const source = readFileSync('app-core.js', 'utf8');
+
+test('discovery refreshes signed profile photos after their cached URLs expire', () => {
+  assert.match(source, /function malDiscoveryPhotosNeedRefresh\(uid\)/);
+  assert.match(source, /cached\.expiresAt<=refreshBefore/);
+  assert.match(source, /if\(malDiscoveryExtrasReadyFor===uid\)\{\s*if\(!malDiscoveryPhotosNeedRefresh\(uid\)\)return Promise\.resolve\(\);\s*return malRefreshDiscoveryPhotos\(uid\);/);
+  assert.match(source, /function malRefreshDiscoveryPhotos\(uid\)[\s\S]*?resolveProfilePhotosBatch\(otherProfiles\)/);
+  assert.match(source, /malDiscoveryPhotoRefreshPromise&&malDiscoveryPhotoRefreshUid===uid/);
+});
+
+test('renewed 3D avatar URLs update the shared signed-URL cache', () => {
+  const start = source.indexOf('async function malRefreshAvatar');
+  const end = source.indexOf('var profilePhotoSignedCache', start);
+  const block = source.slice(start, end);
+  assert.match(block, /profilePhotoSignedCache\['profile-photos\|'\+path\]=\{url:url,expiresAt:now\+3500000\}/);
+  assert.match(block, /p\.avatar\.imageUrl=url;img\.src=url/);
+});
+
+test('fresh URLs are reused while expired, missing and avatar URLs are renewed', () => {
+  const start = source.indexOf('function malDiscoveryPhotosNeedRefresh(uid)');
+  const end = source.indexOf('\nfunction malRefreshDiscoveryPhotos(uid)', start);
+  const helper = source.slice(start, end);
+  const check = (profile, cache) => runInNewContext(
+    helper + '\nmalDiscoveryPhotosNeedRefresh("me")',
+    { profs: [profile], profilePhotoSignedCache: cache, storagePath: (_bucket, value) => value, Date: { now: () => 1000000 } }
+  );
+  const profile = { id: 'other', photos: ['member/photo.jpg'] };
+  assert.equal(check(profile, { 'profile-photos|member/photo.jpg': { url: 'fresh', expiresAt: 1060000 } }), false);
+  assert.equal(check(profile, { 'profile-photos|member/photo.jpg': { url: 'expired', expiresAt: 1010000 } }), true);
+  assert.equal(check(profile, {}), true);
+  assert.equal(check({ id: 'other', photos: ['https://images.example/photo.jpg'] }, {}), false);
+  assert.equal(check({ id: 'other', photos: [], avatar: { type: 'humanforge-3d', imagePath: 'member/avatar.png' } }, {}), true);
+});
