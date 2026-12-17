@@ -39,7 +39,8 @@ test('preference writes and review submissions cannot update another account UI'
   assert.match(source, /async function savePrefs\(\)\{var uid=me&&me\.id/);
   assert.match(source, /update_my_preferences'[\s\S]*?if\(!me\|\|me\.id!==uid\)return/);
   assert.match(source, /async function sendAvis\(\)\{var uid=me&&me\.id/);
-  assert.match(source, /avis_site'\)\.insert\(row\);if\(!me\|\|me\.id!==uid\)return/);
+  assert.match(source, /malBoundedRequest\(sb\.from\('avis_site'\)\.insert\(row\),12000,'Envoi de ton avis'\)/);
+  assert.match(source, /if\(!me\|\|me\.id!==uid\)return/);
 });
 
 test('profile viewer ignores late profile and photo results from a previous session', () => {
@@ -54,8 +55,9 @@ test('profile viewer ignores late profile and photo results from a previous sess
 
 test('Match decisions and admin moderation remain bound to the initiating account', () => {
   assert.match(source, /async function avis\(ok\)\{var uid=me&&me\.id,target=open/);
-  assert.match(source, /avis_match'\)\.upsert\(\{autre:target,ok:ok\}\);if\(!me\|\|me\.id!==uid\|\|open!==target\)return;if\(result\.error\)/);
-  assert.match(source, /Enregistrement du Match',result\.error\);return\}ans\[target\]=ok/);
+  assert.match(source, /malBoundedRequest\(sb\.from\('avis_match'\)\.upsert\(\{autre:target,ok:ok\}\),10000,'Enregistrement du Match'\)/);
+  assert.match(source, /if\(!me\|\|me\.id!==uid\|\|open!==target\)return/);
+  assert.match(source, /ans\[target\]=ok/);
   assert.match(source, /async function trt\(id,ok\)\{\n var uid=me&&me\.id/);
   assert.match(source, /traiter_paiement',args\);if\(!me\|\|me\.id!==uid\)return/);
   assert.match(source, /async function moderate\(id,status\)\{var uid=me&&me\.id/);

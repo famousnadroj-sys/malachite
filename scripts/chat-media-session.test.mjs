@@ -71,5 +71,5 @@ test('notification-linked message and block actions stop on session changes', ()
 
 test('realtime receipt events after logout are ignored and read updates recheck identity', () => {
   assert.match(source, /function handleReceiptEvent\(payload\)\{\n var row=payload&&payload\.new;if\(!row\|\|!me\|\|row\.sender_id!==me\.id\)return/);
-  assert.match(source, /var upd=await sb\.from\('message_receipts'\)\.update[\s\S]*?if\(!me\|\|me\.id!==uid\)return;\n  if\(upd\.error\)/);
+  assert.match(source, /var upd=await malRequestResult\(sb\.from\('message_receipts'\)\.update[\s\S]*?if\(!me\|\|me\.id!==uid\)return;\n  if\(upd\.error\)/);
 });
