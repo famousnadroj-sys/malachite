@@ -452,7 +452,7 @@ function dismissIncoming(id){
    jitsiApi.addListener('readyToClose',function(){if(!isCurrentConference())return;finishCall(true)});
    jitsiApi.addListener('videoConferenceLeft',function(){if(!isCurrentConference())return;finishCall(true)});
   }catch(e){
-   if(!callState||callState.id!==state.id)return;
+   if(!me||me.id!==uid||!callState||callState.id!==state.id)return;
    console.error('Connexion Jitsi Malachite',e);
    alert('Connexion à l’appel impossible : '+(e&&e.message?e.message:'service indisponible')+'. Vérifie ta connexion puis réessaie.');
    await finishCall(true);
