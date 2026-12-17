@@ -1,7 +1,7 @@
 // v238: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
-const CACHE = "malachite-static-v280";
+const CACHE = "malachite-static-v281";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-user-experience.js?v=20261217-auth-chat-match-admin-timeouts-v1", "./app-core.js?v=20261217-photo-share-fetch-timeouts-v1", "./malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "./malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=1"];
 async function notifyUpdateProgress(percent,label){
@@ -89,9 +89,26 @@ self.addEventListener("fetch", (event) => {
   if (/\/(auth|rest|storage|functions)\/v1\//.test(url.pathname)) return;
   if (request.headers.has("Authorization")) return;
   if (request.mode === "navigate") {
-    // The installed release shell is already verified during SW installation.
-    // Serve it immediately; a changed sw.js installs the next shell and triggers
-    // the normal controlled update/reload flow. No per-navigation network wait.
+    // Only the application root may use the cached app shell. Public pages such
+    // as decouvrir.html must keep their own URL and HTML response.
+    const scopePath = new URL(self.registration.scope).pathname;
+    const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";
+    if (!isAppHome) {
+      event.respondWith((async () => {
+        const response = await fetch(request, { cache: "no-cache" });
+        if (response && response.ok) {
+          const cache = await caches.open(CACHE);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      })().catch(async () => {
+        const cache = await caches.open(CACHE).catch(() => null);
+        const cached = cache ? await cache.match(request) : null;
+        return cached || Response.error();
+      }));
+      return;
+    }
+    // The verified application shell is served immediately for the home route.
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match("./");
