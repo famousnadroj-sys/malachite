@@ -234,11 +234,11 @@ function malChatRequest(query,timeoutMs){
 
 async function loadOlderMessages(){
  if(chatOlderBusy||!chatHasOlder||!open||!me||!chatBeforeId||tab!=='chat')return;
- var target=open,before=chatBeforeId,box=$('msgs');if(!box)return;
+ var uid=me.id,target=open,before=chatBeforeId,box=$('msgs');if(!box)return;
  chatOlderBusy=true;var oldHeight=box.scrollHeight,oldTop=box.scrollTop;
  try{
-  var r=await malChatRequest(sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url').or('and(de.eq.'+me.id+',a.eq.'+target+'),and(de.eq.'+target+',a.eq.'+me.id+')').lt('id',before).order('id',{ascending:false}).limit(50),12000);
-  if(open!==target||tab!=='chat')return;
+  var r=await malChatRequest(sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url').or('and(de.eq.'+uid+',a.eq.'+target+'),and(de.eq.'+target+',a.eq.'+uid+')').lt('id',before).order('id',{ascending:false}).limit(50),12000);
+  if(!me||me.id!==uid||open!==target||tab!=='chat')return;
   if(r.error)throw r.error;
   var older=(r.data||[]).reverse();
   if(!older.length){chatHasOlder=false;return}
@@ -673,17 +673,17 @@ async function loadChat(){
  }
 }
 async function insertChatMessage(payload,targetOverride){
- var target=targetOverride||open;
- if(!me||!target)throw new Error('conversation_introuvable');
- if(target===me.id)throw new Error('self_message_blocked');
- var safePayload=Object.assign({de:me.id,a:target},payload||{});
+ var target=targetOverride||open,uid=me&&me.id;
+ if(!uid||!target)throw new Error('conversation_introuvable');
+ if(target===uid)throw new Error('self_message_blocked');
+ var safePayload=Object.assign({de:uid,a:target},payload||{});
  var temp={id:'pending-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),de:me.id,a:target,texte:safePayload.texte||'',media_type:safePayload.media_type||null,media_url:safePayload.media_url||null,created_at:new Date().toISOString(),_pending:true};
  if(open===target){msgs.push(temp);appendChatRows([temp])}
  try{
   var result=await malChatRequest(sb.from('messages').insert(safePayload).select('*').single(),15000);
   if(result.error)throw result.error;
   var row=result.data;
-  if(open!==target)return row;
+  if(!me||me.id!==uid||open!==target)return row;
   msgs=msgs.filter(function(m){return m.id!==temp.id&&(!row.id||String(m.id)!==String(row.id))});
   msgs.push(row);
   msgs.sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)||Number(a.id||0)-Number(b.id||0)});
@@ -694,7 +694,7 @@ async function insertChatMessage(payload,targetOverride){
   if(row.media_url)resolveMessageMedia(row).then(function(){if(open===target)patchMessageMedia([row])}).catch(function(){});
   return row;
  }catch(error){
-  if(open===target){msgs=msgs.filter(function(m){return m.id!==temp.id});var pendingNode=document.querySelector('[data-message-id="'+temp.id+'"]');if(pendingNode)pendingNode.remove();}
+  if(me&&me.id===uid&&open===target){msgs=msgs.filter(function(m){return m.id!==temp.id});var pendingNode=document.querySelector('[data-message-id="'+temp.id+'"]');if(pendingNode)pendingNode.remove();}
   throw error;
  }
 }
@@ -1655,23 +1655,26 @@ function patchReceipt(messageId){
  else{var tm=node.querySelector('.tm');if(tm)tm.insertAdjacentHTML('beforeend',html)}
 }
 async function loadReceiptsForRows(rows){
- var ids=(rows||[]).filter(function(m){return m&&m.de===me.id&&m.id&&!m._pending}).map(function(m){return m.id});
+ var uid=me&&me.id;if(!uid)return;
+ var ids=(rows||[]).filter(function(m){return m&&m.de===uid&&m.id&&!m._pending}).map(function(m){return m.id});
  if(!ids.length)return;
  var r=await sb.from('message_receipts').select('message_id,sender_id,recipient_id,delivered_at,read_at').in('message_id',ids);
+ if(!me||me.id!==uid)return;
  if(r.error){console.warn('Chargement des confirmations',r.error);return}
  (r.data||[]).forEach(function(x){receiptByMessage[String(x.message_id)]=x;patchReceipt(x.message_id)});
 }
 async function markIncomingReceipts(rows,asRead){
- if(!me||!Array.isArray(rows))return;
- var incoming=rows.filter(function(m){return m&&m.id&&m.de!==me.id&&m.a===me.id});
+ var uid=me&&me.id;if(!uid||!Array.isArray(rows))return;
+ var incoming=rows.filter(function(m){return m&&m.id&&m.de!==uid&&m.a===uid});
  if(!incoming.length)return;
  var now=new Date().toISOString();
- var payload=incoming.map(function(m){return {message_id:m.id,sender_id:m.de,recipient_id:me.id,delivered_at:now}});
+ var payload=incoming.map(function(m){return {message_id:m.id,sender_id:m.de,recipient_id:uid,delivered_at:now}});
  var ins=await sb.from('message_receipts').upsert(payload,{onConflict:'message_id',ignoreDuplicates:true});
+ if(!me||me.id!==uid)return;
  if(ins.error){console.warn('Confirmation de réception',ins.error);return}
  if(asRead&&document.visibilityState==='visible'){
   var ids=incoming.map(function(m){return m.id});
-  var upd=await sb.from('message_receipts').update({read_at:now}).in('message_id',ids).eq('recipient_id',me.id).is('read_at',null);
+  var upd=await sb.from('message_receipts').update({read_at:now}).in('message_id',ids).eq('recipient_id',uid).is('read_at',null);
   if(upd.error)console.warn('Confirmation de lecture',upd.error);
  }
 }
