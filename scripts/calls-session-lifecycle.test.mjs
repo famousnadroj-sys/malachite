@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const source = readFileSync('calls.js', 'utf8');
+
+test('push subscription registration is bound to the initiating account', () => {
+  assert.match(source, /async function saveCallPushSubscription\(subscription,expectedUid\)/);
+  assert.match(source, /if\(!uid\|\|!me\|\|me\.id!==uid\|\|!subscription\)/);
+  assert.match(source, /var saved=await sb\.functions\.invoke\('malachite-call-push'/);
+  assert.match(source, /if\(!me\|\|me\.id!==uid\)throw new Error\('Session modifiée pendant l’enregistrement/);
+});
+
+test('push subscription sync checks account identity after browser awaits', () => {
+  const start = source.indexOf('async function syncCallPushSubscription(){');
+  const end = source.indexOf('window.malEnableCallNotifications=', start);
+  assert.ok(start >= 0 && end > start);
+  const block = source.slice(start, end);
+  assert.match(block, /var uid=me&&me\.id/);
+  assert.match(block, /await navigator\.serviceWorker\.ready;if\(!me\|\|me\.id!==uid\)return false/);
+  assert.match(block, /await reg\.pushManager\.getSubscription\(\);if\(!me\|\|me\.id!==uid\)return false/);
+  assert.match(block, /saveCallPushSubscription\(sub,uid\)/);
+});
+
+test('manual push activation revalidates the session after every permission and service-worker wait', () => {
+  const start = source.indexOf('window.malEnableCallNotifications=async function(){');
+  const end = source.indexOf('function startInbox(){', start);
+  assert.ok(start >= 0 && end > start);
+  const block = source.slice(start, end);
+  assert.match(block, /var uid=me&&me\.id/);
+  assert.ok((block.match(/!me\|\|me\.id!==uid/g) || []).length >= 4);
+  assert.match(block, /saveCallPushSubscription\(sub,uid\)/);
+});
+
+test('changing account closes the old incoming-call overlay and ringtone', () => {
+  const start = source.indexOf('function stopCallInbox(){');
+  const end = source.indexOf('function vapidKeyBytes', start);
+  assert.ok(start >= 0 && end > start);
+  const block = source.slice(start, end);
+  assert.match(block, /var hadIncoming=!!incoming/);
+  assert.match(block, /if\(hadIncoming\)\{stopRingtone\(\);closeUI\(\)\}/);
+  assert.match(block, /incoming=null/);
+});
+
+test('call history errors from an old account cannot overwrite the new account view', () => {
+  assert.match(source, /catch\(e\)\{if\(!me\|\|me\.id!==uid\)return;console\.warn\('Historique des appels Malachite'/);
+  assert.match(source, /async function callCenterGet\(id\)\{var uid=me&&me\.id/);
+  assert.match(source, /if\(!me\|\|me\.id!==uid\)throw new Error\('La session a changé/);
+});
