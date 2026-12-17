@@ -231,6 +231,21 @@ function malBoundedRequest(query,timeoutMs,label){
  });
  return Promise.race([Promise.resolve(pending),timeout]).finally(function(){if(timeoutId!==null)window.clearTimeout(timeoutId)});
 }
+function malBoundedFetch(url,timeoutMs,label){
+ var controller=typeof AbortController!=='undefined'?new AbortController():null,timer=null;
+ var request=fetch(url,controller?{signal:controller.signal}:{});
+ var work=Promise.resolve(request).then(function(response){
+  if(!response||!response.ok)throw new Error((label||'Le téléchargement')+' a échoué.');
+  return response.blob();
+ });
+ var timeout=new Promise(function(resolve,reject){
+  timer=window.setTimeout(function(){
+   if(controller)controller.abort();
+   reject(new Error((label||'Le téléchargement')+' a expiré. Réessaie.'));
+  },timeoutMs||12000);
+ });
+ return Promise.race([work,timeout]).finally(function(){if(timer!==null)window.clearTimeout(timer)});
+}
 function malRequestResult(query,timeoutMs,label){
  return malBoundedRequest(query,timeoutMs,label).catch(function(error){return {data:null,error:error}});
 }
@@ -1757,8 +1772,8 @@ async function syncIncomingDeliveries(){
 
 function bub(m,i){var pending=!!m._pending,u=!!m.display_url,j=m.media_type=='call'&&/^https:\/\/meet\.jit\.si\//.test(m.media_url||''),t=new Date(m.created_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),file=(m.media_url||'').split('/').pop()||'document';var body=u&&m.media_type=='image'?'<img alt="photo" class="pic" loading="'+(window.MAL_DATA_SAVER?'lazy':(i>=Math.max(0,msgs.length-4)?'eager':'lazy'))+'" fetchpriority="'+(window.MAL_DATA_SAVER?'low':(i>=Math.max(0,msgs.length-2)?'high':'auto'))+'" decoding="async" onload="this.classList.add(&quot;is-loaded&quot;)" onerror="this.classList.add(\'is-broken\')" onclick="viewImg(this.src,event)" src="'+esc(m.display_url)+'">':m.media_type=='image'?'<div class="chat-loading" style="min-height:135px"><span class="chat-loading-dot"></span><span>Chargement de la photo…</span></div>':u&&m.media_type=='video'?'<video class="chat-video" controls playsinline preload="'+(window.MAL_DATA_SAVER?'none':'metadata')+'" src="'+esc(m.display_url)+'"></video>':u&&m.media_type=='audio'?'<audio class="aud" controls preload="metadata" src="'+esc(m.display_url)+'"></audio><a class="ol" href="'+esc(m.display_url)+'" target="_blank" rel="noopener">Si ça ne joue pas : ouvrir le vocal</a>':u&&m.media_type=='document'?'<a class="chat-document" href="'+esc(m.display_url)+'" target="_blank" rel="noopener" download><b>📄 '+esc((m.texte||file).slice(2))+'</b><small>Télécharger le document</small></a>':j?'📹 <b>Appel vidéo indisponible temporairement</b>':esc(m.texte);return '<div class="m '+(m.de==me.id?'out':'in')+'" data-message-id="'+esc(m.id)+'" data-message-index="'+i+'" onclick="openMessageActions('+i+',event)" role="group" aria-label="Message">'+body+'<button type="button" class="msg-more" onclick="event.stopPropagation();openMessageActions('+i+',event)" aria-label="Options du message">⋯</button><span class="tm">'+(pending?'Envoi…':t)+receiptMarkup(m,pending)+'</span></div>'}
 function viewImg(u,event){if(event)event.stopPropagation();var d=document.createElement('div');d.className='lbx';d.innerHTML='<button class="lx" aria-label="Fermer">✕</button><img alt="photo" src="'+esc(u)+'"><div class="lbar"><button class="b1" id="lsv">⬇ Enregistrer</button><button id="lsh">↗ Partager</button></div>';d.onclick=function(e){if(e.target===d||e.target.className=='lx')d.remove()};document.body.appendChild(d);
-$('lsv').onclick=async function(){try{var r=await fetch(u),b=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='malachite-'+Date.now()+'.jpg';document.body.appendChild(a);a.click();a.remove()}catch(e){window.open(u,'_blank')}};
-$('lsh').onclick=async function(){try{var r=await fetch(u),b=await r.blob(),f=new File([b],'photo.jpg',{type:b.type||'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else if(navigator.share)await navigator.share({url:u});else{await navigator.clipboard.writeText(u);alert('Lien copié')}}catch(e){}}}
+$('lsv').onclick=async function(){try{var b=await malBoundedFetch(u,12000,'Téléchargement de la photo'),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='malachite-'+Date.now()+'.jpg';document.body.appendChild(a);a.click();a.remove()}catch(e){window.open(u,'_blank')}};
+$('lsh').onclick=async function(){try{var b=await malBoundedFetch(u,12000,'Préparation du partage de la photo'),f=new File([b],'photo.jpg',{type:b.type||'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else if(navigator.share)await navigator.share({url:u});else{await navigator.clipboard.writeText(u);alert('Lien copié')}}catch(e){}}}
 function fxl(){return '<div class="fxl" style="background:'+TH[cth][1]+'"></div>'}
 async function loadMyAvis(){
  var uid=me&&me.id;if(!uid)return;
