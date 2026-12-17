@@ -577,6 +577,7 @@ function home(){
 function matchPage(){return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · RENCONTRES</span><h1>MALACHITE <i>Match.</i> 💗</h1><p>Découvre les profils compatibles, fais ton choix et trouve une vraie connexion.</p></div></section>'+matchExperience()+'<div class="note" style="text-align:center;margin:12px 0">Tes préférences et tes choix restent liés à ton compte.</div>';}
 function prof(id){return profs.filter(function(p){return p.id==id})[0]}
 async function loadChat(){
+ var uid=me&&me.id;if(!uid)return;
  var current=open,key=current||'__conversation_list__';
  if(chatLoadBusyKeys[key]){chatLoadQueuedKeys[key]=true;return}
  chatLoadBusyKeys[key]=true;
@@ -593,17 +594,17 @@ async function loadChat(){
    if(blockedCheckedFor!==current){
     blockedCheckedFor=current;
     blockedTask=malChatRequest(sb.rpc('is_blocked_with',{p_other:current}),8000).then(function(bx){
-     if(open!==current||tab!=='chat')return;
+     if(!me||me.id!==uid||open!==current||tab!=='chat')return;
      blockedCurrent=!bx.error&&!!bx.data;
      document.querySelectorAll('.mal-chat-call-action').forEach(function(button){button.disabled=!mutual||blockedCurrent});
      if(blockedCurrent){var bar=document.querySelector('.sendbar');if(bar)bar.innerHTML='<div class="note">🚫 Envoi de messages et médias désactivé pour cette conversation.</div>'}
     }).catch(function(error){console.warn('Vérification du blocage',error)});
    }
-   var query=sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url').or('and(de.eq.'+me.id+',a.eq.'+current+'),and(de.eq.'+current+',a.eq.'+me.id+')');
+   var query=sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url').or('and(de.eq.'+uid+',a.eq.'+current+'),and(de.eq.'+current+',a.eq.'+uid+')');
    if(firstLoad)query=query.order('id',{ascending:false}).limit(60);
    else query=query.gt('id',chatCursorId).order('id',{ascending:true}).limit(100);
    var r=await malChatRequest(query,12000);
-   if(open!==current||tab!=='chat')return;
+   if(!me||me.id!==uid||open!==current||tab!=='chat')return;
    if(r.error)throw r.error;
    var incoming=r.data||[];
    if(firstLoad)incoming.reverse();
@@ -636,37 +637,37 @@ async function loadChat(){
     // Priorité aux photos des messages les plus récents, visibles en bas du fil.
     var priorityMedia=firstLoad?mediaRows.slice(-12):mediaRows;
     var deferredMedia=firstLoad?mediaRows.slice(0,-12):[];
-    resolveMessagesMedia(priorityMedia).then(function(){if(open===current&&tab==='chat')patchMessageMedia(priorityMedia)}).catch(function(error){console.warn('Chargement prioritaire des médias',error)});
-    if(deferredMedia.length)setTimeout(function(){if(open===current&&tab==='chat')resolveMessagesMedia(deferredMedia).then(function(){if(open===current&&tab==='chat')patchMessageMedia(deferredMedia)}).catch(function(error){console.warn('Chargement différé des médias',error)})},450);
+    resolveMessagesMedia(priorityMedia).then(function(){if(me&&me.id===uid&&open===current&&tab==='chat')patchMessageMedia(priorityMedia)}).catch(function(error){console.warn('Chargement prioritaire des médias',error)});
+    if(deferredMedia.length)setTimeout(function(){if(me&&me.id===uid&&open===current&&tab==='chat')resolveMessagesMedia(deferredMedia).then(function(){if(me&&me.id===uid&&open===current&&tab==='chat')patchMessageMedia(deferredMedia)}).catch(function(error){console.warn('Chargement différé des médias',error)})},450);
    }
    if(firstLoad||fresh.length){markSeen(current);updNav();markIncomingReceipts(incoming,document.visibilityState==='visible').catch(function(e){console.warn('Statut de lecture',e)})}
    loadReceiptsForRows(fresh).catch(function(e){console.warn('Statut des messages envoyés',e)});
    
    if(firstLoad){
     Promise.all([malChatRequest(sb.from('avis_match').select('ok').eq('autre',current).maybeSingle(),8000),malChatRequest(sb.rpc('est_match',{p_autre:current}),8000)]).then(async function(checks){
-     if(open!==current||tab!=='chat')return;
+     if(!me||me.id!==uid||open!==current||tab!=='chat')return;
      av2=checks[0].data?checks[0].data.ok:null;mutual=!!checks[1].data;ct=null;
-     if(mutual){ensureMatchNotice(current).catch(function(){});var cc=await malChatRequest(sb.rpc('contact_de',{p_autre:current}),8000);if(open!==current||tab!=='chat')return;ct=cc.data&&cc.data[0]?cc.data[0]:null}
+     if(mutual){ensureMatchNotice(current).catch(function(){});var cc=await malChatRequest(sb.rpc('contact_de',{p_autre:current}),8000);if(!me||me.id!==uid||open!==current||tab!=='chat')return;ct=cc.data&&cc.data[0]?cc.data[0]:null}
      var match=$('chatMatchBox');if(match)match.innerHTML=matchBox();document.querySelectorAll('.mal-chat-call-action').forEach(function(button){button.disabled=!mutual||blockedCurrent});
     }).catch(function(error){console.warn('Chargement des informations de match',error)});
    }
   }else{
    chatCursorFor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatInitialLoading=false;
    var c=await malChatRequest(sb.from('messages').select('de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id).order('created_at',{ascending:false}).limit(200),12000);
-   if(tab!=='chat'||open)return;
+   if(!me||me.id!==uid||tab!=='chat'||open)return;
    if(c.error)throw c.error;
    chatListLoading=false;chatListLoadError=false;
    var seen=Object.create(null);convs=[];
-   (c.data||[]).forEach(function(m){var other=m.de===me.id?m.a:m.de;if(!seen[other]){seen[other]=1;convs.push({o:other,t:m.texte,at:m.created_at,me:m.de===me.id})}});
+   (c.data||[]).forEach(function(m){var other=m.de===uid?m.a:m.de;if(!seen[other]){seen[other]=1;convs.push({o:other,t:m.texte,at:m.created_at,me:m.de===uid})}});
    var sig=JSON.stringify(convs.slice(0,100).map(function(x){return [x.o,x.at,x.t]}));
    if(sig!==lastSig){lastSig=sig;draw(true)}
   }
  }catch(error){
   console.warn('Chargement de conversation Malachite',error);
-  if(!current&&tab==='chat'&&!open){chatListLoading=false;chatListLoadError=true;draw(true)}
-  if(open===current&&tab==='chat'&&firstLoad){chatCursorFor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatInitialLoading=false;msg='Impossible de charger les messages pour le moment. Réessaie.';draw(true)}
+  if(me&&me.id===uid&&!current&&tab==='chat'&&!open){chatListLoading=false;chatListLoadError=true;draw(true)}
+  if(me&&me.id===uid&&open===current&&tab==='chat'&&firstLoad){chatCursorFor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatInitialLoading=false;msg='Impossible de charger les messages pour le moment. Réessaie.';draw(true)}
  }finally{
-  if(!current)chatListLoading=false;
+  if(me&&me.id===uid&&!current)chatListLoading=false;
   delete chatLoadBusyKeys[key];
   if(chatLoadQueuedKeys[key]){delete chatLoadQueuedKeys[key];if(tab==='chat'&&open===current)loadChat()}
  }
