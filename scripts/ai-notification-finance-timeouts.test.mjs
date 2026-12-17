@@ -32,7 +32,7 @@ test('notification creation, opening and read mutations all have finite deadline
   assert.match(ux, /8000,'Marquage de la notification'/);
   assert.match(ux, /8000,'Ouverture de la notification'/);
   assert.match(ux, /10000,'Marquage des notifications'/);
-  assert.match(ux, /if\(result\.error\)\{\s*row\.read_at=null;/);
+  assert.match(ux, /if\(result\.error\)\{\s*row\.read_at\s*=\s*null;/);
 });
 
 test('notification inbox refresh and member announcements cannot hang', () => {
