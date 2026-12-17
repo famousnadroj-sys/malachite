@@ -376,7 +376,7 @@ function dismissIncoming(id){
  function warmJaasTokenFunction(){
   if(!sb||!sb.functions||typeof sb.functions.invoke!=='function'||jaasEdgeWarmPromise)return jaasEdgeWarmPromise;
   var now=Date.now();if(now-jaasEdgeWarmAt<30000)return null;jaasEdgeWarmAt=now;
-  jaasEdgeWarmPromise=sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}}).then(function(result){
+  jaasEdgeWarmPromise=malCallBoundedRequest(sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}}),8000,'Préparation du fournisseur d’appel').then(function(result){
    if(result.error)throw result.error;
    var data=result.data||{},enabled=data.enabled===true&&data.configured===true&&typeof data.app_id==='string'&&/^vpaas-magic-cookie-[a-f0-9]{32}$/i.test(data.app_id);
    CALL_PROVIDER_ENABLED=enabled;window.CALL_PROVIDER_ENABLED=enabled;JAAS_PUBLIC_APP_ID=enabled?data.app_id:'';
@@ -878,11 +878,9 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
  };
  var oldTrt=window.trt;
  window.trt=async function(id,ok){
-  var reason=null;if(!ok){reason=prompt('Indique la raison précise du refus (obligatoire, 500 caractères maximum) :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>500){alert('La raison du refus est obligatoire.');return}}
-  var r=await malCallBoundedRequest(sb.rpc('traiter_paiement',{pid:id,accepter:ok,raison:reason}),12000,'Traitement du paiement');
-  if(r.error){alert('Traitement impossible : '+r.error.message);return}
-  alert(ok?'Paiement validé. L’avantage correspondant est activé.':'Paiement refusé. Le membre recevra le motif.');
-  if(typeof loadAdm==='function')await loadAdm();
+  var uid=me&&me.id,reason=null;if(!uid)return;if(!ok){reason=prompt('Indique la raison précise du refus (obligatoire, 500 caractères maximum) :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>500){alert('La raison du refus est obligatoire.');return}if(!me||me.id!==uid)return}
+  try{var r=await malCallBoundedRequest(sb.rpc('traiter_paiement',{pid:id,accepter:ok,raison:reason}),12000,'Traitement du paiement');if(!me||me.id!==uid)return;if(r.error)throw r.error;alert(ok?'Paiement validé. L’avantage correspondant est activé.':'Paiement refusé. Le membre recevra le motif.');if(typeof loadAdm==='function')await loadAdm()}
+  catch(error){if(me&&me.id===uid)alert('Traitement impossible : '+(error&&error.message||'réessaie.'))}
  };
  var adminPaymentChannel=null,adminPaymentUserId=null,adminPaymentPendingFor=null,userNotificationChannel=null,userNotificationUserId=null,userNotificationPendingFor=null,seenNotificationIds=Object.create(null);
  function stopPaymentRealtime(){
