@@ -28,6 +28,14 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261217-auth-chat-match-admin-timeouts-v1'));
 });
 
+test('AI Manager timeout release is versioned in HTML and service worker', () => {
+  const aiKey = 'malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1';
+  assert.ok(html.includes(aiKey), 'HTML missing current AI Manager URL');
+  assert.ok(worker.includes(aiKey), 'service worker missing current AI Manager URL');
+  assert.ok(validation.includes(aiKey), 'validation missing current AI Manager URL');
+  assert.ok(artifactSmoke.includes(aiKey), 'artifact smoke missing current AI Manager URL');
+});
+
 test('release cache marker is aligned across worker, validation and deployment smoke tests', () => {
   for (const [file, source] of [
     ['sw.js', worker],
@@ -35,5 +43,5 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v278'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v279'), file + ' has a stale release cache marker');
 });
