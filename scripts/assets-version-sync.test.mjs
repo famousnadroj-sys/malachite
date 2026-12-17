@@ -43,5 +43,5 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v280'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v281'), file + ' has a stale release cache marker');
 });
