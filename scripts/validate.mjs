@@ -413,7 +413,7 @@ if (!callsSource.includes("notificationParams=new URLSearchParams(location.searc
     !callsSource.includes("notificationParams.get('incoming_call')") ||
     !callsSource.includes("notificationParams.get('incoming_action')") ||
     !callsSource.includes(".eq('callee_id',uid).eq('status','pending')") ||
-    !callsSource.includes(".eq('id',id).eq('callee_id',me.id).eq('status','pending')") ||
+    !callsSource.includes(".eq('id',id).eq('callee_id',uid).eq('status','pending')") ||
     !serviceWorkerClickContract()) {
   throw new Error('Push answer action must reopen only the matching pending call for the signed-in callee.');
 }
