@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const source = readFileSync('app-core.js', 'utf8');
+
+test('chat media sends capture the initiating account and use it as message sender', () => {
+  const start = source.indexOf('async function sendChatMediaFast');
+  const end = source.indexOf('var malTusLoadPromise', start);
+  assert.ok(start >= 0 && end > start);
+  const block = source.slice(start, end);
+  assert.match(block, /var uid=me&&me\.id,target=open/);
+  assert.match(block, /de:uid,a:target/);
+  assert.match(block, /insert\(\{de:uid,a:target/);
+  assert.match(block, /\.eq\('de',uid\)/);
+});
+
+test('media optimization, upload, insert recovery and UI updates stop on account changes', () => {
+  const start = source.indexOf('async function sendChatMediaFast');
+  const end = source.indexOf('var malTusLoadPromise', start);
+  const block = source.slice(start, end);
+  assert.ok((block.match(/!me\|\|me\.id!==uid/g) || []).length >= 6);
+  assert.match(block, /await compressChatImage\(file\);if\(!me\|\|me\.id!==uid\)/);
+  assert.match(block, /await uploadChatAsset\(path,uploadFile,uploadMime,uid\);uploaded=true/);
+  assert.match(block, /if\(result\.error\)\{\n   if\(!me\|\|me\.id!==uid\)/);
+  assert.match(block, /if\(!me\|\|me\.id!==uid\|\|open!==target\)/);
+  assert.match(block, /if\(!me\|\|me\.id!==uid\|\|open!==target\)return/);
+});
+
+test('large and small media uploads verify the initiating session', () => {
+  const start = source.indexOf('async function uploadChatAsset');
+  const end = source.indexOf('function setChatUploadStatus', start);
+  const block = source.slice(start, end);
+  assert.match(block, /async function uploadChatAsset\(path,file,forcedType,expectedUid\)/);
+  assert.match(block, /if\(!uid\|\|!me\|\|me\.id!==uid\)/);
+  assert.match(block, /if\(!me\|\|me\.id!==uid\)throw new Error\('La session a changé pendant le transfert/);
+  assert.match(block, /session\.user\.id!==uid/);
+  assert.match(block, /upload\.abort\(true\)/);
+  assert.match(block, /if\(!me\|\|me\.id!==uid\)\{reject\(new Error\('La session a changé pendant le transfert/);
+});
