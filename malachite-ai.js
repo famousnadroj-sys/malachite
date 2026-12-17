@@ -3,7 +3,9 @@
   "use strict";
   if (window.__malAiManagerUiLoaded) return;
   window.__malAiManagerUiLoaded = true;
-  var history = [], busy = false, dashboardBusy = false, lastDashboard = null, lastDashboardAt = 0;
+  var history = [], historyUserId = null, busy = false, busyUserId = null, chatGeneration = 0, dashboardBusy = false, dashboardBusyUserId = null, dashboardGeneration = 0, lastDashboard = null, lastDashboardUserId = null, lastDashboardAt = 0, operationsGeneration = 0;
+  function currentAdminUserId(){return window.me&&window.me.id||null;}
+  function isCurrentAdminUser(id){return !!id&&currentAdminUserId()===id;}
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
@@ -47,15 +49,19 @@
     var root = document.getElementById("malAiMetrics");
     var state = document.getElementById("malAiState");
     var updated = document.getElementById("malAiUpdated");
-    if (dashboardBusy || !root) return;
-    if (!force && lastDashboard && Date.now() - lastDashboardAt < 20000) return;
+    var userId=currentAdminUserId();
+    if (!userId || !root) return;
+    if (dashboardBusy && dashboardBusyUserId===userId) return;
+    if (!force && lastDashboard && lastDashboardUserId===userId && Date.now() - lastDashboardAt < 20000) return;
+    var requestGeneration=++dashboardGeneration;
+    dashboardBusy=true;dashboardBusyUserId=userId;
     if (!window.sb || !sb.functions || !sb.functions.invoke) {
       if (state) state.innerHTML = '<i class="bad"></i><span>Connexion Supabase indisponible.</span>';
       return;
     }
-    dashboardBusy = true;
     try {
       var result = await sb.functions.invoke("malachite-ai-manager", {body:{action:"dashboard"}});
+      if (!isCurrentAdminUser(userId) || requestGeneration!==dashboardGeneration) return;
       if (result.error) {
         var detail = result.data && result.data.error;
         if (state) state.innerHTML = '<i class="bad"></i><span>'+esc(detail === "admin_only" ? "Accès réservé à l’administrateur." : "Indicateurs indisponibles. Vérifie la connexion.")+'</span>';
@@ -64,7 +70,7 @@
       }
       var d = result.data && result.data.metrics;
       if (!d) throw new Error("Indicateurs non reçus.");
-      lastDashboard = d;
+      lastDashboard = d;lastDashboardUserId=userId;
       root.innerHTML =
         metric("Membres",d.members,"Total des profils","👥")+
         metric("Nouveaux · 7 jours",d.new_members_7d,"Inscriptions récentes","✨")+
@@ -89,9 +95,12 @@
       if (updated) updated.textContent = "Actualisé à "+new Date(d.generated_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
       window.malAiLoadOperations();
     } catch (e) {
+      if (!isCurrentAdminUser(userId) || requestGeneration!==dashboardGeneration) return;
       if (state) state.innerHTML = '<i class="bad"></i><span>Erreur de chargement des indicateurs.</span>';
       root.innerHTML = '<p class="mal-ai-error">'+esc(e.message || "Erreur inconnue")+'</p>';
-    } finally { dashboardBusy = false; }
+    } finally {
+      if(requestGeneration===dashboardGeneration){dashboardBusy=false;dashboardBusyUserId=null;}
+    }
   };
   window.malAiQuickPrompt = function (value) {
     var input = document.getElementById("malAiPrompt");
@@ -103,7 +112,10 @@
     var input = document.getElementById("malAiPrompt");
     var state = document.getElementById("malAiState");
     var button = document.getElementById("malAiSend");
-    if (busy || !input || !button) return;
+    var userId=currentAdminUserId();
+    if (!userId || !input || !button || (busy && busyUserId===userId)) return;
+    if(historyUserId!==userId){history=[];historyUserId=userId;renderMessages();}
+    var requestGeneration=++chatGeneration;
     var message = input.value.trim();
     if (message.length < 2 || message.length > 2000) {
       if (state) state.innerHTML = '<i class="warn"></i><span>Écris un message de 2 à 2 000 caractères.</span>';
@@ -113,14 +125,15 @@
       if (state) state.innerHTML = '<i class="bad"></i><span>Connexion au serveur indisponible.</span>';
       return;
     }
-    busy = true; button.disabled = true; button.innerHTML = '<span>Analyse en cours…</span><b>•••</b>';
+    busy = true; busyUserId=userId; button.disabled = true; button.innerHTML = '<span>Analyse en cours…</span><b>•••</b>';
     history.push({role:"user",text:message}); input.value = ""; renderMessages();
     try {
       var conversation = history.slice(-9,-1).map(function(m){return {role:m.role==="assistant"?"model":"user",text:m.text}});
       var result = await sb.functions.invoke("malachite-ai-manager", {body:{action:"chat",message:message,history:conversation}});
+      if(!isCurrentAdminUser(userId)||requestGeneration!==chatGeneration)return;
       var detail = result.data && result.data.error;
       if (result.error && !detail && result.error.context && typeof result.error.context.clone === "function") {
-        try { var errorPayload = await result.error.context.clone().json(); detail = errorPayload && errorPayload.error; } catch (_) {}
+        try { var errorPayload = await result.error.context.clone().json(); if(!isCurrentAdminUser(userId)||requestGeneration!==chatGeneration)return; detail = errorPayload && errorPayload.error; } catch (_) {}
       }
       if (result.error) {
         if (detail === "ai_provider_not_configured") throw new Error("Le tableau de gestion fonctionne, mais le moteur de réponse nécessite encore la clé GEMINI_API_KEY dans les secrets Supabase.");
@@ -133,19 +146,22 @@
       history.push({role:"assistant",text:answer});
       if (state) state.innerHTML = '<i class="good"></i><span>Analyse terminée · surveillance automatique active · actions sensibles protégées</span>';
     } catch (e) {
+      if(!isCurrentAdminUser(userId)||requestGeneration!==chatGeneration)return;
       history.push({role:"assistant",text:"Je ne peux pas encore répondre : "+(e && e.message ? e.message : "service indisponible")});
       if (state) state.innerHTML = '<i class="warn"></i><span>Moteur IA à vérifier</span>';
     } finally {
-      busy = false; button.disabled = false; button.innerHTML = '<span>Envoyer à Malachite AI</span><b>↗</b>'; renderMessages();
+      if(requestGeneration===chatGeneration){busy=false;busyUserId=null;button.disabled=false;button.innerHTML='<span>Envoyer à Malachite AI</span><b>↗</b>';renderMessages();}
     }
   };
 
   window.malAiLoadOperations = async function () {
-    var root=document.getElementById("malAiOperations");
-    if(!root || !window.sb || !sb.functions || !sb.functions.invoke) return;
+    var root=document.getElementById("malAiOperations"),userId=currentAdminUserId();
+    if(!userId||!root || !window.sb || !sb.functions || !sb.functions.invoke) return;
+    var requestGeneration=++operationsGeneration;
     root.innerHTML='<p class="mal-ai-loading">Actualisation des dossiers…</p>';
     try{
       var result=await sb.functions.invoke("malachite-ai-manager",{body:{action:"operations"}});
+      if(!isCurrentAdminUser(userId)||requestGeneration!==operationsGeneration)return;
       if(result.error || !result.data || !result.data.operations) throw new Error("Dossiers non accessibles. Vérifie la connexion administrateur.");
       var o=result.data.operations;
       function group(title,rows,render){
@@ -164,13 +180,15 @@
         group("File de tâches IA — validation humaine",o.review_queue||[],function(x){var a=x.details&&x.details.automation||{};var extra=a.recommendation||"Analyse automatique en attente";if(a.response_draft)extra+=" · Brouillon : "+a.response_draft;var html=item(x.title,"Dossier #"+x.record_id+" · "+new Date(x.created_at).toLocaleString("fr-FR")+" · "+extra,x.status==="awaiting_human"?"Préparé · validation requise · risque "+x.risk_level:x.status+" · "+x.task_type);if(x.status==="awaiting_human"&&x.task_type==="support_review")html+='<div class="mal-ai-task-actions"><button type="button" onclick="malAiReviewTask('+Number(x.id)+',\'approve\')">Valider le brouillon</button><button type="button" onclick="malAiReviewTask('+Number(x.id)+',\'reject\')">Refuser</button></div>';return html});
       var stamp=document.getElementById("malAiUpdated");
       if(stamp)stamp.textContent="Dossiers actualisés à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
-    }catch(e){root.innerHTML='<p class="mal-ai-error">'+esc(e.message||"Erreur de chargement des dossiers.")+'</p>';}
+    }catch(e){if(!isCurrentAdminUser(userId)||requestGeneration!==operationsGeneration)return;root.innerHTML='<p class="mal-ai-error">'+esc(e.message||"Erreur de chargement des dossiers.")+'</p>';}
   };
 
   window.malAiReviewTask = async function(taskId, decision) {
-    if (!window.sb || !sb.functions || !sb.functions.invoke) { window.alert("Connexion administrateur indisponible."); return; }
+    var userId=currentAdminUserId();
+    if (!userId || !window.sb || !sb.functions || !sb.functions.invoke) { window.alert("Connexion administrateur indisponible."); return; }
     try {
       var result = await sb.functions.invoke("malachite-ai-manager",{body:{action:"review_task",task_id:Number(taskId),decision:decision}});
+      if(!isCurrentAdminUser(userId))return;
       if (result.error || !result.data || !result.data.ok) {
         var reason=result.data&&result.data.error;
         window.alert(reason==="task_not_reviewable"?"Ce dossier a déjà été traité.":"Impossible de valider ce dossier. Actualise et réessaie.");
@@ -178,7 +196,7 @@
       }
       window.alert(decision==="approve"?"Brouillon approuvé. Le travailleur Malachite l’enregistrera dans le dossier support lors de son prochain passage.":"Dossier refusé.");
       window.malAiLoadOperations();
-    } catch (_) { window.alert("Erreur de connexion lors de la validation."); }
+    } catch (_) { if(isCurrentAdminUser(userId))window.alert("Erreur de connexion lors de la validation."); }
   };
   var originalDraw = window.draw;
   if (typeof originalDraw === "function") {
