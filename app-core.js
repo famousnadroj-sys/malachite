@@ -347,15 +347,27 @@ async function loadInternal(force){
  var profileColumns='id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private';
  // Each critical profile read gets its own bounded retry instead of sharing a single startup deadline.
  async function retryProfileQuery(makeQuery,timeoutMs){
-  var lastError=null;
+  var lastError=null,timeout=timeoutMs||5500;
   for(var attempt=0;attempt<2;attempt++){
+   var timeoutId=null,controller=typeof AbortController!=='undefined'?new AbortController():null;
    try{
-    var query=makeQuery(),signal=typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(timeoutMs||5500):null;
-    if(signal&&query&&typeof query.abortSignal==='function')query=query.abortSignal(signal);
-    var result=await query;
+    var query=makeQuery();
+    if(controller&&query&&typeof query.abortSignal==='function')query=query.abortSignal(controller.signal);
+    var timeoutPromise=new Promise(function(resolve,reject){
+     timeoutId=window.setTimeout(function(){
+      if(controller)controller.abort();
+      reject(new Error('Lecture Supabase interrompue après '+timeout+' ms.'));
+     },timeout);
+    });
+    var result=await Promise.race([Promise.resolve(query),timeoutPromise]);
+    if(timeoutId!==null){window.clearTimeout(timeoutId);timeoutId=null}
     if(!result.error)return result;
     lastError=result.error;
-   }catch(error){lastError=error}
+   }catch(error){
+    if(timeoutId!==null)window.clearTimeout(timeoutId);
+    if(controller&&!controller.signal.aborted)controller.abort();
+    lastError=error;
+   }
    if(attempt===0)await new Promise(function(resolve){window.setTimeout(resolve,250)});
   }
   return {data:null,error:lastError||new Error('Lecture du profil impossible après une nouvelle tentative.')};
