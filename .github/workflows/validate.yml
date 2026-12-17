@@ -33,6 +33,7 @@ jobs:
           node --test scripts/profile-save-request-timeouts.test.mjs
           node --test scripts/call-network-request-timeouts.test.mjs
           node --test scripts/avatar-ui-request-timeouts.test.mjs
+          node --test scripts/avatar-admin-push-timeouts.test.mjs
           node --test scripts/i18n-storage-access.test.mjs
           node --test scripts/settings-storage-access.test.mjs
           node --test scripts/copilot-observer-lifecycle.test.mjs
