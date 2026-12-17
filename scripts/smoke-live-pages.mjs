@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261216-call-service-lifecycle-v199";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v262";
+const staticCacheMarker = "malachite-static-v263";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -90,7 +90,7 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
   if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("ensureMediaUnmuted") || !calls.includes("callDiag('microphone-auto-unmute-result'")) throw new Error("PR candidate is missing guarded microphone auto-unmute or direct Videobridge startup.");
-  console.log("MALACHITE PR CANDIDATE CHECK PASSED: app-core v18, calls v199, call-runtime v8 and static cache v261 are aligned; authenticated provider gate retained.");
+  console.log("MALACHITE PR CANDIDATE CHECK PASSED: app-core v18, calls v199, call-runtime v8 and static cache v263 are aligned; authenticated provider gate retained.");
   process.exit(0);
 }
 

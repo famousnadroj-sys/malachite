@@ -7,6 +7,12 @@ const app = fs.readFileSync('app-core.js', 'utf8');
 const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
+test('published releases advance the cache key so installed clients fetch the new shell', () => {
+  assert.match(worker, /const CACHE = "malachite-static-v263";/);
+  assert.match(worker, /const APP_SHELL = \[/);
+  assert.match(worker, /const INSTALL_SHELL = \[/);
+});
+
 test('verified release assets load cache-first and fetch only on a cache miss', () => {
   const navStart = worker.indexOf('if (request.mode === "navigate") {');
   const staticStart = worker.indexOf('const staticPaths', navStart);
