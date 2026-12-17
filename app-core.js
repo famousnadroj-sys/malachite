@@ -1954,6 +1954,8 @@ async function malReadSessionWithRetry(){
 }
 function malRecoverInitialSession(session){
  if(!malStartupPending)return false;
+ var revision=malAuthRevision,sessionUid=session&&session.user?session.user.id:null;
+ function isCurrentInitialSession(){return revision===malAuthRevision&&(me?me.id:null)===sessionUid}
  if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}
  // Supabase invokes auth-state listeners while its internal auth lock is held.
  // Defer rendering and all Supabase queries until this callback has returned.
@@ -1962,15 +1964,19 @@ function malRecoverInitialSession(session){
  
  
  window.setTimeout(function(){
+  if(!isCurrentInitialSession())return;
   if(!me){mode='landing';draw();return}
   restoreMalView();malRenderNavigation();draw(true);
   var profileLoad;try{profileLoad=load()}catch(error){profileLoad=Promise.reject(error)}
   Promise.resolve(profileLoad).then(async function(){
-   try{await malAttachPendingSignupAvatar()}catch(error){console.warn('Pending signup avatar could not be attached',error)}
-   if(tab==='chat')try{await loadChat()}catch(error){console.warn('Chargement initial des messages différé',error)}
+   if(!isCurrentInitialSession())return;
+   try{await malAttachPendingSignupAvatar()}catch(error){if(isCurrentInitialSession())console.warn('Pending signup avatar could not be attached',error)}
+   if(!isCurrentInitialSession())return;
+   if(tab==='chat')try{await loadChat()}catch(error){if(isCurrentInitialSession())console.warn('Chargement initial des messages différé',error)}
+   if(!isCurrentInitialSession())return;
    try{draw(true)}catch(error){console.warn('Restauration visuelle Malachite différée',error)}
    if(fresh)fresh=false;
-  }).catch(function(error){console.warn('Malachite profile load failed',error);try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}});
+  }).catch(function(error){if(!isCurrentInitialSession())return;console.warn('Malachite profile load failed',error);try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}});
  },0);
  return true;
 }
