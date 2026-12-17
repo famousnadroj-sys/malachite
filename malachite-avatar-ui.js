@@ -124,15 +124,16 @@ window.addEventListener('message',async function(event){
    try{var blob=await fetch(event.data.image).then(function(r){return r.blob()});if(pendingSignupPreview)URL.revokeObjectURL(pendingSignupPreview);pendingSignupPreview=URL.createObjectURL(blob)}catch(_){}
    if(malAvatarPreloadFrame&&malAvatarPreloadFrame.contentWindow)malAvatarPreloadFrame.contentWindow.postMessage({source:'malachite-avatar-parent',type:'saved'},location.origin);closeMalAvatarBuilder();draw();return;
   }
-  var previousAvatar=mine&&mine.id?mine.avatar:null;
+  var avatarSaveUserId=me&&me.id,previousAvatar=mine&&mine.id?mine.avatar:null;
   if(mine&&mine.id){
    var optimisticAvatar={type:'humanforge-3d',version:1,config:event.data.config,imageUrl:event.data.image};
    mine=Object.assign({},mine,{avatar:optimisticAvatar});
    var optimisticIndex=profs.findIndex(function(p){return p.id===me.id});if(optimisticIndex>=0)profs[optimisticIndex]=mine;else profs.push(mine);
    closeMalAvatarBuilder();tab='me';profileEditing=false;draw(true);
   }
-  malPersistAvatar3d(event.data.config,event.data.image).then(function(){tab='me';profileEditing=false;msg='Ton avatar 3D est enregistré et affiché sur ton profil.';draw(false)}).catch(function(e){
-   if(mine&&mine.id){mine=Object.assign({},mine,{avatar:previousAvatar||null});var rollbackIndex=profs.findIndex(function(p){return p.id===me.id});if(rollbackIndex>=0)profs[rollbackIndex]=mine;draw(true)}
+  malPersistAvatar3d(event.data.config,event.data.image).then(function(){if(!me||me.id!==avatarSaveUserId)return;tab='me';profileEditing=false;msg='Ton avatar 3D est enregistré et affiché sur ton profil.';draw(false)}).catch(function(e){
+   if(!me||me.id!==avatarSaveUserId)return;
+   if(mine&&mine.id===avatarSaveUserId){mine=Object.assign({},mine,{avatar:previousAvatar||null});var rollbackIndex=profs.findIndex(function(p){return p.id===avatarSaveUserId});if(rollbackIndex>=0)profs[rollbackIndex]=mine;draw(true)}
    if(malAvatarPreloadFrame&&malAvatarPreloadFrame.contentWindow)malAvatarPreloadFrame.contentWindow.postMessage({source:'malachite-avatar-parent',type:'save-error'},location.origin);
    alert('Avatar non enregistré : '+(e.message||'erreur inconnue'));
   });
