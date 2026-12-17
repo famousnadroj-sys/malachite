@@ -158,7 +158,8 @@ function dismissIncoming(id){
   if(callInbox){try{sb.removeChannel(callInbox)}catch(e){}callInbox=null}
   if(incomingExpiryTimer){clearTimeout(incomingExpiryTimer);incomingExpiryTimer=null}
   notificationBridge.show=null;
-  if(incoming)stopRingtone();
+  var hadIncoming=!!incoming;
+  if(hadIncoming){stopRingtone();closeUI()}
   callInboxUserId=null;incoming=null;
  }
  function vapidKeyBytes(value){
@@ -168,33 +169,40 @@ function dismissIncoming(id){
    for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
    return bytes;
   }
-  async function saveCallPushSubscription(subscription){
-   if(!me||!subscription)throw new Error('Souscription push ou session utilisateur absente.');
+  async function saveCallPushSubscription(subscription,expectedUid){
+   var uid=expectedUid||me&&me.id;
+   if(!uid||!me||me.id!==uid||!subscription)throw new Error('Souscription push ou session utilisateur absente.');
    var saved=await sb.functions.invoke('malachite-call-push',{body:{action:'subscribe',subscription:subscription.toJSON(),device_label:'Malachite · Android'}});
+   if(!me||me.id!==uid)throw new Error('Session modifiée pendant l’enregistrement de la souscription push.');
    if(saved.error||!saved.data||saved.data.registered!==true)throw saved.error||new Error('Enregistrement de la souscription push non confirmé.');
    callDiag('push-subscription-registered',{registered:true});
    return true;
   }
   async function syncCallPushSubscription(){
-   if(!me)return false;
+   var uid=me&&me.id;if(!uid)return false;
    if(!navigator.serviceWorker||!window.PushManager||!('Notification' in window)){callDiag('push-sync-unsupported',{serviceWorker:!!navigator.serviceWorker,pushManager:!!window.PushManager,notificationApi:('Notification' in window)});return false}
    if(Notification.permission!=='granted'){callDiag('push-sync-skipped',{permission:Notification.permission,reason:'permission-not-granted'});return false}
-   try{var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();callDiag('push-subscription-state',{permission:Notification.permission,subscriptionPresent:!!sub});if(!sub)return false;await saveCallPushSubscription(sub);return true}catch(error){callDiag('push-subscription-sync-error',{errorName:error&&typeof error.name==='string'?error.name:'unknown'});console.warn('Réactualisation de la souscription push d’appel impossible',error);return false}
+   try{var reg=await navigator.serviceWorker.ready;if(!me||me.id!==uid)return false;var sub=await reg.pushManager.getSubscription();if(!me||me.id!==uid)return false;callDiag('push-subscription-state',{permission:Notification.permission,subscriptionPresent:!!sub});if(!sub)return false;await saveCallPushSubscription(sub,uid);return !!me&&me.id===uid}catch(error){callDiag('push-subscription-sync-error',{errorName:error&&typeof error.name==='string'?error.name:'unknown'});console.warn('Réactualisation de la souscription push d’appel impossible',error);return false}
   }
   window.malEnableCallNotifications=async function(){
+   var uid=me&&me.id;
    try{
-    if(!me)throw new Error('Connecte-toi pour activer les notifications d’appel.');
+    if(!uid)throw new Error('Connecte-toi pour activer les notifications d’appel.');
     if(!navigator.serviceWorker||!window.PushManager||!('Notification' in window))throw new Error('Ce navigateur ne prend pas en charge les notifications push d’appel.');
     var permission=Notification.permission;
     if(permission!=='granted')permission=await Notification.requestPermission();
+    if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
     if(permission!=='granted')throw new Error('Permission de notification refusée par le navigateur.');
-    var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+    var reg=await navigator.serviceWorker.ready;if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
+    var sub=await reg.pushManager.getSubscription();if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
     if(!sub){
      var key=await sb.functions.invoke('malachite-call-push',{body:{action:'public-key'}});
+     if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
      if(key.error||!key.data||typeof key.data.publicKey!=='string')throw key.error||new Error('Clé publique Push indisponible.');
      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes(key.data.publicKey)});
     }
-    await saveCallPushSubscription(sub);
+    await saveCallPushSubscription(sub,uid);
+    if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
     alert('Notifications d’appel activées sur cet appareil. Android peut encore limiter les alertes si les notifications du navigateur sont coupées.');
     return true;
    }catch(error){console.error('Activation des notifications d’appel',error);alert('Notifications d’appel non activées : '+(error&&error.message||'erreur inconnue'));return false}
@@ -980,10 +988,10 @@ async function startPaymentRealtime(){
    }
    var node=document.getElementById('malCallCenterBody');if(!node)return;
    node.innerHTML='<section class="mal-call-center-section"><h3>En cours <span>'+active.length+'</span></h3>'+(active.length?active.map(function(x){return card(x,true)}).join(''):'<div class="mal-call-center-empty">Aucun appel actif. Si un appel bloque encore la création, actualise cette liste pour le retrouver.</div>')+'</section><section class="mal-call-center-section"><h3>Historique récent <span>'+historyRows.length+'</span></h3>'+(historyRows.length?historyRows.map(function(x){return card(x,false)}).join(''):'<div class="mal-call-center-empty">Tes appels reçus et envoyés apparaîtront ici après leur fin.</div>')+'</section>';
-  }catch(e){console.warn('Historique des appels Malachite',e);var node=document.getElementById('malCallCenterBody');if(node)node.innerHTML='<div class="mal-call-center-empty">Impossible de charger les appels. Vérifie ta connexion puis actualise.<small>'+esc(e&&e.message||'Erreur réseau')+'</small></div>'}
+  }catch(e){if(!me||me.id!==uid)return;console.warn('Historique des appels Malachite',e);var node=document.getElementById('malCallCenterBody');if(node)node.innerHTML='<div class="mal-call-center-empty">Impossible de charger les appels. Vérifie ta connexion puis actualise.<small>'+esc(e&&e.message||'Erreur réseau')+'</small></div>'}
   finally{callCenterBusy=false}
  }
- async function callCenterGet(id){if(!me||!id)throw new Error('Session utilisateur absente.');var r=await sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,created_at,expires_at,ended_at').eq('id',id).maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('Cet appel n’est plus accessible.');return r.data}
+ async function callCenterGet(id){var uid=me&&me.id;if(!uid||!id)throw new Error('Session utilisateur absente.');var r=await sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,created_at,expires_at,ended_at').eq('id',id).maybeSingle();if(!me||me.id!==uid)throw new Error('La session a changé. Actualise la liste des appels.');if(r.error)throw r.error;if(!r.data)throw new Error('Cet appel n’est plus accessible.');return r.data}
  window.malCallCenterAnswer=async function(id){try{if(!(await refreshCallProviderStatus(true)))throw new Error('Le fournisseur d’appels est temporairement indisponible.');var row=await callCenterGet(id);if(row.callee_id!==me.id||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');incoming=row;await acceptIncoming()}catch(e){alert('Impossible de répondre : '+(e.message||'erreur réseau'));loadCallCenter()}};
  window.malCallCenterReject=async function(id){try{var row=await callCenterGet(id);if(row.callee_id!==me.id||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');var r=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'rejected'});if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);closeUI();loadCallCenter()}catch(e){alert('Impossible de refuser : '+(e.message||'erreur réseau'))}};
  window.malCallCenterResume=async function(id){
