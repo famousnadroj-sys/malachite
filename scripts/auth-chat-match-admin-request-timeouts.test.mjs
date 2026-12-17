@@ -49,7 +49,7 @@ test('admin access, payment moderation, reports, suspensions and blocks are boun
 test('Match choices, received likes and linked-message reads are bounded', () => {
   const swipe = block('async function swipe(d)', '\nfunction bindDrag');
   const received = block('async function openReceivedLikes()', '\nfunction fit');
-  const linked = block('async function openLinkedMessage(userId,messageId)', '\nasync function toggleBlock');
+  const linked = block('async function openLinkedMessage(userId,messageId)', '\nfunction closeConv');
   assert.match(swipe, /malBoundedRequest\(sb\.from\('avis_match'\)\.upsert/);
   assert.match(swipe, /malRequestResult\(sb\.rpc\('est_match'/);
   assert.match(received, /malBoundedRequest\(sb\.rpc\('match_received_likes'/);
