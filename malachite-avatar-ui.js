@@ -69,7 +69,7 @@ async function malPersistAvatar3d(config,image){
  if(blob.size>5*1024*1024)throw new Error('L’image de l’avatar dépasse 5 Mo.');
  var path=userId+'/avatar-'+Date.now()+'.png';
  var upload=await malRequestResult(sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',upsert:false}),20000,'Envoi de l’avatar 3D');
- if(upload.error)throw upload.error;
+ if(upload.error){await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar 3D');throw upload.error;}
  var avatar={type:'humanforge-3d',version:1,config:config,imagePath:path};
  try{
   if(!me||me.id!==userId){await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar');throw new Error('La session a changé. Relance l’enregistrement de ton avatar.')}
@@ -102,7 +102,7 @@ async function malAttachPendingSignupAvatar(){
  if(blob.size>5*1024*1024)throw new Error('Avatar trop volumineux.');
  var path=userId+'/avatar-'+Date.now()+'.png';
  var up=await malRequestResult(sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',upsert:false}),20000,'Envoi de l’avatar en attente');
- if(up.error)throw up.error;
+ if(up.error){await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar en attente');throw up.error;}
  if(!me||me.id!==userId){await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar en attente');throw new Error('La session a changé; avatar en attente conservé.')}
  var avatar={type:'humanforge-3d',version:1,config:saved.config,imagePath:path};
  var result=await malRequestResult(sb.rpc('update_my_avatar',{p_avatar:avatar}),10000,'Enregistrement de l’avatar en attente');
@@ -195,19 +195,25 @@ async function malUploadPaymentReceipt(file){
  if(!ext||file.size<1||file.size>5*1024*1024)return {error:'Format non accepté ou fichier supérieur à 5 Mo. Utilise JPEG, PNG ou WebP.'};
  if(!me||!me.id)return {error:'Session expirée. Reconnecte-toi.'};
  var token=window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
- var path=me.id+'/'+token+'.'+ext;
+ var userId=me.id,path=userId+'/'+token+'.'+ext;
  var up=await malRequestResult(sb.storage.from('payment-receipts').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'300'}),20000,'Envoi du justificatif privé');
- return up.error?{error:'Envoi du justificatif impossible : '+up.error.message}:{path:path};
+ if(!me||me.id!==userId){await malRequestResult(sb.storage.from('payment-receipts').remove([path]),5000,'Nettoyage du justificatif');return {error:'La session a changé. Reconnecte-toi avant de soumettre le paiement.'}}
+ if(up.error){await malRequestResult(sb.storage.from('payment-receipts').remove([path]),5000,'Nettoyage du justificatif');return {error:'Envoi du justificatif impossible : '+up.error.message}}
+ return {path:path};
 }
 async function malSubmitPayment(data){
  if(!MAL_PAYMENTS_ENABLED)return {error:'Les paiements sont temporairement désactivés. Ne transfère aucun argent.'};
 
+ var userId=me&&me.id;if(!userId)return {error:'Session expirée. Reconnecte-toi.'};
  var receipt=await malUploadPaymentReceipt(data.file);
  if(receipt.error)return {error:receipt.error};
+ if(!me||me.id!==userId){await malRequestResult(sb.storage.from('payment-receipts').remove([receipt.path]),5000,'Nettoyage du justificatif');return {error:'La session a changé. Vérifie le suivi avant de réessayer.'}}
  var payload={offre:data.offer,code:data.code,operateur:data.operator,receipt_path:receipt.path};
  if(data.target)payload.cible=data.target;
  var result;
+ if(!me||me.id!==userId){await malRequestResult(sb.storage.from('payment-receipts').remove([receipt.path]),5000,'Nettoyage du justificatif');return {error:'La session a changé. Vérifie le suivi avant de réessayer.'}}
  result=await malRequestResult(sb.from('paiements').insert(payload),12000,'Enregistrement de la demande de paiement');
+ if(!me||me.id!==userId){await malRequestResult(sb.storage.from('payment-receipts').remove([receipt.path]),5000,'Nettoyage du justificatif');return {error:'La session a changé. Vérifie le suivi avant de réessayer.'}}
  if(result.error){await malRequestResult(sb.storage.from('payment-receipts').remove([receipt.path]),5000,'Nettoyage du justificatif non associé');return {error:'Demande non enregistrée : '+result.error.message+'. Vérifie le suivi avant de réessayer.'}}
  return {ok:true};
 }
