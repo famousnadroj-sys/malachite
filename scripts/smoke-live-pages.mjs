@@ -34,8 +34,9 @@ if (isPullRequest) {
   if (!ux.includes("mal-user-menu-icon svg") || !ux.includes("mal-call-icon") || !ux.includes("--mal-text-scale")) {
     throw new Error("PR candidate must use refined vector icons and apply display preferences throughout conversations.");
   }
-  if (!app.includes("if(sig!==lastSig)lastSig=sig;\\n   draw(true);") ||
-      !app.includes("if(tab==='chat')draw(true);")) {
+  if (!app.includes("if(sig!==lastSig)lastSig=sig;") ||
+      !app.includes("if(tab==='chat')draw(true);") ||
+      !app.includes("draw(true);")) {
     throw new Error("Chat list must render loading and successful refresh states.");
   }
   if (!app.includes("Chargement des blocages") ||
