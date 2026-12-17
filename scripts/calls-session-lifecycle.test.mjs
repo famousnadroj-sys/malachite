@@ -80,3 +80,10 @@ test('service-worker call actions cannot dismiss or display another account inco
   assert.match(source, /if\(!me\|\|me\.id!==uid\)return;\n     if\(result\.error\)/);
   assert.match(source, /eq\('callee_id',uid\)[\s\S]*?if\(me&&me\.id===uid&&!result\.error/);
 });
+
+test('call teardown retries stop immediately when the authenticated account changes', () => {
+  assert.match(source, /function finishCall\(updateServer\)\{\n  var s=callState,finishUid=me&&me\.id/);
+  assert.match(source, /s\.caller_id===finishUid\|\|s\.callee_id===finishUid/);
+  assert.match(source, /endAttempt<3&&!endConfirmed&&me&&me\.id===finishUid/);
+  assert.match(source, /callState\.caller_id!==uid&&callState\.callee_id!==uid/);
+});
