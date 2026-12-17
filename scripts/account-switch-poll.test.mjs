@@ -110,3 +110,10 @@ test('a delayed session-resume read cannot overwrite a newer auth event', () => 
   assert.match(source, /await malReadSessionWithRetry\(\);if\(revision!==malAuthRevision\)return/);
   assert.match(source, /await load\(true\);if\(revision!==malAuthRevision\|\|!me\|\|me\.id!==next\.id\)return/);
 });
+
+test('initial-session recovery is discarded when a newer auth event supersedes it', () => {
+  assert.match(source, /function malRecoverInitialSession\(session\)\{\n if\(!malStartupPending\)return false;\n var revision=malAuthRevision,sessionUid=session&&session\.user\?session\.user\.id:null/);
+  assert.match(source, /function isCurrentInitialSession\(\)\{return revision===malAuthRevision&&\(me\?me\.id:null\)===sessionUid\}/);
+  assert.match(source, /window\.setTimeout\(function\(\)\{\n  if\(!isCurrentInitialSession\(\)\)return/);
+  assert.match(source, /Promise\.resolve\(profileLoad\)\.then\(async function\(\)\{\n   if\(!isCurrentInitialSession\(\)\)return/);
+});
