@@ -439,6 +439,8 @@ if (!currentUser() || typeof window.go !== 'function') {
       .eq('id', row.id)
       .eq('user_id', user.id)
       .is('read_at', null);
+    // A late response from the previous account must never roll back the new inbox.
+    if (!currentUser() || currentUser().id !== user.id) return;
     if (result.error) {
       row.read_at = null;
       inbox.unread += 1;
@@ -449,17 +451,23 @@ if (!currentUser() || typeof window.go !== 'function') {
   }
 
   async function openNotification(id) {
-    var row = inbox.rows.find(function (item) { return String(item.id) === String(id); });
-    if (!row && currentUser() && window.sb) {
+    var user = currentUser();
+    if (!user || !window.sb) return;
+    var row = inbox.loadedUserId === user.id
+      ? inbox.rows.find(function (item) { return String(item.id) === String(id); })
+      : null;
+    if (!row) {
       var fetched = await window.sb.from('user_notifications')
         .select('id,kind,category,title,body,created_at,read_at,related_message_id,related_user_id,action_type,action_id')
-        .eq('id', id).eq('user_id', currentUser().id).maybeSingle();
+        .eq('id', id).eq('user_id', user.id).maybeSingle();
+      // Do not execute a notification action after the initiating account changed.
+      if (!currentUser() || currentUser().id !== user.id) return;
       if (!fetched.error && fetched.data) {
         row = fetched.data;
-        inbox.rows.unshift(row);
+        if (inbox.loadedUserId === user.id) inbox.rows.unshift(row);
       }
     }
-    if (!row) return;
+    if (!currentUser() || currentUser().id !== user.id || !row) return;
     markRead(id);
     closeInbox();
     if (row.category === 'payment') {
@@ -722,6 +730,8 @@ if (!currentUser() || typeof window.go !== 'function') {
       .update({ read_at: stamp })
       .eq('user_id', user.id)
       .is('read_at', null);
+    // The server update is scoped to the initiating UID; keep local UI equally scoped.
+    if (!currentUser() || currentUser().id !== user.id) return;
     if (result.error) {
       alert('Impossible de mettre à jour les notifications : ' + result.error.message);
       return;
