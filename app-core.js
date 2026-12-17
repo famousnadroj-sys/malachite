@@ -44,7 +44,7 @@ var profilePhotoSignedCache=Object.create(null);
 async function malRefreshProfilePhoto(img,userId,index){
  if(!img||!img.dataset||img.dataset.refreshing==='1')return;
  var failedUrl=img.src||'';
- if(img.dataset.malRefreshAttempts==='1'||img.dataset.malRefreshAttempt===failedUrl)return;
+ if(img.dataset.malRefreshAttempt===failedUrl)return;
  var p=mine&&mine.id===userId?mine:profs.find(function(x){return x&&x.id===userId});
  if(!p)return;
  var rawPhotos=Array.isArray(p.photos)?p.photos.filter(Boolean):[],raw=rawPhotos[index];
@@ -63,7 +63,6 @@ async function malRefreshProfilePhoto(img,userId,index){
   if(Array.isArray(p.photoUrls))p.photoUrls[index]=url;
   if(typeof malProfileViewerPhotos!=='undefined'&&malProfileViewerUser&&malProfileViewerUser.id===userId&&Array.isArray(malProfileViewerPhotos))malProfileViewerPhotos[index]=url;
   img.dataset.malRefreshAttempt=failedUrl;
-  img.dataset.malRefreshAttempts='1';
   img.src=url;
  }catch(error){console.warn('Renouvellement de la photo de profil différé.',error)}
  finally{img.dataset.refreshing='0'}
