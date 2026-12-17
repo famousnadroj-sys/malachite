@@ -11,7 +11,7 @@ test('profile viewer invalidates older asynchronous opens', () => {
 });
 
 test('profile viewer checks account and request identity after asynchronous reads', () => {
-  assert.match(source, /await sb\.from\('profiles'\)[\s\S]{0,300}if\s*\(!isCurrentOpen\(\)\)\s*return/);
+  assert.match(source, /await malRequestResult\(sb\.from\('profiles'\)[\s\S]{0,350}if\s*\(!isCurrentOpen\(\)\)\s*return/);
   assert.match(source, /await resolveProfilePhotos\(p\);\s*if\s*\(!isCurrentOpen\(\)\)\s*return/);
   assert.match(source, /if\s*\(!isCurrentOpen\(\)\)\s*return;\s*if\s*\(!p\)/);
 });
