@@ -84,9 +84,9 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing responsive mobile header and visible active-tab styling.");
   }
   if (!worker.includes('const cached = await cache.match("./")') ||
-      !worker.includes('Serve it immediately') ||
+      !worker.includes('const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";') ||
       !worker.includes('const cached = await cache.match(request)') ||
-      !worker.includes('Serve cached files immediately') ||
+      !worker.includes('if (!isAppHome)') ||
       !worker.includes('if (cached) return cached;')) {
     throw new Error("PR candidate service worker must serve the verified release shell and static assets from cache immediately.");
   }
