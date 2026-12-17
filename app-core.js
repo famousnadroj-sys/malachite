@@ -762,7 +762,7 @@ async function ensureMatchNotice(id){
  if(!q.data||!q.data.length){var w=await sb.from('messages').insert({a:id,texte:body});if(w.error)return}
  matchNoticeChecked[id]=true;
 }
-async function avis(ok){var uid=me&&me.id,target=open;if(!uid||!target)return;ans[target]=ok;var result=await sb.from('avis_match').upsert({autre:target,ok:ok});if(!me||me.id!==uid)return;if(result.error){console.warn('Enregistrement du Match',result.error);return}if(ok)hearts();lastSig='';if(open===target)loadChat()}
+async function avis(ok){var uid=me&&me.id,target=open;if(!uid||!target)return;var result=await sb.from('avis_match').upsert({autre:target,ok:ok});if(!me||me.id!==uid||open!==target)return;if(result.error){console.warn('Enregistrement du Match',result.error);return}ans[target]=ok;if(ok)hearts();lastSig='';loadChat()}
 async function compressChatImage(file){
  // Compacte les photos avant transfert, sans sacrifier la transparence PNG.
  if(!file||!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size<180*1024||!window.createImageBitmap)return {file:file,mime:file.type};
