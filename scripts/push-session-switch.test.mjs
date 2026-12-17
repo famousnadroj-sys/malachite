@@ -14,5 +14,5 @@ test('push status and device mutations stop after an account switch', () => {
   for (const action of ['status', 'unsubscribe', 'test', 'subscribe']) {
     assert.ok(source.includes('action:"'+action+'"'));
   }
-  assert.match(source, /await window\.sb\.functions\.invoke\("malachite-admin-push",\{body:\{action:"status"\}\}\);\s*if\(!samePushUser\(userId\)\)return/);
+  assert.match(source, /await malPushBoundedRequest\(window\.sb\.functions\.invoke\("malachite-admin-push",\{body:\{action:"status"\}\}\),10000,"Lecture du statut des notifications"\);\s*if\(!samePushUser\(userId\)\)return/);
 });
