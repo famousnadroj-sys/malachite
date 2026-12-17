@@ -27,6 +27,7 @@ jobs:
           node --test scripts/i18n-storage-access.test.mjs
           node --test scripts/settings-storage-access.test.mjs
           node --test scripts/copilot-observer-lifecycle.test.mjs
+          node --test scripts/avatar-ui-storage-access.test.mjs
           node --test scripts/push-session-switch.test.mjs
           node --test scripts/notification-account-switch.test.mjs
           node --check malachite-avatar-ui.js
