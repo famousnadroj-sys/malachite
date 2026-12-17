@@ -762,7 +762,7 @@ async function ensureMatchNotice(id){
  if(!q.data||!q.data.length){var w=await sb.from('messages').insert({a:id,texte:body});if(w.error)return}
  matchNoticeChecked[id]=true;
 }
-async function avis(ok){ans[open]=ok;await sb.from('avis_match').upsert({autre:open,ok:ok});if(ok)hearts();lastSig='';loadChat()}
+async function avis(ok){var uid=me&&me.id,target=open;if(!uid||!target)return;ans[target]=ok;var result=await sb.from('avis_match').upsert({autre:target,ok:ok});if(!me||me.id!==uid)return;if(result.error){console.warn('Enregistrement du Match',result.error);return}if(ok)hearts();lastSig='';if(open===target)loadChat()}
 async function compressChatImage(file){
  // Compacte les photos avant transfert, sans sacrifier la transparence PNG.
  if(!file||!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size<180*1024||!window.createImageBitmap)return {file:file,mime:file.type};
@@ -962,20 +962,20 @@ async function loadAdm(){
  return admLoadPromise;
 }
 async function trt(id,ok){
- if(!me||!await malCheckAdminAccess())return;
+ var uid=me&&me.id;if(!uid||!await malCheckAdminAccess()||!me||me.id!==uid)return;
  var reason=null;
  if(ok&&!confirm('As-tu vérifié auprès de l’opérateur que l’argent est réellement arrivé ? Confirmer ce paiement et activer l’offre ?'))return;
  if(!ok){reason=prompt('Motif du refus :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>500){alert('Le motif est obligatoire (500 caractères maximum).');return}}
  var buttons=Array.from(document.querySelectorAll('[data-payment-action="'+id+'"]'));buttons.forEach(function(b){b.disabled=true});
- try{var args={pid:id,accepter:ok};if(!ok)args.raison=reason;var r=await sb.rpc('traiter_paiement',args);if(r.error)throw r.error;
+ try{var args={pid:id,accepter:ok};if(!ok)args.raison=reason;var r=await sb.rpc('traiter_paiement',args);if(!me||me.id!==uid)return;if(r.error)throw r.error;
   if(r.data==='introuvable')alert('Ce paiement a déjà été traité ou n’est plus en attente.');
   else if(ok&&r.data!=='ok')alert('Paiement non confirmé : '+String(r.data));
   else if(ok){if(typeof toast==='function')toast('Paiement confirmé. Offre activée.');else alert('Paiement confirmé. Offre activée.')}
   else{if(typeof toast==='function')toast('Paiement refusé.');else alert('Paiement refusé.')}
   await loadAdm();
- }catch(e){alert('Action non effectuée : '+(e.message||'erreur inconnue'));await loadAdm()}
-}async function moderate(id,status){if(!me||!await malCheckAdminAccess())return;var r=await sb.from('signalements').update({statut:status,traite_par:me.id,traite_le:new Date().toISOString()}).eq('id',id);if(r.error){alert('Impossible de traiter le signalement : '+r.error.message);return}loadAdm()}
-async function suspendMember(id){if(!me||!await malCheckAdminAccess())return;var reason=prompt('Motif de suspension (300 caractères maximum) :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>300){alert('Le motif est obligatoire et limité à 300 caractères.');return}if(!confirm('Confirmer la suspension de ce compte ?'))return;var r=await sb.functions.invoke('admin-user-moderation',{body:{user_id:id,action:'suspend',reason:reason}});if(r.error){alert('Suspension impossible : '+(r.data&&r.data.error?r.data.error:r.error.message));return}alert('Suspension enregistrée et transmise à Auth.');await loadAdm()}
+ }catch(e){if(!me||me.id!==uid)return;alert('Action non effectuée : '+(e.message||'erreur inconnue'));await loadAdm()}
+}async function moderate(id,status){var uid=me&&me.id;if(!uid||!await malCheckAdminAccess()||!me||me.id!==uid)return;var r=await sb.from('signalements').update({statut:status,traite_par:uid,traite_le:new Date().toISOString()}).eq('id',id);if(!me||me.id!==uid)return;if(r.error){alert('Impossible de traiter le signalement : '+r.error.message);return}loadAdm()}
+async function suspendMember(id){var uid=me&&me.id;if(!uid||!await malCheckAdminAccess()||!me||me.id!==uid)return;var reason=prompt('Motif de suspension (300 caractères maximum) :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>300){alert('Le motif est obligatoire et limité à 300 caractères.');return}if(!confirm('Confirmer la suspension de ce compte ?'))return;if(!me||me.id!==uid)return;var r=await sb.functions.invoke('admin-user-moderation',{body:{user_id:id,action:'suspend',reason:reason}});if(!me||me.id!==uid)return;if(r.error){alert('Suspension impossible : '+(r.data&&r.data.error?r.data.error:r.error.message));return}alert('Suspension enregistrée et transmise à Auth.');await loadAdm()}
 async function toggleBlock(id){var uid=me&&me.id;if(!uid)return;var isBlocked=blocked.indexOf(id)>-1;if(!confirm(isBlocked?'Débloquer ce membre ?':'Bloquer ce membre ? Il ne pourra plus voir ton profil ni t’envoyer de messages.'))return;if(!me||me.id!==uid)return;var r=isBlocked?await sb.from('blocages').delete().eq('user_id',uid).eq('cible',id):await sb.from('blocages').insert({user_id:uid,cible:id});if(!me||me.id!==uid)return;if(r.error){alert('Action impossible : '+r.error.message);return}await load();if(!me||me.id!==uid)return;if(!isBlocked&&open===id){open=null;go('home')}else{if(open===id){blockedCheckedFor=null;await loadChat();if(!me||me.id!==uid)return}draw(true)}}
 var payOpen=false,subOn=false,msgReconnectTimer=null,msgReconnectAttempt=0;
 function handleOwnMessageEvent(payload){
@@ -1827,10 +1827,10 @@ async function up(el){
  catch(e){if(!me||me.id!==uid)return;await sb.storage.from('profile-photos').remove([path]);if(!me||me.id!==uid)return;msg='Photo non associée : '+e.message;draw()}
 }
 async function rm(i){
- var path=ph[i];if(!path)return;if(ph.length<=1){msg='Garde au moins une photo de profil visible.';return draw()}
+ var uid=me&&me.id,path=ph[i];if(!uid||!path)return;if(ph.length<=1){msg='Garde au moins une photo de profil visible.';return draw()}
  var next=ph.filter(function(x,k){return k!==i});
- try{await persistProfilePhotoList(next);var bucket=String(path).indexOf('/storage/v1/object/public/photos/')>=0?'photos':'profile-photos',stored=storagePath(bucket,path);if(bucket==='profile-photos')await sb.storage.from(bucket).remove([stored]);msg='Photo retirée du profil.';draw()}
- catch(e){msg='Mise à jour impossible : '+e.message;draw()}
+ try{await persistProfilePhotoList(next,uid);if(!me||me.id!==uid)return;var bucket=String(path).indexOf('/storage/v1/object/public/photos/')>=0?'photos':'profile-photos',stored=storagePath(bucket,path);if(bucket==='profile-photos')await sb.storage.from(bucket).remove([stored]);if(!me||me.id!==uid)return;msg='Photo retirée du profil.';draw()}
+ catch(e){if(!me||me.id!==uid)return;msg='Mise à jour impossible : '+e.message;draw()}
 }
 function profileSaveFeedback(t){msg=t;var e=$('malProfileMsg')||document.querySelector('.mal-own-note');if(e)e.textContent=t;}
 function stageProfilePhoto(el){var f=el.files&&el.files[0];if(!f)return;if(['image/jpeg','image/png','image/webp','image/gif'].indexOf(f.type)<0||f.size>5e6){profileSaveFeedback('Choisis une photo JPEG, PNG, WebP ou GIF de 5 Mo maximum.');el.value='';return}pendingProfileFile=f;if(pendingProfilePreview)URL.revokeObjectURL(pendingProfilePreview);pendingProfilePreview=URL.createObjectURL(f);var p=$('malProfilePhotoPreview');if(p){p.style.backgroundImage='url('+pendingProfilePreview+')';p.textContent=''}profileSaveFeedback('Photo prête. Appuie sur « Enregistrer mon profil » pour enregistrer ensemble tes informations et ta photo.')}
