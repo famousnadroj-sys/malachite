@@ -57,43 +57,55 @@ function openMalAvatarBuilder(forSignup){
 }
 async function malPersistAvatar3d(config,image){
  if(!me||!me.id)throw new Error('Session expirée. Reconnecte-toi.');
+ var userId=me.id;
  if(!config||typeof config!=='object'||typeof image!=='string'||image.indexOf('data:image/png;base64,')!==0)throw new Error('Export 3D invalide.');
  var blob=await fetch(image).then(function(r){return r.blob()});
+ if(!me||me.id!==userId)throw new Error('La session a changé. Relance l’enregistrement de ton avatar.');
  if(blob.size>5*1024*1024)throw new Error('L’image de l’avatar dépasse 5 Mo.');
- var path=me.id+'/avatar-'+Date.now()+'.png';
+ var path=userId+'/avatar-'+Date.now()+'.png';
  var upload=await sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',upsert:false});
  if(upload.error)throw upload.error;
  var avatar={type:'humanforge-3d',version:1,config:config,imagePath:path};
  try{
-  if(mine&&mine.id){
+  if(!me||me.id!==userId){await sb.storage.from('profile-photos').remove([path]);throw new Error('La session a changé. Relance l’enregistrement de ton avatar.')}
+  if(mine&&mine.id===userId){
    var r=await sb.rpc('update_my_avatar',{p_avatar:avatar});
    if(r.error)throw r.error;if(!r.data)throw new Error('Profil introuvable.');
+   if(!me||me.id!==userId)return;
    mine=Object.assign({},mine,r.data);try{await resolveProfilePhotos(mine)}catch(photoError){console.warn('Avatar enregistré; actualisation des autres photos différée.',photoError)}
-   var ix=profs.findIndex(function(p){return p.id===me.id});if(ix>=0)profs[ix]=mine;else profs.push(mine);
-  }else{malAvatar3dDraft=avatar;profileDraft.avatar=avatar}
+   if(!me||me.id!==userId)return;
+   var ix=profs.findIndex(function(p){return p.id===userId});if(ix>=0)profs[ix]=mine;else profs.push(mine);
+  }else if(!mine||!mine.id){if(!me||me.id!==userId)throw new Error('La session a changé.');malAvatar3dDraft=avatar;profileDraft.avatar=avatar}
+  else throw new Error('Le profil actif ne correspond plus à la session.');
+  if(!me||me.id!==userId)return;
   malAvatarTouched=false;if(malAvatarPreloadFrame&&malAvatarPreloadFrame.contentWindow)malAvatarPreloadFrame.contentWindow.postMessage({source:'malachite-avatar-parent',type:'saved'},location.origin);closeMalAvatarBuilder();tab='me';profileEditing=false;msg='Ton avatar 3D est enregistré et affiché sur ton profil.';draw(false);
- }catch(e){await sb.storage.from('profile-photos').remove([path]);throw e}
+ }catch(e){if(me&&me.id===userId)await sb.storage.from('profile-photos').remove([path]);throw e}
 }
 var malPendingAvatarAttachBusy=false;
 async function malAttachPendingSignupAvatar(){
  if(!me||!me.id||malPendingAvatarAttachBusy)return;
+ var userId=me.id,email=String(me.email||'').toLowerCase();
  malPendingAvatarAttachBusy=true;
  try{
- var key='malachite-pending-avatar:'+String(me.email||'').toLowerCase(),raw='';
+ var key='malachite-pending-avatar:'+email,raw='';
  try{raw=localStorage.getItem(key)||''}catch(_){return}
  if(!raw)return;
  var saved;try{saved=JSON.parse(raw)}catch(_){localStorage.removeItem(key);return}
  if(!saved||!saved.config||typeof saved.image!=='string'||saved.image.indexOf('data:image/png;base64,')!==0)return;
  var blob=await fetch(saved.image).then(function(r){return r.blob()});
+ if(!me||me.id!==userId)throw new Error('La session a changé; avatar en attente conservé.');
  if(blob.size>5*1024*1024)throw new Error('Avatar trop volumineux.');
- var path=me.id+'/avatar-'+Date.now()+'.png';
+ var path=userId+'/avatar-'+Date.now()+'.png';
  var up=await sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',upsert:false});
  if(up.error)throw up.error;
+ if(!me||me.id!==userId){await sb.storage.from('profile-photos').remove([path]);throw new Error('La session a changé; avatar en attente conservé.')}
  var avatar={type:'humanforge-3d',version:1,config:saved.config,imagePath:path};
  var result=await sb.rpc('update_my_avatar',{p_avatar:avatar});
  if(result.error||!result.data){await sb.storage.from('profile-photos').remove([path]);throw result.error||new Error('Profil non prêt.')}
+ if(!me||me.id!==userId)return;
  mine=Object.assign({},mine||{},result.data);await resolveProfilePhotos(mine);
- var idx=profs.findIndex(function(p){return p.id===me.id});if(idx>=0)profs[idx]=mine;else profs.push(mine);
+ if(!me||me.id!==userId)return;
+ var idx=profs.findIndex(function(p){return p.id===userId});if(idx>=0)profs[idx]=mine;else profs.push(mine);
  localStorage.removeItem(key);
  }finally{malPendingAvatarAttachBusy=false}
 }
