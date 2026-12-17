@@ -666,7 +666,7 @@ if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
 }
 if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
     !calls.includes('if(!CALL_PROVIDER_ENABLED)return false;') ||
-    !calls.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus(true))){alert(') ||
+    !calls.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus(true))){if(!me||me.id!==uid)return;alert(') ||
     !calls.includes("CALL_PROVIDER_ENABLED?'<option value=\"Appels\">") ||
     !calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
     !calls.includes("s.src=scriptUrl") || !runtimeSource.includes("https://8x8.vc/'+appId+'/external_api.js") ||
