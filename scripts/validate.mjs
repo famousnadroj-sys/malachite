@@ -1452,6 +1452,14 @@ if (navigationTests.status !== 0) {
 }
 process.stdout.write(navigationTests.stdout || '');
 
+const callsSessionTests = spawnSync(process.execPath, ['--test', 'scripts/calls-session-lifecycle.test.mjs'], { encoding: 'utf8' });
+if (callsSessionTests.status !== 0) {
+  process.stderr.write(callsSessionTests.stdout || '');
+  process.stderr.write(callsSessionTests.stderr || '');
+  throw new Error('Call session lifecycle regression tests failed.');
+}
+process.stdout.write(callsSessionTests.stdout || '');
+
 const callRuntimeTests = spawnSync(process.execPath, ['--test', 'scripts/call-runtime.test.mjs'], { encoding: 'utf8' });
 if (callRuntimeTests.status !== 0) {
   process.stderr.write(callRuntimeTests.stdout || '');
