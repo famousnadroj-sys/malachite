@@ -51,3 +51,18 @@ test('profile viewer ignores late profile and photo results from a previous sess
   assert.match(block, /await Promise\.race\([\s\S]*?if\(!me\|\|me\.id!==uid\)return/);
   assert.match(block, /if\(!me\|\|me\.id!==uid\)return;\n var owner=p\.id===uid/);
 });
+
+test('Match decisions and admin moderation remain bound to the initiating account', () => {
+  assert.match(source, /async function avis\(ok\)\{var uid=me&&me\.id,target=open/);
+  assert.match(source, /avis_match'\)\.upsert\(\{autre:target,ok:ok\}\);if\(!me\|\|me\.id!==uid\)return/);
+  assert.match(source, /async function trt\(id,ok\)\{\n var uid=me&&me\.id/);
+  assert.match(source, /traiter_paiement',args\);if\(!me\|\|me\.id!==uid\)return/);
+  assert.match(source, /async function moderate\(id,status\)\{var uid=me&&me\.id/);
+  assert.match(source, /async function suspendMember\(id\)\{var uid=me&&me\.id/);
+  assert.match(source, /admin-user-moderation'[\s\S]*?if\(!me\|\|me\.id!==uid\)return/);
+});
+
+test('removing a profile photo uses the original account identity', () => {
+  assert.match(source, /async function rm\(i\)\{\n var uid=me&&me\.id,path=ph\[i\]/);
+  assert.match(source, /await persistProfilePhotoList\(next,uid\);if\(!me\|\|me\.id!==uid\)return/);
+});
