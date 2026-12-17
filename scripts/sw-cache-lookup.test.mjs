@@ -8,7 +8,7 @@ const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
 test('published releases advance the cache key so installed clients fetch the new shell', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v264";/);
+  assert.match(worker, /const CACHE = "malachite-static-v265";/);
   assert.match(worker, /const APP_SHELL = \[/);
   assert.match(worker, /const INSTALL_SHELL = \[/);
 });
@@ -104,9 +104,11 @@ test('foreground resume invalidates stale profile reads and rebuilds realtime co
 });
 
 test('profile and notification refreshes have bounded network waits', () => {
-  assert.match(app, /async function retryProfileQuery\(makeQuery,timeoutMs\)/);
+  assert.ok(app.includes('async function retryProfileQuery(makeQuery,timeoutMs)'));
+  assert.ok(app.includes('Promise.race([Promise.resolve(query),timeoutPromise])'));
+  assert.ok(app.includes("reject(new Error('Lecture Supabase interrompue après '+timeout+' ms.'))"));
+  assert.ok(app.includes('if(controller)controller.abort();'));
   assert.match(app, /for\(var attempt=0;attempt<2;attempt\+\+\)/);
-  assert.match(app, /AbortSignal\.timeout\(timeoutMs\|\|5500\)/);
   assert.match(app, /if\(r\.error\)\{msg='Impossible de charger les rendez-vous/);
   assert.match(ux, /AbortSignal\.timeout\(15000\)/);
   assert.match(ux, /query\.abortSignal\(notificationSignal\)/);
