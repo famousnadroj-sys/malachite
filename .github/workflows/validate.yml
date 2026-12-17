@@ -27,6 +27,7 @@ jobs:
           node --test scripts/profile-photo-signed-url-refresh.test.mjs
           node --test scripts/profile-query-timeout.test.mjs
           node --test scripts/navigation-request-timeouts.test.mjs
+          node --test scripts/chat-list-refresh-render.test.mjs
           node --test scripts/i18n-storage-access.test.mjs
           node --test scripts/settings-storage-access.test.mjs
           node --test scripts/copilot-observer-lifecycle.test.mjs
