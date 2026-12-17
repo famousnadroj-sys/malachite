@@ -34,7 +34,7 @@ test('large and small media uploads verify the initiating session', () => {
   const block = source.slice(start, end);
   assert.match(block, /async function uploadChatAsset\(path,file,forcedType,expectedUid\)/);
   assert.match(block, /if\(!uid\|\|!me\|\|me\.id!==uid\)/);
-  assert.match(block, /if\(!me\|\|me\.id!==uid\)throw new Error\('La session a changé pendant le transfert/);
+  assert.match(block, /if\(!me\|\|me\.id!==uid\)\{await malRequestResult\(sb\.storage\.from\('chat-media'\)\.remove\(\[path\]\),5000,'Nettoyage du média'\);throw new Error\('La session a changé pendant le transfert/);
   assert.match(block, /session\.user\.id!==uid/);
   assert.match(block, /upload\.abort\(true\)/);
   assert.match(block, /if\(!me\|\|me\.id!==uid\)\{reject\(new Error\('La session a changé pendant le transfert/);
