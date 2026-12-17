@@ -551,7 +551,7 @@ async function signupNext(){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email||''))return showFieldError('suEmail','Saisis une adresse e-mail valide.');
   if((d.password||'').length<8)return showFieldError('suPassword','8 caractères minimum.');
   if(d.password!==d.passwordConfirm)return showFieldError('suPasswordConfirm','Les deux mots de passe ne correspondent pas.');
-  var check=await sb.functions.invoke('username-login',{body:{action:'check',username:d.username}});
+  var check=await malRequestResult(sb.functions.invoke('username-login',{body:{action:'check',username:d.username}}),10000,'Vérification du nom d’utilisateur');
   if(check.error||!check.data)return showFieldError('suUsername','Vérification impossible pour le moment. Réessaie.');
   if(!check.data.available)return showFieldError('suUsername','Ce nom est déjà utilisé. Choisis-en un autre.');
  }
@@ -577,7 +577,7 @@ async function auth(){
    if(!d.consent)return showFieldError('malConsent','Tu dois accepter les conditions pour créer ton compte.');
    pendingSignupEmail=d.email;pendingProfileFile=pendingSignupPhoto;pendingProfilePreview=pendingSignupPreview;
    var metadata={prenom:d.prenom,username:d.username,nom_complet:d.prenom,telephone:d.telephone||'',age:age,profession:d.profession||'',genre:d.genre||'H',commune:d.commune||'Lubumbashi',quartier:'',bio:d.bio||'',profile_visibility:'public',relation_pref:d.relation||'Amour',malachite_consent:true,referrer_id:malReferralId||null};
-   var r=await sb.auth.signUp({email:d.email,password:d.password,options:{data:metadata}});
+   var r=await malBoundedRequest(sb.auth.signUp({email:d.email,password:d.password,options:{data:metadata}}),15000,'Création du compte');
    if(r.error)throw r.error;
    if(!r.data.session){
     loginPrefillEmail=d.email;mode='in';signupDraft={};msg='Compte créé. Vérifie ta boîte e-mail et clique sur le lien de confirmation. Ensuite, connecte-toi avec ton e-mail ou ton nom d’utilisateur.';
@@ -589,12 +589,12 @@ async function auth(){
    if(!ident)return showFieldError('loginId','Saisis ton e-mail ou ton nom d’utilisateur.');
    if(!p)return showFieldError('pw','Saisis ton mot de passe.');
    if(ident.indexOf('@')>-1){
-    var r=await sb.auth.signInWithPassword({email:ident,password:p});
+    var r=await malBoundedRequest(sb.auth.signInWithPassword({email:ident,password:p}),12000,'Connexion au compte');
     if(r.error)throw r.error;
    }else{
-    var r=await sb.functions.invoke('username-login',{body:{username:ident,password:p}});
+    var r=await malBoundedRequest(sb.functions.invoke('username-login',{body:{username:ident,password:p}}),12000,'Connexion avec le nom d’utilisateur');
     if(r.error||!r.data||!r.data.session)throw new Error(r.data&&r.data.error?r.data.error:(r.error&&r.error.message)||'Identifiants incorrects.');
-    var set=await sb.auth.setSession({access_token:r.data.session.access_token,refresh_token:r.data.session.refresh_token});
+    var set=await malBoundedRequest(sb.auth.setSession({access_token:r.data.session.access_token,refresh_token:r.data.session.refresh_token}),10000,'Ouverture de la session');
     if(set.error)throw set.error;
    }
    loginPrefillEmail='';tab='home';msg='';
@@ -607,7 +607,7 @@ async function auth(){
   else{msg=raw;var ae=$('ae');if(ae)ae.textContent=msg}
  }finally{unlock()}
 }
-async function out(){await sb.auth.signOut()}
+async function out(){try{var result=await malBoundedRequest(sb.auth.signOut(),8000,'Déconnexion');if(result&&result.error)throw result.error}catch(error){console.warn('Déconnexion non confirmée',error);msg='Déconnexion impossible pour le moment. Réessaie.';draw(true)}}
 function mascotHint(){return '<aside class="mascot-hint" aria-label="Conseil Malachite"><div class="mascot" role="img" aria-label="Mascotte Malachite"><i class="eyes"></i><i class="smile"></i><span class="heart">💗</span></div><div><b>Un petit conseil de Malachite</b><div class="note">Prends le temps de découvrir les personnes et reste toi-même. Les belles rencontres commencent par une conversation sincère.</div></div></aside>'}
 function discoverCard(p){
  var photos=(p.photoUrls||[]).filter(Boolean),cover=(p.avatar&&p.avatar.type==='humanforge-3d'&&p.avatar.imageUrl)||photos[0]||'',locked=!!p.profile_private;
@@ -888,7 +888,7 @@ async function sendChatMediaFast(file,opts){
    var node=temp?document.querySelector('[data-message-id="'+temp.id+'"]'):null;if(node)node.remove();
    setChatUploadStatus('Échec : '+(error&&error.message?error.message:'envoi impossible'));
   }
-  if(uploaded&&path){try{await sb.storage.from('chat-media').remove([path])}catch(cleanup){}}
+  if(uploaded&&path){await malRequestResult(sb.storage.from('chat-media').remove([path]),5000,'Nettoyage du média temporaire')}
   return null;
  }
 }
@@ -907,9 +907,9 @@ function loadTusClient(){
 async function uploadChatAsset(path,file,forcedType,expectedUid){
  var uid=expectedUid||me&&me.id;if(!uid||!me||me.id!==uid)throw new Error('La session a changé avant le transfert.');
  if(file.size<=6*1024*1024){
-  var standard=await sb.storage.from('chat-media').upload(path,file,{contentType:forcedType||file.type||'application/octet-stream',upsert:false,cacheControl:'31536000'});
-  if(!me||me.id!==uid)throw new Error('La session a changé pendant le transfert.');
-  if(standard.error)throw standard.error;
+  var standard=await malRequestResult(sb.storage.from('chat-media').upload(path,file,{contentType:forcedType||file.type||'application/octet-stream',upsert:false,cacheControl:'31536000'}),20000,'Envoi du média');
+  if(!me||me.id!==uid){await malRequestResult(sb.storage.from('chat-media').remove([path]),5000,'Nettoyage du média');throw new Error('La session a changé pendant le transfert.')}
+  if(standard.error){await malRequestResult(sb.storage.from('chat-media').remove([path]),5000,'Nettoyage du média');throw standard.error}
   return standard.data;
  }
  await loadTusClient();if(!me||me.id!==uid)throw new Error('La session a changé pendant le chargement du module de transfert.');
@@ -917,17 +917,19 @@ async function uploadChatAsset(path,file,forcedType,expectedUid){
  var sessionResult=await malReadSessionWithRetry(),session=sessionResult.data&&sessionResult.data.session;
  if(sessionResult.error||!session||!session.access_token||!session.user||session.user.id!==uid||!me||me.id!==uid)throw new Error('La session utilisateur a changé ou a expiré. Reconnecte-toi puis réessaie.');
  return await new Promise(function(resolve,reject){
-  var upload=new window.tus.Upload(file,{
+  var upload,uploadTimer=0;
+  upload=new window.tus.Upload(file,{
    endpoint:'https://tscsmemsvgacqioncash.storage.supabase.co/storage/v1/upload/resumable',
    retryDelays:[0,1000,3000,5000,10000],
    headers:{authorization:'Bearer '+session.access_token,apikey:'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0'},
    uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,chunkSize:6*1024*1024,
    metadata:{bucketName:'chat-media',objectName:path,contentType:forcedType||file.type||'application/octet-stream',cacheControl:'31536000'},
-   onError:function(error){reject(error)},
-   onProgress:function(sent,total){if(!me||me.id!==uid){upload.abort(true);reject(new Error('La session a changé pendant le transfert.'));return}var el=$('chatUploadStatus');if(el)el.textContent='Transfert… '+Math.round(sent/total*100)+'%'},
-   onSuccess:function(){if(!me||me.id!==uid){reject(new Error('La session a changé pendant le transfert.'));return}resolve({path:path})}
+   onError:function(error){if(uploadTimer)clearTimeout(uploadTimer);reject(error)},
+   onProgress:function(sent,total){if(!me||me.id!==uid){if(uploadTimer)clearTimeout(uploadTimer);upload.abort(true);reject(new Error('La session a changé pendant le transfert.'));return}var el=$('chatUploadStatus');if(el)el.textContent='Transfert… '+Math.round(sent/total*100)+'%'},
+   onSuccess:function(){if(uploadTimer)clearTimeout(uploadTimer);if(!me||me.id!==uid){reject(new Error('La session a changé pendant le transfert.'));return}resolve({path:path})}
   });
-  upload.start();
+  uploadTimer=setTimeout(function(){try{upload.abort(true)}catch(_){}reject(new Error('Le transfert du média a dépassé le délai autorisé. Réessaie avec un fichier plus léger ou une meilleure connexion.'))},180000);
+  try{upload.start()}catch(error){if(uploadTimer)clearTimeout(uploadTimer);reject(error)}
  });
 }
 function setChatUploadStatus(text){var el=$('chatUploadStatus');if(el)el.textContent=text||''}
@@ -958,7 +960,7 @@ async function malCheckAdminAccess(){
  if(malAdminCheckPromise&&malAdminCheckFor===uid)return malAdminCheckPromise;
  malAdminCheckFor=uid;
  var pending=(async function(){
-  var result=await sb.rpc('malachite_ai_manager_is_admin');
+  var result=await malRequestResult(sb.rpc('malachite_ai_manager_is_admin'),10000,'Vérification des droits administrateur');if(result.error)throw result.error;
   if(result.error)throw result.error;
   var allowed=result.data===true;
   if(me&&me.id===uid){
@@ -1010,16 +1012,16 @@ async function trt(id,ok){
  if(ok&&!confirm('As-tu vérifié auprès de l’opérateur que l’argent est réellement arrivé ? Confirmer ce paiement et activer l’offre ?'))return;
  if(!ok){reason=prompt('Motif du refus :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>500){alert('Le motif est obligatoire (500 caractères maximum).');return}}
  var buttons=Array.from(document.querySelectorAll('[data-payment-action="'+id+'"]'));buttons.forEach(function(b){b.disabled=true});
- try{var args={pid:id,accepter:ok};if(!ok)args.raison=reason;var r=await sb.rpc('traiter_paiement',args);if(!me||me.id!==uid)return;if(r.error)throw r.error;
+ try{var args={pid:id,accepter:ok};if(!ok)args.raison=reason;var r=await malBoundedRequest(sb.rpc('traiter_paiement',args),12000,'Traitement du paiement');if(!me||me.id!==uid)return;if(r.error)throw r.error;
   if(r.data==='introuvable')alert('Ce paiement a déjà été traité ou n’est plus en attente.');
   else if(ok&&r.data!=='ok')alert('Paiement non confirmé : '+String(r.data));
   else if(ok){if(typeof toast==='function')toast('Paiement confirmé. Offre activée.');else alert('Paiement confirmé. Offre activée.')}
   else{if(typeof toast==='function')toast('Paiement refusé.');else alert('Paiement refusé.')}
   await loadAdm();
  }catch(e){if(!me||me.id!==uid)return;alert('Action non effectuée : '+(e.message||'erreur inconnue'));await loadAdm()}
-}async function moderate(id,status){var uid=me&&me.id;if(!uid||!await malCheckAdminAccess()||!me||me.id!==uid)return;var r=await sb.from('signalements').update({statut:status,traite_par:uid,traite_le:new Date().toISOString()}).eq('id',id);if(!me||me.id!==uid)return;if(r.error){alert('Impossible de traiter le signalement : '+r.error.message);return}loadAdm()}
-async function suspendMember(id){var uid=me&&me.id;if(!uid||!await malCheckAdminAccess()||!me||me.id!==uid)return;var reason=prompt('Motif de suspension (300 caractères maximum) :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>300){alert('Le motif est obligatoire et limité à 300 caractères.');return}if(!confirm('Confirmer la suspension de ce compte ?'))return;if(!me||me.id!==uid)return;var r=await sb.functions.invoke('admin-user-moderation',{body:{user_id:id,action:'suspend',reason:reason}});if(!me||me.id!==uid)return;if(r.error){alert('Suspension impossible : '+(r.data&&r.data.error?r.data.error:r.error.message));return}alert('Suspension enregistrée et transmise à Auth.');await loadAdm()}
-async function toggleBlock(id){var uid=me&&me.id;if(!uid)return;var isBlocked=blocked.indexOf(id)>-1;if(!confirm(isBlocked?'Débloquer ce membre ?':'Bloquer ce membre ? Il ne pourra plus voir ton profil ni t’envoyer de messages.'))return;if(!me||me.id!==uid)return;var r=isBlocked?await sb.from('blocages').delete().eq('user_id',uid).eq('cible',id):await sb.from('blocages').insert({user_id:uid,cible:id});if(!me||me.id!==uid)return;if(r.error){alert('Action impossible : '+r.error.message);return}await load();if(!me||me.id!==uid)return;if(!isBlocked&&open===id){open=null;go('home')}else{if(open===id){blockedCheckedFor=null;await loadChat();if(!me||me.id!==uid)return}draw(true)}}
+}async function moderate(id,status){var uid=me&&me.id;if(!uid||!await malCheckAdminAccess()||!me||me.id!==uid)return;var r=await malRequestResult(sb.from('signalements').update({statut:status,traite_par:uid,traite_le:new Date().toISOString()}).eq('id',id),10000,'Traitement du signalement');if(!me||me.id!==uid)return;if(r.error){alert('Impossible de traiter le signalement : '+r.error.message);return}loadAdm()}
+async function suspendMember(id){var uid=me&&me.id;if(!uid||!await malCheckAdminAccess()||!me||me.id!==uid)return;var reason=prompt('Motif de suspension (300 caractères maximum) :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>300){alert('Le motif est obligatoire et limité à 300 caractères.');return}if(!confirm('Confirmer la suspension de ce compte ?'))return;if(!me||me.id!==uid)return;var r=await malRequestResult(sb.functions.invoke('admin-user-moderation',{body:{user_id:id,action:'suspend',reason:reason}}),12000,'Suspension du compte');if(!me||me.id!==uid)return;if(r.error){alert('Suspension impossible : '+(r.data&&r.data.error?r.data.error:r.error.message));return}alert('Suspension enregistrée et transmise à Auth.');await loadAdm()}
+async function toggleBlock(id){var uid=me&&me.id;if(!uid)return;var isBlocked=blocked.indexOf(id)>-1;if(!confirm(isBlocked?'Débloquer ce membre ?':'Bloquer ce membre ? Il ne pourra plus voir ton profil ni t’envoyer de messages.'))return;if(!me||me.id!==uid)return;var r=await malRequestResult(isBlocked?sb.from('blocages').delete().eq('user_id',uid).eq('cible',id):sb.from('blocages').insert({user_id:uid,cible:id}),10000,isBlocked?'Déblocage du membre':'Blocage du membre');if(!me||me.id!==uid)return;if(r.error){alert('Action impossible : '+r.error.message);return}await load();if(!me||me.id!==uid)return;if(!isBlocked&&open===id){open=null;go('home')}else{if(open===id){blockedCheckedFor=null;await loadChat();if(!me||me.id!==uid)return}draw(true)}}
 var payOpen=false,subOn=false,msgReconnectTimer=null,msgReconnectAttempt=0;
 function handleOwnMessageEvent(payload){
  var row=payload&&payload.new;if(!row||!me||(row.de!==me.id&&row.a!==me.id))return;
@@ -1143,7 +1145,7 @@ function matchExperience(){
 async function openReceivedLikes(){
  if(matchLikesBusy)return;matchLikesBusy=true;
  try{
-  var r=await sb.rpc('match_received_likes');if(r.error)throw r.error;
+  var r=await malBoundedRequest(sb.rpc('match_received_likes'),10000,'Chargement des likes reçus');if(r.error)throw r.error;
   receivedLikesData=r.data||{};var ids=receivedLikesData.ids||[],rows=ids.map(function(id){return prof(id)}).filter(Boolean);
   var d=document.createElement('div');d.className='wel';d.style.zIndex='9999';
   d.innerHTML='<div class="box list" style="width:min(100%,520px);max-height:82vh;overflow:auto;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><span class="ml-auth-kicker">MALACHITE MATCH</span><h2 style="margin:4px 0">Les personnes intéressées 💗</h2></div><button type="button" aria-label="Fermer" onclick="this.closest(\'.wel\').remove()">✕</button></div><p class="note">'+(receivedLikesData.premium?'Voici toutes les personnes qui ont aimé ton profil.': 'Voici un aperçu gratuit. Premium permet de consulter la liste complète.')+'</p>'+(rows.length?'<div class="list">'+rows.map(function(p){return '<button type="button" class="conv" style="text-align:left" onclick="this.closest(\'.wel\').remove();viewProf(\''+esc(p.id)+'\')">'+av(p)+'<span style="margin-left:10px"><b>'+esc(p.prenom||'Membre')+(p.age?', '+esc(p.age):'')+'</b><small class="sub" style="display:block">'+esc(p.commune||'Lubumbashi')+'</small></span><span style="margin-left:auto">Voir →</span></button>'}).join('')+'</div>':'<p class="note">Aucun like reçu pour le moment. Quand quelqu’un aimera ton profil, tu le verras ici.</p>')+(receivedLikesData.locked?'<div class="box" style="margin-top:12px"><b>'+Number(receivedLikesData.locked)+' autres personnes</b><p class="note">Passe à Premium pour découvrir toute la liste.</p><button class="b1" onclick="this.closest(\'.wel\').remove();go(\'offres\')">Découvrir Premium</button></div>':'')+'<button style="width:100%;margin-top:12px" onclick="this.closest(\'.wel\').remove()">Fermer</button></div>';
@@ -1162,7 +1164,7 @@ async function swipe(d){
  var id=el.dataset.id;el.dataset.busy='1';
  try{
   try{navigator.vibrate&&navigator.vibrate(d>0?[20,40,20]:10)}catch(e){}
-  var saved=await sb.from('avis_match').upsert({autre:id,ok:d>0},{onConflict:'user_id,autre'});
+  var saved=await malBoundedRequest(sb.from('avis_match').upsert({autre:id,ok:d>0},{onConflict:'user_id,autre'}),10000,'Enregistrement du choix Match');
   if(saved.error){
    el.dataset.busy='';await loadMatchData();
    var message=/match_like_limit_reached/.test(saved.error.message)?'Tu as utilisé tes 10 likes gratuits du jour. Passe à Premium pour continuer.':'Ton choix n’a pas été enregistré. Vérifie ta connexion et réessaie.';
@@ -1170,7 +1172,7 @@ async function swipe(d){
   }
   ans[id]=d>0;
   el.style.transition='transform .35s,opacity .35s';el.style.transform='translateX('+(d*130)+'vw) rotate('+(d*25)+'deg)';el.style.opacity=0;
-  if(d>0){hearts();await loadMatchData();var m=await sb.rpc('est_match',{p_autre:id});if(!m.error&&m.data){cel[id]=1;celebrate(id)}}
+  if(d>0){hearts();await loadMatchData();var m=await malRequestResult(sb.rpc('est_match',{p_autre:id}),8000,'Vérification du Match');if(!m.error&&m.data){cel[id]=1;celebrate(id)}}
   setTimeout(function(){draw(true)},250);
  }catch(error){
   el.dataset.busy='';console.warn('Action Match non terminée',error);
@@ -1447,14 +1449,14 @@ async function openLinkedMessage(userId,messageId){
  }
  if(!me||me.id!==uid||open!==target||tab!=='chat')return;
  try{
-  var result=await sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url')
+  var result=await malBoundedRequest(sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url')
    .or('and(de.eq.'+uid+',a.eq.'+target+'),and(de.eq.'+target+',a.eq.'+uid+')')
-   .lte('id',targetMessage).order('id',{ascending:false}).limit(60);
+   .lte('id',targetMessage).order('id',{ascending:false}).limit(60),12000,'Ouverture du message ciblé');
   if(!me||me.id!==uid)return;
   if(result.error)throw result.error;
   var rows=(result.data||[]);
   if(!rows.some(function(row){return Number(row.id)===targetMessage})){
-   var exact=await sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url').eq('id',targetMessage).maybeSingle();
+   var exact=await malBoundedRequest(sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url').eq('id',targetMessage).maybeSingle(),8000,'Vérification du message ciblé');
    if(!me||me.id!==uid)return;
    if(exact.error||!exact.data||!((exact.data.de===me.id&&exact.data.a===target)||(exact.data.de===target&&exact.data.a===me.id))){
     console.warn('Message lié introuvable ou inaccessible',exact.error||'not found');return;
@@ -1687,7 +1689,7 @@ function setStar(i){star=i;document.querySelectorAll('#st button').forEach(funct
 function referralsAdmin(){return '<h2>🔗 Parrainages ('+referralRows.length+')</h2><p class="note">Chaque inscription confirmée est associée une seule fois au compte qui a partagé le lien.</p><div class="list">'+(referralRows.length?referralRows.map(function(x){return '<div class="card"><b>'+esc(x.referred_name||'Nouveau membre')+(x.referred_username?' · @'+esc(x.referred_username):'')+'</b><div class="sub">Invité par '+esc(x.referrer_name||'Membre')+(x.referrer_username?' · @'+esc(x.referrer_username):'')+'</div><div class="note">Inscription : '+new Date(x.joined_at).toLocaleString('fr-FR')+'</div></div>'}).join(''):'<p class="note">Aucun parrainage enregistré pour le moment.</p>')+'</div>'}
 function avisList(){var avg=avs.length?(avs.reduce(function(a,x){return a+x.note},0)/avs.length).toFixed(1):'–';return '<h2>⭐ Avis des membres ('+avs.length+' · moyenne '+avg+'/5)</h2><div class="list">'+(avs.length?avs.map(function(x){var p=prof(x.user_id)||{};return '<div class="card"><div><b>'+esc(p.prenom||'Membre')+'</b> · '+'★'.repeat(x.note)+'☆'.repeat(5-x.note)+(x.categorie?' · '+esc(x.categorie):'')+'</div>'+(x.message?'<div>'+esc(x.message)+'</div>':'')+'<div class="note">'+ago(x.created_at)+'</div></div>'}).join(''):'<p class="note">Aucun avis pour l’instant.</p>')+'</div>'}
 function reportsAdmin(){var n=sigs.filter(function(x){return x.statut==='nouveau'}).length;return '<h2>🚩 Signalements ('+n+' nouveaux)</h2><div class="list">'+(sigs.length?sigs.map(function(x){var reporter=prof(x.de)||{},target=prof(x.profil)||{};return '<div class="card"><b>'+esc(target.prenom||'Profil indisponible')+'</b><div class="sub">Signalé par '+esc(reporter.prenom||'Membre')+' · '+ago(x.created_at)+'</div><div>'+esc(x.motif||'Motif non précisé')+'</div><div class="sub">État : '+esc(x.statut||'nouveau')+'</div>'+(x.statut==='nouveau'?'<div class="acts"><button class="b1" onclick="moderate('+x.id+',\'examine\')">Examiner</button><button onclick="moderate('+x.id+',\'rejete\')">Classer sans suite</button></div>':'')+(x.profil&&x.profil!==me.id?'<button class="err" onclick="suspendMember(\''+esc(x.profil)+'\')">🚫 Suspendre ce compte</button>':'')+'</div>'}).join(''):'<p class="note">Aucun signalement.</p>')+'</div>'}
-async function unsuspendMember(id){if(!confirm('Réactiver ce compte ?'))return;var r=await sb.functions.invoke('admin-user-moderation',{body:{user_id:id,action:'unsuspend'}});if(r.error){alert('Réactivation impossible : '+(r.data&&r.data.error?r.data.error:r.error.message));return}alert('Suspension levée.');await loadAdm()}
+async function unsuspendMember(id){var uid=me&&me.id;if(!uid||!await malCheckAdminAccess()||!me||me.id!==uid||!confirm('Réactiver ce compte ?'))return;var r=await malRequestResult(sb.functions.invoke('admin-user-moderation',{body:{user_id:id,action:'unsuspend'}}),12000,'Réactivation du compte');if(!me||me.id!==uid)return;if(r.error){alert('Réactivation impossible : '+(r.data&&r.data.error?r.data.error:r.error.message));return}alert('Suspension levée.');await loadAdm()}
 function suspensionsAdmin(){return '<h2>Comptes suspendus ('+admSuspensions.length+')</h2><div class="list">'+(admSuspensions.length?admSuspensions.map(function(x){var p=prof(x.user_id)||{};return '<div class="card"><b>'+esc(p.prenom||'Compte')+'</b><div class="sub">Depuis '+ago(x.depuis)+'</div><div>'+esc(x.motif||'Motif non précisé')+'</div><button class="b1" onclick="unsuspendMember(&quot;'+esc(x.user_id)+'&quot;)">Réactiver le compte</button></div>'}).join(''):'<p class="note">Aucun compte suspendu.</p>')+'</div>'}
 var malAdminPage='payments',malSettingsPage='support';
 function malSetAdminPage(page){if(['payments','members','copilots','settings'].indexOf(page)<0)return;malAdminPage=page;draw(true);if(page!=='copilots')loadAdm()}
@@ -1870,7 +1872,7 @@ async function up(el){
  if(upload.error){msg='Photo non envoyée : '+upload.error.message;return draw()}
  var next=ph.concat([path]);
  try{await persistProfilePhotoList(next,uid);if(!me||me.id!==uid)return;msg='Photo ajoutée à ton profil ✔';draw()}
- catch(e){if(!me||me.id!==uid)return;await sb.storage.from('profile-photos').remove([path]);if(!me||me.id!==uid)return;msg='Photo non associée : '+e.message;draw()}
+ catch(e){if(!me||me.id!==uid)return;await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de la photo non associée');if(!me||me.id!==uid)return;msg='Photo non associée : '+e.message;draw()}
 }
 async function rm(i){
  var uid=me&&me.id,path=ph[i];if(!uid||!path)return;if(ph.length<=1){msg='Garde au moins une photo de profil visible.';return draw()}
