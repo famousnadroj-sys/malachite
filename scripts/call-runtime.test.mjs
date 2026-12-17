@@ -372,3 +372,13 @@ test("JaaS join and remote participant waits are bounded and cleared on teardown
   assert.ok(calls.includes("clearTimeout(s.joinTimeout)"));
   assert.ok(calls.includes("clearTimeout(s.remoteJoinTimeout)"));
 });
+
+test("JaaS token, SDK and media callbacks cannot continue after an account switch", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /async function joinJitsi\(state\)\{\n  var uid=me&&me\.id/);
+  assert.match(calls, /await sb\.functions\.invoke\('malachite-jaas-token'[\s\S]*?if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==state\.id\)return/);
+  assert.match(calls, /await loadJitsi\(jaasAppId\);if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==state\.id\)return/);
+  assert.match(calls, /function isCurrentConference\(\)\{return !!me&&me\.id===uid/);
+  assert.match(calls, /async function updateCallAudioStatus\(\)\{\n  var uid=me&&me\.id/);
+  assert.match(calls, /function isCurrentCall\(\)\{return !!uid&&!!me&&me\.id===uid/);
+});
