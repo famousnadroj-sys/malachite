@@ -220,7 +220,7 @@ test("Jitsi event listeners are scoped to the exact active call and API instance
 
 test("a stale Jitsi join failure cannot finish a newer call session", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
-  assert.match(calls, /\}catch\(e\)\{\s*if\(!callState\|\|callState\.id!==state\.id\)return;\s*console\.error\('Connexion Jitsi Malachite',e\)/);
+  assert.match(calls, /\}catch\(e\)\{\s*if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==state\.id\)return;\s*console\.error\('Connexion Jitsi Malachite',e\)/);
 });
 
 test("asynchronous RTP and media-status reads cannot overwrite a replacement call", () => {
