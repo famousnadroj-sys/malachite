@@ -81,7 +81,7 @@ async function refreshCallProviderStatus(force){
    for(var offset=0;offset<paths.length;offset+=100){
     var batch=paths.slice(offset,offset+100);
     try{
-     var result=await sb.storage.from(bucket).createSignedUrls(batch,3600);
+     var result=await window.malBoundedRequest(sb.storage.from(bucket).createSignedUrls(batch,3600),10000,'Signature des photos des appels');
      if(result.error)throw result.error;
      (result.data||[]).forEach(function(value,index){
       var path=value.path||batch[index],url=value.signedUrl||'';
