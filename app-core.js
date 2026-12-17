@@ -958,7 +958,7 @@ async function loadAdm(){
    if(tab==='adm'&&me&&me.id===uid)draw(true);
   }while(admLoadQueued);
  })().catch(function(e){console.error('Chargement du tableau administrateur',e)})
- .finally(function(){admLoadPromise=null});
+ .finally(function(){var retryUid=me&&me.id,retry=!!(admLoadQueued&&retryUid&&tab==='adm'&&admLoadedFor!==retryUid);admLoadPromise=null;if(retry){admLoadQueued=false;window.setTimeout(function(){if(me&&me.id===retryUid&&tab==='adm')loadAdm()},0)}});
  return admLoadPromise;
 }
 async function trt(id,ok){
