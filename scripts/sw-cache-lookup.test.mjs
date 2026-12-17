@@ -8,7 +8,7 @@ const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
 test('published releases advance the cache key so installed clients fetch the new shell', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v280";/);
+  assert.match(worker, /const CACHE = "malachite-static-v281";/);
   assert.match(worker, /const APP_SHELL = \[/);
   assert.match(worker, /const INSTALL_SHELL = \[/);
 });
@@ -18,6 +18,12 @@ test('verified release assets load cache-first and fetch only on a cache miss', 
   const staticStart = worker.indexOf('const staticPaths', navStart);
   const nav = navStart >= 0 && staticStart > navStart ? worker.slice(navStart, staticStart) : '';
   const source = staticStart >= 0 ? worker.slice(staticStart) : '';
+  assert.ok(nav.includes('const scopePath = new URL(self.registration.scope).pathname;'));
+  assert.ok(nav.includes('const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";'));
+  assert.ok(nav.includes('if (!isAppHome)'));
+  assert.ok(nav.includes('const response = await fetch(request, { cache: "no-cache" })'));
+  assert.ok(nav.indexOf('if (!isAppHome)') < nav.indexOf('const cached = await cache.match("./")'));
+  assert.ok(nav.includes('await cache.put(request, response.clone())'));
   assert.ok(nav.includes('const cached = await cache.match("./")'));
   assert.ok(nav.includes('if (cached) return cached;'));
   assert.ok(source.includes('const cached = await cache.match(request)'));
@@ -26,6 +32,18 @@ test('verified release assets load cache-first and fetch only on a cache miss', 
   assert.ok(source.includes('await cache.put(request, response.clone())'));
   assert.doesNotMatch(nav, /AbortSignal\.timeout\(12000\)/);
   assert.doesNotMatch(source, /AbortSignal\.timeout\(12000\)/);
+});
+
+test('public presentation navigations keep their own page instead of receiving the app homepage', () => {
+  const navStart = worker.indexOf('if (request.mode === "navigate") {');
+  const staticStart = worker.indexOf('const staticPaths', navStart);
+  const nav = navStart >= 0 && staticStart > navStart ? worker.slice(navStart, staticStart) : '';
+  assert.ok(nav.includes('const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";'));
+  assert.ok(nav.includes('if (!isAppHome)'));
+  assert.ok(nav.includes('fetch(request, { cache: "no-cache" })'));
+  assert.ok(nav.includes('cache.put(request, response.clone())'));
+  assert.ok(nav.includes('return cached || Response.error()'));
+  assert.ok(nav.includes('const cached = await cache.match("./")'));
 });
 
 test('critical shell installation retries once with a bounded timeout', () => {
