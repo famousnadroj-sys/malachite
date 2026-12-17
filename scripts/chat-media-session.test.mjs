@@ -66,7 +66,7 @@ test('notification-linked message and block actions stop on session changes', ()
   assert.match(source, /async function openLinkedMessage[\s\S]*?if\(!me\|\|me\.id!==uid\)return/);
   assert.match(source, /async function toggleBlock\(id\)\{var uid=me&&me\.id/);
   assert.match(source, /\.eq\('user_id',uid\)\.eq\('cible',id\)/);
-  assert.match(source, /if\(!me\|\|me\.id!==uid\)return;var r=isBlocked/);
+  assert.match(source, /if\(!me\|\|me\.id!==uid\)return;var r=await malRequestResult\(isBlocked\?sb\.from\('blocages'\)/);
 });
 
 test('realtime receipt events after logout are ignored and read updates recheck identity', () => {
