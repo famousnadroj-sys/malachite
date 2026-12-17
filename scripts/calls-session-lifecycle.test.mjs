@@ -47,3 +47,15 @@ test('call history errors from an old account cannot overwrite the new account v
   assert.match(source, /async function callCenterGet\(id\)\{var uid=me&&me\.id/);
   assert.match(source, /if\(!me\|\|me\.id!==uid\)throw new Error\('La session a changé/);
 });
+
+test('active calls are torn down when authentication changes to another account', () => {
+  assert.match(source, /if\(callState&&\(!next\|\|\(callState\.caller_id!==next\.id&&callState\.callee_id!==next\.id\)\)\)finishCall\(false\)/);
+});
+
+test('call-center actions capture and revalidate the initiating account', () => {
+  assert.match(source, /window\.malCallCenterAnswer=async function\(id\)\{var uid=me&&me\.id/);
+  assert.match(source, /window\.malCallCenterReject=async function\(id\)\{var uid=me&&me\.id/);
+  assert.match(source, /window\.malCallCenterResume=async function\(id\)\{\n  var uid=me&&me\.id/);
+  assert.match(source, /window\.malCallCenterEnd=async function\(id\)\{\n  var uid=me&&me\.id/);
+  assert.match(source, /callCenterGet\(id,uid\)/);
+});
