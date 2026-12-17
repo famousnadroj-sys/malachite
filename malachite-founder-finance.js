@@ -88,7 +88,7 @@
 
       target.innerHTML = '<p class="note">Récupération des données…</p>';
       try {
-        var response = await window.sb.rpc("founder_business_overview", { p_from: from, p_to: to });
+        var response = await malBoundedRequest(window.sb.rpc("founder_business_overview", { p_from: from, p_to: to }),15000,'Chargement des données financières');
         if (response.error || !response.data || typeof response.data !== "object") {
           target.innerHTML = '<p class="err">Accès refusé ou données indisponibles. Aucun chiffre n’a été affiché.</p>';
           return;
