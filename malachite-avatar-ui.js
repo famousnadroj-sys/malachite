@@ -74,7 +74,7 @@ async function malPersistAvatar3d(config,image){
  try{
   if(!me||me.id!==userId){await sb.storage.from('profile-photos').remove([path]);throw new Error('La session a changé. Relance l’enregistrement de ton avatar.')}
   if(mine&&mine.id===userId){
-   var r=await sb.rpc('update_my_avatar',{p_avatar:avatar});
+   var r=await malRequestResult(sb.rpc('update_my_avatar',{p_avatar:avatar}),10000,'Enregistrement de l’avatar 3D');
    if(r.error)throw r.error;if(!r.data)throw new Error('Profil introuvable.');
    if(!me||me.id!==userId)return;
    mine=Object.assign({},mine,r.data);try{await resolveProfilePhotos(mine)}catch(photoError){console.warn('Avatar enregistré; actualisation des autres photos différée.',photoError)}
@@ -105,7 +105,7 @@ async function malAttachPendingSignupAvatar(){
  if(up.error)throw up.error;
  if(!me||me.id!==userId){await sb.storage.from('profile-photos').remove([path]);throw new Error('La session a changé; avatar en attente conservé.')}
  var avatar={type:'humanforge-3d',version:1,config:saved.config,imagePath:path};
- var result=await sb.rpc('update_my_avatar',{p_avatar:avatar});
+ var result=await malRequestResult(sb.rpc('update_my_avatar',{p_avatar:avatar}),10000,'Enregistrement de l’avatar en attente');
  if(result.error||!result.data){await sb.storage.from('profile-photos').remove([path]);throw result.error||new Error('Profil non prêt.')}
  if(!me||me.id!==userId)return;
  mine=Object.assign({},mine||{},result.data);await resolveProfilePhotos(mine);
@@ -173,7 +173,7 @@ async function malSaveAvatar(){
  var a={type:'pro-vector',version:3,config:Object.assign({},malAvatarState)};
  if(!mine){malAvatarTouched=true;if(f)f.textContent='Avatar prêt. Il sera enregistré automatiquement avec ton premier enregistrement de profil.';return}
  try{
-  var r=await sb.rpc('update_my_avatar',{p_avatar:a});
+  var r=await malRequestResult(sb.rpc('update_my_avatar',{p_avatar:a}),10000,'Enregistrement de l’avatar');
   if(r.error)throw r.error;
   if(!r.data)throw new Error('Ton profil n’existe pas encore. Enregistre d’abord les informations obligatoires de ton profil.');
   mine=Object.assign({},mine||{},r.data);
@@ -183,7 +183,7 @@ async function malSaveAvatar(){
   if(f)f.textContent='Avatar virtuel enregistré et appliqué à ton profil.';
  }catch(e){if(f)f.textContent='Avatar non enregistré : '+(e.message||'erreur inconnue')}
 }
-async function malSendSupport(){if(!me){$('malSupportMsg').textContent=mt('noAuth');return}var subject=$('malSubject').value.trim(),message=$('malMessage').value.trim(),category=$('malCat').value;if(subject.length<3||message.length<10){$('malSupportMsg').textContent='Objet de 3 caractères minimum et message de 10 caractères minimum.';return}if(malSupportBusy)return;malSupportBusy=true;var r=await sb.from('demandes_support').insert({categorie:category,sujet:subject,message:message});malSupportBusy=false;$('malSupportMsg').textContent=r.error?'Envoi impossible : '+r.error.message:mt('sent');if(!r.error){$('malSubject').value='';$('malMessage').value=''}}
+async function malSendSupport(){if(!me){$('malSupportMsg').textContent=mt('noAuth');return}var subject=$('malSubject').value.trim(),message=$('malMessage').value.trim(),category=$('malCat').value;if(subject.length<3||message.length<10){$('malSupportMsg').textContent='Objet de 3 caractères minimum et message de 10 caractères minimum.';return}if(malSupportBusy)return;malSupportBusy=true;var r=await malRequestResult(sb.from('demandes_support').insert({categorie:category,sujet:subject,message:message}),10000,'Envoi de la demande au support');malSupportBusy=false;$('malSupportMsg').textContent=r.error?'Envoi impossible : '+r.error.message:mt('sent');if(!r.error){$('malSubject').value='';$('malMessage').value=''}}
 function av(p){var u=p&&p.photoUrls&&p.photoUrls[0],a=p&&p.avatar;if(u)return '<div class="av" style="background-image:url('+esc(u)+');background-size:cover;background-position:center"></div>';if(a&&(a.type==='pro-vector'||a.type==='pro-photo'))return '<div class="av">'+malAvatarSvg(a.config||{})+'</div>';if(a&&a.emoji)return '<div class="av" style="background:'+esc(a.color||'#F7B7D0')+';display:grid;place-items:center;font-size:30px">'+esc(a.emoji)+'</div>';return '<div class="av">'+esc(p&&p.prenom?p.prenom[0]:'?')+'</div>'}
 function offres(){return '<h2>⭐ Nos offres</h2><div class="list"><div class="plan"><h3>Gratuit <span>0 $</span></h3><p>Profil, découverte, likes, conversations existantes et jusqu’à 15 nouvelles conversations initiées par jour. 1 rendez-vous par semaine.</p></div><div class="plan" style="border:2px solid var(--pink)"><h3>Premium <span>Tarif à confirmer</span></h3><p>Nouvelles conversations sans quota, rendez-vous illimités et coordonnées après un match confirmé. Les appels seront inclus dès leur activation sécurisée.</p></div><div class="plan"><h3>Boost <span>Tarif à confirmer</span></h3><p>Visibilité prioritaire pendant la durée annoncée avant activation.</p></div><div class="plan"><h3>Pass Appels <span>Tarif à confirmer</span></h3><p>Les appels audio et vidéo ne sont pas encore disponibles. Le pass ne peut pas être acheté tant que le fournisseur sécurisé n’est pas activé.</p></div></div><div class="box"><b>Paiements temporairement désactivés</b><p>Ne transfère aucun argent. Les tarifs Premium et Boost et le numéro de réception seront confirmés avant l’ouverture des paiements.</p></div>'}
 function changePaymentOperator(){return}
@@ -257,11 +257,11 @@ async function loadAdm(){
  if(malAdminPage==='members'){tasks.push(sb.from('signalements').select('*').order('created_at',{ascending:false}).limit(100));keys.push('reports');tasks.push(sb.from('suspensions').select('user_id,depuis,motif').order('depuis',{ascending:false}));keys.push('suspensions')}
  if(malAdminPage==='settings'&&malSettingsPage==='support'){tasks.push(sb.from('demandes_support').select('*').order('created_at',{ascending:false}).limit(100));keys.push('support')}
  if(malAdminPage==='settings'&&malSettingsPage==='avis'){tasks.push(sb.from('avis_site').select('*').order('created_at',{ascending:false}).limit(50));keys.push('reviews')}
- var results=await Promise.all(tasks),byKey={};keys.forEach(function(k,i){byKey[k]=results[i]});
+ var results=await Promise.all(tasks.map(function(task){return malRequestResult(task,12000,'Chargement du panneau administrateur')})),byKey={};keys.forEach(function(k,i){byKey[k]=results[i]});
  var pr=byKey.payments;if(pr.error){console.error('Chargement paiements',pr.error);alert('Impossible de charger les paiements. Réessaie.');return}
  admTotal=pr.count||0;adm=pr.data||[];
  if(adm.length===0&&admPage>0){admPage=Math.max(0,Math.ceil(admTotal/50)-1);return loadAdm()}
- await Promise.all(adm.map(async function(x){if(!x.receipt_path)return;try{var signed=await sb.storage.from('payment-receipts').createSignedUrl(x.receipt_path,300);x.receipt_url=signed.error?null:signed.data.signedUrl}catch(e){x.receipt_url=null}}));
+ await Promise.all(adm.map(async function(x){if(!x.receipt_path)return;try{var signed=await malRequestResult(sb.storage.from('payment-receipts').createSignedUrl(x.receipt_path,300),10000,'Signature du justificatif de paiement');x.receipt_url=signed.error?null:signed.data.signedUrl}catch(e){x.receipt_url=null}}));
  if(byKey.reports){if(byKey.reports.error)console.warn('Signalements',byKey.reports.error);else sigs=byKey.reports.data||[]}
  if(byKey.suspensions){if(byKey.suspensions.error)console.warn('Suspensions',byKey.suspensions.error);else admSuspensions=byKey.suspensions.data||[]}
  if(byKey.support){if(byKey.support.error)console.warn('Support',byKey.support.error);else malSupportRows=byKey.support.data||[]}
@@ -271,7 +271,7 @@ async function loadAdm(){
 }
 var malSupportRows=[];
 function supportAdmin(){return '<h2>🛟 Réclamations et assistance</h2><div class="list">'+(malSupportRows.length?malSupportRows.map(function(x){return '<div class="card"><b>'+esc(x.sujet)+'</b><div class="sub">'+esc(x.categorie)+' · '+esc(x.statut)+' · '+new Date(x.created_at).toLocaleString('fr-FR')+'</div><p>'+esc(x.message)+'</p><label>Réponse administrative<textarea id="malReply'+x.id+'" maxlength="1000">'+esc(x.reponse_admin||'')+'</textarea></label><select id="malStatus'+x.id+'"><option value="en_cours">En cours</option><option value="resolu">Résolu</option><option value="rejete">Rejeté</option></select><button onclick="malResolveSupport('+x.id+')">Enregistrer le traitement</button></div>'}).join(''):'<p class="note">Aucune demande.</p>')+'</div>'}
-async function malResolveSupport(id){var status=$('malStatus'+id).value,reply=$('malReply'+id).value.trim();var r=await sb.from('demandes_support').update({statut:status,reponse_admin:reply,traite_par:me.id,traite_le:new Date().toISOString()}).eq('id',id);if(r.error){alert('Erreur : '+r.error.message);return}await loadAdm()}
+async function malResolveSupport(id){var status=$('malStatus'+id).value,reply=$('malReply'+id).value.trim();var r=await malRequestResult(sb.from('demandes_support').update({statut:status,reponse_admin:reply,traite_par:me.id,traite_le:new Date().toISOString()}).eq('id',id),10000,'Enregistrement de la réponse au support');if(r.error){alert('Erreur : '+r.error.message);return}await loadAdm()}
 function aiManagerPreview(){return '<section class="box list" style="margin-bottom:16px;border:1px solid var(--pink)"><div class="top"><div style="font-size:28px">🤖</div><div><b>Malachite AI Manager</b><div class="note">Centre de gestion intelligent · équipe de copilotes</div></div></div><div class="wall"><b>État : moteur IA Malachite existant</b><p class="note">Les copilotes s’appuient sur le moteur IA Malachite existant. Ils préparent analyses et recommandations ; les validations de paiements, sanctions et actions sensibles restent sous ton contrôle.</p></div><div class="g2"><div class="plan"><b>💳 Paiements</b><p>Détection des doublons, contrôle des références et suivi Premium.</p></div><div class="plan"><b>🛡️ Comptes</b><p>Détection des comportements anormaux et suspensions temporaires encadrées.</p></div><div class="plan"><b>🚩 Signalements</b><p>Classement par gravité et traitement des cas urgents.</p></div><div class="plan"><b>⭐ Avis & support</b><p>Réponses aux questions et regroupement des problèmes.</p></div></div><p class="note">Les paiements ambigus, sanctions définitives, contestations et actions irréversibles resteront soumis à ton contrôle. Chaque action sera journalisée.</p></section>'}
 function admin(){
  var tabs='<section class="mal-admin-tabs"><button class="'+(malAdminPage==='payments'?'sel':'')+'" onclick="malSetAdminPage(\'payments\')">💳 Paiements</button><button class="'+(malAdminPage==='members'?'sel':'')+'" onclick="malSetAdminPage(\'members\')">👥 Membres</button><button class="'+(malAdminPage==='copilots'?'sel':'')+'" onclick="malSetAdminPage(\'copilots\')">🤖 Copilotes</button><button class="'+(malAdminPage==='settings'?'sel':'')+'" onclick="malSetAdminPage(\'settings\')">⚙️ Plus</button></section>';
