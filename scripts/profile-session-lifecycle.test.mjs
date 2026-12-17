@@ -59,7 +59,7 @@ test('Match decisions and admin moderation remain bound to the initiating accoun
   assert.match(source, /if\(!me\|\|me\.id!==uid\|\|open!==target\)return/);
   assert.match(source, /ans\[target\]=ok/);
   assert.match(source, /async function trt\(id,ok\)\{\n var uid=me&&me\.id/);
-  assert.match(source, /traiter_paiement',args\);if\(!me\|\|me\.id!==uid\)return/);
+  assert.match(source, /malBoundedRequest\(sb\.rpc\('traiter_paiement',args\),12000,'Traitement du paiement'\);if\(!me\|\|me\.id!==uid\)return/);
   assert.match(source, /async function moderate\(id,status\)\{var uid=me&&me\.id/);
   assert.match(source, /async function suspendMember\(id\)\{var uid=me&&me\.id/);
   assert.match(source, /admin-user-moderation'[\s\S]*?if\(!me\|\|me\.id!==uid\)return/);
