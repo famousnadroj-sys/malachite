@@ -59,3 +59,24 @@ test('call-center actions capture and revalidate the initiating account', () => 
   assert.match(source, /window\.malCallCenterEnd=async function\(id\)\{\n  var uid=me&&me\.id/);
   assert.match(source, /callCenterGet\(id,uid\)/);
 });
+
+test('outgoing call entitlement and session creation remain bound to the initiating account', () => {
+  assert.match(source, /async function hasPass\(expectedUid\)/);
+  assert.match(source, /async function startCall\(mode\)\{\n  var uid=me&&me\.id/);
+  assert.match(source, /var entitled=await hasPass\(uid\);if\(!me\|\|me\.id!==uid\)return/);
+  assert.match(source, /await subscribeReady\(ch\);if\(!me\|\|me\.id!==uid\)/);
+  assert.match(source, /await sb\.rpc\('start_call_session'[\s\S]*?if\(!me\|\|me\.id!==uid\)/);
+});
+
+test('accepting or rejecting an incoming call cannot update the next account UI', () => {
+  assert.match(source, /async function acceptIncoming\(\)\{var uid=me&&me\.id,row=incoming/);
+  assert.match(source, /async function rejectIncoming\(\)\{var uid=me&&me\.id,row=incoming/);
+  assert.match(source, /if\(!me\|\|me\.id!==uid\)return;var accepted=Array\.isArray\(r\.data\)/);
+  assert.match(source, /if\(!me\|\|me\.id!==uid\)return;if\(result\.error\)/);
+});
+
+test('service-worker call actions cannot dismiss or display another account incoming-call UI', () => {
+  assert.match(source, /var id=data\.call_session_id,uid=me&&me\.id/);
+  assert.match(source, /if\(!me\|\|me\.id!==uid\)return;\n     if\(result\.error\)/);
+  assert.match(source, /eq\('callee_id',uid\)[\s\S]*?if\(me&&me\.id===uid&&!result\.error/);
+});
