@@ -773,7 +773,8 @@ if (!performanceGuard.includes('mal-low-power') || !performanceGuard.includes('n
 if (!frontend.includes('async function resolveProfilePhotosBatch(profiles)') ||
     !frontend.includes('Signature groupée des photos de profil') ||
     !frontend.includes('Photo signing is non-critical') ||
-    !frontend.includes('Promise.resolve(othersPhotos).then(function(){') ||
+    !frontend.includes('function malRefreshDiscoveryPhotos(uid)') ||
+    !frontend.includes('Promise.resolve(othersPhotos).catch(function(error)') ||
     frontend.includes('await Promise.allSettled([othersPhotos])') ||
     !frontend.includes("if(tab==='home'||tab==='search')draw(true);")) {
   throw new Error('Discovery must render independently while grouped profile-photo signing continues in the background.');
