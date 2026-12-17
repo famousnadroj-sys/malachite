@@ -72,6 +72,7 @@ function appHarness() {
     malUpdateProgressComplete(message) { effects.push(["progress-complete", message]); },
     stopPresence() { effects.push(["stopPresence"]); },
     closeTypingChannel() { effects.push(["closeTypingChannel"]); },
+    resetMatchPollState() { effects.push(["resetMatchPollState"]); },
     restoreMalView() { effects.push(["restoreMalView"]); },
     malRenderNavigation() { effects.push(["malRenderNavigation"]); },
     draw() { effects.push(["draw"]); },
