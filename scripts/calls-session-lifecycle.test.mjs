@@ -17,8 +17,8 @@ test('push subscription sync checks account identity after browser awaits', () =
   assert.ok(start >= 0 && end > start);
   const block = source.slice(start, end);
   assert.match(block, /var uid=me&&me\.id/);
-  assert.match(block, /await navigator\.serviceWorker\.ready;if\(!me\|\|me\.id!==uid\)return false/);
-  assert.match(block, /await reg\.pushManager\.getSubscription\(\);if\(!me\|\|me\.id!==uid\)return false/);
+  assert.match(block, /await malCallBoundedRequest\(navigator\.serviceWorker\.ready,10000,'Service Worker des notifications d’appel'\);if\(!me\|\|me\.id!==uid\)return false/);
+  assert.match(block, /await malCallBoundedRequest\(reg\.pushManager\.getSubscription\(\),8000,'Lecture de la souscription push'\);if\(!me\|\|me\.id!==uid\)return false/);
   assert.match(block, /saveCallPushSubscription\(sub,uid\)/);
 });
 
