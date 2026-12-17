@@ -1027,6 +1027,7 @@ async function startPaymentRealtime(){
    if(adminPaymentUserId&&(!next||next.id!==adminPaymentUserId))stopPaymentRealtime();
    if(userNotificationUserId&&(!next||next.id!==userNotificationUserId))stopUserNotifications();
    if(!next&&userNotificationPendingFor)stopUserNotifications();
+   var recordingUid=window.malVoiceRecordingUserId;if(recordingUid&&(!next||next.id!==recordingUid)&&typeof window.recStop==='function')window.recStop(true);
    if(callState&&(!next||(callState.caller_id!==next.id&&callState.callee_id!==next.id)))finishCall(false);
    if(next&&callInboxUserId!==next.id)startInbox();
    if(next)startPaymentRealtime();
