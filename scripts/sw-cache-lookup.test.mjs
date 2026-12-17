@@ -70,7 +70,7 @@ test('manual refresh waits for the active view and bypasses warm cache', () => {
   assert.match(app, /if\(t==='me'\)\{[\s\S]*?loadMyAvis\(\)[\s\S]*?my_blocked_profiles[\s\S]*?return malLoadDiscoveryExtras\(me\.id\)/);
   assert.match(app, /function malLoadDiscoveryExtras\(uid\)/);
   assert.match(app, /tab==='me'\)return/);
-  assert.match(app, /AbortSignal\.timeout\(7000\)/);
+  assert.match(app, /malBoundedRequest\(query,7000,'Chargement des avis'\)/);
   assert.match(app, /Promise\.allSettled\(\[loadAns\(\),loadMatchData\(\)\]\)/);
   assert.match(app, /var malLastRenderedHTML=null,malLastRenderedTab=null/);
   assert.match(app, /generation===malNavigationGeneration/);
