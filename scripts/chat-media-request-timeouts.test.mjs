@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const source = readFileSync('app-core.js', 'utf8');
+const callSource = readFileSync('calls.js', 'utf8');
 
 test('conversation image and document signing requests always have bounded waits', () => {
   const start = source.indexOf('async function resolveMessagesMedia(rows)');
@@ -41,4 +42,13 @@ test('the shared request timeout rejects stalled storage work and aborts when su
   };
   await assert.rejects(sandbox.runBounded(stalledQuery, 5, 'Test signature'), /Test signature a expiré/);
   assert.equal(aborted, true);
+});
+
+test('call profile photo signing uses the shared bounded request helper', () => {
+  const start = callSource.indexOf('async function resolveProfilesPhotosFast(list)');
+  const end = callSource.indexOf('\n async function resolveProfilePhotosFast', start);
+  assert.ok(start >= 0 && end > start);
+  const block = callSource.slice(start, end);
+  assert.match(block, /window\.malBoundedRequest\(sb\.storage\.from\(bucket\)\.createSignedUrls\(batch,3600\),10000,'Signature des photos des appels'\)/);
+  assert.doesNotMatch(block, /await sb\.storage\.from\(bucket\)\.createSignedUrls/);
 });
