@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261217-call-network-finalization-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v276";
+const staticCacheMarker = "malachite-static-v277";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -77,7 +77,7 @@ if (isPullRequest) {
       !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
     throw new Error("PR candidate navigation must use one persistent delegated listener and preserve restored-tab behavior.");
   }
-  if (!html.includes("malachite-user-experience.js?v=20261217-avatar-ui-bounded-requests-v1") ||
+  if (!html.includes("malachite-user-experience.js?v=20261217-avatar-admin-push-timeouts-v1") ||
       !ux.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
       ux.includes("padding-right:112px!important") ||
       !html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
@@ -198,7 +198,7 @@ if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
 const worker = await get("sw.js", staticCacheMarker);
 if (!isPullRequest && (!worker.includes("client.postMessage({") || !worker.includes("malachite-call-notification-action"))) throw new Error("Live service worker is not preserving active call pages for notification actions.");
 if (!isPullRequest) {
-  const ux = await get("malachite-user-experience.js?v=20261217-avatar-ui-bounded-requests-v1", "display:flex!important;align-items:center!important;justify-content:space-between!important");
+  const ux = await get("malachite-user-experience.js?v=20261217-avatar-admin-push-timeouts-v1", "display:flex!important;align-items:center!important;justify-content:space-between!important");
   if (!ux.includes("action: 'checkForUpdates'") || !ux.includes("window.MalachiteAudio.postMessage") || !ux.includes("malCheckForServiceWorkerUpdate")) {
     throw new Error("Live manual refresh must invoke the native Android update checker when available.");
   }
