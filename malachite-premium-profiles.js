@@ -51,7 +51,7 @@
   var p=typeof prof==='function'?prof(id):null;
   try{
    if(typeof sb!=='undefined'&&sb&&sb.from){
-    var fresh=await sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').eq('id',id).maybeSingle();
+    var fresh=await malRequestResult(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').eq('id',id).maybeSingle(),8000,'Lecture du profil');
     if(!isCurrentOpen())return;
     if(fresh&&fresh.data){
      p=Object.assign({},p||{},fresh.data);
