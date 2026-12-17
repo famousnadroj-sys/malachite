@@ -1317,19 +1317,27 @@ async function poll(){
  }catch(error){console.warn('Synchronisation périodique Malachite',error)}
  finally{pollBusy=false}
 }
-var matchPollBusy=false;
+var matchPollBusy=false,matchPollCursor=0,matchPollKnown={};
 async function matchPoll(){
  if(!me||document.hidden||matchPollBusy)return;
  matchPollBusy=true;
  try{
-  var ids=Object.keys(ans).filter(function(k){return ans[k]===true}).slice(0,12);
+  var likedIds=Object.keys(ans).filter(function(k){return ans[k]===true});
+  if(!likedIds.length){matchPollCursor=0;return}
+  var count=Math.min(12,likedIds.length),start=matchPollCursor%likedIds.length,ids=[];
+  for(var i=0;i<count;i++)ids.push(likedIds[(start+i)%likedIds.length]);
+  matchPollCursor=(start+count)%likedIds.length;
   var results=await Promise.all(ids.map(function(id){return malChatRequest(sb.rpc('est_match',{p_autre:id}),8000)}));
   if(!me||document.hidden)return;
-  var cur={};
+  var cur=Object.assign({},mset||{}),known=Object.assign({},matchPollKnown);
   results.forEach(function(result,index){
-   if(result&&!result.error&&result.data){var id=ids[index];cur[id]=1;if(mset&&!mset[id])notify('💘 C’est un match !',((prof(id)||{}).prenom||'Quelqu’un')+' t’aime aussi','chat',id)}
+   if(result&&!result.error){
+    var id=ids[index],now=!!result.data,previous=cur[id]===true;
+    if(known[id]&&!previous&&now)notify('💘 C’est un match !',((prof(id)||{}).prenom||'Quelqu’un')+' t’aime aussi','chat',id);
+    cur[id]=now;known[id]=true;
+   }
   });
-  mset=cur;
+  mset=cur;matchPollKnown=known;
  }catch(error){console.warn('Vérification des matchs Malachite',error)}
  finally{matchPollBusy=false}
 }
