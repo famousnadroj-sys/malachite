@@ -1284,18 +1284,19 @@ function askNotif(){if(!('Notification' in window)){alert('Ton navigateur ne gè
 function rdvEvents(){var cur={},now=Date.now();rdvs.forEach(function(x){cur[x.id]=x.statut});if(rseen)rdvs.forEach(function(x){if(rseen[x.id]===undefined&&x.a==me.id)notify('📅 Invitation à un rendez-vous',((prof(x.de)||{}).prenom||'Quelqu’un')+' · '+x.lieu,'rdv','rdv-'+x.id);else if(rseen[x.id]==='attente'&&x.statut=='confirme'&&x.de==me.id)notify('✅ Rendez-vous confirmé',((prof(x.a)||{}).prenom||'Ton match')+' a confirmé','rdv','rdv-'+x.id)});rseen=cur;rdvs.forEach(function(x){var t=new Date(x.quand)-now;if(x.statut=='confirme'&&t>0&&t<3*36e5&&!notified['r'+x.id]){notified['r'+x.id]=1;notify('🔔 Rappel : rendez-vous bientôt','Dans '+Math.round(t/6e4)+' min · '+x.lieu,'rdv','reminder-rdv-'+x.id)}})}
 var pollBusy=false,rdvPolledAt=0;
 async function poll(){
- if(!me||document.hidden||pollBusy)return;
+ var uid=me&&me.id;
+ if(!uid||document.hidden||pollBusy)return;
  pollBusy=true;
  try{
   var messageTask=null;
   if(tab!=='chat'){
-   var query=sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id);
+   var query=sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid);
    query=pollInit?query.gt('id',lastMsgId).order('id',{ascending:true}).limit(100):query.order('id',{ascending:false}).limit(200);
    messageTask=malChatRequest(query,12000);
   }
   var shouldRefreshRdv=tab==='rdv'||Date.now()-rdvPolledAt>300000;
   var tasks=await Promise.all([messageTask||Promise.resolve(null),shouldRefreshRdv?loadRdv():Promise.resolve(null)]);
-  if(!me||document.hidden)return;
+  if(!me||me.id!==uid||document.hidden)return;
   var r=tasks[0];
   if(r&&!r.error){
    var batch=r.data||[];
@@ -1311,6 +1312,7 @@ async function poll(){
   var ids=tab==='chat'?(open?[open]:convs.map(function(x){return x.o}).filter(Boolean)):profs.map(function(x){return x.id}).filter(Boolean);
   if(ids.length&&!presenceReady){
    var q=await malChatRequest(sb.from('profiles').select('id,derniere_vue').in('id',Array.from(new Set(ids)).slice(0,100)),8000);
+   if(!me||me.id!==uid||document.hidden)return;
    (q.data||[]).forEach(function(x){var pp=prof(x.id);if(pp)pp.derniere_vue=x.derniere_vue});
   }
   var e=$('pst');if(e&&open)e.innerHTML=presence(prof(open));updNav();
@@ -1320,7 +1322,8 @@ async function poll(){
 var matchPollBusy=false,matchPollCursor=0,matchPollKnown={};
 function resetMatchPollState(){mset=null;matchPollKnown={};matchPollCursor=0}
 async function matchPoll(){
- if(!me||document.hidden||matchPollBusy)return;
+ var uid=me&&me.id;
+ if(!uid||document.hidden||matchPollBusy)return;
  matchPollBusy=true;
  try{
   var likedIds=Object.keys(ans).filter(function(k){return ans[k]===true});
@@ -1329,7 +1332,7 @@ async function matchPoll(){
   for(var i=0;i<count;i++)ids.push(likedIds[(start+i)%likedIds.length]);
   matchPollCursor=(start+count)%likedIds.length;
   var results=await Promise.all(ids.map(function(id){return malChatRequest(sb.rpc('est_match',{p_autre:id}),8000)}));
-  if(!me||document.hidden)return;
+  if(!me||me.id!==uid||document.hidden)return;
   var cur=Object.assign({},mset||{}),known=Object.assign({},matchPollKnown);
   results.forEach(function(result,index){
    if(result&&!result.error){
