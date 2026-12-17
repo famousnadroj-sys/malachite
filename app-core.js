@@ -2003,7 +2003,7 @@ else{
  malPageHTML=((tab==='chat'&&open)?'':banner())+malPageContent;
  if(tab==='home')malSaveFastHome(malPageContent);
 }
-var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML));if(pageChanged){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(pageChanged&&!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
+var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML));if(pageChanged){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab=='search'){if(pageChanged)fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(pageChanged&&!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
 var malNavigationGeneration=0;
 function go(t,forceRefresh){
  if(t!=='chat')closeTypingChannel();
