@@ -145,7 +145,7 @@ function dismissIncoming(id){
    var id=data.call_session_id,uid=me&&me.id;
    if(!uid){routeNotificationFallback(id,data.action);return}
    if(data.action==='reject'){
-    sb.rpc('update_my_call_session_status',{p_id:id,p_status:'rejected'}).then(function(result){
+    malCallRequestResult(sb.rpc('update_my_call_session_status',{p_id:id,p_status:'rejected'}),8000,'Refus depuis la notification').then(function(result){
      if(!me||me.id!==uid)return;
      if(result.error){console.warn('Refus depuis la notification non confirmé',result.error);return}
      clearCallNotification(id);dismissIncoming(id);callDiag('incoming-call-rejected-from-notification',{confirmed:true,viaMessage:true});
@@ -154,7 +154,7 @@ function dismissIncoming(id){
    }
    if(callState||callBusy||incoming)return;
    if(!notificationBridge.show){routeNotificationFallback(id,'answer');return}
-   sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,expires_at').eq('id',id).eq('callee_id',uid).eq('status','pending').gt('expires_at',new Date().toISOString()).maybeSingle().then(function(result){
+   malCallRequestResult(sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,expires_at').eq('id',id).eq('callee_id',uid).eq('status','pending').gt('expires_at',new Date().toISOString()).maybeSingle(),8000,'Lecture de l’appel depuis la notification').then(function(result){
     if(me&&me.id===uid&&!result.error&&result.data&&notificationBridge.show)notificationBridge.show(result.data);
    }).catch(function(error){console.warn('Impossible de reprendre l’appel entrant depuis la notification',error)});
   });
@@ -189,7 +189,7 @@ function dismissIncoming(id){
    var uid=me&&me.id;if(!uid)return false;
    if(!navigator.serviceWorker||!window.PushManager||!('Notification' in window)){callDiag('push-sync-unsupported',{serviceWorker:!!navigator.serviceWorker,pushManager:!!window.PushManager,notificationApi:('Notification' in window)});return false}
    if(Notification.permission!=='granted'){callDiag('push-sync-skipped',{permission:Notification.permission,reason:'permission-not-granted'});return false}
-   try{var reg=await navigator.serviceWorker.ready;if(!me||me.id!==uid)return false;var sub=await reg.pushManager.getSubscription();if(!me||me.id!==uid)return false;callDiag('push-subscription-state',{permission:Notification.permission,subscriptionPresent:!!sub});if(!sub)return false;await saveCallPushSubscription(sub,uid);return !!me&&me.id===uid}catch(error){callDiag('push-subscription-sync-error',{errorName:error&&typeof error.name==='string'?error.name:'unknown'});console.warn('Réactualisation de la souscription push d’appel impossible',error);return false}
+   try{var reg=await malCallBoundedRequest(navigator.serviceWorker.ready,10000,'Service Worker des notifications d’appel');if(!me||me.id!==uid)return false;var sub=await malCallBoundedRequest(reg.pushManager.getSubscription(),8000,'Lecture de la souscription push');if(!me||me.id!==uid)return false;callDiag('push-subscription-state',{permission:Notification.permission,subscriptionPresent:!!sub});if(!sub)return false;await saveCallPushSubscription(sub,uid);return !!me&&me.id===uid}catch(error){callDiag('push-subscription-sync-error',{errorName:error&&typeof error.name==='string'?error.name:'unknown'});console.warn('Réactualisation de la souscription push d’appel impossible',error);return false}
   }
   window.malEnableCallNotifications=async function(){
    var uid=me&&me.id;
@@ -200,13 +200,13 @@ function dismissIncoming(id){
     if(permission!=='granted')permission=await Notification.requestPermission();
     if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
     if(permission!=='granted')throw new Error('Permission de notification refusée par le navigateur.');
-    var reg=await navigator.serviceWorker.ready;if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
-    var sub=await reg.pushManager.getSubscription();if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
+    var reg=await malCallBoundedRequest(navigator.serviceWorker.ready,10000,'Service Worker des notifications d’appel');if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
+    var sub=await malCallBoundedRequest(reg.pushManager.getSubscription(),8000,'Lecture de la souscription push');if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
     if(!sub){
      var key=await malCallBoundedRequest(sb.functions.invoke('malachite-call-push',{body:{action:'public-key'}}),8000,'Chargement de la clé des notifications');
      if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
      if(key.error||!key.data||typeof key.data.publicKey!=='string')throw key.error||new Error('Clé publique Push indisponible.');
-     sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes(key.data.publicKey)});
+     sub=await malCallBoundedRequest(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes(key.data.publicKey)}),12000,'Activation des notifications push');
     }
     await saveCallPushSubscription(sub,uid);
     if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
