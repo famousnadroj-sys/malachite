@@ -136,10 +136,11 @@ function dismissIncoming(id){
   navigator.serviceWorker.addEventListener('message',function(event){
    var data=event&&event.data;
    if(!data||data.type!=='malachite-call-notification-action'||!/^[0-9a-f-]{36}$/i.test(String(data.call_session_id||'')))return;
-   var id=data.call_session_id;
-   if(!me){routeNotificationFallback(id,data.action);return}
+   var id=data.call_session_id,uid=me&&me.id;
+   if(!uid){routeNotificationFallback(id,data.action);return}
    if(data.action==='reject'){
     sb.rpc('update_my_call_session_status',{p_id:id,p_status:'rejected'}).then(function(result){
+     if(!me||me.id!==uid)return;
      if(result.error){console.warn('Refus depuis la notification non confirmé',result.error);return}
      clearCallNotification(id);dismissIncoming(id);callDiag('incoming-call-rejected-from-notification',{confirmed:true,viaMessage:true});
     }).catch(function(error){console.warn('Refus depuis la notification impossible',error)});
@@ -147,8 +148,8 @@ function dismissIncoming(id){
    }
    if(callState||callBusy||incoming)return;
    if(!notificationBridge.show){routeNotificationFallback(id,'answer');return}
-   sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,expires_at').eq('id',id).eq('callee_id',me.id).eq('status','pending').gt('expires_at',new Date().toISOString()).maybeSingle().then(function(result){
-    if(!result.error&&result.data&&notificationBridge.show)notificationBridge.show(result.data);
+   sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,expires_at').eq('id',id).eq('callee_id',uid).eq('status','pending').gt('expires_at',new Date().toISOString()).maybeSingle().then(function(result){
+    if(me&&me.id===uid&&!result.error&&result.data&&notificationBridge.show)notificationBridge.show(result.data);
    }).catch(function(error){console.warn('Impossible de reprendre l’appel entrant depuis la notification',error)});
   });
  }
