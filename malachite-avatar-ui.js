@@ -1,5 +1,10 @@
 
-var malLang=localStorage.getItem('malachite_lang')||'fr';
+var malAvatarStorage = {
+ getItem:function(key){try{return window.localStorage.getItem(key)}catch(_){return null}},
+ setItem:function(key,value){try{window.localStorage.setItem(key,value);return true}catch(_){return false}},
+ removeItem:function(key){try{window.localStorage.removeItem(key);return true}catch(_){return false}}
+};
+var malLang=malAvatarStorage.getItem('malachite_lang')||'fr';
 var MAL_PAYMENTS_ENABLED=false;
 
 var malAvatarState={skin:'deep',hair:'curly',hairColor:'black',shirt:'blue',gender:'man',beard:'none',glasses:'none',background:'sage',useAsProfilePhoto:true},malSupportBusy=false;
@@ -88,9 +93,9 @@ async function malAttachPendingSignupAvatar(){
  malPendingAvatarAttachBusy=true;
  try{
  var key='malachite-pending-avatar:'+email,raw='';
- try{raw=localStorage.getItem(key)||''}catch(_){return}
+ try{raw=malAvatarStorage.getItem(key)||''}catch(_){return}
  if(!raw)return;
- var saved;try{saved=JSON.parse(raw)}catch(_){localStorage.removeItem(key);return}
+ var saved;try{saved=JSON.parse(raw)}catch(_){malAvatarStorage.removeItem(key);return}
  if(!saved||!saved.config||typeof saved.image!=='string'||saved.image.indexOf('data:image/png;base64,')!==0)return;
  var blob=await fetch(saved.image).then(function(r){return r.blob()});
  if(!me||me.id!==userId)throw new Error('La session a changé; avatar en attente conservé.');
@@ -106,7 +111,7 @@ async function malAttachPendingSignupAvatar(){
  mine=Object.assign({},mine||{},result.data);await resolveProfilePhotos(mine);
  if(!me||me.id!==userId)return;
  var idx=profs.findIndex(function(p){return p.id===userId});if(idx>=0)profs[idx]=mine;else profs.push(mine);
- localStorage.removeItem(key);
+ malAvatarStorage.removeItem(key);
  }finally{malPendingAvatarAttachBusy=false}
 }
 window.addEventListener('message',async function(event){
@@ -120,7 +125,7 @@ window.addEventListener('message',async function(event){
   var frame=document.querySelector('#malAvatarBuilderOverlay iframe');if(frame)frame.contentWindow.postMessage({source:'malachite-avatar-parent',type:'saving'},location.origin);
   if(mode==='up'&&signupStep===3&&!me){
    pendingSignupAvatar={config:event.data.config,image:event.data.image};
-   try{localStorage.setItem('malachite-pending-avatar:'+String(signupDraft.email||'').toLowerCase(),JSON.stringify(pendingSignupAvatar))}catch(e){alert('Impossible de conserver cet avatar sur cet appareil. Essaie une image plus légère.');return}
+   try{malAvatarStorage.setItem('malachite-pending-avatar:'+String(signupDraft.email||'').toLowerCase(),JSON.stringify(pendingSignupAvatar))}catch(e){alert('Impossible de conserver cet avatar sur cet appareil. Essaie une image plus légère.');return}
    try{var blob=await fetch(event.data.image).then(function(r){return r.blob()});if(pendingSignupPreview)URL.revokeObjectURL(pendingSignupPreview);pendingSignupPreview=URL.createObjectURL(blob)}catch(_){}
    if(malAvatarPreloadFrame&&malAvatarPreloadFrame.contentWindow)malAvatarPreloadFrame.contentWindow.postMessage({source:'malachite-avatar-parent',type:'saved'},location.origin);closeMalAvatarBuilder();draw();return;
   }
@@ -159,7 +164,7 @@ malAvatarPanel()+
 '<div class="mal-panel"><h3>🛟 '+mt('support')+'</h3><p class="note">'+mt('complaint')+'</p><div class="list"><label>'+mt('category')+'<select id="malCat"><option value="compte">Compte / connexion</option><option value="paiement">Paiement Mobile Money</option><option value="securite">Sécurité / harcèlement</option><option value="bug">Erreur technique</option><option value="autre">Autre</option></select></label><label>'+mt('subject')+'<input id="malSubject" maxlength="120" placeholder="Ex. paiement en attente"></label><label>'+mt('message')+'<textarea id="malMessage" rows="4" maxlength="2000"></textarea></label><button class="b1" onclick="malSendSupport()">'+mt('send')+'</button><div id="malSupportMsg" class="note"></div></div></div>'+
 '<div class="mal-panel"><h3>🔐 Compte et sécurité</h3><p class="note">Malachite est réservé aux personnes de 18 ans et plus. Utilise un mot de passe unique, bloque les comptes suspects et signale tout abus.</p><button onclick="go(\'offres\')">Voir les abonnements</button> <button onclick="go(\'me\')">Mon profil</button></div>'}
 function centre(){return malCentre()}
-function malSetLang(l){malLang=MAL_TEXT[l]?l:'fr';localStorage.setItem('malachite_lang',malLang);draw(true)}
+function malSetLang(l){malLang=MAL_TEXT[l]?l:'fr';malAvatarStorage.setItem('malachite_lang',malLang);draw(true)}
 function malAvatarPreview(){var e=$('malAvatarPreview');if(e)e.innerHTML=malAvatarSvg(malAvatarState)}
 function malCopy(v){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(function(){alert('Numéro copié.')}).catch(function(){prompt('Copie ce numéro',v)})}else prompt('Copie ce numéro',v)}
 async function malSaveAvatar(){

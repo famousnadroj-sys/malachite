@@ -141,13 +141,19 @@
     });
     if (window.MutationObserver && document.body) {
       var observedMetrics = null;
+      var metricsObserver = null;
       new MutationObserver(function () {
         var target = document.getElementById("malAiMetrics");
-        if (target && target !== observedMetrics) {
+        if (target !== observedMetrics) {
+          if (metricsObserver) metricsObserver.disconnect();
+          metricsObserver = null;
           observedMetrics = target;
-          new MutationObserver(pulse).observe(target, {childList:true, subtree:true, characterData:true});
-          pulse();
-          autoCare();
+          if (target) {
+            metricsObserver = new MutationObserver(pulse);
+            metricsObserver.observe(target, {childList:true, subtree:true, characterData:true});
+            pulse();
+            autoCare();
+          }
         }
       }).observe(document.body, {childList:true, subtree:true});
     }

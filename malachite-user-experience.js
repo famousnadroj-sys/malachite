@@ -2,20 +2,27 @@
 (function () {
   'use strict';
   if (window.__malachiteMemberExperienceV1) return;
+
+  // Storage can throw in private browsing, embedded webviews, or restricted Android contexts.
+  var safeLocalStorage = {
+    getItem: function (key) { try { return window.localStorage.getItem(key); } catch (_) { return null; } },
+    setItem: function (key, value) { try { window.localStorage.setItem(key, value); return true; } catch (_) { return false; } },
+    removeItem: function (key) { try { window.localStorage.removeItem(key); return true; } catch (_) { return false; } }
+  };
   window.__malachiteMemberExperienceV1 = true;
 
   var inbox = { rows: [], unread: 0, tab: 'notifications', filter: 'all', drawer: null, loading: false, error: null, loadedUserId: null, loadedAt: 0 };
   var offerPage = 1;
   var toastSeen = Object.create(null);
-  var soundEnabled = localStorage.getItem('mal-notif-sound') !== 'off';
-  var vibrationEnabled = localStorage.getItem('mal-notif-vibration') !== 'off';
-  var reducedEffects = localStorage.getItem('mal-reduced-effects') === 'on';
-  var dataSaverEnabled = localStorage.getItem('mal-data-saver') === 'on';
+  var soundEnabled = safeLocalStorage.getItem('mal-notif-sound') !== 'off';
+  var vibrationEnabled = safeLocalStorage.getItem('mal-notif-vibration') !== 'off';
+  var reducedEffects = safeLocalStorage.getItem('mal-reduced-effects') === 'on';
+  var dataSaverEnabled = safeLocalStorage.getItem('mal-data-saver') === 'on';
   window.MAL_DATA_SAVER = dataSaverEnabled;
   var displaySettings = {
-    text: Number(localStorage.getItem('mal-display-text')) || 95,
-    photos: Number(localStorage.getItem('mal-display-photos')) || 75,
-    density: Number(localStorage.getItem('mal-display-density')) || 90
+    text: Number(safeLocalStorage.getItem('mal-display-text')) || 95,
+    photos: Number(safeLocalStorage.getItem('mal-display-photos')) || 75,
+    density: Number(safeLocalStorage.getItem('mal-display-density')) || 90
   };
   var appSettingsSyncTimer = null;
   var appSettingsLoading = false;
@@ -27,7 +34,7 @@
     return {
       text_scale: displaySettings.text, photo_scale: displaySettings.photos,
       density_scale: displaySettings.density,
-      theme_index: Math.max(0, Math.min(9, Number(localStorage.getItem('cth')) || 0)),
+      theme_index: Math.max(0, Math.min(9, Number(safeLocalStorage.getItem('cth')) || 0)),
       notif_sound: soundEnabled, notif_vibration: vibrationEnabled,
       reduced_effects: reducedEffects, data_saver: dataSaverEnabled
     };
@@ -90,16 +97,16 @@
       if (typeof settings.reduced_effects === 'boolean') reducedEffects = settings.reduced_effects;
       if (typeof settings.data_saver === 'boolean') dataSaverEnabled = settings.data_saver;
       if (Number.isInteger(Number(settings.theme_index))) {
-        localStorage.setItem('cth', String(Math.max(0, Math.min(9, Number(settings.theme_index)))));
+        safeLocalStorage.setItem('cth', String(Math.max(0, Math.min(9, Number(settings.theme_index)))));
         if (typeof window.setTh === 'function') window.setTh(Number(settings.theme_index));
       }
-      localStorage.setItem('mal-display-text', String(displaySettings.text));
-      localStorage.setItem('mal-display-photos', String(displaySettings.photos));
-      localStorage.setItem('mal-display-density', String(displaySettings.density));
-      localStorage.setItem('mal-notif-sound', soundEnabled ? 'on' : 'off');
-      localStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
-      localStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
-      localStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
+      safeLocalStorage.setItem('mal-display-text', String(displaySettings.text));
+      safeLocalStorage.setItem('mal-display-photos', String(displaySettings.photos));
+      safeLocalStorage.setItem('mal-display-density', String(displaySettings.density));
+      safeLocalStorage.setItem('mal-notif-sound', soundEnabled ? 'on' : 'off');
+      safeLocalStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
+      safeLocalStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
+      safeLocalStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
       applyDisplaySettings();
       if (inbox.drawer && inbox.tab === 'settings') renderInbox();
       setSettingsSyncStatus('Réglages synchronisés avec ton compte.');
@@ -652,10 +659,10 @@ if (!currentUser() || typeof window.go !== 'function') {
           if (action.dataset.action === 'reset-display') {
             displaySettings = { text: 95, photos: 75, density: 90 };
             reducedEffects = false;
-            localStorage.removeItem('mal-reduced-effects');
-            localStorage.removeItem('mal-display-text');
-            localStorage.removeItem('mal-display-photos');
-            localStorage.removeItem('mal-display-density');
+            safeLocalStorage.removeItem('mal-reduced-effects');
+            safeLocalStorage.removeItem('mal-display-text');
+            safeLocalStorage.removeItem('mal-display-photos');
+            safeLocalStorage.removeItem('mal-display-density');
             applyDisplaySettings();
             renderInbox();
             persistAppSettings();
@@ -668,7 +675,7 @@ if (!currentUser() || typeof window.go !== 'function') {
       backdrop.addEventListener('change', function (event) {
         if (event.target.id === 'malDataSaver') {
           dataSaverEnabled = !!event.target.checked;
-          localStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
+          safeLocalStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
           applyDisplaySettings();
           persistAppSettings();
           if (typeof window.draw === 'function' && window.tab === 'chat' && window.open) window.draw(true);
@@ -676,7 +683,7 @@ if (!currentUser() || typeof window.go !== 'function') {
         }
         if (event.target.id === 'malReducedEffects') {
           reducedEffects = !!event.target.checked;
-          localStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
+          safeLocalStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
           applyDisplaySettings();
           persistAppSettings();
           return;
@@ -688,12 +695,12 @@ if (!currentUser() || typeof window.go !== 'function') {
         }
         if (event.target.id === 'malNotifSound') {
           soundEnabled = !!event.target.checked;
-          localStorage.setItem('mal-notif-sound', soundEnabled ? 'on' : 'off');
+          safeLocalStorage.setItem('mal-notif-sound', soundEnabled ? 'on' : 'off');
           persistAppSettings();
         }
         if (event.target.id === 'malNotifVibration') {
           vibrationEnabled = !!event.target.checked;
-          localStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
+          safeLocalStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
           persistAppSettings();
         }
       });
@@ -703,7 +710,7 @@ if (!currentUser() || typeof window.go !== 'function') {
         else if (id === 'malDisplayPhotos') displaySettings.photos = Number(event.target.value);
         else if (id === 'malDisplayDensity') displaySettings.density = Number(event.target.value);
         else return;
-        localStorage.setItem(id === 'malDisplayText' ? 'mal-display-text' : id === 'malDisplayPhotos' ? 'mal-display-photos' : 'mal-display-density', String(Number(event.target.value)));
+        safeLocalStorage.setItem(id === 'malDisplayText' ? 'mal-display-text' : id === 'malDisplayPhotos' ? 'mal-display-photos' : 'mal-display-density', String(Number(event.target.value)));
         applyDisplaySettings();
         var output = document.getElementById(id + 'Value');
         if (output) output.textContent = event.target.value + '%';
