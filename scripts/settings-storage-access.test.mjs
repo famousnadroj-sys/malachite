@@ -10,10 +10,10 @@ assert.ok(start >= 0 && end > start, 'safe local storage adapter must exist');
 const adapter = source.slice(start, end + 5);
 
 test('settings module uses a guarded adapter for every localStorage access', () => {
-  assert.doesNotMatch(source, /(?<!window\\.)localStorage\\./);
-  assert.match(source, /var soundEnabled = safeLocalStorage\\.getItem/);
-  assert.match(source, /safeLocalStorage\\.setItem\\('mal-display-text'/);
-  assert.match(source, /safeLocalStorage\\.removeItem\\('mal-reduced-effects'/);
+  assert.doesNotMatch(source, /(?<!window\.)localStorage\./);
+  assert.match(source, /var soundEnabled = safeLocalStorage\.getItem/);
+  assert.match(source, /safeLocalStorage\.setItem\('mal-display-text'/);
+  assert.match(source, /safeLocalStorage\.removeItem\('mal-reduced-effects'/);
 });
 
 test('settings storage reads, writes and removals never throw when browser storage is blocked', () => {
@@ -21,7 +21,7 @@ test('settings storage reads, writes and removals never throw when browser stora
   Object.defineProperty(context.window, 'localStorage', {
     get() { throw new DOMException('Storage is blocked', 'SecurityError'); }
   });
-  vm.runInNewContext(adapter + '\\nglobalThis.result = [safeLocalStorage.getItem("x"), safeLocalStorage.setItem("x", "1"), safeLocalStorage.removeItem("x")];', context);
+  vm.runInNewContext(adapter + '\nglobalThis.result = [safeLocalStorage.getItem("x"), safeLocalStorage.setItem("x", "1"), safeLocalStorage.removeItem("x")];', context);
   assert.deepEqual(Array.from(context.result), [null, false, false]);
 });
 
@@ -32,6 +32,6 @@ test('settings storage adapter preserves normal browser storage behavior', () =>
     setItem: (key, value) => values.set(key, String(value)),
     removeItem: (key) => values.delete(key)
   } } };
-  vm.runInNewContext(adapter + '\\nsafeLocalStorage.setItem("mode", "on"); globalThis.result = [safeLocalStorage.getItem("mode"), safeLocalStorage.removeItem("mode"), safeLocalStorage.getItem("mode")];', context);
+  vm.runInNewContext(adapter + '\nsafeLocalStorage.setItem("mode", "on"); globalThis.result = [safeLocalStorage.getItem("mode"), safeLocalStorage.removeItem("mode"), safeLocalStorage.getItem("mode")];', context);
   assert.deepEqual(Array.from(context.result), ['on', true, null]);
 });
