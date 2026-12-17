@@ -767,7 +767,7 @@ function dismissIncoming(id){
   }
  };
  async function finishCall(updateServer){
-  var s=callState;if(!s){callAcceptStartedAt=0;callFirstAudioRtpLogged=false;stopRingtone();clearInterval(callClockTimer);callClockTimer=null;return}
+  var s=callState,finishUid=me&&me.id;if(!s){callAcceptStartedAt=0;callFirstAudioRtpLogged=false;stopRingtone();clearInterval(callClockTimer);callClockTimer=null;return}
   if(s.finishing)return;
   s.finishing=true;
   stopRingtone();if(s.timeout)clearTimeout(s.timeout);if(s.joinTimeout){clearTimeout(s.joinTimeout);s.joinTimeout=null}if(s.remoteJoinTimeout){clearTimeout(s.remoteJoinTimeout);s.remoteJoinTimeout=null}
@@ -775,9 +775,9 @@ function dismissIncoming(id){
   if(sessionChannel){var ch=sessionChannel;sessionChannel=null;try{sb.removeChannel(ch)}catch(e){}}
   var api=jitsiApi;jitsiApi=null;if(api){try{api.dispose()}catch(e){}}
   closeUI();callState=null;callBusy=false;
-  if(updateServer&&me&&s.status!=='ended'&&s.status!=='rejected'&&s.status!=='expired'){
+  if(updateServer&&finishUid&&me&&me.id===finishUid&&(s.caller_id===finishUid||s.callee_id===finishUid)&&s.status!=='ended'&&s.status!=='rejected'&&s.status!=='expired'){
    var endConfirmed=false;
-   for(var endAttempt=0;endAttempt<3&&!endConfirmed;endAttempt++){
+   for(var endAttempt=0;endAttempt<3&&!endConfirmed&&me&&me.id===finishUid;endAttempt++){
     try{
      var ended=await sb.rpc('update_my_call_session_status',{p_id:s.id,p_status:'ended'});
      if(ended&&ended.error)throw ended.error;
@@ -1008,7 +1008,7 @@ async function startPaymentRealtime(){
  window.malCallCenterEnd=async function(id){
   var uid=me&&me.id;if(!uid)return;
   if(!confirm('Terminer cet appel et libérer la session ?'))return;if(!me||me.id!==uid)return;
-  try{if(callState&&callState.id===id)await finishCall(true);else{var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.caller_id!==uid&&row.callee_id!==uid)throw new Error('Cet appel n’appartient plus à cette session.');if(['pending','accepted'].indexOf(row.status)<0){loadCallCenter();return}var r=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'ended'});if(!me||me.id!==uid)return;if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);if(document.getElementById('malCallOverlay'))closeUI()}await loadCallCenter()}
+  try{if(callState&&callState.id===id){if(callState.caller_id!==uid&&callState.callee_id!==uid)throw new Error('Cet appel appartient à une autre session.');await finishCall(true)}else{var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.caller_id!==uid&&row.callee_id!==uid)throw new Error('Cet appel n’appartient plus à cette session.');if(['pending','accepted'].indexOf(row.status)<0){loadCallCenter();return}var r=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'ended'});if(!me||me.id!==uid)return;if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);if(document.getElementById('malCallOverlay'))closeUI()}await loadCallCenter()}
   catch(e){if(!me||me.id!==uid)return;alert('Impossible de fermer cet appel côté serveur : '+(e.message||'erreur réseau')+'. Réessaie après reconnexion.')}
  };
  window.addEventListener('visibilitychange',function(){if(!document.hidden&&tab==='calls'&&me)loadCallCenter()});
