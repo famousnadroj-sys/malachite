@@ -44,7 +44,7 @@ test('changing account closes the old incoming-call overlay and ringtone', () =>
 
 test('call history errors from an old account cannot overwrite the new account view', () => {
   assert.match(source, /catch\(e\)\{if\(!me\|\|me\.id!==uid\)return;console\.warn\('Historique des appels Malachite'/);
-  assert.match(source, /async function callCenterGet\(id\)\{var uid=me&&me\.id/);
+  assert.match(source, /async function callCenterGet\(id,expectedUid\)\{var uid=expectedUid\|\|me&&me\.id/);
   assert.match(source, /if\(!me\|\|me\.id!==uid\)throw new Error\('La session a changé/);
 });
 
@@ -97,4 +97,11 @@ test('outgoing call realtime and expiry callbacks stop after an account switch',
   assert.match(source, /if\(!me\|\|me\.id!==uid\|\|!row\|\|!callState\|\|callState\.id!==id\)return/);
   assert.match(source, /if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\|\|callState\.finishing/);
   assert.match(source, /if\(!me\|\|me\.id!==uid\)return;\n     console\.warn\('Expiration de l’appel non confirmée/);
+});
+
+test('accepted-call realtime listeners capture and verify their session identity', () => {
+  assert.match(source, /async function watchAcceptedCall\(state\)\{var uid=me&&me\.id/);
+  assert.match(source, /state\.caller_id!==uid&&state\.callee_id!==uid/);
+  assert.match(source, /await subscribeReady\(ch\);if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\)return/);
+  assert.match(source, /if\(!me\|\|me\.id!==uid\|\|!row\|\|!callState\|\|callState\.id!==id\)return/);
 });
