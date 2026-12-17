@@ -10,8 +10,8 @@ test('profile creation checks the originating user after photo upload and profil
   const block = source.slice(start, end);
   assert.match(block, /var md=metadata\|\|user\.user_metadata\|\|\{},age=Number\(md\.age\),uid=user\.id/);
   assert.match(block, /if\(!me\|\|me\.id!==uid\)throw new Error/);
-  assert.match(block, /await sb\.storage\.from\('profile-photos'\)\.upload[\s\S]*?if\(!me\|\|me\.id!==uid\)/);
-  assert.match(block, /await sb\.rpc\('save_my_profile'[\s\S]*?if\(!me\|\|me\.id!==uid\)/);
+  assert.match(block, /await malBoundedRequest\(sb\.storage\.from\('profile-photos'\)\.upload[\s\S]*?if\(!me\|\|me\.id!==uid\)/);
+  assert.match(block, /await malBoundedRequest\(sb\.rpc\('save_my_profile'[\s\S]*?if\(!me\|\|me\.id!==uid\)/);
   assert.match(block, /uploaded&&me&&me\.id===uid/);
 });
 
@@ -28,9 +28,9 @@ test('profile editing rechecks identity after username check, upload and profile
   const end = source.indexOf('var MAL_FAST_HOME_VERSION', start);
   const block = source.slice(start, end);
   assert.match(block, /var uid=me&&me\.id/);
-  assert.match(block, /await sb\.functions\.invoke\('username-login'[\s\S]*?if\(!me\|\|me\.id!==uid\)return/);
-  assert.match(block, /await sb\.storage\.from\('profile-photos'\)\.upload[\s\S]*?if\(!me\|\|me\.id!==uid\)/);
-  assert.match(block, /await sb\.rpc\('save_my_profile'[\s\S]*?if\(!me\|\|me\.id!==uid\)/);
+  assert.match(block, /await malRequestResult\(sb\.functions\.invoke\('username-login'[\s\S]*?if\(!me\|\|me\.id!==uid\)return/);
+  assert.match(block, /await malBoundedRequest\(sb\.storage\.from\('profile-photos'\)\.upload[\s\S]*?if\(!me\|\|me\.id!==uid\)/);
+  assert.match(block, /await malBoundedRequest\(sb\.rpc\('save_my_profile'[\s\S]*?if\(!me\|\|me\.id!==uid\)/);
   assert.match(block, /await resolveProfilePhotos\(mine\);if\(!me\|\|me\.id!==uid\)/);
   assert.match(block, /catch\(error\)\{\n  if\(!me\|\|me\.id!==uid\)\{profileSaving=false;return\}/);
 });
