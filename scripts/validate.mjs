@@ -241,8 +241,8 @@ if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
 if (!startupWorker.includes('malachite-static-v281') ||
-    !startupWorker.includes('Serve it immediately') ||
-    !startupWorker.includes('Serve cached files immediately') ||
+    !startupWorker.includes('const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";') ||
+    !startupWorker.includes('if (!isAppHome)') ||
     !startupWorker.includes('const cached = await cache.match(request)') ||
     !startupWorker.includes('const response = await fetch(request, { cache: "no-cache" })')) {
   throw new Error('The service worker must serve the verified release cache immediately and fetch assets only on cache misses.');
