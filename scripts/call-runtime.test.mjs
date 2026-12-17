@@ -243,10 +243,10 @@ test("manual microphone and camera controls cannot update a replacement call", (
 
 test("server call-status polling cannot clear or mutate a replacement session", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
-  assert.match(calls, /function startCallStatusPolling\(id\)\{\s*if\(callStatusPollTimer\)clearInterval\(callStatusPollTimer\);\s*var busy=false,timer=null/);
-  assert.match(calls, /if\(!callState\|\|callState\.id!==id\)\{if\(timer!==null\)clearInterval\(timer\);if\(callStatusPollTimer===timer\)callStatusPollTimer=null;return\}/);
-  assert.match(calls, /var current=await sb\.from\('call_sessions'\)[\s\S]*?if\(!callState\|\|callState\.id!==id\)return;/);
-  assert.match(calls, /finally\{if\(callState&&callState\.id===id\)busy=false\}/);
+  assert.match(calls, /function startCallStatusPolling\(id\)\{\s*var uid=me&&me\.id;if\(!uid\)return;\s*if\(callStatusPollTimer\)clearInterval\(callStatusPollTimer\);\s*var busy=false,timer=null/);
+  assert.match(calls, /if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\)\{if\(timer!==null\)clearInterval\(timer\);if\(callStatusPollTimer===timer\)callStatusPollTimer=null;return\}/);
+  assert.match(calls, /var current=await sb\.from\('call_sessions'\)[\s\S]*?if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\)return;/);
+  assert.match(calls, /finally\{if\(me&&me\.id===uid&&callState&&callState\.id===id\)busy=false\}/);
 });
 
 test("a delayed pending-call expiry response cannot terminate a newer call", () => {
