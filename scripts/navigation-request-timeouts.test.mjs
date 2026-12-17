@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const source = readFileSync('app-core.js', 'utf8');
+const start = source.indexOf('function malBoundedRequest(query,timeoutMs,label){');
+const end = source.indexOf('\nfunction malRequestResult', start);
+assert.ok(start >= 0 && end > start, 'shared bounded request helper must exist');
+const helper = source.slice(start, end).trim();
+const makeBounded = (withAbortController = true) => vm.runInNewContext(
+  '(' + helper + ')',
+  {
+    Promise,
+    Error,
+    AbortController: withAbortController ? AbortController : undefined,
+    window: { setTimeout, clearTimeout }
+  }
+);
+
+test('tab requests time out and abort even when Supabase never settles', async () => {
+  const bounded = makeBounded();
+  const signals = [];
+  const started = Date.now();
+  await assert.rejects(
+    bounded({
+      abortSignal(signal) { signals.push(signal); return this; },
+      then() { return new Promise(() => {}); }
+    }, 15, 'test'),
+    /test.*expiré/i
+  );
+  assert.ok(Date.now() - started < 1000);
+  assert.equal(signals.length, 1);
+  assert.equal(signals[0].aborted, true);
+});
+
+test('tab requests still time out when AbortController is unavailable', async () => {
+  const bounded = makeBounded(false);
+  await assert.rejects(
+    bounded({ then() { return new Promise(() => {}); } }, 10, 'fallback'),
+    /fallback.*expiré/i
+  );
+});
+
+test('successful requests resolve normally', async () => {
+  const bounded = makeBounded();
+  const result = await bounded(Promise.resolve({ data: [{ id: 1 }], error: null }), 100, 'test');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.data)), [{ id: 1 }]);
+  assert.equal(result.error, null);
+});
+
+test('all slow tab data paths use bounded requests', () => {
+  assert.match(source, /await malBoundedRequest\(query,15000,'Chargement des rendez-vous'\)/);
+  assert.match(source, /await malBoundedRequest\(query,7000,'Chargement des avis'\)/);
+  assert.match(source, /malBoundedRequest\(sb\.from\('avis_match'\)\.select\('autre,ok'\),8000,'Chargement des réponses Match'\)/);
+  assert.match(source, /malBoundedRequest\(sb\.rpc\('match_like_quota'\),8000,'Chargement du quota Match'\)/);
+  assert.match(source, /malRequestResult\(sb\.from\('paiements'\)[\s\S]*?10000,'Chargement des paiements'\)/);
+});
