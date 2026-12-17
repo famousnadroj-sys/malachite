@@ -396,7 +396,7 @@ if (!currentUser() || typeof window.go !== 'function') {
         actionType = 'match';
         relatedUserId = String(id);
       }
-      window.sb.rpc('create_my_action_notification', {
+      malBoundedRequest(window.sb.rpc('create_my_action_notification', {
         p_category: category,
         p_title: textTitle,
         p_body: textBody,
@@ -404,15 +404,15 @@ if (!currentUser() || typeof window.go !== 'function') {
         p_action_type: actionType,
         p_action_id: id == null ? null : String(id),
         p_related_user_id: relatedUserId
-      }).then(async function (result) {
+      }),8000,'Création de la notification').then(async function (result) {
         if (result.error) {
           originalNotify.call(window, title, body, destination, id);
           return;
         }
         if (result.data) {
-          var row = await window.sb.from('user_notifications')
+          var row = await malRequestResult(window.sb.from('user_notifications')
             .select('id,kind,category,title,body,created_at,read_at,related_message_id,related_user_id,action_type,action_id')
-            .eq('id', result.data).maybeSingle();
+            .eq('id', result.data).maybeSingle(),8000,'Lecture de la notification créée');
           if (!row.error && row.data) announceNotification(row.data);
         }
       }).catch(function () {
