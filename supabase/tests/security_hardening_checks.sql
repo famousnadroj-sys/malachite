@@ -186,8 +186,10 @@ begin
 end
 $$;
 
--- 11) Member app settings stay private to the authenticated owner and use
--- SECURITY INVOKER so the private profile's RLS remains in force.
+-- 11) Member app settings: reads use SECURITY INVOKER so private-profile RLS
+-- applies. Writes use SECURITY DEFINER because direct table UPDATE is revoked;
+-- the RPC is safe only because it derives the row from auth.uid() and allowlists
+-- every writable setting.
 do $$
 declare
   v_get oid := 'public.get_my_app_settings()'::regprocedure;
@@ -195,8 +197,8 @@ declare
   v_def text;
 begin
   if (select prosecdef from pg_proc where oid=v_get)
-     or (select prosecdef from pg_proc where oid=v_update) then
-    raise exception 'app_settings_rpc_must_use_security_invoker';
+     or not (select prosecdef from pg_proc where oid=v_update) then
+    raise exception 'app_settings_rpc_security_modes_invalid';
   end if;
   if not (select coalesce(proconfig,array[]::text[]) @> array['search_path=""'] from pg_proc where oid=v_get)
      or not (select coalesce(proconfig,array[]::text[]) @> array['search_path=""'] from pg_proc where oid=v_update) then
@@ -210,8 +212,14 @@ begin
      or not has_function_privilege('authenticated',v_update,'EXECUTE') then
     raise exception 'app_settings_rpc_acl_invalid';
   end if;
+  if has_table_privilege('anon','public.prives','UPDATE')
+     or has_table_privilege('authenticated','public.prives','UPDATE') then
+    raise exception 'private_profile_direct_update_must_remain_revoked';
+  end if;
   select lower(pg_get_functiondef(v_update)) into v_def;
   if position('auth.uid()' in v_def)=0
+     or position('where id = v_uid' in v_def)=0
+     or position('p_settings - array[' in v_def)=0
      or position('text_scale' in v_def)=0
      or position('data_saver' in v_def)=0
      or position('profil privé introuvable' in v_def)=0 then
