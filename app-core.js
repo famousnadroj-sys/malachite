@@ -1600,13 +1600,13 @@ async function recStart(){
  if(!me||me.id!==uid||open!==target){stream.getTracks().forEach(function(t){t.stop()});return}
  var choices=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/ogg','audio/mp4'];
  var chosen='';for(var i=0;i<choices.length;i++){if(MediaRecorder.isTypeSupported(choices[i])){chosen=choices[i];break}}
- try{mr=new MediaRecorder(stream,chosen?{mimeType:chosen}:{});}
+ try{mr=new MediaRecorder(stream,chosen?{mimeType:chosen}:{});window.malVoiceRecordingUserId=uid;}
  catch(e){stream.getTracks().forEach(function(t){t.stop()});msg='Impossible de démarrer l’enregistrement sur cet appareil.';return draw(true)}
  chunks=[];rcancel=false;rt=0;
  mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
  mr.onerror=function(){stream.getTracks().forEach(function(t){t.stop()});msg='Erreur pendant l’enregistrement vocal.';draw(true)};
  mr.onstop=function(){
-  stream.getTracks().forEach(function(t){t.stop()});clearInterval(rtm);
+  stream.getTracks().forEach(function(t){t.stop()});if(window.malVoiceRecordingUserId===uid)window.malVoiceRecordingUserId=null;clearInterval(rtm);
   var bar=$('recbar');if(bar)bar.remove();
   if(!rcancel&&chunks.length&&me&&me.id===uid&&open===target)sendAudio(new Blob(chunks,{type:mr.mimeType||chosen||'audio/webm'}),rt);
  };
@@ -1616,7 +1616,7 @@ async function recStart(){
  document.body.appendChild(b);
  rtm=setInterval(function(){rt++;var e=$('rtm');if(e)e.textContent=Math.floor(rt/60)+':'+('0'+rt%60).slice(-2);if(rt>=120)recStop(false)},1000);
 }
-function recStop(c){rcancel=!!c;if(mr&&mr.state!='inactive')mr.stop()}
+function recStop(c){rcancel=!!c;if(mr&&mr.state!='inactive')mr.stop();else window.malVoiceRecordingUserId=null}
 async function sendAudio(blob,sec){
  var target=open;if(!target||!me||!blob||!blob.size)return;
  if(blob.size>8*1024*1024){setChatUploadStatus('Vocal trop volumineux : 8 Mo maximum.');return}
