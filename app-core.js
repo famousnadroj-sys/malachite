@@ -802,6 +802,7 @@ async function sendChatMediaFast(file,opts){
   if(target===uid)throw new Error('self_message_blocked');
   var result=await malChatRequest(sb.from('messages').insert({de:uid,a:target,texte:opts.text,media_url:path,media_type:opts.type}).select('*').single(),15000);
   if(result.error){
+   if(!me||me.id!==uid){if(localUrl)URL.revokeObjectURL(localUrl);return null}
    var recovery=await malChatRequest(sb.from('messages').select('*').eq('de',uid).eq('a',target).eq('media_url',path).order('id',{ascending:false}).limit(1).maybeSingle(),10000);
    if(!me||me.id!==uid){if(localUrl)URL.revokeObjectURL(localUrl);return null}
    if(recovery.error||!recovery.data)throw result.error;
@@ -834,7 +835,7 @@ async function sendChatMediaFast(file,opts){
   return row;
  }catch(error){
   if(localUrl)URL.revokeObjectURL(localUrl);
-  if(!me||me.id!==uid){if(uploaded&&path&&me&&me.id===uid){try{await sb.storage.from('chat-media').remove([path])}catch(cleanup){}}return null}
+  if(!me||me.id!==uid)return null
   if(open===target){
    msgs=msgs.filter(function(m){return !temp||m.id!==temp.id});
    var node=temp?document.querySelector('[data-message-id="'+temp.id+'"]'):null;if(node)node.remove();
