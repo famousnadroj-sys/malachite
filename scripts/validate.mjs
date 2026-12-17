@@ -476,7 +476,7 @@ if (profileDirectMutations.length !== 1 || !profileDirectMutations[0][0].include
 for (const item of [
   'var CALL_PROVIDER_ENABLED=false',
   'if(!CALL_PROVIDER_ENABLED)return false;',
-  'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus(true))){alert(',
+  'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus(true))){if(!me||me.id!==uid)return;alert(',
   "if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)",
   "CALL_PROVIDER_ENABLED?'<option value=\"Appels\">Pass Appels — 1 USD / 7 jours</option>",
   'Temporairement indisponible',
