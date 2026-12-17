@@ -56,6 +56,7 @@ test('voice recording is stopped and discarded when its account session changes'
   assert.match(block, /var uid=me&&me\.id,target=open/);
   assert.match(block, /window\.malVoiceRecordingUserId=uid/);
   assert.match(block, /if\(!rcancel&&chunks\.length&&me&&me\.id===uid&&open===target\)sendAudio/);
+  assert.match(block, /mr\.onerror=function\(\)\{stream\.getTracks\(\)\.forEach[\s\S]*?if\(!me\|\|me\.id!==uid\)return/);
   assert.match(callSource, /var recordingUid=window\.malVoiceRecordingUserId;if\(recordingUid&&\(!next\|\|next\.id!==recordingUid\)&&typeof window\.recStop==='function'\)window\.recStop\(true\)/);
 });
 
