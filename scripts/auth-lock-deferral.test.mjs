@@ -63,7 +63,7 @@ function appHarness() {
     sb: makeSupabaseSpy(supabase),
     me: { id: "previous-user" }, loadedUid: null, profileListStatus: "ready",
     profilesLoadedAt: Date.now(), malStartupPending: true, malAuthBooted: false,
-    malStartupMessage: "",
+    malStartupMessage: "", malAuthRevision: 0,
     malAdminAuthorized: false, malAdminCheckedFor: null, malAdminLastConfirmedFor: null,
     mode: "app", open: "chat", msgs: ["old"], chatCursor: "cursor",
     chatCursorId: 2, chatCursorFor: "previous-user", lastSig: "old",
