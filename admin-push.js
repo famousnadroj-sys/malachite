@@ -76,7 +76,6 @@ window.malDisableAdminPush=async function(){
  try{
   var registration=await navigator.serviceWorker.ready,subscription=await registration.pushManager.getSubscription();
   if(!samePushUser(userId))return;
-  if(!samePushUser(userId))return;
   if(!subscription){setStatus("Aucun abonnement push actif sur cet appareil.");return;}
   var result=await window.sb.functions.invoke("malachite-admin-push",{body:{action:"unsubscribe",endpoint:subscription.endpoint}});
   if(!samePushUser(userId))return;
