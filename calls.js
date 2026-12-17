@@ -958,7 +958,7 @@ async function startPaymentRealtime(){
  if(typeof originalGo==='function')window.go=function(t,forceRefresh){originalGo(t,forceRefresh);if(t==='offres')setTimeout(loadMyPayments,0)};
 
 
- var callCenterBusy=false,callCenterRows=[],callCenterTimerStarted=false;
+ var callCenterBusy=false,callCenterQueued=false,callCenterRows=[],callCenterTimerStarted=false;
  function callCenterLabel(row){
   if(row.status==='accepted')return Date.parse(row.expires_at)<=Date.now()?'Session expirée · à fermer':'Appel en cours';
   if(row.status==='pending')return Date.parse(row.expires_at)<=Date.now()?'Invitation expirée · à fermer':'En attente de réponse';
@@ -975,8 +975,9 @@ async function startPaymentRealtime(){
  };
  window.malRefreshCallCenter=function(){return loadCallCenter()};
  async function loadCallCenter(){
-  if(!me||tab!=='calls'||callCenterBusy)return;
-  callCenterBusy=true;var uid=me.id;
+  if(!me||tab!=='calls')return;
+  if(callCenterBusy){callCenterQueued=true;return}
+  callCenterBusy=true;callCenterQueued=false;var uid=me.id;
   try{
    var r=await sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,created_at,expires_at,ended_at').or('caller_id.eq.'+uid+',callee_id.eq.'+uid).order('created_at',{ascending:false}).limit(50);
    if(r.error)throw r.error;if(!me||me.id!==uid||tab!=='calls')return;
@@ -996,7 +997,7 @@ async function startPaymentRealtime(){
    var node=document.getElementById('malCallCenterBody');if(!node)return;
    node.innerHTML='<section class="mal-call-center-section"><h3>En cours <span>'+active.length+'</span></h3>'+(active.length?active.map(function(x){return card(x,true)}).join(''):'<div class="mal-call-center-empty">Aucun appel actif. Si un appel bloque encore la création, actualise cette liste pour le retrouver.</div>')+'</section><section class="mal-call-center-section"><h3>Historique récent <span>'+historyRows.length+'</span></h3>'+(historyRows.length?historyRows.map(function(x){return card(x,false)}).join(''):'<div class="mal-call-center-empty">Tes appels reçus et envoyés apparaîtront ici après leur fin.</div>')+'</section>';
   }catch(e){if(!me||me.id!==uid)return;console.warn('Historique des appels Malachite',e);var node=document.getElementById('malCallCenterBody');if(node)node.innerHTML='<div class="mal-call-center-empty">Impossible de charger les appels. Vérifie ta connexion puis actualise.<small>'+esc(e&&e.message||'Erreur réseau')+'</small></div>'}
-  finally{callCenterBusy=false}
+  finally{callCenterBusy=false;if(callCenterQueued&&me&&tab==='calls'){callCenterQueued=false;window.setTimeout(loadCallCenter,0)}}
  }
  async function callCenterGet(id,expectedUid){var uid=expectedUid||me&&me.id;if(!uid||!me||me.id!==uid||!id)throw new Error('Session utilisateur absente.');var r=await sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,created_at,expires_at,ended_at').eq('id',id).maybeSingle();if(!me||me.id!==uid)throw new Error('La session a changé. Actualise la liste des appels.');if(r.error)throw r.error;if(!r.data)throw new Error('Cet appel n’est plus accessible.');return r.data}
  window.malCallCenterAnswer=async function(id){var uid=me&&me.id;try{if(!uid)throw new Error('Session utilisateur absente.');if(!(await refreshCallProviderStatus(true)))throw new Error('Le fournisseur d’appels est temporairement indisponible.');if(!me||me.id!==uid)return;var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.callee_id!==uid||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');incoming=row;await acceptIncoming()}catch(e){if(!me||me.id!==uid)return;alert('Impossible de répondre : '+(e.message||'erreur réseau'));loadCallCenter()}};
