@@ -66,3 +66,9 @@ test('removing a profile photo uses the original account identity', () => {
   assert.match(source, /async function rm\(i\)\{\n var uid=me&&me\.id,path=ph\[i\]/);
   assert.match(source, /await persistProfilePhotoList\(next,uid\);if\(!me\|\|me\.id!==uid\)return/);
 });
+
+test('admin dashboard refreshes queued across an account change are retried for the active admin', () => {
+  assert.match(source, /if\(admLoadPromise\)\{admLoadQueued=true;return admLoadPromise\}/);
+  assert.match(source, /finally\(function\(\)\{var retryUid=me&&me\.id,retry=!!\(admLoadQueued&&retryUid&&tab==='adm'&&admLoadedFor!==retryUid\)/);
+  assert.match(source, /if\(me&&me\.id===retryUid&&tab==='adm'\)loadAdm\(\)/);
+});
