@@ -101,7 +101,7 @@ test('INITIAL_SESSION restores authenticated navigation when getSession is delay
   const context = {
     window: { setTimeout: (fn) => { deferred.push(fn); return deferred.length; } },
     malStartupPending: true, malStartupMessage: 'Connexion non vérifiée.',
-    malAuthBooted: false, me: null, mode: 'landing', tab: 'home', fresh: false,
+    malAuthBooted: false, malAuthRevision: 0, me: null, mode: 'landing', tab: 'home', fresh: false,
     malUpdateProgressStep: (...args) => calls.push(['progress', ...args]),
     malUpdateProgressComplete: (...args) => calls.push(['complete', ...args]),
     restoreMalView: () => calls.push(['restore']),
@@ -132,7 +132,7 @@ test('INITIAL_SESSION without a user releases startup into the signed-out screen
   const context = {
     window: { setTimeout: (fn) => { deferred.push(fn); return deferred.length; } },
     malStartupPending: true, malStartupMessage: 'Connexion non vérifiée.',
-    malAuthBooted: false, me: null, mode: 'loading',
+    malAuthBooted: false, malAuthRevision: 0, me: null, mode: 'loading',
     malUpdateProgressStep: () => {}, malUpdateProgressComplete: () => {},
     draw: () => calls.push('draw')
   };
