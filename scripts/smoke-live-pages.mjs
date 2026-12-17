@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261216-call-service-lifecycle-v199";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v267";
+const staticCacheMarker = "malachite-static-v268";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -34,12 +34,17 @@ if (isPullRequest) {
   if (!ux.includes("mal-user-menu-icon svg") || !ux.includes("mal-call-icon") || !ux.includes("--mal-text-scale")) {
     throw new Error("PR candidate must use refined vector icons and apply display preferences throughout conversations.");
   }
+  if (!app.includes("Chargement des blocages") ||
+      !app.includes("Signature des photos de profil") ||
+      !app.includes("Signature des photos de découverte")) {
+    throw new Error("Discovery and profile photo requests must have independent hard timeouts.");
+  }
   if (!app.includes("function malBoundedRequest(query,timeoutMs,label)") ||
       !app.includes("Chargement des rendez-vous") ||
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261217-bounded-tab-requests-v1") ||
+  if (!html.includes("./app-core.js?v=20261217-bounded-discovery-storage-v1") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -125,7 +130,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261217-bounded-tab-requests-v1";
+const appCoreAsset = "app-core.js?v=20261217-bounded-discovery-storage-v1";
 const html = await get("", "./" + appCoreAsset, true);
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js",
@@ -179,7 +184,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261217-bounded-tab-requests-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261217-bounded-discovery-storage-v1")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {

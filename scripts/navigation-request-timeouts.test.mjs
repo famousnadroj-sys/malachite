@@ -56,3 +56,11 @@ test('all slow tab data paths use bounded requests', () => {
   assert.match(source, /malBoundedRequest\(sb\.rpc\('match_like_quota'\),8000,'Chargement du quota Match'\)/);
   assert.match(source, /malRequestResult\(sb\.from\('paiements'\)[\s\S]*?10000,'Chargement des paiements'\)/);
 });
+
+test('discovery extras and signed profile photos cannot wait forever', () => {
+  assert.match(source, /malRequestResult\(sb\.rpc\('blocked_user_ids'\),8000,'Chargement des blocages'\)/);
+  assert.match(source, /malRequestResult\(sb\.rpc\('my_blocked_profiles'\),8000,'Chargement des profils bloqués'\)/);
+  assert.match(source, /malRequestResult\(sb\.rpc\('public_status_badges'\),8000,'Chargement des badges'\)/);
+  assert.equal((source.match(/await malBoundedRequest\(sb\.storage\.from\(bucket\)\.createSignedUrls\(paths,3600\),10000,'Signature des photos/g) || []).length, 2);
+  assert.doesNotMatch(source, /var taskResults=await Promise\.allSettled\(\[\s*sb\.rpc\('blocked_user_ids'\)/);
+});

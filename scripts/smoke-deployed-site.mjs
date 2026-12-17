@@ -34,7 +34,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!productionHtml.includes('app-core.js?v=20261217-bounded-tab-requests-v1') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!productionHtml.includes('app-core.js?v=20261217-bounded-discovery-storage-v1') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the verified v203 app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -61,7 +61,7 @@ const productionAssets = [
   ["calls.js?v=20261216-call-service-lifecycle-v199", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261217-storage-fallback-v1", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v267"],
+  ["sw.js", "malachite-static-v268"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -72,7 +72,7 @@ const productionAssets = [
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v267");
+const deployedWorker = await get("sw.js", "malachite-static-v268");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -84,7 +84,7 @@ if (!deployedWorker.includes('Serve it immediately') ||
 }
 
 
-const appCore = await get("app-core.js?v=20261217-bounded-tab-requests-v1", "rpc('update_my_preferences'");
+const appCore = await get("app-core.js?v=20261217-bounded-discovery-storage-v1", "rpc('update_my_preferences'");
 if (!appCore.includes('function malLoadDiscoveryExtras(uid)') || !appCore.includes('async function loadMyAvis()')) throw new Error('Moi tab must defer discovery-only loading and bound its personal reviews request.');
 if (!appCore.includes('var discoveryListPromise=') || !appCore.includes('var privateDataPromise=Promise.resolve()') && !appCore.includes('var personalResults=await Promise.allSettled([') || !appCore.includes('Ton profil personnel reste accessible.')) throw new Error('Moi must load its own profile independently of the discovery feed.');
 if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.includes("function malRetrySession()")) {
@@ -127,7 +127,7 @@ for (const retiredValue of [
   }
 }
 if (!appCore.includes("sb.from('config').select('cle,valeur').in('cle',['airtel','orange'])") ||
-    !appCore.includes("window.MAL_PAYMENTS_ENABLED===true?sb.from('config')") ||
+    !appCore.includes("window.MAL_PAYMENTS_ENABLED===true?malRequestResult(sb.from('config')") ||
     !appCore.includes("var uid=me&&me.id;if(!uid)return;")) {
   throw new Error("Payment destination labels must be fetched only after an authenticated user is present.");
 }

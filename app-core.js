@@ -63,7 +63,7 @@ async function resolveProfilePhotos(p){
  await Promise.all(Object.keys(groups).map(async function(bucket){
   var paths=Object.keys(groups[bucket]);if(!paths.length)return;
   try{
-   var result=await sb.storage.from(bucket).createSignedUrls(paths,3600);
+   var result=await malBoundedRequest(sb.storage.from(bucket).createSignedUrls(paths,3600),10000,'Signature des photos de profil');
    if(result.error)throw result.error;
    (result.data||[]).forEach(function(item,index){
     var path=item.path||paths[index],url=item.signedUrl||'';
@@ -110,7 +110,7 @@ async function resolveProfilePhotosBatch(profiles){
  await Promise.all(Object.keys(groups).map(async function(bucket){
   var paths=Object.keys(groups[bucket]);if(!paths.length)return;
   try{
-   var result=await sb.storage.from(bucket).createSignedUrls(paths,3600);
+   var result=await malBoundedRequest(sb.storage.from(bucket).createSignedUrls(paths,3600),10000,'Signature des photos de découverte');
    if(result.error)throw result.error;
    (result.data||[]).forEach(function(item,index){
     var path=item.path||paths[index],url=item.signedUrl||'';
@@ -344,12 +344,13 @@ function malLoadDiscoveryExtras(uid){
  malDiscoveryExtrasUid=uid;
  var task=(async function(){
   var othersPhotos=malRefreshDiscoveryPhotos(uid);
-  var taskResults=await Promise.allSettled([
-   sb.rpc('blocked_user_ids'),sb.rpc('my_blocked_profiles'),sb.rpc('public_status_badges'),
-   window.MAL_PAYMENTS_ENABLED===true?sb.from('config').select('cle,valeur').in('cle',['airtel','orange']):Promise.resolve({data:[],error:null})
+  var tasks=await Promise.all([
+   malRequestResult(sb.rpc('blocked_user_ids'),8000,'Chargement des blocages'),
+   malRequestResult(sb.rpc('my_blocked_profiles'),8000,'Chargement des profils bloqués'),
+   malRequestResult(sb.rpc('public_status_badges'),8000,'Chargement des badges'),
+   window.MAL_PAYMENTS_ENABLED===true?malRequestResult(sb.from('config').select('cle,valeur').in('cle',['airtel','orange']),8000,'Chargement de la configuration'):Promise.resolve({data:[],error:null})
   ]);
   if(!me||me.id!==uid||loadedUid!==uid)return;
-  var tasks=taskResults.map(function(result){return result.status==='fulfilled'?result.value:{data:null,error:result.reason||new Error('Requête secondaire indisponible')}});
   blocked=tasks[0].error?[]:(tasks[0].data||[]);
   blockedProfiles=tasks[1].error?[]:(tasks[1].data||[]);
   st={};(tasks[2].data||[]).forEach(function(x){st[x.user_id]=x});
