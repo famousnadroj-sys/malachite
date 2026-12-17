@@ -39,7 +39,7 @@ async function rep(id){var motif=prompt('Pourquoi souhaites-tu signaler ce profi
 function others(){return profs.filter(function(p){return p.id!=me.id&&blocked.indexOf(p.id)<0}).sort(function(a,b){return (!!(st[b.id]||{}).boost_active?1:0)-(!!(st[a.id]||{}).boost_active?1:0)})}
 function storagePath(bucket,value){if(!value)return '';var marker='/storage/v1/object/public/'+bucket+'/';var i=String(value).indexOf(marker);if(i>=0)return decodeURIComponent(String(value).slice(i+marker.length).split('?')[0]);return String(value)}
 async function signedUrl(bucket,path,download){if(!path)return '';var r=download?await sb.storage.from(bucket).createSignedUrl(path,3600,{download:true}):await sb.storage.from(bucket).createSignedUrl(path,3600);return r.error?'':r.data.signedUrl}
-async function malRefreshAvatar(img,userId){if(!img||img.dataset.refreshing==='1')return;img.dataset.refreshing='1';try{var p=mine&&mine.id===userId?mine:profs.find(function(x){return x.id===userId});var path=p&&p.avatar&&p.avatar.imagePath;if(!path)return;var url=await signedUrl('profile-photos',path);if(url){p.avatar.imageUrl=url;img.src=url}}catch(e){console.warn('Renouvellement du lien avatar différé.',e)}finally{img.dataset.refreshing='0'}}
+async function malRefreshAvatar(img,userId){if(!img||img.dataset.refreshing==='1')return;img.dataset.refreshing='1';try{var p=mine&&mine.id===userId?mine:profs.find(function(x){return x.id===userId});var path=p&&p.avatar&&p.avatar.imagePath;if(!path)return;var url=await signedUrl('profile-photos',path);if(url){var now=Date.now();profilePhotoSignedCache['profile-photos|'+path]={url:url,expiresAt:now+3500000};p.avatar.imageUrl=url;img.src=url}}catch(e){console.warn('Renouvellement du lien avatar différé.',e)}finally{img.dataset.refreshing='0'}}
 var profilePhotoSignedCache=Object.create(null);
 async function resolveProfilePhotos(p){
  if(!p)return;
@@ -303,15 +303,43 @@ function load(force){
  malProfileLoadPromise=task;
  return task.finally(function(){if(malProfileLoadPromise===task){malProfileLoadPromise=null;malProfileLoadUid=null}});
 }
-var malDiscoveryExtrasPromise=null,malDiscoveryExtrasUid=null,malDiscoveryExtrasReadyFor=null;
+var malDiscoveryExtrasPromise=null,malDiscoveryExtrasUid=null,malDiscoveryExtrasReadyFor=null,malDiscoveryPhotoRefreshPromise=null,malDiscoveryPhotoRefreshUid=null;
+function malDiscoveryPhotosNeedRefresh(uid){
+ var refreshBefore=Date.now()+30000;
+ return profs.some(function(p){
+  if(!p||p.id===uid)return false;
+  var paths=[];
+  var firstPhoto=Array.isArray(p.photos)?p.photos[0]:null;
+  if(firstPhoto){
+   var raw=String(firstPhoto),bucket=raw.indexOf('/storage/v1/object/public/photos/')>=0?'photos':'profile-photos';
+   var path=storagePath(bucket,raw);
+   if(!(/^https?:\/\//i.test(raw)&&raw.indexOf('/storage/v1/object/')<0))paths.push(bucket+'|'+path);
+  }
+  var avatarPath=p.avatar&&p.avatar.type==='humanforge-3d'&&p.avatar.imagePath?String(p.avatar.imagePath):'';
+  if(avatarPath)paths.push('profile-photos|'+avatarPath);
+  return paths.some(function(key){var cached=profilePhotoSignedCache[key];return !cached||cached.expiresAt<=refreshBefore});
+ });
+}
+function malRefreshDiscoveryPhotos(uid){
+ if(!uid||!me||me.id!==uid||loadedUid!==uid)return Promise.resolve();
+ if(malDiscoveryPhotoRefreshPromise&&malDiscoveryPhotoRefreshUid===uid)return malDiscoveryPhotoRefreshPromise;
+ var otherProfiles=profs.filter(function(p){return p&&p.id!==uid});
+ var task=Promise.resolve().then(function(){return resolveProfilePhotosBatch(otherProfiles)}).then(function(){
+  if(me&&me.id===uid&&loadedUid===uid&&(tab==='home'||tab==='search'))draw(true);
+ }).catch(function(error){console.warn('Renouvellement différé des photos de découverte',error)});
+ malDiscoveryPhotoRefreshUid=uid;malDiscoveryPhotoRefreshPromise=task;
+ return task.finally(function(){if(malDiscoveryPhotoRefreshPromise===task){malDiscoveryPhotoRefreshPromise=null;malDiscoveryPhotoRefreshUid=null}});
+}
 function malLoadDiscoveryExtras(uid){
  if(!uid||!me||me.id!==uid)return Promise.resolve();
- if(malDiscoveryExtrasReadyFor===uid)return Promise.resolve();
+ if(malDiscoveryExtrasReadyFor===uid){
+  if(!malDiscoveryPhotosNeedRefresh(uid))return Promise.resolve();
+  return malRefreshDiscoveryPhotos(uid);
+ }
  if(malDiscoveryExtrasPromise&&malDiscoveryExtrasUid===uid)return malDiscoveryExtrasPromise;
  malDiscoveryExtrasUid=uid;
  var task=(async function(){
-  var otherProfiles=profs.filter(function(p){return p.id!==uid});
-  var othersPhotos=window.resolveProfilePhotosBatch?window.resolveProfilePhotosBatch(otherProfiles):Promise.all(otherProfiles.map(resolveProfilePhotos));
+  var othersPhotos=malRefreshDiscoveryPhotos(uid);
   var taskResults=await Promise.allSettled([
    sb.rpc('blocked_user_ids'),sb.rpc('my_blocked_profiles'),sb.rpc('public_status_badges'),
    window.MAL_PAYMENTS_ENABLED===true?sb.from('config').select('cle,valeur').in('cle',['airtel','orange']):Promise.resolve({data:[],error:null})
@@ -326,11 +354,8 @@ function malLoadDiscoveryExtras(uid){
   if(tab==='home'||tab==='search')draw(true);
   if(!me||me.id!==uid||loadedUid!==uid)return;
   malDiscoveryExtrasReadyFor=uid;
-  // Photo signing is non-critical: never hold discovery readiness or tab navigation for it.
-  Promise.resolve(othersPhotos).then(function(){
-   if(!me||me.id!==uid||loadedUid!==uid)return;
-   if(tab==='home'||tab==='search')draw(true);
-  }).catch(function(error){console.warn('Chargement différé des photos de découverte',error)});
+  // Photo signing is non-critical and remains asynchronous; tab readiness never awaits this refresh.
+  Promise.resolve(othersPhotos).catch(function(error){console.warn('Chargement différé des photos de découverte',error)});
  })();
  malDiscoveryExtrasPromise=task;
  return task.finally(function(){if(malDiscoveryExtrasPromise===task){malDiscoveryExtrasPromise=null;malDiscoveryExtrasUid=null}});
