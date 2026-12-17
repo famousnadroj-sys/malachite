@@ -250,23 +250,24 @@ function dismissIncoming(id){
   }
  }
  function startCallStatusPolling(id){
+  var uid=me&&me.id;if(!uid)return;
   if(callStatusPollTimer)clearInterval(callStatusPollTimer);
   var busy=false,timer=null;
   var check=async function(){
-   if(!callState||callState.id!==id){if(timer!==null)clearInterval(timer);if(callStatusPollTimer===timer)callStatusPollTimer=null;return}
+   if(!me||me.id!==uid||!callState||callState.id!==id){if(timer!==null)clearInterval(timer);if(callStatusPollTimer===timer)callStatusPollTimer=null;return}
    if(busy)return;
    busy=true;
    try{
     var current=await sb.from('call_sessions').select('status').eq('id',id).maybeSingle();
-    if(!callState||callState.id!==id)return;
+    if(!me||me.id!==uid||!callState||callState.id!==id)return;
     if(!current.error&&current.data){
      var status=current.data.status;callState.status=status;
      if(status==='accepted'&&callState.caller&&!jitsiApi&&joiningCallId!==id)joinJitsi(callState);
      else if(status==='rejected'){alert('L’autre membre a refusé l’appel.');await finishCall(false)}
      else if(status==='ended'||status==='expired'){if(status==='expired'&&callState.caller)alert('Pas de réponse.');await finishCall(false)}
     }
-   }catch(error){if(callState&&callState.id===id)console.warn('Vérification de l’état de l’appel impossible',error)}
-   finally{if(callState&&callState.id===id)busy=false}
+   }catch(error){if(me&&me.id===uid&&callState&&callState.id===id)console.warn('Vérification de l’état de l’appel impossible',error)}
+   finally{if(me&&me.id===uid&&callState&&callState.id===id)busy=false}
   };
   check();timer=setInterval(check,3500);callStatusPollTimer=timer;
  }
@@ -384,11 +385,11 @@ function dismissIncoming(id){
   loadJitsi(JAAS_PUBLIC_APP_ID).then(function(){callDiag('jaas-sdk-preloaded',{appScopedUrl:true})}).catch(function(error){callDiag('jaas-sdk-preload-failed',{errorType:error&&typeof error.name==='string'?error.name:'unknown'});console.warn('Préchargement du SDK JaaS indisponible',error)});
  }
  async function joinJitsi(state){
-  if(!state||!callState||callState.id!==state.id||joiningCallId===state.id||jitsiApi)return;
+  var uid=me&&me.id;if(!uid||!state||(state.caller_id!==uid&&state.callee_id!==uid)||!callState||callState.id!==state.id||joiningCallId===state.id||jitsiApi)return;
   joiningCallId=state.id;callMicProblem='';callCameraProblem='';state.conferenceJoined=false;
   if(state.joinTimeout)clearTimeout(state.joinTimeout);
   state.joinTimeout=setTimeout(function(){
-   if(!callState||callState.id!==state.id||state.finishing||state.conferenceJoined)return;
+   if(!me||me.id!==uid||!callState||callState.id!==state.id||state.finishing||state.conferenceJoined)return;
    callDiag('jaas-join-timeout',{sdkReady:!!window.JitsiMeetExternalAPI,iframeCreated:!!jitsiApi});
    var status=document.getElementById('malCallStatus');if(status)status.textContent='Connexion JaaS non confirmée après 45 secondes.';
    finishCall(true).then(function(){alert('Impossible de rejoindre la salle d’appel. La session a été terminée automatiquement. Réessaie.')});
@@ -396,10 +397,11 @@ function dismissIncoming(id){
   try{
    var tokenStartedAt=performance.now();callDiag('call-token-request-start',{mode:state.mode});
    var tokenResult=await sb.functions.invoke('malachite-jaas-token',{body:{action:'token',session_id:state.id}});
+   if(!me||me.id!==uid||!callState||callState.id!==state.id)return;
    callDiag('call-token-ready',{mode:state.mode,ok:!tokenResult.error&&!!(tokenResult.data&&tokenResult.data.jwt),requestDurationMs:Math.round(performance.now()-tokenStartedAt)});
    if(tokenResult.error||!tokenResult.data||typeof tokenResult.data.jwt!=='string'||tokenResult.data.domain!=='8x8.vc'||typeof tokenResult.data.roomName!=='string')throw tokenResult.error||new Error('Jeton JaaS invalide ou absent');
    var jaasAppId=window.MalCallRuntime.jaasAppIdFromRoomName(tokenResult.data.roomName);callDiag('jaas-token-validated',{domain:tokenResult.data.domain,appIdFormatValid:true,roomFormatValid:true});
-   var sdkStartedAt=performance.now();await loadJitsi(jaasAppId);callDiag('jaas-sdk-ready',{loadDurationMs:Math.round(performance.now()-sdkStartedAt)});
+   var sdkStartedAt=performance.now();await loadJitsi(jaasAppId);if(!me||me.id!==uid||!callState||callState.id!==state.id)return;callDiag('jaas-sdk-ready',{loadDurationMs:Math.round(performance.now()-sdkStartedAt)});
    if(!callState||callState.id!==state.id)return;
    var p=prof(state.caller?state.callee_id:state.caller_id)||{},name=(mine&&mine.prenom)||'Membre Malachite';
    var callTitle=state.mode==='video'?'Appel vidéo':'Appel audio';
@@ -418,7 +420,7 @@ function dismissIncoming(id){
     roomName:tokenResult.data.roomName,jwt:tokenResult.data.jwt,parentNode:mount,width:'100%',height:'100%',userInfo:{displayName:name},
     configOverwrite:{prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false},enableWelcomePage:false,disableInitialGUM:false,startAudioOnly:state.mode==='audio',startWithAudioMuted:false,startWithVideoMuted:true,startSilent:false,disableAEC:false,disableAGC:false,disableNS:false,disableAP:false,enableNoAudioDetection:true,enableNoisyMicDetection:true,disableDeepLinking:true,disableInviteFunctions:true,hideConferenceTimer:true,resolution:480,p2p:{enabled:false},toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:[],SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,SHOW_POWERED_BY:false,DEFAULT_BACKGROUND:'#09090d'}
    });
-   var callApi=jitsiApi;function isCurrentConference(){return jitsiApi===callApi&&!!callState&&callState.id===state.id}
+   var callApi=jitsiApi;function isCurrentConference(){return !!me&&me.id===uid&&jitsiApi===callApi&&!!callState&&callState.id===state.id}
    var callFrame=typeof jitsiApi.getIFrame==='function'?jitsiApi.getIFrame():null;
    if(callFrame){callFrame.setAttribute('allow','camera *; microphone *; autoplay *; speaker-selection *; fullscreen *; display-capture *; clipboard-write *');callFrame.setAttribute('allowfullscreen','true');callFrame.setAttribute('playsinline','true');callFrame.style.width='100%';callFrame.style.height='100%';callDiag('jaas-iframe-created',{iframeOrigin:callFrame.src?new URL(callFrame.src,location.href).origin:'unknown',cameraDelegated:callFrame.allow.indexOf('camera *')>=0,microphoneDelegated:callFrame.allow.indexOf('microphone *')>=0,mediaMode:state.mode})}
    callStartedAt=0;remoteParticipantConnected=false;
@@ -486,8 +488,8 @@ function dismissIncoming(id){
   node.textContent=lines.join('\\n');
  }
  async function updateCallAudioStatus(){
-  var api=jitsiApi,callId=callState&&callState.id;
-  function isCurrentCall(){return jitsiApi===api&&!!callState&&callState.id===callId}
+  var uid=me&&me.id,api=jitsiApi,callId=callState&&callState.id;
+  function isCurrentCall(){return !!uid&&!!me&&me.id===uid&&jitsiApi===api&&!!callState&&callState.id===callId}
   if(!api||!callId)return;
   try{
    var queries=[function(){return api.isAudioMuted()},function(){return api.isAudioAvailable()},function(){return api.getRoomsInfo()},function(){return api.isVideoMuted()},function(){return api.isVideoAvailable()}];
