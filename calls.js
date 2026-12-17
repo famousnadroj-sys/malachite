@@ -250,11 +250,11 @@ function dismissIncoming(id){
   }
  }
  function startCallStatusPolling(id){
-  var uid=me&&me.id;if(!uid)return;
+  var uid=me&&me.id;if(!uid||!callState||(callState.caller_id!==uid&&callState.callee_id!==uid))return;
   if(callStatusPollTimer)clearInterval(callStatusPollTimer);
   var busy=false,timer=null;
   var check=async function(){
-   if(!me||me.id!==uid||!callState||callState.id!==id){if(timer!==null)clearInterval(timer);if(callStatusPollTimer===timer)callStatusPollTimer=null;return}
+   if(!me||me.id!==uid||!callState||callState.id!==id||(callState.caller_id!==uid&&callState.callee_id!==uid)){if(timer!==null)clearInterval(timer);if(callStatusPollTimer===timer)callStatusPollTimer=null;return}
    if(busy)return;
    busy=true;
    try{
@@ -488,8 +488,8 @@ function dismissIncoming(id){
   node.textContent=lines.join('\\n');
  }
  async function updateCallAudioStatus(){
-  var uid=me&&me.id,api=jitsiApi,callId=callState&&callState.id;
-  function isCurrentCall(){return !!uid&&!!me&&me.id===uid&&jitsiApi===api&&!!callState&&callState.id===callId}
+  var uid=me&&me.id,api=jitsiApi,state=callState,callId=state&&state.id;
+  function isCurrentCall(){return !!uid&&!!me&&me.id===uid&&!!state&&(state.caller_id===uid||state.callee_id===uid)&&callState===state&&jitsiApi===api&&callState.id===callId}
   if(!api||!callId)return;
   try{
    var queries=[function(){return api.isAudioMuted()},function(){return api.isAudioAvailable()},function(){return api.getRoomsInfo()},function(){return api.isVideoMuted()},function(){return api.isVideoAvailable()}];
