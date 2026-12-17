@@ -306,7 +306,7 @@ const callSynchronousAuthPrefix = callAuthListener.slice(0, callDeferredOffset);
 if (/\b(stopCallInbox|stopPaymentRealtime|finishCall|startInbox|startPaymentRealtime|sb\.(rpc|from|channel|removeChannel))\s*\(/.test(callSynchronousAuthPrefix)) {
   throw new Error('Call auth callback must not start Supabase operations or call lifecycle work synchronously.');
 }
-if (!callAuthSource.includes("var access=await sb.rpc('malachite_ai_manager_is_admin')") ||
+if (!callAuthSource.includes("var access=await malCallRequestResult(sb.rpc('malachite_ai_manager_is_admin'),8000,'Vérification des droits administrateur')") ||
     !callAuthSource.includes("access.data!==true") ||
     !callAuthSource.includes("window.MAL_PAYMENTS_ENABLED=false;")) {
   throw new Error('Deferred admin realtime must retain server-side authorization and payments must remain disabled.');
