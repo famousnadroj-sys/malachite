@@ -32,7 +32,7 @@ import{HumanAvatar,loadHumanPackage,getHumanCatalog}from'https://esm.sh/humanfor
 const h=React.createElement,ASSETS='https://cdn.jsdelivr.net/gh/abdulrehman043/humanforge@v0.5.0/assets/human';
 
 const AvatarCanvas=React.forwardRef(function AvatarCanvas({pkg,config,configRevision,framing,expressions,background,textureSize,onReady,onError},ref){
- const host=useRef(null),stage=useRef(null),readyCallback=useRef(onReady),errorCallback=useRef(onError),framingRef=useRef(framing);
+ const host=useRef(null),stage=useRef(null),readyCallback=useRef(onReady),errorCallback=useRef(onError),framingRef=useRef(framing),configGeneration=useRef(0),configQueue=useRef(Promise.resolve());
  readyCallback.current=onReady;errorCallback.current=onError;framingRef.current=framing;
  useEffect(()=>{
   const el=host.current;if(!el)return;let live=true,configured=false,observer=null,avatar=null,renderer=null,scene=null,camera=null,raf=0,resizeHandler=null;
@@ -53,7 +53,19 @@ const AvatarCanvas=React.forwardRef(function AvatarCanvas({pkg,config,configRevi
    return()=>{live=false;surface.removeEventListener('pointerdown',down);surface.removeEventListener('pointermove',move);surface.removeEventListener('pointerup',up);surface.removeEventListener('pointercancel',up);if(observer)observer.disconnect();if(resizeHandler)window.removeEventListener('resize',resizeHandler);if(raf)cancelAnimationFrame(raf);avatar?.dispose();renderer?.dispose();el.replaceChildren();stage.current=null};
   }catch(e){errorCallback.current?.(e);return()=>{live=false;renderer?.dispose();el.replaceChildren()}}
  },[pkg]);
- useEffect(()=>{const s=stage.current;if(!s)return;Promise.resolve(s.avatar.setConfig(config)).then(()=>{s.configured=true;s.draw();readyCallback.current?.(s.avatar)}).catch(e=>errorCallback.current?.(e))},[configRevision,pkg]);
+ useEffect(()=>{
+  const s=stage.current;if(!s)return;
+  const generation=++configGeneration.current;let live=true;
+  const task=configQueue.current.catch(()=>{}).then(async()=>{
+   if(!live||generation!==configGeneration.current||stage.current!==s)return;
+   await s.avatar.setConfig(config);
+   if(!live||generation!==configGeneration.current||stage.current!==s)return;
+   s.configured=true;s.draw();readyCallback.current?.(s.avatar);
+  });
+  configQueue.current=task.catch(()=>{});
+  task.catch(e=>{if(live&&generation===configGeneration.current&&stage.current===s)errorCallback.current?.(e)});
+  return()=>{live=false};
+ },[configRevision,pkg]);
  useEffect(()=>{const s=stage.current;if(!s)return;s.scene.background.set(background);for(const name of s.avatar.expressionNames)s.avatar.setExpression(name,expressions?.[name]??0);s.draw()},[framing,background,JSON.stringify(expressions)]);
  useImperativeHandle(ref,()=>({get avatar(){return stage.current?.avatar||null},render(){stage.current?.draw()},snapshot(){const s=stage.current;if(!s)return null;s.renderer.render(s.scene,s.camera);return s.renderer.domElement.toDataURL('image/png')}}),[]);
  return h('div',{ref:host,style:{position:'relative',overflow:'hidden',width:'100%',height:'100%'}});
