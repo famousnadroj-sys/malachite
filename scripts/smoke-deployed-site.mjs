@@ -61,7 +61,7 @@ const productionAssets = [
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261217-auth-chat-match-admin-timeouts-v1", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v280"],
+  ["sw.js", "malachite-static-v282"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -72,12 +72,18 @@ const productionAssets = [
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v280");
+const deployedWorker = await get("sw.js", "malachite-static-v282");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
-if (!deployedWorker.includes('Serve it immediately') ||
-    !deployedWorker.includes('Serve cached files immediately') ||
+const navigationStart = deployedWorker.indexOf('if (request.mode === "navigate") {');
+const staticStart = deployedWorker.indexOf('const staticPaths', navigationStart);
+const navigation = navigationStart >= 0 && staticStart > navigationStart ? deployedWorker.slice(navigationStart, staticStart) : '';
+if (!navigation.includes('const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";') ||
+    !navigation.includes('if (!isAppHome)') ||
+    navigation.indexOf('if (!isAppHome)') > navigation.indexOf('const cached = await cache.match("./")') ||
+    !navigation.includes('await cache.put(request, response.clone())') ||
+    !navigation.includes('return cached || Response.error()') ||
     !deployedWorker.includes('const cached = await cache.match(request)') ||
     !deployedWorker.includes('if (cached) return cached;')) {
   throw new Error("Deployed service worker must serve the verified release cache immediately and fetch only on cache misses.");

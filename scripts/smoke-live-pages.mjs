@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261217-call-network-finalization-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v280";
+const staticCacheMarker = "malachite-static-v282";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -84,9 +84,9 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing responsive mobile header and visible active-tab styling.");
   }
   if (!worker.includes('const cached = await cache.match("./")') ||
-      !worker.includes('Serve it immediately') ||
+      !worker.includes('const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";') ||
       !worker.includes('const cached = await cache.match(request)') ||
-      !worker.includes('Serve cached files immediately') ||
+      !worker.includes('if (!isAppHome)') ||
       !worker.includes('if (cached) return cached;')) {
     throw new Error("PR candidate service worker must serve the verified release shell and static assets from cache immediately.");
   }
@@ -137,6 +137,10 @@ async function get(path, expected, cacheBust = false) {
 
 const appCoreAsset = "app-core.js?v=20261217-photo-share-fetch-timeouts-v1";
 const html = await get("", "./" + appCoreAsset, true);
+const presentationHtml = await get("decouvrir.html", "Découvrir MALACHITE", true);
+if (!presentationHtml.includes('rel="canonical"') || !presentationHtml.includes('href="https://famousnadroj-sys.github.io/malachite/decouvrir.html"')) {
+  throw new Error("The public presentation page must be directly reachable at its own URL.");
+}
 for (const url of [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js",
   "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js",
