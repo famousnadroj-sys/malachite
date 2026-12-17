@@ -272,7 +272,7 @@ async function ensureSignupProfile(user,metadata){
    var ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
    if(!ext)throw new Error('Format de photo non pris en charge.');
    uploaded=uid+'/profile-initial.'+ext;
-   var up=await sb.storage.from('profile-photos').upload(uploaded,file,{contentType:file.type,upsert:true});
+   var up=await malBoundedRequest(sb.storage.from('profile-photos').upload(uploaded,file,{contentType:file.type,upsert:true}),20000,'Envoi de la photo initiale');
    if(up.error)throw up.error;
    if(!me||me.id!==uid)throw new Error('La session a changé pendant le transfert de la photo.');
    photos=[uploaded];
@@ -281,13 +281,13 @@ async function ensureSignupProfile(user,metadata){
   var prefs={profile_visibility:{mode:isPrivate?'private':'public'},profile_private:privateFields,relation_pref:md.relation_pref||'Amour'};
   var pub={id:uid,username:md.username||null,prenom:md.prenom,age:isPrivate?null:age,genre:isPrivate?null:(md.genre||'H'),commune:isPrivate?null:(md.commune||'Lubumbashi'),quartier:isPrivate?null:(md.quartier||''),profession:isPrivate?null:(md.profession||''),bio:isPrivate?null:(md.bio||''),interets:[],photos:isPrivate?photos.slice(0,1):photos,prompts:[],profile_private:isPrivate};
   var privData={nom_complet:md.nom_complet||md.prenom,adresse:'',telephone:md.telephone||user.phone||'',profile_age:age,prefs:prefs};
-  var saved=await sb.rpc('save_my_profile',{p_profile:pub,p_private:privData});
+  var saved=await malBoundedRequest(sb.rpc('save_my_profile',{p_profile:pub,p_private:privData}),12000,'Création du profil');
   if(!me||me.id!==uid)throw new Error('La session a changé pendant l’enregistrement du profil.');
   if(saved.error||!saved.data||saved.data.id!==uid)throw new Error(saved.error?saved.error.message:'La base n’a pas confirmé le profil.');
   pendingSignupPhoto=null;pendingProfileFile=null;pendingSignupEmail='';signupDraft={};
   return {profile:saved.data,privateData:privData};
  }catch(err){
-  if(uploaded&&me&&me.id===uid){try{await sb.storage.from('profile-photos').remove([uploaded])}catch(cleanup){}}
+  if(uploaded&&me&&me.id===uid){await malRequestResult(sb.storage.from('profile-photos').remove([uploaded]),5000,'Nettoyage de la photo initiale')}
   console.warn('Création initiale du profil Malachite non confirmée',err);
   throw err;
  }
@@ -1855,7 +1855,7 @@ async function persistProfilePhotoList(next,expectedUid){
  var prefs=Object.assign({},basePrefs,{profile_visibility:{mode:isPrivate?'private':'public'},profile_private:hidden});
  var pub={id:uid,prenom:profile.prenom,age:isPrivate?null:profile.age,genre:isPrivate?null:profile.genre,commune:isPrivate?null:profile.commune,quartier:isPrivate?null:profile.quartier,profession:isPrivate?null:profile.profession,bio:isPrivate?null:profile.bio,interets:isPrivate?[]:(profile.interets||[]),photos:isPrivate?next.slice(0,1):next,prompts:isPrivate?[]:(profile.prompts||[]),profile_private:isPrivate};
  var privRow={nom_complet:priv.nom_complet||'',adresse:priv.adresse||'',telephone:priv.telephone||'',profile_age:profile.age,prefs:prefs};
- var r=await sb.rpc('save_my_profile',{p_profile:pub,p_private:privRow});if(!me||me.id!==uid)throw new Error('La session a changé pendant la sauvegarde des photos.');if(r.error||!r.data)throw new Error(r.error?r.error.message:'Sauvegarde non confirmée');
+ var r=await malBoundedRequest(sb.rpc('save_my_profile',{p_profile:pub,p_private:privRow}),12000,'Enregistrement des photos du profil');if(!me||me.id!==uid)throw new Error('La session a changé pendant la sauvegarde des photos.');if(r.error||!r.data)throw new Error(r.error?r.error.message:'Sauvegarde non confirmée');
  priv.prefs=prefs;mine=Object.assign({},r.data,hidden,{id:uid,photos:next.slice(),prefs:prefs,profile_private:isPrivate});await resolveProfilePhotos(mine);if(!me||me.id!==uid)return;ph=next.slice();phUrls=(mine.photoUrls||[]).slice();
  var ix=profs.findIndex(function(x){return x.id===uid});if(ix>=0)profs[ix]=mine;else profs.push(mine);
 }
@@ -1865,7 +1865,7 @@ async function up(el){
  if(ph.length>=3){msg='3 photos maximum.';return draw()}
  if(['image/jpeg','image/png','image/webp','image/gif'].indexOf(f.type)<0||f.size>5e6){msg='Choisis une image JPEG, PNG, WebP ou GIF de 5 Mo maximum.';return draw()}
  var ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[f.type],path=uid+'/'+Date.now()+'.'+ext;
- var upload=await sb.storage.from('profile-photos').upload(path,f,{contentType:f.type,upsert:false});
+ var upload;try{upload=await malBoundedRequest(sb.storage.from('profile-photos').upload(path,f,{contentType:f.type,upsert:false}),20000,'Envoi de la photo de profil')}catch(error){if(!me||me.id!==uid)return;msg='Photo non envoyée : '+(error&&error.message||'réessaie.');return draw()}
  if(!me||me.id!==uid)return;
  if(upload.error){msg='Photo non envoyée : '+upload.error.message;return draw()}
  var next=ph.concat([path]);
@@ -1875,7 +1875,7 @@ async function up(el){
 async function rm(i){
  var uid=me&&me.id,path=ph[i];if(!uid||!path)return;if(ph.length<=1){msg='Garde au moins une photo de profil visible.';return draw()}
  var next=ph.filter(function(x,k){return k!==i});
- try{await persistProfilePhotoList(next,uid);if(!me||me.id!==uid)return;var bucket=String(path).indexOf('/storage/v1/object/public/photos/')>=0?'photos':'profile-photos',stored=storagePath(bucket,path);if(bucket==='profile-photos')await sb.storage.from(bucket).remove([stored]);if(!me||me.id!==uid)return;msg='Photo retirée du profil.';draw()}
+ try{await persistProfilePhotoList(next,uid);if(!me||me.id!==uid)return;var bucket=String(path).indexOf('/storage/v1/object/public/photos/')>=0?'photos':'profile-photos',stored=storagePath(bucket,path);if(bucket==='profile-photos'){var removed=await malRequestResult(sb.storage.from(bucket).remove([stored]),8000,'Suppression de l’ancienne photo');if(removed.error)console.warn('Ancienne photo non supprimée',removed.error)}if(!me||me.id!==uid)return;msg='Photo retirée du profil.';draw()}
  catch(e){if(!me||me.id!==uid)return;msg='Mise à jour impossible : '+e.message;draw()}
 }
 function profileSaveFeedback(t){msg=t;var e=$('malProfileMsg')||document.querySelector('.mal-own-note');if(e)e.textContent=t;}
@@ -1887,7 +1887,7 @@ async function save(){
  var name=$('pn').value.trim(),age=+$('pa').value,username=$('pu')?$('pu').value.trim().toLowerCase():((mine&&mine.username)||'');
  if(!name||age<18||(!(mine||(me.user_metadata&&me.user_metadata.malachite_consent))&&!$('pok').checked)){profileSaveFeedback('Prénom, âge (18 ans ou plus) et accord obligatoires.');return}
  if(username&&!/^[a-z0-9_]{3,24}$/.test(username)){profileSaveFeedback('Le nom d’utilisateur doit contenir 3 à 24 lettres, chiffres ou _.');$('pu').focus();return}
- if(username){var usernameCheck=await sb.functions.invoke('username-login',{body:{action:'check',username:username}});if(!me||me.id!==uid)return;if(usernameCheck.error||!usernameCheck.data||!usernameCheck.data.available){profileSaveFeedback('Ce nom d’utilisateur est déjà utilisé ou ne peut pas être vérifié.');$('pu').focus();return}}
+ if(username){var usernameCheck=await malRequestResult(sb.functions.invoke('username-login',{body:{action:'check',username:username}}),10000,'Vérification du nom d’utilisateur');if(!me||me.id!==uid)return;if(usernameCheck.error||!usernameCheck.data||!usernameCheck.data.available){profileSaveFeedback('Ce nom d’utilisateur est déjà utilisé ou ne peut pas être vérifié.');$('pu').focus();return}}
  var mode=$('profileVisibility')?$('profileVisibility').value:'public',isPrivate=mode==='private';
  var raw={prenom:name,username:username||((mine&&mine.username)||null),age:age,genre:$('pg').value,commune:$('pc').value,quartier:$('pqtr').value.trim(),profession:$('pj').value.trim(),bio:$('pb').value.trim(),interets:$('pi').value.split(',').map(function(x){return x.trim()}).filter(Boolean).slice(0,6).concat([].slice.call(document.querySelectorAll('.lgc:checked')).map(function(x){return '🗣 '+x.value})),prompts:pqv()};
  var previewPhotos=pendingProfilePreview?[pendingProfilePreview].concat(phUrls||[]).slice(0,3):(phUrls||[]).slice(0,3);
@@ -1903,7 +1903,7 @@ async function save(){
   if(pendingProfileFile){
    var file=pendingProfileFile,ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
    uploadedPath=uid+'/profile-'+Date.now()+'.'+ext;
-   var upload=await sb.storage.from('profile-photos').upload(uploadedPath,file,{contentType:file.type,upsert:false});
+   var upload=await malBoundedRequest(sb.storage.from('profile-photos').upload(uploadedPath,file,{contentType:file.type,upsert:false}),20000,'Envoi de la photo du profil');
    if(!me||me.id!==uid){profileSaving=false;return}
    if(upload.error)throw new Error('Photo non enregistrée : '+upload.error.message);
    allPhotos=[uploadedPath].concat(allPhotos).slice(0,3);
@@ -1912,7 +1912,7 @@ async function save(){
   var nextPrefs=Object.assign({},oldPrefs,{profile_visibility:{mode:mode},profile_private:privateFields});
   var publicProfile={id:uid,username:raw.username||(me.user_metadata&&me.user_metadata.username)||null,prenom:raw.prenom,age:isPrivate?null:raw.age,genre:isPrivate?null:raw.genre,commune:isPrivate?null:raw.commune,quartier:isPrivate?null:raw.quartier,profession:isPrivate?null:raw.profession,bio:isPrivate?null:raw.bio,interets:isPrivate?[]:raw.interets,photos:isPrivate?allPhotos.slice(0,1):allPhotos,prompts:isPrivate?[]:raw.prompts,profile_private:isPrivate,avatar:avatarForSave};
   var privateProfile={nom_complet:$('pnm').value.trim()||raw.prenom,adresse:$('pad').value.trim(),telephone:$('ptl').value.trim(),profile_age:raw.age,prefs:nextPrefs};
-  var result=await sb.rpc('save_my_profile',{p_profile:publicProfile,p_private:privateProfile});
+  var result=await malBoundedRequest(sb.rpc('save_my_profile',{p_profile:publicProfile,p_private:privateProfile}),12000,'Enregistrement sécurisé du profil');
   if(!me||me.id!==uid){profileSaving=false;return}
   if(result.error||!result.data||result.data.id!==uid)throw new Error(result.error?result.error.message:'La base n’a pas confirmé la sauvegarde.');
   priv=Object.assign({},priv,{nom_complet:privateProfile.nom_complet,adresse:privateProfile.adresse,telephone:privateProfile.telephone,prefs:nextPrefs});
@@ -1923,7 +1923,7 @@ async function save(){
   profileSaving=false;msg='Profil enregistré durablement. Tu peux le modifier quand tu veux.';draw();profileSaveFeedback(msg);
  }catch(error){
   if(!me||me.id!==uid){profileSaving=false;return}
-  if(uploadedPath){try{await sb.storage.from('profile-photos').remove([uploadedPath])}catch(cleanupError){}}
+  if(uploadedPath){await malRequestResult(sb.storage.from('profile-photos').remove([uploadedPath]),5000,'Nettoyage de la photo non associée')}
   if(!me||me.id!==uid){profileSaving=false;return}
   profileSaving=false;profileSaveFeedback('Le profil est affiché, mais sa sauvegarde n’est pas confirmée : '+(error&&error.message?error.message:'erreur inconnue')+'. Ouvre « Modifier mon profil » et réessaie.');
  }

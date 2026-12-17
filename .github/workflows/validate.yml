@@ -30,6 +30,7 @@ jobs:
           node --test scripts/chat-list-refresh-render.test.mjs
           node --test scripts/chat-media-request-timeouts.test.mjs
           node --test scripts/member-action-request-timeouts.test.mjs
+          node --test scripts/profile-save-request-timeouts.test.mjs
           node --test scripts/avatar-ui-request-timeouts.test.mjs
           node --test scripts/i18n-storage-access.test.mjs
           node --test scripts/settings-storage-access.test.mjs
