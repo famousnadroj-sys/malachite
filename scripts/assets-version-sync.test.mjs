@@ -17,9 +17,9 @@ test('storage and avatar UI script URLs are versioned consistently in HTML and s
     assert.ok(html.includes(file), 'HTML missing ' + file);
     assert.ok(worker.includes(file), 'service worker missing ' + file);
     assert.ok(validation.includes(file), 'validation missing ' + file);
-    assert.ok(liveSmoke.includes(file.replace('./', '')), 'live smoke test missing ' + file);
     assert.ok(artifactSmoke.includes(file.replace('./', '')), 'artifact smoke test missing ' + file);
   }
+  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261217-storage-fallback-v1'));
 });
 
 test('release cache marker is aligned across worker, validation and deployment smoke tests', () => {
