@@ -354,7 +354,7 @@ function malLoadDiscoveryExtras(uid){
   if(tab==='home'||tab==='search')draw(true);
   if(!me||me.id!==uid||loadedUid!==uid)return;
   malDiscoveryExtrasReadyFor=uid;
-  // Signed photos refresh independently from the optional discovery badges and permissions.
+  // Photo signing is non-critical and remains asynchronous; tab readiness never awaits this refresh.
   Promise.resolve(othersPhotos).catch(function(error){console.warn('Chargement différé des photos de découverte',error)});
  })();
  malDiscoveryExtrasPromise=task;
