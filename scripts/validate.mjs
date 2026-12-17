@@ -1436,6 +1436,14 @@ if (!fastRefreshWorker.includes('"./app-core.js?v=20261217-search-render-lifecyc
   throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
 }
 
+const profileSessionTests = spawnSync(process.execPath, ['--test', 'scripts/profile-session-lifecycle.test.mjs'], { encoding: 'utf8' });
+if (profileSessionTests.status !== 0) {
+  process.stderr.write(profileSessionTests.stdout || '');
+  process.stderr.write(profileSessionTests.stderr || '');
+  throw new Error('Profile session lifecycle regression tests failed.');
+}
+process.stdout.write(profileSessionTests.stdout || '');
+
 const chatMediaSessionTests = spawnSync(process.execPath, ['--test', 'scripts/chat-media-session.test.mjs'], { encoding: 'utf8' });
 if (chatMediaSessionTests.status !== 0) {
   process.stderr.write(chatMediaSessionTests.stdout || '');
