@@ -101,7 +101,7 @@ test('INITIAL_SESSION restores authenticated navigation when getSession is delay
   const context = {
     window: { setTimeout: (fn) => { deferred.push(fn); return deferred.length; } },
     malStartupPending: true, malStartupMessage: 'Connexion non vérifiée.',
-    malAuthBooted: false, me: null, mode: 'landing', tab: 'home', fresh: false,
+    malAuthBooted: false, malAuthRevision: 0, me: null, mode: 'landing', tab: 'home', fresh: false,
     malUpdateProgressStep: (...args) => calls.push(['progress', ...args]),
     malUpdateProgressComplete: (...args) => calls.push(['complete', ...args]),
     restoreMalView: () => calls.push(['restore']),
@@ -132,7 +132,7 @@ test('INITIAL_SESSION without a user releases startup into the signed-out screen
   const context = {
     window: { setTimeout: (fn) => { deferred.push(fn); return deferred.length; } },
     malStartupPending: true, malStartupMessage: 'Connexion non vérifiée.',
-    malAuthBooted: false, me: null, mode: 'loading',
+    malAuthBooted: false, malAuthRevision: 0, me: null, mode: 'loading',
     malUpdateProgressStep: () => {}, malUpdateProgressComplete: () => {},
     draw: () => calls.push('draw')
   };
@@ -204,4 +204,14 @@ test('navigation buttons are reused when switching tabs and rerendering pages', 
   assert.equal(buttons[0].classList.contains('on'), false);
   assert.equal(buttons[1].classList.contains('on'), true);
   assert.equal(buttons[1].getAttribute('aria-current'), 'page');
+});
+
+test('returning to an already-open chat still reaches shared navigation finalization', () => {
+  const start = source.indexOf('function go(t,forceRefresh){');
+  const end = source.indexOf("\nsb.auth.onAuthStateChange", start);
+  assert.ok(start >= 0 && end > start, 'the shared navigation lifecycle must exist');
+  const goSource = source.slice(start, end);
+  assert.match(goSource, /if\(open\)refreshTask=refreshTask\.catch/);
+  assert.doesNotMatch(goSource, /if\(open\)return refreshTask\.catch/);
+  assert.match(goSource, /finally\(function\(\)/);
 });

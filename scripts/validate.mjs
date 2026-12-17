@@ -95,14 +95,21 @@ for (const match of appShellBlock[1].matchAll(/["']([^"']+)["']/g)) {
 }
 
 if (!coreSource.includes('Date.now()-rdvPolledAt>300000')) throw new Error('Background rendezvous polling must be throttled to five minutes outside the RDV tab.');
-if (!coreSource.includes("sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id)")) {
-  throw new Error('Background message polling must explicitly scope reads to the current sender or recipient.');
+if (!coreSource.includes("sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid)") ||
+    !coreSource.includes('var uid=me&&me.id;') ||
+    !coreSource.includes('if(!me||me.id!==uid||document.hidden)return;')) {
+  throw new Error('Background message polling must be account-scoped before and after asynchronous reads.');
 }
-if (!coreSource.includes("sb.from('messages').select('de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id).order('created_at',{ascending:false}).limit(200)")) {
-  throw new Error('Conversation list reads must be explicitly scoped to the current account.');
+if (!coreSource.includes("sb.from('messages').select('de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid).order('created_at',{ascending:false}).limit(200)") ||
+    !coreSource.includes("if(!me||me.id!==uid||tab!=='chat'||open)return;")) {
+  throw new Error('Conversation list reads must be scoped to the captured account and discard stale responses.');
 }
 if (!coreSource.includes('chatListLoading?') || !coreSource.includes('chatListLoadError?') || !coreSource.includes('chatListLoading=true;chatListLoadError=false;')) {
   throw new Error('The conversation list must distinguish loading, empty and failed states.');
+}
+const chatNavigation = coreSource.slice(coreSource.indexOf('function go(t,forceRefresh)'), coreSource.indexOf("sb.auth.onAuthStateChange"));
+if (!chatNavigation.includes("if(open)refreshTask=refreshTask.catch(") || chatNavigation.includes("if(open)return refreshTask.catch(")) {
+  throw new Error('Opening a conversation must paint its loading state immediately and pass through shared navigation error/finalization handling.');
 }
 if (!coreSource.includes("document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'))")) {
   throw new Error('The floating mascot must stay out of the entire Messages area, including the conversation list.');
@@ -163,13 +170,13 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261216-root-chat-syntax-v14', './calls.js?v=20261214-call-accept-refined-icons-v196']) {
+for (const asset of ['./app-core.js?v=20261217-search-render-lifecycle-v19', './calls.js?v=20261216-call-service-lifecycle-v199']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261216-root-chat-syntax-v14" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261214-call-accept-refined-icons-v196" fetchpriority="low"')) {
+if (!html.includes('href="./app-core.js?v=20261217-search-render-lifecycle-v19" fetchpriority="high"') ||
+    !html.includes('href="./calls.js?v=20261216-call-service-lifecycle-v199" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const updateAppCore = fs.readFileSync('app-core.js', 'utf8');
@@ -190,10 +197,23 @@ if (!backgroundTaskBlock.includes('function stopBackgroundTaskTimers()') ||
     !backgroundTaskBlock.includes('if(!me||document.hidden)return;') ||
     !backgroundTaskBlock.includes('function startBackgroundTaskTimers()') ||
     !backgroundTaskBlock.includes("scheduleBackgroundTask('poll',poll,120000)") ||
-    !backgroundTaskBlock.includes("scheduleBackgroundTask('match',function(){if(tab!=='chat')matchPoll()},180000)") ||
+    !backgroundTaskBlock.includes("scheduleBackgroundTask('match',function(){if(tab!=='chat')matchPoll()},300000)") ||
     !backgroundTaskBlock.includes("scheduleBackgroundTask('beat',beat,120000)") ||
     /setInterval\s*\(/.test(backgroundTaskBlock)) {
   throw new Error('Background polling and presence timers must pause while Malachite is hidden and resume when visible.');
+}
+const matchPollBlock = coreSource.slice(coreSource.indexOf('var matchPollBusy=false,matchPollCursor=0,matchPollKnown={};'), coreSource.indexOf('\nfunction ago(t)'));
+if (!matchPollBlock.includes('function resetMatchPollState(){mset=null;matchPollKnown={};matchPollCursor=0}') ||
+    !coreSource.includes('if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();') ||
+    !coreSource.includes('if(previousId!==(next&&next.id))resetMatchPollState();') ||
+    !matchPollBlock.includes('var count=Math.min(12,likedIds.length)') ||
+    !matchPollBlock.includes('likedIds[(start+i)%likedIds.length]') ||
+    !matchPollBlock.includes('matchPollCursor=(start+count)%likedIds.length') ||
+    !matchPollBlock.includes('Object.assign({},mset||{})') ||
+    !matchPollBlock.includes('Object.assign({},matchPollKnown)') ||
+    !matchPollBlock.includes('if(known[id]&&!previous&&now)') ||
+    matchPollBlock.includes('.slice(0,12)')) {
+  throw new Error('Background Match checks must rotate through all liked profiles in bounded batches without losing notification state.');
 }
 const discoveryExtras = coreSource.slice(coreSource.indexOf('function malLoadDiscoveryExtras(uid){'), coreSource.indexOf('async function loadInternal(force){'));
 const rdvLoader = coreSource.slice(coreSource.indexOf('async function loadRdv(){'), coreSource.indexOf('\nfunction rdv(){'));
@@ -218,7 +238,7 @@ if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
   throw new Error('Background task lifecycle must be visibility-aware and avoid permanent intervals.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v254') ||
+if (!startupWorker.includes('malachite-static-v262') ||
     !startupWorker.includes('Serve it immediately') ||
     !startupWorker.includes('Serve cached files immediately') ||
     !startupWorker.includes('const cached = await cache.match(request)') ||
@@ -323,6 +343,15 @@ const frontend = [html, ...frontendScripts].join('\n');
 const runtimeSource = fs.readFileSync('call-runtime.js', 'utf8');
 if (!html.includes('call-runtime.js?v=20261210-call-runtime-v8') || !runtimeSource.includes('waitForMediaMuteState') || !runtimeSource.includes('ensureMediaUnmuted')) throw new Error('Call runtime cache key and media-state confirmation helper must be aligned.');
 const callsSource = fs.readFileSync('calls.js', 'utf8');
+if (!callsSource.includes('userNotificationPendingFor===uid') ||
+    !callsSource.includes('userNotificationUserId===uid') ||
+    !callsSource.includes('function stopUserNotifications()') ||
+    callsSource.includes('var oldSub=window.sub;') ||
+    !callsSource.includes('Keep optional call/notification services out of the profile-load and auth callback stack.') ||
+    callsSource.includes('if(me){refreshCallProviderStatus();startPaymentRealtime()};')) {
+  throw new Error('Optional call and user-notification services must start once per authenticated user, outside the auth/profile startup stack.');
+}
+
 const callNotificationWorker = fs.readFileSync('sw.js', 'utf8');
 if (!callsSource.includes('function dismissIncoming(id)') ||
     !callsSource.includes('function expireIncoming(id)') ||
@@ -384,7 +413,7 @@ if (!callsSource.includes("notificationParams=new URLSearchParams(location.searc
     !callsSource.includes("notificationParams.get('incoming_call')") ||
     !callsSource.includes("notificationParams.get('incoming_action')") ||
     !callsSource.includes(".eq('callee_id',uid).eq('status','pending')") ||
-    !callsSource.includes(".eq('id',id).eq('callee_id',me.id).eq('status','pending')") ||
+    !callsSource.includes(".eq('id',id).eq('callee_id',uid).eq('status','pending')") ||
     !serviceWorkerClickContract()) {
   throw new Error('Push answer action must reopen only the matching pending call for the signed-in callee.');
 }
@@ -447,14 +476,15 @@ if (profileDirectMutations.length !== 1 || !profileDirectMutations[0][0].include
 for (const item of [
   'var CALL_PROVIDER_ENABLED=false',
   'if(!CALL_PROVIDER_ENABLED)return false;',
-  'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(',
+  'if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus(true))){if(!me||me.id!==uid)return;alert(',
   "if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)",
   "CALL_PROVIDER_ENABLED?'<option value=\"Appels\">Pass Appels — 1 USD / 7 jours</option>",
   'Temporairement indisponible',
 ]) {
   if (!callsSource.includes(item)) throw new Error('Private-call fail-closed guard missing: ' + item);
 }
-if (!callsSource.includes("if(typeof originalSub==='function')window.sub=function(){originalSub();startInbox();startPaymentRealtime();startUserNotifications();refreshCallProviderStatus()};")) throw new Error('JaaS provider status must refresh after authentication and profile loading.');
+if (!callsSource.includes("var originalSub=window.sub;") || !callsSource.includes('Keep optional call/notification services out of the profile-load and auth callback stack.') || !callsSource.includes('startInbox();startPaymentRealtime();startUserNotifications();refreshCallProviderStatus();') || !callsSource.includes('if(!me||me.id!==uid)return;')) throw new Error('JaaS provider status and optional call services must start after authentication and profile loading without blocking the startup stack.');
+if (!callsSource.includes('var callProviderStatusPromise=null') || !callsSource.includes('callProviderStatusResult?30000:5000') || !callsSource.includes('if(callProviderStatusPromise&&callProviderStatusFor===uid)return callProviderStatusPromise;')) throw new Error('Call-provider status checks must be coalesced and cached to avoid repeated network requests on navigation.');
 if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
     !callsSource.includes("if(window.MAL_PAYMENTS_ENABLED!==true)") ||
     !callsSource.includes("Paiements temporairement désactivés.")) {
@@ -462,8 +492,8 @@ if (!callsSource.includes("window.MAL_PAYMENTS_ENABLED=false;") ||
 }
 if (callsSource.includes("s.src='https://meet.jit.si/external_api.js'") ||
     !callsSource.includes("s.src=scriptUrl") || !runtimeSource.includes("https://8x8.vc/'+appId+'/external_api.js") ||
-    !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
-    !callsSource.includes('prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:true") || !callsSource.includes('disableInitialGUM:false') || callsSource.includes('disableInitialGUM:true') || !callsSource.includes("startAudioOnly:state.mode==='audio'") || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('window.malEnableCallNotifications') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') || !callsSource.includes('mal-wa-control') || !callsSource.includes('malFlipCamera') || !callsSource.includes('malFlipCameraBtn') || !callsSource.includes('toggleCamera') || !callsSource.includes('malAudioSpeaker') || !callsSource.includes('malToggleSpeaker') || !callsSource.includes('setAudioOutputDevice') || !callsSource.includes('getCurrentDevices') || !callsSource.includes('malAudioOutput') || !callsSource.includes('Accepter</button>') || !callsSource.includes('#16a34a') || !callsSource.includes("startCallStatusPolling(id);") || !callsSource.includes("event:'UPDATE',schema:'public',table:'call_sessions',filter:'caller_id=eq.'+uid") || !callsSource.includes("event:'UPDATE',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+uid") || !callsSource.includes('getNumberOfParticipants()<=1') || !callsSource.includes('remoteLeaveTimer') || !callsSource.includes('},15000)') || !callsSource.includes('Appel vidéo privé · Malachite') || !callsSource.includes("Date.parse(x.expires_at)>Date.now()") || !callsSource.includes('Fermer la session') || !callsSource.includes('remoteParticipantConnected') || !callsSource.includes('startCallClock()') || !callsSource.includes("'participantJoined'") || !callsSource.includes("'peerConnectionFailure'") || !callsSource.includes("'errorOccurred'") || callsSource.includes("'connectionInterrupted'") || callsSource.includes("'connectionRestored'") || !callsSource.includes('hydrateCallAvatar') || !callsSource.includes('malIncomingAvatar') || !callsSource.includes('malOutgoingAvatar') || !callsSource.includes('malConnectedAvatar') || !callsSource.includes("if(!row||!me||callBusy)return;callBusy=true") || !callsSource.includes("if(result.error)throw result.error;clearCallNotification(row.id)") || !callsSource.includes("Refus non confirmé · vérifie la connexion et réessaie") || !callsSource.includes('#malCallOverlay.mal-video-mode .mal-call-actions{gap:8px!important') || !callsSource.includes('flipBtn.disabled=!videoAvailable||videoMuted') || !callsSource.includes('await api.isVideoMuted()') || !callsSource.includes('startCallMediaStatsPolling') || !callsSource.includes('classifyLocalTransport') || !callsSource.includes('malMediaDiagnostics') || !callsSource.includes('RTP sortant détecté') ||
+    !callsSource.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus(true))){if(!me||me.id!==uid)return;alert(') ||
+    !callsSource.includes('prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}') || !callsSource.includes("startWithAudioMuted:false,startWithVideoMuted:true") || !callsSource.includes('disableInitialGUM:false') || callsSource.includes('disableInitialGUM:true') || !callsSource.includes("startAudioOnly:state.mode==='audio'") || !callsSource.includes('toolbarButtons:[]') || !callsSource.includes('window.malEnableCallNotifications') || !callsSource.includes('malCallTimer') || !callsSource.includes('mal-call-statusline') || !callsSource.includes('mal-wa-control') || !callsSource.includes('malFlipCamera') || !callsSource.includes('malFlipCameraBtn') || !callsSource.includes('toggleCamera') || !callsSource.includes('malAudioSpeaker') || !callsSource.includes('malToggleSpeaker') || !callsSource.includes('setAudioOutputDevice') || !callsSource.includes('getCurrentDevices') || !callsSource.includes('malAudioOutput') || !callsSource.includes('Accepter</button>') || !callsSource.includes('#16a34a') || !callsSource.includes("startCallStatusPolling(id);") || !callsSource.includes("event:'UPDATE',schema:'public',table:'call_sessions',filter:'caller_id=eq.'+uid") || !callsSource.includes("event:'UPDATE',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+uid") || !callsSource.includes('getNumberOfParticipants()<=1') || !callsSource.includes('remoteLeaveTimer') || !callsSource.includes('},15000)') || !callsSource.includes('Appel vidéo privé · Malachite') || !callsSource.includes("Date.parse(x.expires_at)>Date.now()") || !callsSource.includes('Fermer la session') || !callsSource.includes('remoteParticipantConnected') || !callsSource.includes('startCallClock()') || !callsSource.includes("'participantJoined'") || !callsSource.includes("'peerConnectionFailure'") || !callsSource.includes("'errorOccurred'") || callsSource.includes("'connectionInterrupted'") || callsSource.includes("'connectionRestored'") || !callsSource.includes('hydrateCallAvatar') || !callsSource.includes('malIncomingAvatar') || !callsSource.includes('malOutgoingAvatar') || !callsSource.includes('malConnectedAvatar') || !callsSource.includes("if(!uid||!row||row.callee_id!==uid||callBusy)return;callBusy=true") || !callsSource.includes("if(result.error)throw result.error;clearCallNotification(row.id)") || !callsSource.includes("Refus non confirmé · vérifie la connexion et réessaie") || !callsSource.includes('#malCallOverlay.mal-video-mode .mal-call-actions{gap:8px!important') || !callsSource.includes('flipBtn.disabled=!videoAvailable||videoMuted') || !callsSource.includes('await api.isVideoMuted()') || !callsSource.includes('startCallMediaStatsPolling') || !callsSource.includes('classifyLocalTransport') || !callsSource.includes('malMediaDiagnostics') || !callsSource.includes('RTP sortant détecté') ||
     callsSource.includes('prejoinPageEnabled')) {
   throw new Error('JaaS calls must use the current authenticated provider and supported prejoin configuration.');
 }
@@ -619,7 +649,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261214-call-accept-refined-icons-v196"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261216-call-service-lifecycle-v199"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes('malNativeAudio(') ||
     calls.includes('malPrepareNativeCallAudio(') ||
     calls.includes('setAudioInputDevice(') ||
@@ -636,7 +666,7 @@ if (calls.includes("me.email==='famousnadroj@gmail.com'") ||
 }
 if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
     !calls.includes('if(!CALL_PROVIDER_ENABLED)return false;') ||
-    !calls.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus())){alert(') ||
+    !calls.includes('if(!CALL_PROVIDER_ENABLED&&!(await refreshCallProviderStatus(true))){if(!me||me.id!==uid)return;alert(') ||
     !calls.includes("CALL_PROVIDER_ENABLED?'<option value=\"Appels\">") ||
     !calls.includes("if(offer.value==='Appels'&&!CALL_PROVIDER_ENABLED)") ||
     !calls.includes("s.src=scriptUrl") || !runtimeSource.includes("https://8x8.vc/'+appId+'/external_api.js") ||
@@ -832,7 +862,7 @@ if (!frontend.includes("appendChatRows([temp])") || !frontend.includes("pendingN
 if (!frontend.includes("String(m.display_url).indexOf('blob:')===0")) throw new Error('Uploaded local media previews must still be replaced with private signed URLs.');
 if (frontend.includes("sb.channel('msgs').on('postgres_changes'")) throw new Error('Unfiltered global message realtime subscriptions are forbidden.');
 if (!frontend.includes("refreshTask=Promise.resolve(loadChat())") ||
-    !frontend.includes("if(open)return refreshTask.catch(function(error){console.warn('Chargement de la conversation impossible',error);if(tab==='chat')draw(true)})") ||
+    !frontend.includes("if(open)refreshTask=refreshTask.catch(function(error){console.warn('Chargement de la conversation impossible',error);if(tab==='chat')draw(true)})") ||
     !frontend.includes("if(tab==='chat'&&!document.hidden)loadChat()},20000)")) {
   throw new Error('Chat navigation must load messages, contain failed reads and retain a conditional fallback sync.');
 }
@@ -896,6 +926,10 @@ if (!navRender.includes("data-k") ||
     navDraw.indexOf("malRenderNavigation();") > navDraw.indexOf("var malPageFn=") ||
     !appCoreSource.includes("malStartupNav(){return ''}")) {
   throw new Error('Navigation must use one persistent delegated click listener, render before page content, respect the restored tab, and keep startup placeholders hidden.');
+}
+if (!navDraw.includes("if(me&&tab=='search'){if(pageChanged)fqr();res()}") ||
+    navDraw.includes("if(me&&tab=='search'){fqr();res()}")) {
+  throw new Error('Search filter controls must not be rebuilt on every draw; rebuild them only when the search page is mounted.');
 }
 const navigationGo = appCoreSource.slice(appCoreSource.indexOf('function go('), appCoreSource.indexOf('sb.auth.onAuthStateChange'));
 if (appCoreSource.includes('malNavigationRenderHold') ||
@@ -1110,7 +1144,7 @@ if (!memberExperience.includes('button.parentNode !== header') ||
 
 if (!html.includes('malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
     !sw.includes('./malachite-user-experience.js?v=20261214-global-settings-icons-v3') ||
-    !sw.includes('malachite-static-v254')) {
+    !sw.includes('malachite-static-v262')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1263,7 +1297,7 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
     updateServiceWorker.includes('client.navigate(client.url)')) {
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
-if (!updateServiceWorker.includes('malachite-static-v254')) {
+if (!updateServiceWorker.includes('malachite-static-v262')) {
   throw new Error('Static cache version must change when a new release is prepared.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
@@ -1292,7 +1326,7 @@ if (!headMarkup.includes('rel="stylesheet" href="https://fonts.googleapis.com/cs
     headMarkup.includes('rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces')) {
   throw new Error('Optional Google Fonts must remain non-render-blocking with the system-font fallback.');
 }
-if (!serviceWorker.includes('malachite-static-v254')) {
+if (!serviceWorker.includes('malachite-static-v262')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
@@ -1348,7 +1382,7 @@ if (!batchResolver.includes('if(index!==0||!raw)return;') ||
 
 const fastRefreshSource = fs.readFileSync('app-core.js', 'utf8');
 const fastRefreshWorker = fs.readFileSync('sw.js', 'utf8');
-if (!fastRefreshSource.includes('function malRecoverInitialSession(session)') || !fastRefreshSource.includes("if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}") || !fastRefreshSource.includes('window.setTimeout(function(){\n  if(!me){mode=\'landing\';draw();return}') || !fastRefreshSource.includes('Defer rendering and all Supabase queries until this callback has returned')) throw new Error('Supabase INITIAL_SESSION recovery must release the auth lock before rendering or starting Supabase queries.');
+if (!fastRefreshSource.includes('function malRecoverInitialSession(session)') || !fastRefreshSource.includes("if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}") || !fastRefreshSource.includes('window.setTimeout(function(){\n  if(!isCurrentInitialSession())return;\n  if(!me){mode=\'landing\';draw();return}') || !fastRefreshSource.includes('Defer rendering and all Supabase queries until this callback has returned')) throw new Error('Supabase INITIAL_SESSION recovery must release the auth lock before rendering or starting Supabase queries.');
 if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
     !fastRefreshSource.includes('malFastHomePending') ||
     !fastRefreshSource.includes('malStartupNav()') ||
@@ -1357,13 +1391,13 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.120.1/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v254') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v262') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
 const installShellEnd = fastRefreshWorker.indexOf('];', installShellStart);
 const installShellSource = installShellStart >= 0 && installShellEnd > installShellStart ? fastRefreshWorker.slice(installShellStart, installShellEnd) : '';
-if (!installShellSource.includes('"./app-core.js?v=20261216-root-chat-syntax-v14"') ||
+if (!installShellSource.includes('"./app-core.js?v=20261217-search-render-lifecycle-v19"') ||
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
@@ -1397,10 +1431,34 @@ if (!fastRefreshSource.includes('privatePhotosChanged') || !fastRefreshSource.in
 if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSource.includes('Impossible de finaliser ton profil pour le moment')) throw new Error('Signup profile provisioning failures must be caught and surfaced instead of leaving account setup unhandled.');
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('Promise.resolve(othersPhotos).then(function(){') || fastRefreshSource.includes('await Promise.allSettled([othersPhotos])') || !fastRefreshSource.includes('Promise.allSettled([loadAns(),loadMatchData()])') || fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('Secondary data must remain failure-isolated, photos must not block discovery, and Match requests must remain lazy-loaded only when its tab opens.');
-if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261216-root-chat-syntax-v14"')) {
+if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(me&&me.id===uid&&callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261217-search-render-lifecycle-v19"')) {
   throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
 }
+
+const profileSessionTests = spawnSync(process.execPath, ['--test', 'scripts/profile-session-lifecycle.test.mjs'], { encoding: 'utf8' });
+if (profileSessionTests.status !== 0) {
+  process.stderr.write(profileSessionTests.stdout || '');
+  process.stderr.write(profileSessionTests.stderr || '');
+  throw new Error('Profile session lifecycle regression tests failed.');
+}
+process.stdout.write(profileSessionTests.stdout || '');
+
+const chatMediaSessionTests = spawnSync(process.execPath, ['--test', 'scripts/chat-media-session.test.mjs'], { encoding: 'utf8' });
+if (chatMediaSessionTests.status !== 0) {
+  process.stderr.write(chatMediaSessionTests.stdout || '');
+  process.stderr.write(chatMediaSessionTests.stderr || '');
+  throw new Error('Chat media session regression tests failed.');
+}
+process.stdout.write(chatMediaSessionTests.stdout || '');
+
+const accountSwitchPollTests = spawnSync(process.execPath, ['--test', 'scripts/account-switch-poll.test.mjs'], { encoding: 'utf8' });
+if (accountSwitchPollTests.status !== 0) {
+  process.stderr.write(accountSwitchPollTests.stdout || '');
+  process.stderr.write(accountSwitchPollTests.stderr || '');
+  throw new Error('Account-switch background polling regression tests failed.');
+}
+process.stdout.write(accountSwitchPollTests.stdout || '');
 
 const navigationTests = spawnSync(process.execPath, ['--test', 'scripts/navigation-direct-binding.test.mjs'], { encoding: 'utf8' });
 if (navigationTests.status !== 0) {
@@ -1409,6 +1467,14 @@ if (navigationTests.status !== 0) {
   throw new Error('Direct navigation unit tests failed.');
 }
 process.stdout.write(navigationTests.stdout || '');
+
+const callsSessionTests = spawnSync(process.execPath, ['--test', 'scripts/calls-session-lifecycle.test.mjs'], { encoding: 'utf8' });
+if (callsSessionTests.status !== 0) {
+  process.stderr.write(callsSessionTests.stdout || '');
+  process.stderr.write(callsSessionTests.stderr || '');
+  throw new Error('Call session lifecycle regression tests failed.');
+}
+process.stdout.write(callsSessionTests.stdout || '');
 
 const callRuntimeTests = spawnSync(process.execPath, ['--test', 'scripts/call-runtime.test.mjs'], { encoding: 'utf8' });
 if (callRuntimeTests.status !== 0) {
@@ -1489,7 +1555,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1') ||
-    !sw.includes('malachite-static-v254')) {
+    !sw.includes('malachite-static-v262')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 

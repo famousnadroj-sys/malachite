@@ -209,7 +209,7 @@ test("speaker selection and explicit output selection stop after the call sessio
 
 test("Jitsi event listeners are scoped to the exact active call and API instance", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
-  assert.match(calls, /function isCurrentConference\(\)\{return jitsiApi===callApi&&!!callState&&callState\.id===state\.id\}/);
+  assert.match(calls, /function isCurrentConference\(\)\{return !!me&&me\.id===uid&&jitsiApi===callApi&&!!callState&&callState\.id===state\.id\}/);
   assert.match(calls, /remoteLeaveTimer=setTimeout\(function\(\)\{if\(!isCurrentConference\(\)\)return;remoteLeaveTimer=null;/);
   const listenerLines = calls.split("\n").filter(line => line.includes("jitsiApi.addListener("));
   assert.ok(listenerLines.length >= 10);
@@ -220,7 +220,7 @@ test("Jitsi event listeners are scoped to the exact active call and API instance
 
 test("a stale Jitsi join failure cannot finish a newer call session", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
-  assert.match(calls, /\}catch\(e\)\{\s*if\(!callState\|\|callState\.id!==state\.id\)return;\s*console\.error\('Connexion Jitsi Malachite',e\)/);
+  assert.match(calls, /\}catch\(e\)\{\s*if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==state\.id\)return;\s*console\.error\('Connexion Jitsi Malachite',e\)/);
 });
 
 test("asynchronous RTP and media-status reads cannot overwrite a replacement call", () => {
@@ -243,15 +243,15 @@ test("manual microphone and camera controls cannot update a replacement call", (
 
 test("server call-status polling cannot clear or mutate a replacement session", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
-  assert.match(calls, /function startCallStatusPolling\(id\)\{\s*if\(callStatusPollTimer\)clearInterval\(callStatusPollTimer\);\s*var busy=false,timer=null/);
-  assert.match(calls, /if\(!callState\|\|callState\.id!==id\)\{if\(timer!==null\)clearInterval\(timer\);if\(callStatusPollTimer===timer\)callStatusPollTimer=null;return\}/);
-  assert.match(calls, /var current=await sb\.from\('call_sessions'\)[\s\S]*?if\(!callState\|\|callState\.id!==id\)return;/);
-  assert.match(calls, /finally\{if\(callState&&callState\.id===id\)busy=false\}/);
+  assert.match(calls, /function startCallStatusPolling\(id\)\{\s*var uid=me&&me\.id;if\(!uid\|\|!callState\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)return;\s*if\(callStatusPollTimer\)clearInterval\(callStatusPollTimer\);\s*var busy=false,timer=null/);
+  assert.match(calls, /if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)\{if\(timer!==null\)clearInterval\(timer\);if\(callStatusPollTimer===timer\)callStatusPollTimer=null;return\}/);
+  assert.match(calls, /var current=await sb\.from\('call_sessions'\)[\s\S]*?if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)return;/);
+  assert.match(calls, /finally\{if\(me&&me\.id===uid&&callState&&callState\.id===id&&\(callState\.caller_id===uid\|\|callState\.callee_id===uid\)\)busy=false\}/);
 });
 
 test("a delayed pending-call expiry response cannot terminate a newer call", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
-  assert.match(calls, /var result=await sb\.rpc\('update_my_call_session_status',\{p_id:id,p_status:'expired'\}\);\s*if\(result\.error\)throw result\.error;\s*if\(!callState\|\|callState\.id!==id\)return;\s*var latest=/);
+  assert.match(calls, /var result=await sb\.rpc\('update_my_call_session_status',\{p_id:id,p_status:'expired'\}\);\s*if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\)return;\s*if\(result\.error\)throw result\.error;\s*var latest=/);
 });
 
 test("manual call-test preview deploys current candidate without restoring an old public baseline", () => {
@@ -359,7 +359,7 @@ test("incoming calls expire and remote status changes stop the ringing screen", 
   assert.match(calls, /notificationBridge\.show=showIncomingCall/);
   assert.match(calls, /function bindNotificationMessages\(\)/);
   assert.match(calls, /malachite-call-notification-action/);
-  assert.match(calls, /eq\('callee_id',me\.id\)\.eq\('status','pending'\)/);
+  assert.match(calls, /eq\('callee_id',uid\)\.eq\('status','pending'\)/);
   assert.ok(calls.includes("['accepted','ended','rejected','expired'].indexOf(row.status)>=0)dismissIncoming(row.id)"));
 });
 
@@ -371,4 +371,22 @@ test("JaaS join and remote participant waits are bounded and cleared on teardown
   assert.ok(calls.includes("},60000)"));
   assert.ok(calls.includes("clearTimeout(s.joinTimeout)"));
   assert.ok(calls.includes("clearTimeout(s.remoteJoinTimeout)"));
+});
+
+test("JaaS token, SDK and media callbacks cannot continue after an account switch", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /async function joinJitsi\(state\)\{\n  var uid=me&&me\.id/);
+  assert.match(calls, /await sb\.functions\.invoke\('malachite-jaas-token'[\s\S]*?if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==state\.id\)return/);
+  assert.match(calls, /await loadJitsi\(jaasAppId\);if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==state\.id\)return/);
+  assert.match(calls, /function isCurrentConference\(\)\{return !!me&&me\.id===uid/);
+  assert.match(calls, /async function updateCallAudioStatus\(\)\{\n  var uid=me&&me\.id/);
+  assert.match(calls, /function isCurrentCall\(\)\{return !!uid&&!!me&&me\.id===uid/);
+});
+
+test("call polling and audio diagnostics also verify session ownership", () => {
+  const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
+  assert.match(calls, /var uid=me&&me\.id;if\(!uid\|\|!callState\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)return/);
+  assert.match(calls, /var uid=me&&me\.id,api=jitsiApi,state=callState,callId=state&&state\.id/);
+  assert.match(calls, /state\.caller_id===uid\|\|state\.callee_id===uid/);
+  assert.match(calls, /callState===state&&jitsiApi===api/);
 });

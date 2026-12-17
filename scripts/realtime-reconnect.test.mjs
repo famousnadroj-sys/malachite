@@ -20,7 +20,7 @@ test('network return and foreground resume recreate an unavailable message chann
   assert.match(app, /window\.addEventListener\('online',function\(\)\{malResumeSession\(\)\}/);
   assert.match(app, /document\.addEventListener\('visibilitychange',function\(\)\{if\(document\.hidden\)[\s\S]*?else\{malResumeSession\(\)\}/);
   assert.match(app, /subOn=false;msgRealtimeReady=false;[\s\S]*?restartPresence\(\);sub\(\);startBackgroundTaskTimers\(\)/);
-  assert.match(app, /if\(tab==='chat'&&open\)await loadChat\(\)/);
+  assert.match(app, /if\(tab==='chat'&&open\)\{await loadChat\(\);if\(revision!==malAuthRevision\|\|!me\|\|me\.id!==next\.id\)return\}/);
 });
 
 test('chat, polling and match requests have bounded waits so stale network calls cannot lock the UI', () => {

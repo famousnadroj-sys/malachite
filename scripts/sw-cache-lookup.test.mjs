@@ -132,5 +132,5 @@ test('an open conversation refreshes messages immediately after network reconnec
   const start = app.indexOf('async function malResumeSession(){');
   const end = app.indexOf("document.addEventListener('visibilitychange',function(){if(!document.hidden)malResumeSession()", start);
   assert.ok(start >= 0 && end > start, 'foreground recovery must be a bounded, explicit lifecycle handler');
-  assert.match(app.slice(start, end), /if\(tab==='chat'&&open\)await loadChat\(\)/);
+  assert.match(app.slice(start, end), /if\(tab==='chat'&&open\)\{await loadChat\(\);if\(revision!==malAuthRevision\|\|!me\|\|me\.id!==next\.id\)return\}/);
 });

@@ -234,11 +234,11 @@ function malChatRequest(query,timeoutMs){
 
 async function loadOlderMessages(){
  if(chatOlderBusy||!chatHasOlder||!open||!me||!chatBeforeId||tab!=='chat')return;
- var target=open,before=chatBeforeId,box=$('msgs');if(!box)return;
+ var uid=me.id,target=open,before=chatBeforeId,box=$('msgs');if(!box)return;
  chatOlderBusy=true;var oldHeight=box.scrollHeight,oldTop=box.scrollTop;
  try{
-  var r=await malChatRequest(sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url').or('and(de.eq.'+me.id+',a.eq.'+target+'),and(de.eq.'+target+',a.eq.'+me.id+')').lt('id',before).order('id',{ascending:false}).limit(50),12000);
-  if(open!==target||tab!=='chat')return;
+  var r=await malChatRequest(sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url').or('and(de.eq.'+uid+',a.eq.'+target+'),and(de.eq.'+target+',a.eq.'+uid+')').lt('id',before).order('id',{ascending:false}).limit(50),12000);
+  if(!me||me.id!==uid||open!==target||tab!=='chat')return;
   if(r.error)throw r.error;
   var older=(r.data||[]).reverse();
   if(!older.length){chatHasOlder=false;return}
@@ -259,6 +259,7 @@ async function loadOlderMessages(){
 
 async function ensureSignupProfile(user,metadata){
  var md=metadata||user.user_metadata||{},age=Number(md.age),uid=user.id;
+ if(!me||me.id!==uid)throw new Error('La session a changé pendant la création du profil.');
  if(!md.malachite_consent||!md.prenom||!Number.isInteger(age)||age<18||age>100)return null;
  var isPrivate=md.profile_visibility==='private',photos=[],uploaded='';
  try{
@@ -269,6 +270,7 @@ async function ensureSignupProfile(user,metadata){
    uploaded=uid+'/profile-initial.'+ext;
    var up=await sb.storage.from('profile-photos').upload(uploaded,file,{contentType:file.type,upsert:true});
    if(up.error)throw up.error;
+   if(!me||me.id!==uid)throw new Error('La session a changé pendant le transfert de la photo.');
    photos=[uploaded];
   }
   var privateFields={age:age,genre:md.genre||'H',commune:md.commune||'Lubumbashi',quartier:md.quartier||'',profession:md.profession||'',bio:md.bio||'',interets:[],photos:photos,prompts:[]};
@@ -276,11 +278,12 @@ async function ensureSignupProfile(user,metadata){
   var pub={id:uid,username:md.username||null,prenom:md.prenom,age:isPrivate?null:age,genre:isPrivate?null:(md.genre||'H'),commune:isPrivate?null:(md.commune||'Lubumbashi'),quartier:isPrivate?null:(md.quartier||''),profession:isPrivate?null:(md.profession||''),bio:isPrivate?null:(md.bio||''),interets:[],photos:isPrivate?photos.slice(0,1):photos,prompts:[],profile_private:isPrivate};
   var privData={nom_complet:md.nom_complet||md.prenom,adresse:'',telephone:md.telephone||user.phone||'',profile_age:age,prefs:prefs};
   var saved=await sb.rpc('save_my_profile',{p_profile:pub,p_private:privData});
+  if(!me||me.id!==uid)throw new Error('La session a changé pendant l’enregistrement du profil.');
   if(saved.error||!saved.data||saved.data.id!==uid)throw new Error(saved.error?saved.error.message:'La base n’a pas confirmé le profil.');
   pendingSignupPhoto=null;pendingProfileFile=null;pendingSignupEmail='';signupDraft={};
   return {profile:saved.data,privateData:privData};
  }catch(err){
-  if(uploaded){try{await sb.storage.from('profile-photos').remove([uploaded])}catch(cleanup){}}
+  if(uploaded&&me&&me.id===uid){try{await sb.storage.from('profile-photos').remove([uploaded])}catch(cleanup){}}
   console.warn('Création initiale du profil Malachite non confirmée',err);
   throw err;
  }
@@ -577,6 +580,7 @@ function home(){
 function matchPage(){return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · RENCONTRES</span><h1>MALACHITE <i>Match.</i> 💗</h1><p>Découvre les profils compatibles, fais ton choix et trouve une vraie connexion.</p></div></section>'+matchExperience()+'<div class="note" style="text-align:center;margin:12px 0">Tes préférences et tes choix restent liés à ton compte.</div>';}
 function prof(id){return profs.filter(function(p){return p.id==id})[0]}
 async function loadChat(){
+ var uid=me&&me.id;if(!uid)return;
  var current=open,key=current||'__conversation_list__';
  if(chatLoadBusyKeys[key]){chatLoadQueuedKeys[key]=true;return}
  chatLoadBusyKeys[key]=true;
@@ -593,17 +597,17 @@ async function loadChat(){
    if(blockedCheckedFor!==current){
     blockedCheckedFor=current;
     blockedTask=malChatRequest(sb.rpc('is_blocked_with',{p_other:current}),8000).then(function(bx){
-     if(open!==current||tab!=='chat')return;
+     if(!me||me.id!==uid||open!==current||tab!=='chat')return;
      blockedCurrent=!bx.error&&!!bx.data;
      document.querySelectorAll('.mal-chat-call-action').forEach(function(button){button.disabled=!mutual||blockedCurrent});
      if(blockedCurrent){var bar=document.querySelector('.sendbar');if(bar)bar.innerHTML='<div class="note">🚫 Envoi de messages et médias désactivé pour cette conversation.</div>'}
     }).catch(function(error){console.warn('Vérification du blocage',error)});
    }
-   var query=sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url').or('and(de.eq.'+me.id+',a.eq.'+current+'),and(de.eq.'+current+',a.eq.'+me.id+')');
+   var query=sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url').or('and(de.eq.'+uid+',a.eq.'+current+'),and(de.eq.'+current+',a.eq.'+uid+')');
    if(firstLoad)query=query.order('id',{ascending:false}).limit(60);
    else query=query.gt('id',chatCursorId).order('id',{ascending:true}).limit(100);
    var r=await malChatRequest(query,12000);
-   if(open!==current||tab!=='chat')return;
+   if(!me||me.id!==uid||open!==current||tab!=='chat')return;
    if(r.error)throw r.error;
    var incoming=r.data||[];
    if(firstLoad)incoming.reverse();
@@ -636,53 +640,53 @@ async function loadChat(){
     // Priorité aux photos des messages les plus récents, visibles en bas du fil.
     var priorityMedia=firstLoad?mediaRows.slice(-12):mediaRows;
     var deferredMedia=firstLoad?mediaRows.slice(0,-12):[];
-    resolveMessagesMedia(priorityMedia).then(function(){if(open===current&&tab==='chat')patchMessageMedia(priorityMedia)}).catch(function(error){console.warn('Chargement prioritaire des médias',error)});
-    if(deferredMedia.length)setTimeout(function(){if(open===current&&tab==='chat')resolveMessagesMedia(deferredMedia).then(function(){if(open===current&&tab==='chat')patchMessageMedia(deferredMedia)}).catch(function(error){console.warn('Chargement différé des médias',error)})},450);
+    resolveMessagesMedia(priorityMedia).then(function(){if(me&&me.id===uid&&open===current&&tab==='chat')patchMessageMedia(priorityMedia)}).catch(function(error){console.warn('Chargement prioritaire des médias',error)});
+    if(deferredMedia.length)setTimeout(function(){if(me&&me.id===uid&&open===current&&tab==='chat')resolveMessagesMedia(deferredMedia).then(function(){if(me&&me.id===uid&&open===current&&tab==='chat')patchMessageMedia(deferredMedia)}).catch(function(error){console.warn('Chargement différé des médias',error)})},450);
    }
    if(firstLoad||fresh.length){markSeen(current);updNav();markIncomingReceipts(incoming,document.visibilityState==='visible').catch(function(e){console.warn('Statut de lecture',e)})}
    loadReceiptsForRows(fresh).catch(function(e){console.warn('Statut des messages envoyés',e)});
    
    if(firstLoad){
     Promise.all([malChatRequest(sb.from('avis_match').select('ok').eq('autre',current).maybeSingle(),8000),malChatRequest(sb.rpc('est_match',{p_autre:current}),8000)]).then(async function(checks){
-     if(open!==current||tab!=='chat')return;
+     if(!me||me.id!==uid||open!==current||tab!=='chat')return;
      av2=checks[0].data?checks[0].data.ok:null;mutual=!!checks[1].data;ct=null;
-     if(mutual){ensureMatchNotice(current).catch(function(){});var cc=await malChatRequest(sb.rpc('contact_de',{p_autre:current}),8000);if(open!==current||tab!=='chat')return;ct=cc.data&&cc.data[0]?cc.data[0]:null}
+     if(mutual){ensureMatchNotice(current).catch(function(){});var cc=await malChatRequest(sb.rpc('contact_de',{p_autre:current}),8000);if(!me||me.id!==uid||open!==current||tab!=='chat')return;ct=cc.data&&cc.data[0]?cc.data[0]:null}
      var match=$('chatMatchBox');if(match)match.innerHTML=matchBox();document.querySelectorAll('.mal-chat-call-action').forEach(function(button){button.disabled=!mutual||blockedCurrent});
     }).catch(function(error){console.warn('Chargement des informations de match',error)});
    }
   }else{
    chatCursorFor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatInitialLoading=false;
-   var c=await malChatRequest(sb.from('messages').select('de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id).order('created_at',{ascending:false}).limit(200),12000);
-   if(tab!=='chat'||open)return;
+   var c=await malChatRequest(sb.from('messages').select('de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid).order('created_at',{ascending:false}).limit(200),12000);
+   if(!me||me.id!==uid||tab!=='chat'||open)return;
    if(c.error)throw c.error;
    chatListLoading=false;chatListLoadError=false;
    var seen=Object.create(null);convs=[];
-   (c.data||[]).forEach(function(m){var other=m.de===me.id?m.a:m.de;if(!seen[other]){seen[other]=1;convs.push({o:other,t:m.texte,at:m.created_at,me:m.de===me.id})}});
+   (c.data||[]).forEach(function(m){var other=m.de===uid?m.a:m.de;if(!seen[other]){seen[other]=1;convs.push({o:other,t:m.texte,at:m.created_at,me:m.de===uid})}});
    var sig=JSON.stringify(convs.slice(0,100).map(function(x){return [x.o,x.at,x.t]}));
    if(sig!==lastSig){lastSig=sig;draw(true)}
   }
  }catch(error){
   console.warn('Chargement de conversation Malachite',error);
-  if(!current&&tab==='chat'&&!open){chatListLoading=false;chatListLoadError=true;draw(true)}
-  if(open===current&&tab==='chat'&&firstLoad){chatCursorFor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatInitialLoading=false;msg='Impossible de charger les messages pour le moment. Réessaie.';draw(true)}
+  if(me&&me.id===uid&&!current&&tab==='chat'&&!open){chatListLoading=false;chatListLoadError=true;draw(true)}
+  if(me&&me.id===uid&&open===current&&tab==='chat'&&firstLoad){chatCursorFor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatInitialLoading=false;msg='Impossible de charger les messages pour le moment. Réessaie.';draw(true)}
  }finally{
-  if(!current)chatListLoading=false;
+  if(me&&me.id===uid&&!current)chatListLoading=false;
   delete chatLoadBusyKeys[key];
   if(chatLoadQueuedKeys[key]){delete chatLoadQueuedKeys[key];if(tab==='chat'&&open===current)loadChat()}
  }
 }
 async function insertChatMessage(payload,targetOverride){
- var target=targetOverride||open;
- if(!me||!target)throw new Error('conversation_introuvable');
- if(target===me.id)throw new Error('self_message_blocked');
- var safePayload=Object.assign({de:me.id,a:target},payload||{});
+ var target=targetOverride||open,uid=me&&me.id;
+ if(!uid||!target)throw new Error('conversation_introuvable');
+ if(target===uid)throw new Error('self_message_blocked');
+ var safePayload=Object.assign({de:uid,a:target},payload||{});
  var temp={id:'pending-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),de:me.id,a:target,texte:safePayload.texte||'',media_type:safePayload.media_type||null,media_url:safePayload.media_url||null,created_at:new Date().toISOString(),_pending:true};
  if(open===target){msgs.push(temp);appendChatRows([temp])}
  try{
   var result=await malChatRequest(sb.from('messages').insert(safePayload).select('*').single(),15000);
   if(result.error)throw result.error;
   var row=result.data;
-  if(open!==target)return row;
+  if(!me||me.id!==uid||open!==target)return row;
   msgs=msgs.filter(function(m){return m.id!==temp.id&&(!row.id||String(m.id)!==String(row.id))});
   msgs.push(row);
   msgs.sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)||Number(a.id||0)-Number(b.id||0)});
@@ -693,7 +697,7 @@ async function insertChatMessage(payload,targetOverride){
   if(row.media_url)resolveMessageMedia(row).then(function(){if(open===target)patchMessageMedia([row])}).catch(function(){});
   return row;
  }catch(error){
-  if(open===target){msgs=msgs.filter(function(m){return m.id!==temp.id});var pendingNode=document.querySelector('[data-message-id="'+temp.id+'"]');if(pendingNode)pendingNode.remove();}
+  if(me&&me.id===uid&&open===target){msgs=msgs.filter(function(m){return m.id!==temp.id});var pendingNode=document.querySelector('[data-message-id="'+temp.id+'"]');if(pendingNode)pendingNode.remove();}
   throw error;
  }
 }
@@ -725,15 +729,15 @@ async function snd(){
  }
 }
 async function sendSticker(emoji){
- var target=open;if(!target||!me)return;
- if(target===me.id){msg='Tu ne peux pas envoyer un sticker à ton propre compte.';var err=$('chatSendError');if(err){err.textContent=msg;err.hidden=false}return}
- try{await insertChatMessage({de:me.id,a:target,texte:emoji})}
- catch(e){msg='Sticker non envoyé : '+(e.message||'erreur inconnue');var err=$('chatSendError');if(err){err.textContent=msg;err.hidden=false}}
- var panel=$('chatEmojiPanel');if(panel)panel.hidden=true;
+ var uid=me&&me.id,target=open;if(!uid||!target)return;
+ if(target===uid){msg='Tu ne peux pas envoyer un sticker à ton propre compte.';var err=$('chatSendError');if(err){err.textContent=msg;err.hidden=false}return}
+ try{await insertChatMessage({de:uid,a:target,texte:emoji})}
+ catch(e){if(!me||me.id!==uid||open!==target)return;msg='Sticker non envoyé : '+(e.message||'erreur inconnue');var err=$('chatSendError');if(err){err.textContent=msg;err.hidden=false}}
+ if(me&&me.id===uid){var panel=$('chatEmojiPanel');if(panel)panel.hidden=true}
 }
 function talk(id){if(!id||!me)return;if(id===me.id){msg='Tu consultes ton propre profil : tu ne peux pas ouvrir une conversation avec toi-même.';return}if(blocked.indexOf(id)>-1){alert('Cette personne est bloquée. Débloque-la pour reprendre contact.');return}openConv(id)}
 var ST={attente:'En attente',confirme:'Confirmé ✔',refuse:'Refusé'};
-async function loadRdv(){var uid=me&&me.id;if(!uid)return;var query=sb.from('rendez_vous').select('id,de,a,quand,statut,lieu,lien_carte,message').or('de.eq.'+uid+',a.eq.'+uid).order('quand',{ascending:false}).limit(100);if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'&&query&&typeof query.abortSignal==='function')query=query.abortSignal(AbortSignal.timeout(15000));var r=await query;if(r.error){msg='Impossible de charger les rendez-vous : '+r.error.message;return}rdvs=r.data||[]}
+async function loadRdv(){var uid=me&&me.id;if(!uid)return;var query=sb.from('rendez_vous').select('id,de,a,quand,statut,lieu,lien_carte,message').or('de.eq.'+uid+',a.eq.'+uid).order('quand',{ascending:false}).limit(100);if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'&&query&&typeof query.abortSignal==='function')query=query.abortSignal(AbortSignal.timeout(15000));var r=await query;if(!me||me.id!==uid)return;if(r.error){msg='Impossible de charger les rendez-vous : '+r.error.message;return}rdvs=r.data||[]}
 function rdv(){var o=others();return '<h2>Mes rendez-vous</h2><div class="list">'+(rdvs.length?rdvs.map(function(x){var p=prof(x.de==me.id?x.a:x.de)||{},d=new Date(x.quand).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'});return '<div class="card"><div class="top">'+av(p)+'<div><div class="nm">'+esc(p.prenom||'Membre')+'</div><div class="sub">'+(x.de==me.id?'Tu as invité':'Invitation reçue')+' · '+ST[x.statut]+'</div></div></div><div>📅 '+esc(d)+'</div><div>📍 '+esc(x.lieu)+(/^https:\/\/maps\.google\.com\//.test(x.lien_carte||'')?' · <a href="'+esc(x.lien_carte)+'" target="_blank" rel="noopener">Voir sur la carte</a>':'')+'</div>'+(x.message?'<div class="note">'+esc(x.message)+'</div>':'')+(x.statut=='confirme'?'<button onclick="ics('+x.id+')">📆 Ajouter à mon calendrier</button>':'')+(x.a==me.id&&x.statut=='attente'?'<div class="acts"><button class="b1" onclick="repRdv('+x.id+',\'confirme\')">Confirmer</button><button onclick="repRdv('+x.id+',\'refuse\')">Refuser</button></div>':'')+'</div>'}).join(''):'<p class="note">Aucun rendez-vous.</p>')+'</div><h2>Créer un rendez-vous</h2><div class="box list"><p class="note" style="margin:0">Pour une première rencontre, choisis toujours un lieu public (restaurant, café).</p><label>Avec qui ?<select id="ra">'+o.map(function(p){return '<option value="'+p.id+'"'+(p.id==rdvFor?' selected':'')+'>'+esc(p.prenom)+'</option>'}).join('')+'</select></label><label>Date et heure<input id="rd" type="datetime-local"></label><label>Lieu (nom et quartier)<input id="rl" placeholder="Ex. Café du Centre, Lubumbashi"></label><label>Message<textarea id="rm" rows="2" maxlength="300"></textarea></label><button onclick="gps()">📍 Ajouter ma position</button><div class="note" style="color:var(--pink)" id="gp">'+esc(msg)+'</div><button class="b1" onclick="mkRdv()">Envoyer l’invitation</button></div>'}
 function gps(){navigator.geolocation.getCurrentPosition(function(p){pos='https://maps.google.com/?q='+p.coords.latitude+','+p.coords.longitude;$('gp').textContent='Position ajoutée ✔'},function(){$('gp').textContent='Position refusée.'})}
 async function mkRdv(){var a=$('ra').value,q=$('rd').value,l=$('rl').value.trim();if(!a||!q||!l){msg='Choisis la personne, la date et le lieu.';return draw()}var r=await sb.from('rendez_vous').insert({a:a,quand:new Date(q).toISOString(),lieu:l,message:$('rm').value.trim(),lien_carte:pos||null});msg=r.error?(/limite_rdv/.test(r.error.message)?'Les membres gratuits ont 1 rendez-vous par semaine. Passe en Premium (onglet Offres).':'Rendez-vous non créé.'):'Invitation envoyée ✔';pos='';await loadRdv();draw()}
@@ -758,7 +762,7 @@ async function ensureMatchNotice(id){
  if(!q.data||!q.data.length){var w=await sb.from('messages').insert({a:id,texte:body});if(w.error)return}
  matchNoticeChecked[id]=true;
 }
-async function avis(ok){ans[open]=ok;await sb.from('avis_match').upsert({autre:open,ok:ok});if(ok)hearts();lastSig='';loadChat()}
+async function avis(ok){var uid=me&&me.id,target=open;if(!uid||!target)return;var result=await sb.from('avis_match').upsert({autre:target,ok:ok});if(!me||me.id!==uid||open!==target)return;if(result.error){console.warn('Enregistrement du Match',result.error);return}ans[target]=ok;if(ok)hearts();lastSig='';loadChat()}
 async function compressChatImage(file){
  // Compacte les photos avant transfert, sans sacrifier la transparence PNG.
  if(!file||!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size<180*1024||!window.createImageBitmap)return {file:file,mime:file.type};
@@ -775,12 +779,13 @@ async function compressChatImage(file){
  return {file:file,mime:file.type};
 }
 async function sendChatMediaFast(file,opts){
- var target=open;if(!target||!me||!file)return;
- if(target===me.id){setChatUploadStatus('Choisis une conversation avec un autre membre.');return}
+ var uid=me&&me.id,target=open;if(!uid||!target||!file)return;
+ if(target===uid){setChatUploadStatus('Choisis une conversation avec un autre membre.');return}
  var localUrl='',temp=null,path=opts.path,uploaded=false,row=null;
+ function discardPending(){if(temp)msgs=msgs.filter(function(m){return m.id!==temp.id});if(localUrl){URL.revokeObjectURL(localUrl);localUrl=''}}
  try{
   localUrl=URL.createObjectURL(file);
-  temp={id:'pending-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),de:me.id,a:target,texte:opts.text,media_type:opts.type,media_url:path,display_url:localUrl,_local_preview:localUrl,created_at:new Date().toISOString(),_pending:true};
+  temp={id:'pending-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),de:uid,a:target,texte:opts.text,media_type:opts.type,media_url:path,display_url:localUrl,_local_preview:localUrl,created_at:new Date().toISOString(),_pending:true};
   if(open===target){
    msgs.push(temp);
    var box=$('msgs'),near=!box||box.scrollHeight-box.scrollTop-box.clientHeight<140;
@@ -791,20 +796,23 @@ async function sendChatMediaFast(file,opts){
   var uploadFile=file,uploadMime=opts.mime;
   if(opts.optimizeImage){
    setChatUploadStatus('Optimisation de la photo…');
-   var optimized=await compressChatImage(file);uploadFile=optimized.file;uploadMime=optimized.mime||uploadMime;
+   var optimized=await compressChatImage(file);if(!me||me.id!==uid){discardPending();return null}uploadFile=optimized.file;uploadMime=optimized.mime||uploadMime;
    if(optimized.ext)path=path.replace(/\.[^.]+$/,'.'+optimized.ext);
    temp.media_url=path;
   }
-  await uploadChatAsset(path,uploadFile,uploadMime);uploaded=true;
+  await uploadChatAsset(path,uploadFile,uploadMime,uid);uploaded=true;
+  if(!me||me.id!==uid){discardPending();return null}
   setChatUploadStatus('Enregistrement du message…');
-  if(target===me.id)throw new Error('self_message_blocked');
-  var result=await malChatRequest(sb.from('messages').insert({de:me.id,a:target,texte:opts.text,media_url:path,media_type:opts.type}).select('*').single(),15000);
+  if(target===uid)throw new Error('self_message_blocked');
+  var result=await malChatRequest(sb.from('messages').insert({de:uid,a:target,texte:opts.text,media_url:path,media_type:opts.type}).select('*').single(),15000);
   if(result.error){
-   var recovery=await malChatRequest(sb.from('messages').select('*').eq('de',me.id).eq('a',target).eq('media_url',path).order('id',{ascending:false}).limit(1).maybeSingle(),10000);
+   if(!me||me.id!==uid){discardPending();return null}
+   var recovery=await malChatRequest(sb.from('messages').select('*').eq('de',uid).eq('a',target).eq('media_url',path).order('id',{ascending:false}).limit(1).maybeSingle(),10000);
+   if(!me||me.id!==uid){discardPending();return null}
    if(recovery.error||!recovery.data)throw result.error;
    row=recovery.data;
   }else row=result.data;
-  if(open!==target){if(localUrl)URL.revokeObjectURL(localUrl);return row}
+  if(!me||me.id!==uid||open!==target){discardPending();return row}
   row.display_url=localUrl;row._local_preview=localUrl;
   var existingIndex=msgs.findIndex(function(m){return m.id!=null&&String(m.id)===String(row.id)});
   var pendingIndex=msgs.findIndex(function(m){return temp&&m.id===temp.id});
@@ -821,16 +829,17 @@ async function sendChatMediaFast(file,opts){
   }else draw(true);
   setChatUploadStatus('Envoyé ✓');
   resolveMessageMedia(row).then(function(){
-   if(open!==target)return;
+   if(!me||me.id!==uid||open!==target)return;
    var currentIndex=msgs.findIndex(function(m){return String(m.id)===String(row.id)});
    var oldNode=document.querySelector('[data-message-id="'+row.id+'"]');
    if(oldNode&&currentIndex>=0){var holder=document.createElement('div');holder.innerHTML=bub(row,currentIndex);var fresh=holder.firstElementChild;if(fresh)oldNode.replaceWith(fresh)}
    if(row._local_preview){URL.revokeObjectURL(row._local_preview);delete row._local_preview}
   }).catch(function(){});
-  setTimeout(function(){if(open===target)setChatUploadStatus('')},1800);
+  setTimeout(function(){if(me&&me.id===uid&&open===target)setChatUploadStatus('')},1800);
   return row;
  }catch(error){
-  if(localUrl)URL.revokeObjectURL(localUrl);
+  discardPending();
+  if(!me||me.id!==uid)return null
   if(open===target){
    msgs=msgs.filter(function(m){return !temp||m.id!==temp.id});
    var node=temp?document.querySelector('[data-message-id="'+temp.id+'"]'):null;if(node)node.remove();
@@ -852,16 +861,18 @@ function loadTusClient(){
  });
  return malTusLoadPromise;
 }
-async function uploadChatAsset(path,file,forcedType){
+async function uploadChatAsset(path,file,forcedType,expectedUid){
+ var uid=expectedUid||me&&me.id;if(!uid||!me||me.id!==uid)throw new Error('La session a changé avant le transfert.');
  if(file.size<=6*1024*1024){
   var standard=await sb.storage.from('chat-media').upload(path,file,{contentType:forcedType||file.type||'application/octet-stream',upsert:false,cacheControl:'31536000'});
+  if(!me||me.id!==uid)throw new Error('La session a changé pendant le transfert.');
   if(standard.error)throw standard.error;
   return standard.data;
  }
- await loadTusClient();
+ await loadTusClient();if(!me||me.id!==uid)throw new Error('La session a changé pendant le chargement du module de transfert.');
  if(!window.tus||!window.tus.Upload)throw new Error('Le module de transfert vidéo fiable ne s’est pas chargé. Actualise la page et réessaie.');
  var sessionResult=await malReadSessionWithRetry(),session=sessionResult.data&&sessionResult.data.session;
- if(sessionResult.error||!session||!session.access_token)throw new Error('Session expirée. Reconnecte-toi puis réessaie.');
+ if(sessionResult.error||!session||!session.access_token||!session.user||session.user.id!==uid||!me||me.id!==uid)throw new Error('La session utilisateur a changé ou a expiré. Reconnecte-toi puis réessaie.');
  return await new Promise(function(resolve,reject){
   var upload=new window.tus.Upload(file,{
    endpoint:'https://tscsmemsvgacqioncash.storage.supabase.co/storage/v1/upload/resumable',
@@ -870,8 +881,8 @@ async function uploadChatAsset(path,file,forcedType){
    uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,chunkSize:6*1024*1024,
    metadata:{bucketName:'chat-media',objectName:path,contentType:forcedType||file.type||'application/octet-stream',cacheControl:'31536000'},
    onError:function(error){reject(error)},
-   onProgress:function(sent,total){var el=$('chatUploadStatus');if(el)el.textContent='Transfert… '+Math.round(sent/total*100)+'%'},
-   onSuccess:function(){resolve({path:path})}
+   onProgress:function(sent,total){if(!me||me.id!==uid){upload.abort(true);reject(new Error('La session a changé pendant le transfert.'));return}var el=$('chatUploadStatus');if(el)el.textContent='Transfert… '+Math.round(sent/total*100)+'%'},
+   onSuccess:function(){if(!me||me.id!==uid){reject(new Error('La session a changé pendant le transfert.'));return}resolve({path:path})}
   });
   upload.start();
  });
@@ -947,25 +958,25 @@ async function loadAdm(){
    if(tab==='adm'&&me&&me.id===uid)draw(true);
   }while(admLoadQueued);
  })().catch(function(e){console.error('Chargement du tableau administrateur',e)})
- .finally(function(){admLoadPromise=null});
+ .finally(function(){var retryUid=me&&me.id,retry=!!(admLoadQueued&&retryUid&&tab==='adm'&&admLoadedFor!==retryUid);admLoadPromise=null;if(retry){admLoadQueued=false;window.setTimeout(function(){if(me&&me.id===retryUid&&tab==='adm')loadAdm()},0)}});
  return admLoadPromise;
 }
 async function trt(id,ok){
- if(!me||!await malCheckAdminAccess())return;
+ var uid=me&&me.id;if(!uid||!await malCheckAdminAccess()||!me||me.id!==uid)return;
  var reason=null;
  if(ok&&!confirm('As-tu vérifié auprès de l’opérateur que l’argent est réellement arrivé ? Confirmer ce paiement et activer l’offre ?'))return;
  if(!ok){reason=prompt('Motif du refus :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>500){alert('Le motif est obligatoire (500 caractères maximum).');return}}
  var buttons=Array.from(document.querySelectorAll('[data-payment-action="'+id+'"]'));buttons.forEach(function(b){b.disabled=true});
- try{var args={pid:id,accepter:ok};if(!ok)args.raison=reason;var r=await sb.rpc('traiter_paiement',args);if(r.error)throw r.error;
+ try{var args={pid:id,accepter:ok};if(!ok)args.raison=reason;var r=await sb.rpc('traiter_paiement',args);if(!me||me.id!==uid)return;if(r.error)throw r.error;
   if(r.data==='introuvable')alert('Ce paiement a déjà été traité ou n’est plus en attente.');
   else if(ok&&r.data!=='ok')alert('Paiement non confirmé : '+String(r.data));
   else if(ok){if(typeof toast==='function')toast('Paiement confirmé. Offre activée.');else alert('Paiement confirmé. Offre activée.')}
   else{if(typeof toast==='function')toast('Paiement refusé.');else alert('Paiement refusé.')}
   await loadAdm();
- }catch(e){alert('Action non effectuée : '+(e.message||'erreur inconnue'));await loadAdm()}
-}async function moderate(id,status){if(!me||!await malCheckAdminAccess())return;var r=await sb.from('signalements').update({statut:status,traite_par:me.id,traite_le:new Date().toISOString()}).eq('id',id);if(r.error){alert('Impossible de traiter le signalement : '+r.error.message);return}loadAdm()}
-async function suspendMember(id){if(!me||!await malCheckAdminAccess())return;var reason=prompt('Motif de suspension (300 caractères maximum) :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>300){alert('Le motif est obligatoire et limité à 300 caractères.');return}if(!confirm('Confirmer la suspension de ce compte ?'))return;var r=await sb.functions.invoke('admin-user-moderation',{body:{user_id:id,action:'suspend',reason:reason}});if(r.error){alert('Suspension impossible : '+(r.data&&r.data.error?r.data.error:r.error.message));return}alert('Suspension enregistrée et transmise à Auth.');await loadAdm()}
-async function toggleBlock(id){var isBlocked=blocked.indexOf(id)>-1;if(!confirm(isBlocked?'Débloquer ce membre ?':'Bloquer ce membre ? Il ne pourra plus voir ton profil ni t’envoyer de messages.'))return;var r=isBlocked?await sb.from('blocages').delete().eq('user_id',me.id).eq('cible',id):await sb.from('blocages').insert({user_id:me.id,cible:id});if(r.error){alert('Action impossible : '+r.error.message);return}await load();if(!isBlocked&&open===id){open=null;go('home')}else{if(open===id){blockedCheckedFor=null;await loadChat()}draw(true)}}
+ }catch(e){if(!me||me.id!==uid)return;alert('Action non effectuée : '+(e.message||'erreur inconnue'));await loadAdm()}
+}async function moderate(id,status){var uid=me&&me.id;if(!uid||!await malCheckAdminAccess()||!me||me.id!==uid)return;var r=await sb.from('signalements').update({statut:status,traite_par:uid,traite_le:new Date().toISOString()}).eq('id',id);if(!me||me.id!==uid)return;if(r.error){alert('Impossible de traiter le signalement : '+r.error.message);return}loadAdm()}
+async function suspendMember(id){var uid=me&&me.id;if(!uid||!await malCheckAdminAccess()||!me||me.id!==uid)return;var reason=prompt('Motif de suspension (300 caractères maximum) :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>300){alert('Le motif est obligatoire et limité à 300 caractères.');return}if(!confirm('Confirmer la suspension de ce compte ?'))return;if(!me||me.id!==uid)return;var r=await sb.functions.invoke('admin-user-moderation',{body:{user_id:id,action:'suspend',reason:reason}});if(!me||me.id!==uid)return;if(r.error){alert('Suspension impossible : '+(r.data&&r.data.error?r.data.error:r.error.message));return}alert('Suspension enregistrée et transmise à Auth.');await loadAdm()}
+async function toggleBlock(id){var uid=me&&me.id;if(!uid)return;var isBlocked=blocked.indexOf(id)>-1;if(!confirm(isBlocked?'Débloquer ce membre ?':'Bloquer ce membre ? Il ne pourra plus voir ton profil ni t’envoyer de messages.'))return;if(!me||me.id!==uid)return;var r=isBlocked?await sb.from('blocages').delete().eq('user_id',uid).eq('cible',id):await sb.from('blocages').insert({user_id:uid,cible:id});if(!me||me.id!==uid)return;if(r.error){alert('Action impossible : '+r.error.message);return}await load();if(!me||me.id!==uid)return;if(!isBlocked&&open===id){open=null;go('home')}else{if(open===id){blockedCheckedFor=null;await loadChat();if(!me||me.id!==uid)return}draw(true)}}
 var payOpen=false,subOn=false,msgReconnectTimer=null,msgReconnectAttempt=0;
 function handleOwnMessageEvent(payload){
  var row=payload&&payload.new;if(!row||!me||(row.de!==me.id&&row.a!==me.id))return;
@@ -1025,7 +1036,7 @@ function startBackgroundTaskTimers(){
  stopBackgroundTaskTimers();
  if(!me||document.hidden)return;
  scheduleBackgroundTask('poll',poll,120000);
- scheduleBackgroundTask('match',function(){if(tab!=='chat')matchPoll()},180000);
+ scheduleBackgroundTask('match',function(){if(tab!=='chat')matchPoll()},300000);
  scheduleBackgroundTask('beat',beat,120000);
 }
 function sub(){
@@ -1061,15 +1072,17 @@ function sub(){
 var cel={};
 function celebrate(id){var d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Nouveau Match');d.innerHTML='<div><div class="cup" style="font-size:60px"><span class="cb">😇🏹</span><span class="ar">➳</span><span class="ht">💘</span></div><h2>🎉 C’est un match !</h2><p>Vous vous plaisez tous les deux. Vous pouvez maintenant commencer à discuter.</p><button type="button" class="b1" onclick="event.stopPropagation();this.closest(\'.wel\').remove();talk(\''+esc(id)+'\')">Envoyer un message 💬</button><button type="button" onclick="event.stopPropagation();this.closest(\'.wel\').remove()">Plus tard</button></div>';d.onclick=function(){d.remove()};document.body.appendChild(d);hearts();setTimeout(function(){d.remove()},8000)}
 var ans={},ICE=['Salut ! Tu es de quelle commune ? 😊','Rumba ou Ndombolo ? 🎶','Ton plat congolais préféré ?','Un week-end idéal à Lubumbashi, ça ressemble à quoi ?','Karibu ! Comment s’est passée ta journée ?'];
-async function loadAns(){var r=await sb.from('avis_match').select('autre,ok');ans={};(r.data||[]).forEach(function(x){ans[x.autre]=x.ok})}
+async function loadAns(){var uid=me&&me.id;if(!uid)return;var r=await sb.from('avis_match').select('autre,ok');if(!me||me.id!==uid)return;ans={};(r.data||[]).forEach(function(x){ans[x.autre]=x.ok})}
 var matchQuota=null,receivedLikesData=null,matchCompatibleIds=null,matchCompatibilityReady=false,matchCompatibilityError=false,matchLikesBusy=false;
 async function loadMatchData(){
+ var uid=me&&me.id;if(!uid)return;
  try{
   var results=await Promise.all([sb.rpc('match_like_quota'),sb.rpc('match_received_likes'),sb.rpc('match_relation_compatible_ids')]);
+  if(!me||me.id!==uid)return;
   matchQuota=results[0]&&!results[0].error?results[0].data:null;
   receivedLikesData=results[1]&&!results[1].error?results[1].data:null;
   matchCompatibilityReady=!!(results[2]&&!results[2].error&&Array.isArray(results[2].data));matchCompatibilityError=!matchCompatibilityReady;matchCompatibleIds=matchCompatibilityReady?results[2].data:null;
- }catch(e){matchQuota=null;receivedLikesData=null;matchCompatibleIds=null;matchCompatibilityReady=false;matchCompatibilityError=true;console.warn('Chargement des données Match',e)}
+ }catch(e){if(!me||me.id!==uid)return;matchQuota=null;receivedLikesData=null;matchCompatibleIds=null;matchCompatibilityReady=false;matchCompatibilityError=true;console.warn('Chargement des données Match',e)}
 }
 function matchQuotaMarkup(){
  if(!matchQuota)return '<span class="note">Limite quotidienne vérifiée au moment du like.</span>';
@@ -1128,7 +1141,7 @@ function pour(){var pr=mine&&mine.prefs;if(!mine)return '';if(!pr||!Object.keys(
 function chips(c,list,sel){var selected=Array.isArray(sel)?sel:[];return (Array.isArray(list)?list:[]).map(function(x){return '<label class="lg chp"><input type="checkbox" class="'+c+'" value="'+x+'"'+(selected.indexOf(x)>-1?' checked':'')+'><span>'+x+'</span></label>'}).join('')}
 function vals(c){return [].slice.call(document.querySelectorAll('.'+c+':checked')).map(function(x){return x.value})}
 function prefsBox(){if(!mine)return '<div class="box" style="margin-top:14px">Enregistre d’abord ton profil, puis dis-nous qui tu cherches 💘</div>';var r=mine.prefs&&typeof mine.prefs==='object'?mine.prefs:{};r=Object.assign({},r,{communes:Array.isArray(r.communes)?r.communes:[],ints:Array.isArray(r.ints)?r.ints:[],rel:Array.isArray(r.rel)?r.rel:[]});return '<h2>💘 Mes préférences</h2><div class="box list"><p class="note" style="margin:0">Dis qui tu cherches : le site classe automatiquement les profils qui te correspondent.</p><div class="g2"><label>Je cherche<select id="xg"><option value="">Peu importe</option><option value="F"'+(r.genre=='F'?' selected':'')+'>Une femme</option><option value="H"'+(r.genre=='H'?' selected':'')+'>Un homme</option></select></label><label>Âge (min – max)<span class="pw"><input id="xa" type="number" inputmode="numeric" value="'+esc(r.amin||18)+'"><input id="xb" type="number" inputmode="numeric" value="'+esc(r.amax||60)+'"></span></label></div><b style="font-size:14px">Communes</b><div>'+chips('xc',COM,r.communes)+'</div><b style="font-size:14px">Ce qu’elle ou il aime</b><div>'+chips('xi',INT,r.ints)+'</div><b style="font-size:14px">Type de relation</b><div>'+chips('xr',REL,r.rel)+'</div><label>Décris la personne idéale (avec tes mots)<textarea id="xd" rows="3" maxlength="300" placeholder="Ex. quelqu’un de sérieux, qui aime voyager et la musique">'+esc(r.desc)+'</textarea></label><button class="b1" onclick="savePrefs()">🔎 Trouver mes profils compatibles</button></div>'}
-async function savePrefs(){var pr={genre:$('xg').value,amin:+$('xa').value||18,amax:+$('xb').value||99,communes:vals('xc'),ints:vals('xi'),rel:vals('xr'),desc:$('xd').value.trim()};var r=await sb.rpc('update_my_preferences',{p_preferences:pr});if(r.error||!r.data){msg='Préférences non enregistrées : '+(r.error?r.error.message:'réponse non confirmée');return draw()}priv.prefs=r.data;mine.prefs=r.data;await loadMatchData();radar()}
+async function savePrefs(){var uid=me&&me.id;if(!uid)return;var pr={genre:$('xg').value,amin:+$('xa').value||18,amax:+$('xb').value||99,communes:vals('xc'),ints:vals('xi'),rel:vals('xr'),desc:$('xd').value.trim()};var r=await sb.rpc('update_my_preferences',{p_preferences:pr});if(!me||me.id!==uid)return;if(r.error||!r.data){msg='Préférences non enregistrées : '+(r.error?r.error.message:'réponse non confirmée');return draw()}priv.prefs=r.data;mine.prefs=r.data;await loadMatchData();if(!me||me.id!==uid)return;radar()}
 function radar(){var n=others().filter(function(p){return fit(mine.prefs,p)>=60}).length,d=document.createElement('div');d.className='wel';d.innerHTML='<div><div class="rdr"><i></i><i></i><i></i><span>💘</span></div><h2 id="rt">Recherche de personnes compatibles…</h2></div>';document.body.appendChild(d);setTimeout(function(){var t=$('rt');if(!t)return;if(!n){t.textContent='Personne pour l’instant. Invite tes amis !';return}t.innerHTML='🎉 <b id="cn">0</b> personne'+(n>1?'s te correspondent':' te correspond')+' !';var i=0,iv=setInterval(function(){i++;var c=$('cn');if(c)c.textContent=i;if(i>=n)clearInterval(iv)},140);hearts()},1700);setTimeout(function(){d.remove();go('home')},4300)}
 var allMsgs=[],lastMsgId=0,pollInit=false,rseen=null,mset=null,swr=null,seen={},notified={};try{seen=JSON.parse(localStorage.getItem('seen')||'{}')}catch(e){}
 function markSeen(id){
@@ -1284,18 +1297,19 @@ function askNotif(){if(!('Notification' in window)){alert('Ton navigateur ne gè
 function rdvEvents(){var cur={},now=Date.now();rdvs.forEach(function(x){cur[x.id]=x.statut});if(rseen)rdvs.forEach(function(x){if(rseen[x.id]===undefined&&x.a==me.id)notify('📅 Invitation à un rendez-vous',((prof(x.de)||{}).prenom||'Quelqu’un')+' · '+x.lieu,'rdv','rdv-'+x.id);else if(rseen[x.id]==='attente'&&x.statut=='confirme'&&x.de==me.id)notify('✅ Rendez-vous confirmé',((prof(x.a)||{}).prenom||'Ton match')+' a confirmé','rdv','rdv-'+x.id)});rseen=cur;rdvs.forEach(function(x){var t=new Date(x.quand)-now;if(x.statut=='confirme'&&t>0&&t<3*36e5&&!notified['r'+x.id]){notified['r'+x.id]=1;notify('🔔 Rappel : rendez-vous bientôt','Dans '+Math.round(t/6e4)+' min · '+x.lieu,'rdv','reminder-rdv-'+x.id)}})}
 var pollBusy=false,rdvPolledAt=0;
 async function poll(){
- if(!me||document.hidden||pollBusy)return;
+ var uid=me&&me.id;
+ if(!uid||document.hidden||pollBusy)return;
  pollBusy=true;
  try{
   var messageTask=null;
   if(tab!=='chat'){
-   var query=sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id);
+   var query=sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid);
    query=pollInit?query.gt('id',lastMsgId).order('id',{ascending:true}).limit(100):query.order('id',{ascending:false}).limit(200);
    messageTask=malChatRequest(query,12000);
   }
   var shouldRefreshRdv=tab==='rdv'||Date.now()-rdvPolledAt>300000;
   var tasks=await Promise.all([messageTask||Promise.resolve(null),shouldRefreshRdv?loadRdv():Promise.resolve(null)]);
-  if(!me||document.hidden)return;
+  if(!me||me.id!==uid||document.hidden)return;
   var r=tasks[0];
   if(r&&!r.error){
    var batch=r.data||[];
@@ -1311,25 +1325,36 @@ async function poll(){
   var ids=tab==='chat'?(open?[open]:convs.map(function(x){return x.o}).filter(Boolean)):profs.map(function(x){return x.id}).filter(Boolean);
   if(ids.length&&!presenceReady){
    var q=await malChatRequest(sb.from('profiles').select('id,derniere_vue').in('id',Array.from(new Set(ids)).slice(0,100)),8000);
+   if(!me||me.id!==uid||document.hidden)return;
    (q.data||[]).forEach(function(x){var pp=prof(x.id);if(pp)pp.derniere_vue=x.derniere_vue});
   }
   var e=$('pst');if(e&&open)e.innerHTML=presence(prof(open));updNav();
  }catch(error){console.warn('Synchronisation périodique Malachite',error)}
  finally{pollBusy=false}
 }
-var matchPollBusy=false;
+var matchPollBusy=false,matchPollCursor=0,matchPollKnown={};
+function resetMatchPollState(){mset=null;matchPollKnown={};matchPollCursor=0}
 async function matchPoll(){
- if(!me||document.hidden||matchPollBusy)return;
+ var uid=me&&me.id;
+ if(!uid||document.hidden||matchPollBusy)return;
  matchPollBusy=true;
  try{
-  var ids=Object.keys(ans).filter(function(k){return ans[k]===true}).slice(0,12);
+  var likedIds=Object.keys(ans).filter(function(k){return ans[k]===true});
+  if(!likedIds.length){matchPollCursor=0;return}
+  var count=Math.min(12,likedIds.length),start=matchPollCursor%likedIds.length,ids=[];
+  for(var i=0;i<count;i++)ids.push(likedIds[(start+i)%likedIds.length]);
+  matchPollCursor=(start+count)%likedIds.length;
   var results=await Promise.all(ids.map(function(id){return malChatRequest(sb.rpc('est_match',{p_autre:id}),8000)}));
-  if(!me||document.hidden)return;
-  var cur={};
+  if(!me||me.id!==uid||document.hidden)return;
+  var cur=Object.assign({},mset||{}),known=Object.assign({},matchPollKnown);
   results.forEach(function(result,index){
-   if(result&&!result.error&&result.data){var id=ids[index];cur[id]=1;if(mset&&!mset[id])notify('💘 C’est un match !',((prof(id)||{}).prenom||'Quelqu’un')+' t’aime aussi','chat',id)}
+   if(result&&!result.error){
+    var id=ids[index],now=!!result.data,previous=cur[id]===true;
+    if(known[id]&&!previous&&now)notify('💘 C’est un match !',((prof(id)||{}).prenom||'Quelqu’un')+' t’aime aussi','chat',id);
+    cur[id]=now;known[id]=true;
+   }
   });
-  mset=cur;
+  mset=cur;matchPollKnown=known;
  }catch(error){console.warn('Vérification des matchs Malachite',error)}
  finally{matchPollBusy=false}
 }
@@ -1364,36 +1389,38 @@ try{cth=+localStorage.getItem('cth')||0}catch(e){}
 function setTh(i){cth=i;try{localStorage.setItem('cth',i)}catch(e){}thOpen=false;draw(true)}
 function openConv(id){if(!id||!me)return;if(id===me.id){msg='Conversation invalide : ton propre compte ne peut pas être destinataire.';return}closeTypingChannel();chatDetailsOpen=false;open=id;tab='chat';startTypingChannel(id);chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=true;blockedCurrent=false;blockedCheckedFor=null;msgs=[];lastSig='';replyDraft=null;msg='';clearInterval(timer);persistMalView();draw(true);loadChat();timer=setInterval(function(){if(tab==='chat'&&open&&!document.hidden)loadChat()},15000)}
 async function openLinkedMessage(userId,messageId){
- if(!me||!userId||!messageId)return;
+ var uid=me&&me.id;if(!uid||!userId||!messageId)return;
  var target=String(userId),targetMessage=Number(messageId);
  if(!Number.isSafeInteger(targetMessage)||targetMessage<1){openConv(target);return}
  openConv(target);
  for(var attempt=0;attempt<80;attempt++){
-  if(open!==target||tab!=='chat')return;
+  if(!me||me.id!==uid||open!==target||tab!=='chat')return;
   if(!chatLoadBusyKeys[target]&&chatCursorFor===target)break;
   await new Promise(function(resolve){setTimeout(resolve,40)});
  }
- if(open!==target||tab!=='chat')return;
+ if(!me||me.id!==uid||open!==target||tab!=='chat')return;
  try{
   var result=await sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url')
-   .or('and(de.eq.'+me.id+',a.eq.'+target+'),and(de.eq.'+target+',a.eq.'+me.id+')')
+   .or('and(de.eq.'+uid+',a.eq.'+target+'),and(de.eq.'+target+',a.eq.'+uid+')')
    .lte('id',targetMessage).order('id',{ascending:false}).limit(60);
+  if(!me||me.id!==uid)return;
   if(result.error)throw result.error;
   var rows=(result.data||[]);
   if(!rows.some(function(row){return Number(row.id)===targetMessage})){
    var exact=await sb.from('messages').select('id,de,a,texte,created_at,media_type,media_url').eq('id',targetMessage).maybeSingle();
+   if(!me||me.id!==uid)return;
    if(exact.error||!exact.data||!((exact.data.de===me.id&&exact.data.a===target)||(exact.data.de===target&&exact.data.a===me.id))){
     console.warn('Message lié introuvable ou inaccessible',exact.error||'not found');return;
    }
    rows.push(exact.data);rows.sort(function(a,b){return Number(a.id)-Number(b.id)});
   }else rows.reverse();
-  if(open!==target||tab!=='chat')return;
+  if(!me||me.id!==uid||open!==target||tab!=='chat')return;
   msgs=rows;chatCursorFor=target;
   chatCursorId=rows.reduce(function(max,row){return Math.max(max,Number(row.id)||0)},0);
   chatBeforeId=rows.length?(Number(rows[0].id)||0):0;
   chatHasOlder=rows.length===60;chatInitialLoading=false;lastSig='';
   await resolveMessagesMedia(rows);
-  if(open!==target||tab!=='chat')return;
+  if(!me||me.id!==uid||open!==target||tab!=='chat')return;
   draw(true);
   if(typeof loadReceiptsForRows==='function')loadReceiptsForRows(rows).catch(function(error){console.warn('Accusés du message ciblé',error)});
   requestAnimationFrame(function(){
@@ -1565,21 +1592,23 @@ async function copyMessage(i){var m=msgs[i];if(!m)return;var t=m.texte|| (m.medi
 async function shareMessage(i){var m=msgs[i];if(!m)return;var t=m.texte|| (m.media_type=='image'?'📷 Photo':m.media_type=='audio'?'🎤 Message vocal':'Message');try{if(navigator.share)await navigator.share({title:'Message Malachite',text:t});else{await navigator.clipboard.writeText(t);alert('Texte copié : tu peux le partager.')}}catch(e){}closeMessageActions()}
 var mr=null,chunks=[],rt=0,rtm=null,rcancel=false,aud=null,audBtn=null,star=0,avs=[],STT=['Choisis une note','Décevant','Moyen','Bien','Très bien','Excellent !'];
 async function recStart(){
+ var uid=me&&me.id,target=open;if(!uid||!target)return;
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){msg='Ton navigateur ne prend pas en charge les messages vocaux.';return draw(true)}
  var stream;
  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
- catch(e){msg='Micro refusé ou indisponible. Autorise le micro dans les réglages du navigateur.';return draw(true)}
+ catch(e){if(!me||me.id!==uid||open!==target)return;msg='Micro refusé ou indisponible. Autorise le micro dans les réglages du navigateur.';return draw(true)}
+ if(!me||me.id!==uid||open!==target){stream.getTracks().forEach(function(t){t.stop()});return}
  var choices=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/ogg','audio/mp4'];
  var chosen='';for(var i=0;i<choices.length;i++){if(MediaRecorder.isTypeSupported(choices[i])){chosen=choices[i];break}}
- try{mr=new MediaRecorder(stream,chosen?{mimeType:chosen}:{});}
+ try{mr=new MediaRecorder(stream,chosen?{mimeType:chosen}:{});window.malVoiceRecordingUserId=uid;}
  catch(e){stream.getTracks().forEach(function(t){t.stop()});msg='Impossible de démarrer l’enregistrement sur cet appareil.';return draw(true)}
  chunks=[];rcancel=false;rt=0;
  mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
- mr.onerror=function(){stream.getTracks().forEach(function(t){t.stop()});msg='Erreur pendant l’enregistrement vocal.';draw(true)};
+ mr.onerror=function(){stream.getTracks().forEach(function(t){t.stop()});if(window.malVoiceRecordingUserId===uid)window.malVoiceRecordingUserId=null;if(!me||me.id!==uid)return;msg='Erreur pendant l’enregistrement vocal.';draw(true)};
  mr.onstop=function(){
-  stream.getTracks().forEach(function(t){t.stop()});clearInterval(rtm);
+  stream.getTracks().forEach(function(t){t.stop()});if(window.malVoiceRecordingUserId===uid)window.malVoiceRecordingUserId=null;clearInterval(rtm);
   var bar=$('recbar');if(bar)bar.remove();
-  if(!rcancel&&chunks.length)sendAudio(new Blob(chunks,{type:mr.mimeType||chosen||'audio/webm'}),rt);
+  if(!rcancel&&chunks.length&&me&&me.id===uid&&open===target)sendAudio(new Blob(chunks,{type:mr.mimeType||chosen||'audio/webm'}),rt);
  };
  mr.start();
  var b=document.createElement('div');b.id='recbar';b.className='recbar pop';
@@ -1587,7 +1616,7 @@ async function recStart(){
  document.body.appendChild(b);
  rtm=setInterval(function(){rt++;var e=$('rtm');if(e)e.textContent=Math.floor(rt/60)+':'+('0'+rt%60).slice(-2);if(rt>=120)recStop(false)},1000);
 }
-function recStop(c){rcancel=!!c;if(mr&&mr.state!='inactive')mr.stop()}
+function recStop(c){rcancel=!!c;if(mr&&mr.state!='inactive')mr.stop();else window.malVoiceRecordingUserId=null}
 async function sendAudio(blob,sec){
  var target=open;if(!target||!me||!blob||!blob.size)return;
  if(blob.size>8*1024*1024){setChatUploadStatus('Vocal trop volumineux : 8 Mo maximum.');return}
@@ -1640,34 +1669,39 @@ function patchReceipt(messageId){
  else{var tm=node.querySelector('.tm');if(tm)tm.insertAdjacentHTML('beforeend',html)}
 }
 async function loadReceiptsForRows(rows){
- var ids=(rows||[]).filter(function(m){return m&&m.de===me.id&&m.id&&!m._pending}).map(function(m){return m.id});
+ var uid=me&&me.id;if(!uid)return;
+ var ids=(rows||[]).filter(function(m){return m&&m.de===uid&&m.id&&!m._pending}).map(function(m){return m.id});
  if(!ids.length)return;
  var r=await sb.from('message_receipts').select('message_id,sender_id,recipient_id,delivered_at,read_at').in('message_id',ids);
+ if(!me||me.id!==uid)return;
  if(r.error){console.warn('Chargement des confirmations',r.error);return}
  (r.data||[]).forEach(function(x){receiptByMessage[String(x.message_id)]=x;patchReceipt(x.message_id)});
 }
 async function markIncomingReceipts(rows,asRead){
- if(!me||!Array.isArray(rows))return;
- var incoming=rows.filter(function(m){return m&&m.id&&m.de!==me.id&&m.a===me.id});
+ var uid=me&&me.id;if(!uid||!Array.isArray(rows))return;
+ var incoming=rows.filter(function(m){return m&&m.id&&m.de!==uid&&m.a===uid});
  if(!incoming.length)return;
  var now=new Date().toISOString();
- var payload=incoming.map(function(m){return {message_id:m.id,sender_id:m.de,recipient_id:me.id,delivered_at:now}});
+ var payload=incoming.map(function(m){return {message_id:m.id,sender_id:m.de,recipient_id:uid,delivered_at:now}});
  var ins=await sb.from('message_receipts').upsert(payload,{onConflict:'message_id',ignoreDuplicates:true});
+ if(!me||me.id!==uid)return;
  if(ins.error){console.warn('Confirmation de réception',ins.error);return}
  if(asRead&&document.visibilityState==='visible'){
   var ids=incoming.map(function(m){return m.id});
-  var upd=await sb.from('message_receipts').update({read_at:now}).in('message_id',ids).eq('recipient_id',me.id).is('read_at',null);
+  var upd=await sb.from('message_receipts').update({read_at:now}).in('message_id',ids).eq('recipient_id',uid).is('read_at',null);
+  if(!me||me.id!==uid)return;
   if(upd.error)console.warn('Confirmation de lecture',upd.error);
  }
 }
 function handleReceiptEvent(payload){
- var row=payload&&payload.new;if(!row||row.sender_id!==me.id)return;
+ var row=payload&&payload.new;if(!row||!me||row.sender_id!==me.id)return;
  receiptByMessage[String(row.message_id)]=row;
  patchReceipt(row.message_id);
 }
 async function syncIncomingDeliveries(){
- if(!me)return;
- var r=await sb.from('messages').select('id,de,a').eq('a',me.id).neq('de',me.id).order('id',{ascending:false}).limit(200);
+ var uid=me&&me.id;if(!uid)return;
+ var r=await sb.from('messages').select('id,de,a').eq('a',uid).neq('de',uid).order('id',{ascending:false}).limit(200);
+ if(!me||me.id!==uid)return;
  if(r.error){console.warn('Synchronisation des réceptions',r.error);return}
  await markIncomingReceipts(r.data||[],false);
 }
@@ -1678,18 +1712,19 @@ $('lsv').onclick=async function(){try{var r=await fetch(u),b=await r.blob(),a=do
 $('lsh').onclick=async function(){try{var r=await fetch(u),b=await r.blob(),f=new File([b],'photo.jpg',{type:b.type||'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else if(navigator.share)await navigator.share({url:u});else{await navigator.clipboard.writeText(u);alert('Lien copié')}}catch(e){}}}
 function fxl(){return '<div class="fxl" style="background:'+TH[cth][1]+'"></div>'}
 async function loadMyAvis(){
- if(!me)return;
+ var uid=me&&me.id;if(!uid)return;
  try{
-  var query=sb.from('avis_site').select('*').eq('user_id',me.id).order('created_at',{ascending:false});
+  var query=sb.from('avis_site').select('*').eq('user_id',uid).order('created_at',{ascending:false});
   if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'&&query&&typeof query.abortSignal==='function')query=query.abortSignal(AbortSignal.timeout(7000));
   var r=await query;
+  if(!me||me.id!==uid)return;
   if(r.error)throw r.error;
   myAvis=Array.isArray(r.data)?r.data:[];
- }catch(error){myAvis=[];console.warn('Avis personnels indisponibles pour le moment',error)}
+ }catch(error){if(!me||me.id!==uid)return;myAvis=[];console.warn('Avis personnels indisponibles pour le moment',error)}
 }
 function avisInner(){var rows=(Array.isArray(myAvis)?myAvis:[]).filter(function(x){return x&&typeof x==='object'&&!Array.isArray(x)});var l=rows.length?'<h3 style="margin:8px 0">Tes avis envoyés</h3><div class="list">'+rows.map(function(x){var note=Math.max(0,Math.min(5,Math.floor(Number(x&&x.note)||0)));return '<div class="card"><div style="color:#F5B301;font-size:18px">'+'★'.repeat(note)+'<span style="color:#E5D3DB">'+'★'.repeat(5-note)+'</span></div>'+(x.categorie?'<div><span class="chip">'+esc(x.categorie)+'</span></div>':'')+(x.message?'<div>'+esc(x.message)+'</div>':'')+'<div class="note">Envoyé '+ago(x.created_at)+'</div></div>'}).join('')+'</div>':'';return '<h2>⭐ Ton avis sur Malachite</h2>'+l+'<div class="box list fb" style="margin-top:10px"><p class="note" style="margin:0">'+(rows.length?'Tu peux envoyer un nouvel avis quand tu veux.':'Dis-nous ce que tu penses du site. Ton avis nous aide à l’améliorer !')+'</p><div class="stars" id="st">'+[1,2,3,4,5].map(function(i){return '<button class="'+(i<=star?'on':'')+'" onclick="setStar('+i+')" aria-label="'+i+' étoiles">★</button>'}).join('')+'</div><div class="note" id="stt" style="text-align:center">'+(STT[star]||'Partage ton ressenti.')+'</div><div>'+['🎨 Design','💬 Conversations','💘 Rencontres','⚡ Rapidité','Autre'].map(function(c){return '<label class="lg chp"><input type="radio" name="fc" class="fcat" value="'+c+'"><span>'+c+'</span></label>'}).join('')+'</div><textarea id="fm" rows="3" maxlength="500" placeholder="Ton message : ce que tu aimes, ce qu’on doit améliorer…"></textarea><button class="b1" onclick="sendAvis()">Envoyer mon avis 💌</button><div class="note" id="fbm"></div></div>'}
 function avisBox(){return '<div id="avb">'+avisInner()+'</div>'}
-async function sendAvis(){if(!star){$('fbm').textContent='Choisis une note de 1 à 5 étoiles.';return}var c=document.querySelector('.fcat:checked'),row={note:star,categorie:c?c.value:null,message:$('fm').value.trim()},r=await sb.from('avis_site').insert(row);if(r.error){$('fbm').textContent='Avis non envoyé : '+r.error.message;return}row.created_at=new Date().toISOString();myAvis.unshift(row);star=0;hearts();$('avb').innerHTML=avisInner();var n=$('fbm');if(n)n.textContent='Merci pour ton avis ! 💌'}
+async function sendAvis(){var uid=me&&me.id;if(!uid)return;if(!star){$('fbm').textContent='Choisis une note de 1 à 5 étoiles.';return}var c=document.querySelector('.fcat:checked'),row={note:star,categorie:c?c.value:null,message:$('fm').value.trim()},r=await sb.from('avis_site').insert(row);if(!me||me.id!==uid)return;if(r.error){$('fbm').textContent='Avis non envoyé : '+r.error.message;return}row.created_at=new Date().toISOString();myAvis.unshift(row);star=0;hearts();$('avb').innerHTML=avisInner();var n=$('fbm');if(n)n.textContent='Merci pour ton avis ! 💌'}
 var IC={home:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',match:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/><path d="M18 2v4M16 4h4"/>',calls:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.14 4.18 2 2 0 0 1 4.13 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7a2 2 0 0 1 1.73 2.04z"/>',chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',rdv:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',offres:'<path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7L12 17.8 5.7 21.3l1.6-7L2 9.6 9 9z"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',adm:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>'};
 function ico(k){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(IC[k]||'')+'</svg>'}
 var Q={t:'',name:'',job:'',area:'',passion:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'};
@@ -1719,26 +1754,29 @@ async function viewProf(id,startIndex){
   console.warn('Lecteur de profil Malachite pas encore initialisé');
 }
 window.malOpenProfile=async function(id,startIndex){
- if(!me)return;
+ var uid=me&&me.id;if(!uid)return;
  var p=prof(id);
  try{
   if(!p){
    var profileQuery=sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').eq('id',id).maybeSingle();
    if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'&&profileQuery&&typeof profileQuery.abortSignal==='function')profileQuery=profileQuery.abortSignal(AbortSignal.timeout(8000));
    var q=await profileQuery;
+   if(!me||me.id!==uid)return;
    if(q.error||!q.data){alert('Ce profil est momentanément indisponible. Vérifie ta connexion puis réessaie.');return}
    p=q.data;profs.push(p);
   }
   if(!p._photoGalleryResolved){
    // Show profile details even when signed-photo resolution is slow.
    var photoTask=resolveProfilePhotos(p);
-   await Promise.race([photoTask,new Promise(function(resolve){window.setTimeout(resolve,2500)})]);
+   await Promise.race([photoTask,new Promise(function(resolve){window.setTimeout(resolve,2500)})]);if(!me||me.id!==uid)return;
   }
  }catch(profileError){
+  if(!me||me.id!==uid)return;
   console.warn('Ouverture du profil interrompue',profileError);
   if(!p){alert('Ce profil est momentanément indisponible. Vérifie ta connexion puis réessaie.');return}
  }
- var owner=p.id===me.id,locked=!!p.profile_private&&!owner,photos=locked?[]:(p.photoUrls||[]).filter(Boolean),a=p.avatar||{},avatar=(a.type==='humanforge-3d'&&a.imageUrl)?'<img class="mal-profile-3d-image" src="'+esc(a.imageUrl)+'" alt="Avatar 3D">':a.emoji?'<span class="mal-legacy-avatar">'+esc(a.emoji)+'</span>':'<span>'+esc((p.prenom||'M')[0])+'</span>',hero=photos.length&&!(a&&(a.type==='pro-vector'||a.type==='pro-photo')&&a.config&&a.config.useAsProfilePhoto!==false)?'<img id="malProfileHeroImage" src="'+esc(photos[0])+'" alt="Photo de '+esc(p.prenom||'membre')+'">':'<div class="mal-profile-no-photo mal-profile-avatar-hero">'+avatar+'</div>',facts=locked?'<div class="mal-profile-section"><p>Ce membre a choisi de garder les informations de son profil privées.</p></div>':'<div class="mal-profile-facts">'+(p.age?'<div><small>ÂGE</small><b>'+esc(p.age)+' ans</b></div>':'')+(p.commune?'<div><small>COMMUNE</small><b>'+esc(p.commune)+'</b></div>':'')+(p.profession?'<div><small>ACTIVITÉ</small><b>'+esc(p.profession)+'</b></div>':'')+(p.genre?'<div><small>PROFIL</small><b>'+(p.genre==='H'?'Homme':'Femme')+'</b></div>':'')+'</div>'+(p.bio?'<section class="mal-profile-section"><small>À PROPOS</small><p>'+esc(p.bio)+'</p></section>':'')+((p.interets||[]).length?'<section class="mal-profile-section"><small>CENTRES D’INTÉRÊT</small><div class="mal-profile-tags">'+p.interets.map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</div></section>':'')+qaHtml(p);malProfileViewerUser=p;malProfileViewerPhotos=photos;malProfileViewerIndex=0;var html='<section id="malProfileOverlay" class="mal-profile-overlay" role="dialog" aria-modal="true" aria-label="Profil de '+esc(p.prenom||'membre')+'"><button class="mal-profile-close" type="button" onclick="closeMalProfile()" aria-label="Fermer">×</button><div class="mal-profile-hero">'+hero+'<div class="mal-profile-hero-shade"></div><div class="mal-profile-hero-caption"><span>MALACHITE · PROFIL</span><h1>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</h1><p>'+esc(locked?'Profil privé':(p.commune||'Membre Malachite'))+'</p></div>'+(photos.length>1?'<button class="mal-profile-arrow prev" type="button" onclick="malProfilePhoto(malProfileViewerIndex-1)" aria-label="Photo précédente">‹</button><button class="mal-profile-arrow next" type="button" onclick="malProfilePhoto(malProfileViewerIndex+1)" aria-label="Photo suivante">›</button><span id="malProfilePhotoCount" class="mal-profile-photo-count">1 / '+photos.length+'</span>':'')+'</div><div class="mal-profile-body"><div class="mal-profile-presence">'+(online(p)?'● En ligne':'Membre Malachite')+'</div>'+(photos.length>1?'<div class="mal-profile-thumbs">'+photos.map(function(u,i){return '<button type="button" class="mal-profile-thumb '+(i===0?'active':'')+'" onclick="malProfilePhoto('+i+')"><img src="'+esc(u)+'" alt="Photo '+(i+1)+'"></button>'}).join('')+'</div>':'')+facts+'<div class="mal-profile-actions">'+(owner?'<button type="button" class="b1" onclick="closeMalProfile();goTab(\'me\')">Modifier mon profil</button>':(!locked?'<button type="button" class="b1" onclick="closeMalProfile();talk(\''+p.id+'\')">Écrire à '+esc(p.prenom||'ce membre')+'</button>':'') )+'<button type="button" onclick="closeMalProfile()">Fermer</button></div></div></section>';var old=$('malProfileOverlay');if(old)old.remove();document.body.insertAdjacentHTML('beforeend',html);var layer=$('malProfileOverlay');if(layer){layer.className='mal-profile-viewer';layer.classList.add('mal-profile-overlay')}document.body.classList.add('mal-profile-open');document.body.style.overflow='hidden';if(photos.length)malProfilePhoto(Math.max(0,Math.min(photos.length-1,Number(startIndex)||0)));};
+ if(!me||me.id!==uid)return;
+ var owner=p.id===uid,locked=!!p.profile_private&&!owner,photos=locked?[]:(p.photoUrls||[]).filter(Boolean),a=p.avatar||{},avatar=(a.type==='humanforge-3d'&&a.imageUrl)?'<img class="mal-profile-3d-image" src="'+esc(a.imageUrl)+'" alt="Avatar 3D">':a.emoji?'<span class="mal-legacy-avatar">'+esc(a.emoji)+'</span>':'<span>'+esc((p.prenom||'M')[0])+'</span>',hero=photos.length&&!(a&&(a.type==='pro-vector'||a.type==='pro-photo')&&a.config&&a.config.useAsProfilePhoto!==false)?'<img id="malProfileHeroImage" src="'+esc(photos[0])+'" alt="Photo de '+esc(p.prenom||'membre')+'">':'<div class="mal-profile-no-photo mal-profile-avatar-hero">'+avatar+'</div>',facts=locked?'<div class="mal-profile-section"><p>Ce membre a choisi de garder les informations de son profil privées.</p></div>':'<div class="mal-profile-facts">'+(p.age?'<div><small>ÂGE</small><b>'+esc(p.age)+' ans</b></div>':'')+(p.commune?'<div><small>COMMUNE</small><b>'+esc(p.commune)+'</b></div>':'')+(p.profession?'<div><small>ACTIVITÉ</small><b>'+esc(p.profession)+'</b></div>':'')+(p.genre?'<div><small>PROFIL</small><b>'+(p.genre==='H'?'Homme':'Femme')+'</b></div>':'')+'</div>'+(p.bio?'<section class="mal-profile-section"><small>À PROPOS</small><p>'+esc(p.bio)+'</p></section>':'')+((p.interets||[]).length?'<section class="mal-profile-section"><small>CENTRES D’INTÉRÊT</small><div class="mal-profile-tags">'+p.interets.map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</div></section>':'')+qaHtml(p);malProfileViewerUser=p;malProfileViewerPhotos=photos;malProfileViewerIndex=0;var html='<section id="malProfileOverlay" class="mal-profile-overlay" role="dialog" aria-modal="true" aria-label="Profil de '+esc(p.prenom||'membre')+'"><button class="mal-profile-close" type="button" onclick="closeMalProfile()" aria-label="Fermer">×</button><div class="mal-profile-hero">'+hero+'<div class="mal-profile-hero-shade"></div><div class="mal-profile-hero-caption"><span>MALACHITE · PROFIL</span><h1>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</h1><p>'+esc(locked?'Profil privé':(p.commune||'Membre Malachite'))+'</p></div>'+(photos.length>1?'<button class="mal-profile-arrow prev" type="button" onclick="malProfilePhoto(malProfileViewerIndex-1)" aria-label="Photo précédente">‹</button><button class="mal-profile-arrow next" type="button" onclick="malProfilePhoto(malProfileViewerIndex+1)" aria-label="Photo suivante">›</button><span id="malProfilePhotoCount" class="mal-profile-photo-count">1 / '+photos.length+'</span>':'')+'</div><div class="mal-profile-body"><div class="mal-profile-presence">'+(online(p)?'● En ligne':'Membre Malachite')+'</div>'+(photos.length>1?'<div class="mal-profile-thumbs">'+photos.map(function(u,i){return '<button type="button" class="mal-profile-thumb '+(i===0?'active':'')+'" onclick="malProfilePhoto('+i+')"><img src="'+esc(u)+'" alt="Photo '+(i+1)+'"></button>'}).join('')+'</div>':'')+facts+'<div class="mal-profile-actions">'+(owner?'<button type="button" class="b1" onclick="closeMalProfile();goTab(\'me\')">Modifier mon profil</button>':(!locked?'<button type="button" class="b1" onclick="closeMalProfile();talk(\''+p.id+'\')">Écrire à '+esc(p.prenom||'ce membre')+'</button>':'') )+'<button type="button" onclick="closeMalProfile()">Fermer</button></div></div></section>';var old=$('malProfileOverlay');if(old)old.remove();document.body.insertAdjacentHTML('beforeend',html);var layer=$('malProfileOverlay');if(layer){layer.className='mal-profile-viewer';layer.classList.add('mal-profile-overlay')}document.body.classList.add('mal-profile-open');document.body.style.overflow='hidden';if(photos.length)malProfilePhoto(Math.max(0,Math.min(photos.length-1,Number(startIndex)||0)));};
 function closeMalProfile(){var el=$('malProfileOverlay');if(el)el.remove();document.body.classList.remove('mal-profile-open');document.body.style.overflow='';}
 var HP='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z',FC='M11.5 6 20 11 28.5 6M4 13.5h32M4 13.5 20 35 36 13.5M13 13.5 20 11 27 13.5 20 35z';
 function logo(z){return '<svg class="logo" viewBox="0 0 40 40" width="'+z+'" height="'+z+'" aria-hidden="true"><path d="'+HP+'" fill="url(#lg)"/><path d="'+FC+'" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-linejoin="round"/><path d="M33 1v6M30 4h6" stroke="#C9A227" stroke-width="1.1" stroke-linecap="round"/></svg>'}
@@ -1764,45 +1802,47 @@ function moi(){try{var m=mine||profileDraft||{};function o(a,v){return a.map(fun
  return accountIdentityCard()+'<h2>Construisons ton profil</h2><p class="note">Tes informations sont enregistrées sur ton compte. Tu pourras les modifier quand tu veux.</p>'+malSafeProfilePart('avatar',malAvatarPanel)+malSafeProfilePart('membres bloqués',blockedPanel)+'<div class="box list"><div style="text-align:center"><div class="av" id="malProfilePhotoPreview" style="width:110px;height:110px;margin:0 auto 10px;font-size:40px;'+((pendingProfilePreview||phUrls[0])?'background-image:url('+esc(pendingProfilePreview||phUrls[0])+')':'')+'">'+((pendingProfilePreview||phUrls[0])?'':'📷')+'</div><label class="btn b1" style="position:relative;overflow:hidden">📷 '+(pendingProfileFile?'Photo prête à enregistrer':(ph.length?'Ajouter une autre photo':'Ajouter ma photo de profil'))+'<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="position:absolute;inset:0;opacity:0;width:100%;height:100%" onchange="stageProfilePhoto(this)"></label><div class="ph" style="justify-content:center;margin-top:8px">'+phUrls.map(function(u,i){return '<div><img alt="" src="'+esc(u)+'"><br><button style="padding:3px 8px;font-size:12px" onclick="rm('+i+')">Retirer</button></div>'}).join('')+'</div><div id="malProfileMsg" class="note" style="color:var(--pink)">'+esc(msg)+'</div></div><label>Prénom<input id="pn" value="'+esc(m.prenom)+'"></label><label>Nom d’utilisateur de connexion<input id="pu" autocomplete="username" value="'+esc(m.username||((me.user_metadata&&me.user_metadata.username)||''))+'" placeholder="ex. nadroj_01"><small>Unique · 3 à 24 lettres, chiffres ou _ · facultatif</small></label><div class="g2"><label>Âge<input id="pa" type="number" inputmode="numeric" value="'+esc(m.age)+'"></label><label>Profession<input id="pj" value="'+esc(m.profession)+'"></label></div><div class="g2"><label>Je suis<select id="pg"><option value="H"'+(m.genre=='H'?' selected':'')+'>Un homme</option><option value="F"'+(m.genre=='F'?' selected':'')+'>Une femme</option></select></label><label>Commune<select id="pc">'+o(['Lubumbashi','Kampemba','Katuba','Kenya','Ruashi','Annexe','Golf','Bel-Air','Autre'],m.commune)+'</select></label></div><label>Quartier / avenue<input id="pqtr" value="'+esc(m.quartier)+'" placeholder="Ex. Golf, Bel-Air, quartier..."></label><label>Centres d’intérêt (sépare par des virgules)<input id="pi" value="'+esc((Array.isArray(m.interets)?m.interets:[]).filter(function(x){return typeof x==='string'&&x.indexOf('🗣')<0}).join(', '))+'"></label><div><b style="font-size:14px">Langues parlées</b><div style="margin-top:4px">'+['Français','Swahili','Lingala','Kikongo','Tshiluba','Anglais'].map(function(l){return '<label class="lg"><input type="checkbox" class="lgc" value="'+l+'"'+((Array.isArray(m.interets)?m.interets:[]).indexOf('🗣 '+l)>-1?' checked':'')+'> '+l+'</label>'}).join('')+'</div></div><label>Ma biographie<textarea id="pb" rows="4" maxlength="300">'+esc(m.bio)+'</textarea></label>'+pq()+profilePrivacyControl()+'<h3 style="margin:6px 0 0">Informations privées</h3><p class="note" style="margin:0">Visibles par toi seulement.</p><label>Nom complet<input id="pnm" value="'+esc(priv.nom_complet||m.nom_complet)+'"></label><label>Adresse<input id="pad" value="'+esc(priv.adresse)+'"></label><label>Téléphone<input id="ptl" type="tel" value="'+esc(priv.telephone)+'"></label><label style="display:flex;gap:8px;font-weight:400"><input type="checkbox" id="pok" style="width:auto"'+((mine||(me&&me.user_metadata&&me.user_metadata.malachite_consent))?' checked':'')+'> Je confirme avoir 18 ans ou plus et accepte les règles de respect.</label><button class="b1" onclick="save()">Enregistrer mon profil</button>'+(mine?'<button onclick="profileEditing=false;draw()">Annuler les modifications</button>':'')+'<button onclick="out()">Me déconnecter</button></div>'+malSafeProfilePart('préférences',prefsBox)+malSafeProfilePart('avis',avisBox);
 }catch(renderError){console.error('Rendu de l’espace personnel isolé',renderError&&renderError.stack||renderError);var identity='';try{identity=accountIdentityCard()}catch(identityError){console.error('Carte du compte indisponible',identityError)}var safeName='Mon profil';try{safeName=esc((mine&&mine.prenom)||(profileDraft&&profileDraft.prenom)||'Mon profil')}catch(_){}return identity+'<section class="card" role="alert"><h2>Mon espace</h2><p>Ton profil est conservé. Une rubrique a rencontré un problème ; ton compte reste accessible.</p><b>'+safeName+'</b><button class="b1" type="button" onclick="go(\'me\',true)">Recharger mon espace</button></section>';}
 }
-async function persistProfilePhotoList(next){
- var isPrivate=!!mine.profile_private,basePrefs=Object.assign({},priv.prefs||mine.prefs||{}),hidden=Object.assign({},basePrefs.profile_private||{});
+async function persistProfilePhotoList(next,expectedUid){
+ var uid=expectedUid||me&&me.id,profile=mine;if(!uid||!me||me.id!==uid||!profile||profile.id!==uid)throw new Error('La session du profil a changé.');
+ var isPrivate=!!profile.profile_private,basePrefs=Object.assign({},priv.prefs||mine.prefs||{}),hidden=Object.assign({},basePrefs.profile_private||{});
  hidden.age=mine.age;hidden.genre=mine.genre;hidden.commune=mine.commune;hidden.quartier=mine.quartier;hidden.profession=mine.profession;hidden.bio=mine.bio;hidden.interets=mine.interets||[];hidden.prompts=mine.prompts||[];hidden.photos=next.slice();
  var prefs=Object.assign({},basePrefs,{profile_visibility:{mode:isPrivate?'private':'public'},profile_private:hidden});
- var pub={id:me.id,prenom:mine.prenom,age:isPrivate?null:mine.age,genre:isPrivate?null:mine.genre,commune:isPrivate?null:mine.commune,quartier:isPrivate?null:mine.quartier,profession:isPrivate?null:mine.profession,bio:isPrivate?null:mine.bio,interets:isPrivate?[]:(mine.interets||[]),photos:isPrivate?next.slice(0,1):next,prompts:isPrivate?[]:(mine.prompts||[]),profile_private:isPrivate};
- var privRow={nom_complet:priv.nom_complet||'',adresse:priv.adresse||'',telephone:priv.telephone||'',profile_age:mine.age,prefs:prefs};
- var r=await sb.rpc('save_my_profile',{p_profile:pub,p_private:privRow});if(r.error||!r.data)throw new Error(r.error?r.error.message:'Sauvegarde non confirmée');
- priv.prefs=prefs;mine=Object.assign({},r.data,hidden,{id:me.id,photos:next.slice(),prefs:prefs,profile_private:isPrivate});await resolveProfilePhotos(mine);ph=next.slice();phUrls=(mine.photoUrls||[]).slice();
- var ix=profs.findIndex(function(x){return x.id===me.id});if(ix>=0)profs[ix]=mine;else profs.push(mine);
+ var pub={id:uid,prenom:profile.prenom,age:isPrivate?null:profile.age,genre:isPrivate?null:profile.genre,commune:isPrivate?null:profile.commune,quartier:isPrivate?null:profile.quartier,profession:isPrivate?null:profile.profession,bio:isPrivate?null:profile.bio,interets:isPrivate?[]:(profile.interets||[]),photos:isPrivate?next.slice(0,1):next,prompts:isPrivate?[]:(profile.prompts||[]),profile_private:isPrivate};
+ var privRow={nom_complet:priv.nom_complet||'',adresse:priv.adresse||'',telephone:priv.telephone||'',profile_age:profile.age,prefs:prefs};
+ var r=await sb.rpc('save_my_profile',{p_profile:pub,p_private:privRow});if(!me||me.id!==uid)throw new Error('La session a changé pendant la sauvegarde des photos.');if(r.error||!r.data)throw new Error(r.error?r.error.message:'Sauvegarde non confirmée');
+ priv.prefs=prefs;mine=Object.assign({},r.data,hidden,{id:uid,photos:next.slice(),prefs:prefs,profile_private:isPrivate});await resolveProfilePhotos(mine);if(!me||me.id!==uid)return;ph=next.slice();phUrls=(mine.photoUrls||[]).slice();
+ var ix=profs.findIndex(function(x){return x.id===uid});if(ix>=0)profs[ix]=mine;else profs.push(mine);
 }
 async function up(el){
- var f=el.files&&el.files[0];if(!f)return;
- if(!me||!mine){msg='Enregistre d’abord ton profil.';return draw()}
+ var uid=me&&me.id,profile=mine,f=el.files&&el.files[0];if(!f)return;
+ if(!uid||!me||!profile||profile.id!==uid){msg='Enregistre d’abord ton profil.';return draw()}
  if(ph.length>=3){msg='3 photos maximum.';return draw()}
  if(['image/jpeg','image/png','image/webp','image/gif'].indexOf(f.type)<0||f.size>5e6){msg='Choisis une image JPEG, PNG, WebP ou GIF de 5 Mo maximum.';return draw()}
- var ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[f.type],path=me.id+'/'+Date.now()+'.'+ext;
+ var ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[f.type],path=uid+'/'+Date.now()+'.'+ext;
  var upload=await sb.storage.from('profile-photos').upload(path,f,{contentType:f.type,upsert:false});
+ if(!me||me.id!==uid)return;
  if(upload.error){msg='Photo non envoyée : '+upload.error.message;return draw()}
  var next=ph.concat([path]);
- try{await persistProfilePhotoList(next);msg='Photo ajoutée à ton profil ✔';draw()}
- catch(e){await sb.storage.from('profile-photos').remove([path]);msg='Photo non associée : '+e.message;draw()}
+ try{await persistProfilePhotoList(next,uid);if(!me||me.id!==uid)return;msg='Photo ajoutée à ton profil ✔';draw()}
+ catch(e){if(!me||me.id!==uid)return;await sb.storage.from('profile-photos').remove([path]);if(!me||me.id!==uid)return;msg='Photo non associée : '+e.message;draw()}
 }
 async function rm(i){
- var path=ph[i];if(!path)return;if(ph.length<=1){msg='Garde au moins une photo de profil visible.';return draw()}
+ var uid=me&&me.id,path=ph[i];if(!uid||!path)return;if(ph.length<=1){msg='Garde au moins une photo de profil visible.';return draw()}
  var next=ph.filter(function(x,k){return k!==i});
- try{await persistProfilePhotoList(next);var bucket=String(path).indexOf('/storage/v1/object/public/photos/')>=0?'photos':'profile-photos',stored=storagePath(bucket,path);if(bucket==='profile-photos')await sb.storage.from(bucket).remove([stored]);msg='Photo retirée du profil.';draw()}
- catch(e){msg='Mise à jour impossible : '+e.message;draw()}
+ try{await persistProfilePhotoList(next,uid);if(!me||me.id!==uid)return;var bucket=String(path).indexOf('/storage/v1/object/public/photos/')>=0?'photos':'profile-photos',stored=storagePath(bucket,path);if(bucket==='profile-photos')await sb.storage.from(bucket).remove([stored]);if(!me||me.id!==uid)return;msg='Photo retirée du profil.';draw()}
+ catch(e){if(!me||me.id!==uid)return;msg='Mise à jour impossible : '+e.message;draw()}
 }
 function profileSaveFeedback(t){msg=t;var e=$('malProfileMsg')||document.querySelector('.mal-own-note');if(e)e.textContent=t;}
 function stageProfilePhoto(el){var f=el.files&&el.files[0];if(!f)return;if(['image/jpeg','image/png','image/webp','image/gif'].indexOf(f.type)<0||f.size>5e6){profileSaveFeedback('Choisis une photo JPEG, PNG, WebP ou GIF de 5 Mo maximum.');el.value='';return}pendingProfileFile=f;if(pendingProfilePreview)URL.revokeObjectURL(pendingProfilePreview);pendingProfilePreview=URL.createObjectURL(f);var p=$('malProfilePhotoPreview');if(p){p.style.backgroundImage='url('+pendingProfilePreview+')';p.textContent=''}profileSaveFeedback('Photo prête. Appuie sur « Enregistrer mon profil » pour enregistrer ensemble tes informations et ta photo.')}
 async function save(){
- if(profileSaving)return;
+ var uid=me&&me.id;if(profileSaving)return;
  if(privLoadFailed){profileSaveFeedback('Chargement de tes informations privées impossible. Recharge la page avant de sauvegarder : rien ne sera écrasé.');return}
- if(!me||!me.id){profileSaveFeedback('Ta session a expiré. Reconnecte-toi avant d’enregistrer.');return}
+ if(!uid){profileSaveFeedback('Ta session a expiré. Reconnecte-toi avant d’enregistrer.');return}
  var name=$('pn').value.trim(),age=+$('pa').value,username=$('pu')?$('pu').value.trim().toLowerCase():((mine&&mine.username)||'');
  if(!name||age<18||(!(mine||(me.user_metadata&&me.user_metadata.malachite_consent))&&!$('pok').checked)){profileSaveFeedback('Prénom, âge (18 ans ou plus) et accord obligatoires.');return}
  if(username&&!/^[a-z0-9_]{3,24}$/.test(username)){profileSaveFeedback('Le nom d’utilisateur doit contenir 3 à 24 lettres, chiffres ou _.');$('pu').focus();return}
- if(username){var usernameCheck=await sb.functions.invoke('username-login',{body:{action:'check',username:username}});if(usernameCheck.error||!usernameCheck.data||!usernameCheck.data.available){profileSaveFeedback('Ce nom d’utilisateur est déjà utilisé ou ne peut pas être vérifié.');$('pu').focus();return}}
- var uid=me.id,mode=$('profileVisibility')?$('profileVisibility').value:'public',isPrivate=mode==='private';
+ if(username){var usernameCheck=await sb.functions.invoke('username-login',{body:{action:'check',username:username}});if(!me||me.id!==uid)return;if(usernameCheck.error||!usernameCheck.data||!usernameCheck.data.available){profileSaveFeedback('Ce nom d’utilisateur est déjà utilisé ou ne peut pas être vérifié.');$('pu').focus();return}}
+ var mode=$('profileVisibility')?$('profileVisibility').value:'public',isPrivate=mode==='private';
  var raw={prenom:name,username:username||((mine&&mine.username)||null),age:age,genre:$('pg').value,commune:$('pc').value,quartier:$('pqtr').value.trim(),profession:$('pj').value.trim(),bio:$('pb').value.trim(),interets:$('pi').value.split(',').map(function(x){return x.trim()}).filter(Boolean).slice(0,6).concat([].slice.call(document.querySelectorAll('.lgc:checked')).map(function(x){return '🗣 '+x.value})),prompts:pqv()};
  var previewPhotos=pendingProfilePreview?[pendingProfilePreview].concat(phUrls||[]).slice(0,3):(phUrls||[]).slice(0,3);
  var oldPrefs=Object.assign({},priv.prefs||(mine&&mine.prefs)||{});
@@ -1818,6 +1858,7 @@ async function save(){
    var file=pendingProfileFile,ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
    uploadedPath=uid+'/profile-'+Date.now()+'.'+ext;
    var upload=await sb.storage.from('profile-photos').upload(uploadedPath,file,{contentType:file.type,upsert:false});
+   if(!me||me.id!==uid){profileSaving=false;return}
    if(upload.error)throw new Error('Photo non enregistrée : '+upload.error.message);
    allPhotos=[uploadedPath].concat(allPhotos).slice(0,3);
   }
@@ -1826,15 +1867,18 @@ async function save(){
   var publicProfile={id:uid,username:raw.username||(me.user_metadata&&me.user_metadata.username)||null,prenom:raw.prenom,age:isPrivate?null:raw.age,genre:isPrivate?null:raw.genre,commune:isPrivate?null:raw.commune,quartier:isPrivate?null:raw.quartier,profession:isPrivate?null:raw.profession,bio:isPrivate?null:raw.bio,interets:isPrivate?[]:raw.interets,photos:isPrivate?allPhotos.slice(0,1):allPhotos,prompts:isPrivate?[]:raw.prompts,profile_private:isPrivate,avatar:avatarForSave};
   var privateProfile={nom_complet:$('pnm').value.trim()||raw.prenom,adresse:$('pad').value.trim(),telephone:$('ptl').value.trim(),profile_age:raw.age,prefs:nextPrefs};
   var result=await sb.rpc('save_my_profile',{p_profile:publicProfile,p_private:privateProfile});
+  if(!me||me.id!==uid){profileSaving=false;return}
   if(result.error||!result.data||result.data.id!==uid)throw new Error(result.error?result.error.message:'La base n’a pas confirmé la sauvegarde.');
   priv=Object.assign({},priv,{nom_complet:privateProfile.nom_complet,adresse:privateProfile.adresse,telephone:privateProfile.telephone,prefs:nextPrefs});
   mine=Object.assign({},result.data,privateFields,{id:uid,prenom:raw.prenom,photos:allPhotos,prefs:nextPrefs,profile_private:isPrivate});profileDraft={};
-  await resolveProfilePhotos(mine);ph=allPhotos.slice();phUrls=(mine.photoUrls||[]).slice();
+  await resolveProfilePhotos(mine);if(!me||me.id!==uid){profileSaving=false;return}ph=allPhotos.slice();phUrls=(mine.photoUrls||[]).slice();
   malAvatarTouched=false;pendingProfileFile=null;if(pendingProfilePreview)URL.revokeObjectURL(pendingProfilePreview);pendingProfilePreview='';pendingSignupPhoto=null;pendingSignupPreview='';pendingSignupEmail='';
   idx=profs.findIndex(function(x){return x.id===uid});if(idx>=0)profs[idx]=mine;else profs.push(mine);
   profileSaving=false;msg='Profil enregistré durablement. Tu peux le modifier quand tu veux.';draw();profileSaveFeedback(msg);
  }catch(error){
+  if(!me||me.id!==uid){profileSaving=false;return}
   if(uploadedPath){try{await sb.storage.from('profile-photos').remove([uploadedPath])}catch(cleanupError){}}
+  if(!me||me.id!==uid){profileSaving=false;return}
   profileSaving=false;profileSaveFeedback('Le profil est affiché, mais sa sauvegarde n’est pas confirmée : '+(error&&error.message?error.message:'erreur inconnue')+'. Ouvre « Modifier mon profil » et réessaie.');
  }
 }
@@ -1910,6 +1954,8 @@ async function malReadSessionWithRetry(){
 }
 function malRecoverInitialSession(session){
  if(!malStartupPending)return false;
+ var revision=malAuthRevision,sessionUid=session&&session.user?session.user.id:null;
+ function isCurrentInitialSession(){return revision===malAuthRevision&&(me?me.id:null)===sessionUid}
  if(window.__malStartupWatchdogTimer){window.clearTimeout(window.__malStartupWatchdogTimer);window.__malStartupWatchdogTimer=null;}
  // Supabase invokes auth-state listeners while its internal auth lock is held.
  // Defer rendering and all Supabase queries until this callback has returned.
@@ -1918,15 +1964,19 @@ function malRecoverInitialSession(session){
  
  
  window.setTimeout(function(){
+  if(!isCurrentInitialSession())return;
   if(!me){mode='landing';draw();return}
   restoreMalView();malRenderNavigation();draw(true);
   var profileLoad;try{profileLoad=load()}catch(error){profileLoad=Promise.reject(error)}
   Promise.resolve(profileLoad).then(async function(){
-   try{await malAttachPendingSignupAvatar()}catch(error){console.warn('Pending signup avatar could not be attached',error)}
-   if(tab==='chat')try{await loadChat()}catch(error){console.warn('Chargement initial des messages différé',error)}
+   if(!isCurrentInitialSession())return;
+   try{await malAttachPendingSignupAvatar()}catch(error){if(isCurrentInitialSession())console.warn('Pending signup avatar could not be attached',error)}
+   if(!isCurrentInitialSession())return;
+   if(tab==='chat')try{await loadChat()}catch(error){if(isCurrentInitialSession())console.warn('Chargement initial des messages différé',error)}
+   if(!isCurrentInitialSession())return;
    try{draw(true)}catch(error){console.warn('Restauration visuelle Malachite différée',error)}
    if(fresh)fresh=false;
-  }).catch(function(error){console.warn('Malachite profile load failed',error);try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}});
+  }).catch(function(error){if(!isCurrentInitialSession())return;console.warn('Malachite profile load failed',error);try{draw(true)}catch(renderError){console.warn('Rendu de secours Malachite différé',renderError)}});
  },0);
  return true;
 }
@@ -1994,7 +2044,7 @@ else{
  malPageHTML=((tab==='chat'&&open)?'':banner())+malPageContent;
  if(tab==='home')malSaveFastHome(malPageContent);
 }
-var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML));if(pageChanged){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab=='search'){fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(pageChanged&&!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
+var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML));if(pageChanged){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab=='search'){if(pageChanged)fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(pageChanged&&!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
 var malNavigationGeneration=0;
 function go(t,forceRefresh){
  if(t!=='chat')closeTypingChannel();
@@ -2012,7 +2062,7 @@ function go(t,forceRefresh){
  if(t==='chat'){
   refreshTask=Promise.resolve(loadChat());
   timer=setInterval(function(){if(tab==='chat'&&!document.hidden)loadChat()},20000);
-  if(open)return refreshTask.catch(function(error){console.warn('Chargement de la conversation impossible',error);if(tab==='chat')draw(true)});
+  if(open)refreshTask=refreshTask.catch(function(error){console.warn('Chargement de la conversation impossible',error);if(tab==='chat')draw(true)});
  }else if(t==='home'||t==='search'||t==='me'){
   refreshTask=load(!!forceRefresh).then(function(){
    if(tab!==t||generation!==malNavigationGeneration)return;
@@ -2043,14 +2093,16 @@ function go(t,forceRefresh){
  });
  return safeRefresh;
 }
-sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
+var malAuthRevision=0;
+sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&(!nextUser||previousId!==nextUser.id)){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){
  if(malResumeBusy||!malAuthBooted||document.hidden||Date.now()-malResumeAt<1500)return;
- malResumeBusy=true;malResumeAt=Date.now();
+ malResumeBusy=true;malResumeAt=Date.now();var revision=malAuthRevision;
  try{
-  var r=await malReadSessionWithRetry();if(r.error)throw r.error;
+  var r=await malReadSessionWithRetry();if(revision!==malAuthRevision)return;if(r.error)throw r.error;
   var next=r.data&&r.data.session?r.data.session.user:null,previousId=me&&me.id;
+  if(previousId!==(next&&next.id))resetMatchPollState();
   if(!next){
    stopBackgroundTaskTimers();stopPresence();closeTypingChannel();
    if(msgReconnectTimer){clearTimeout(msgReconnectTimer);msgReconnectTimer=null}
@@ -2065,8 +2117,8 @@ async function malResumeSession(){
   if(tab==='chat'&&open)startTypingChannel(open);
   if(previousId!==next.id){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}
   draw(true);
-  await load(true);
-  if(tab==='chat'&&open)await loadChat();
+  await load(true);if(revision!==malAuthRevision||!me||me.id!==next.id)return;
+  if(tab==='chat'&&open){await loadChat();if(revision!==malAuthRevision||!me||me.id!==next.id)return}
   draw(true);
  }catch(e){console.warn('Malachite session refresh failed',e);draw(true)}
  finally{malResumeBusy=false}
