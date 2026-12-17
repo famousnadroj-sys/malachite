@@ -814,8 +814,14 @@ if (swCheck.status !== 0) {
   process.exit(swCheck.status || 1);
 }
 if (!sw.includes('./malachite-ai.js') || !sw.includes('malachite-static-v62')) throw new Error('AI Manager module must be cached and static cache version bumped.');
-if (!sw.includes('Serve it immediately') ||
-    !sw.includes('const cached = await cache.match("./")') ||
+const navStart = sw.indexOf('if (request.mode === "navigate") {');
+const navEnd = sw.indexOf('const staticPaths', navStart);
+const navSource = navStart >= 0 && navEnd > navStart ? sw.slice(navStart, navEnd) : '';
+if (!navSource.includes('const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";') ||
+    !navSource.includes('if (!isAppHome)') ||
+    !navSource.includes('const cached = await cache.match("./")') ||
+    !navSource.includes('if (cached) return cached;') ||
+    !navSource.includes('return cached || Response.error()') ||
     !sw.includes('Serve cached files immediately') ||
     !sw.includes('const cached = await cache.match(request)') ||
     !sw.includes('await cache.put(request, response.clone())')) {
