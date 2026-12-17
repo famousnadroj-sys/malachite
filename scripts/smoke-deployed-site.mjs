@@ -60,7 +60,7 @@ const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["calls.js?v=20261216-call-service-lifecycle-v199", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["malachite-user-experience.js?v=20261214-global-settings-icons-v3", "action: 'checkForUpdates'"],
+  ["malachite-user-experience.js?v=20261217-storage-fallback-v1", "action: 'checkForUpdates'"],
   ["sw.js", "malachite-static-v264"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
@@ -68,7 +68,7 @@ const productionAssets = [
   ["malachite-ai.js", "malAiLoadDashboard"],
   ["malachite-performance.js", "mal-low-power"],
   ["malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "function matchBox()"],
-  ["malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1", "function malAvatarSvg"],
+  ["malachite-avatar-ui.js?v=20261217-storage-fallback-v1", "function malAvatarSvg"],
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
@@ -108,8 +108,8 @@ const offerUi = await get("malachite-user-experience.js");
 if (avatarUi.includes("malAiAnalyzePayment") || avatarUi.includes("malAiAutoAnalyzePayments")) {
   throw new Error("The deployed administration UI must not analyze or automatically transfer payment receipt images to external AI.");
 }
-if (!productionHtml.includes("malachite-user-experience.js?v=20261214-global-settings-icons-v3") ||
-    !productionHtml.includes("malachite-avatar-ui.js?v=20261214-receipt-ocr-off-v1") ||
+if (!productionHtml.includes("malachite-user-experience.js?v=20261217-storage-fallback-v1") ||
+    !productionHtml.includes("malachite-avatar-ui.js?v=20261217-storage-fallback-v1") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("Souscription suspendue") ||
     !offerUi.includes("Paiements temporairement suspendus") ||
