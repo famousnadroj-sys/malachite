@@ -835,8 +835,8 @@ async function sendChatMediaFast(file,opts){
   setTimeout(function(){if(me&&me.id===uid&&open===target)setChatUploadStatus('')},1800);
   return row;
  }catch(error){
-  if(!me||me.id!==uid){discardPending();return null}
-  if(localUrl)URL.revokeObjectURL(localUrl)
+  discardPending();
+  if(!me||me.id!==uid)return null
   if(open===target){
    msgs=msgs.filter(function(m){return !temp||m.id!==temp.id});
    var node=temp?document.querySelector('[data-message-id="'+temp.id+'"]'):null;if(node)node.remove();
