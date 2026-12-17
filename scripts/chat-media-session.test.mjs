@@ -38,3 +38,12 @@ test('large and small media uploads verify the initiating session', () => {
   assert.match(block, /upload\.abort\(true\)/);
   assert.match(block, /if\(!me\|\|me\.id!==uid\)\{reject\(new Error\('La session a changé pendant le transfert/);
 });
+
+test('pending media previews and object URLs are discarded after a chat or session change', () => {
+  const start = source.indexOf('async function sendChatMediaFast');
+  const end = source.indexOf('var malTusLoadPromise', start);
+  const block = source.slice(start, end);
+  assert.match(block, /function discardPending\(\)\{if\(temp\)msgs=msgs\.filter/);
+  assert.match(block, /if\(!me\|\|me\.id!==uid\)\{discardPending\(\);return null\}/);
+  assert.match(block, /\}catch\(error\)\{\n  discardPending\(\);/);
+});
