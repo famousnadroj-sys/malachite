@@ -43,7 +43,8 @@ test('admin access, payment moderation, reports, suspensions and blocks are boun
   assert.match(admin, /malRequestResult\(sb\.from\('signalements'\)\.update/);
   assert.match(admin, /malRequestResult\(sb\.functions\.invoke\('admin-user-moderation'/);
   assert.match(admin, /malRequestResult\(isBlocked\?sb\.from\('blocages'\)/);
-  assert.match(admin, /malRequestResult\(sb\.functions\.invoke\('admin-user-moderation',\{body:\{user_id:id,action:'unsuspend'\}\}\)/);
+  const unsuspend = block('async function unsuspendMember(id)', '\nfunction suspensionsAdmin');
+  assert.match(unsuspend, /malRequestResult\(sb\.functions\.invoke\('admin-user-moderation'/);
 });
 
 test('Match choices, received likes and linked-message reads are bounded', () => {
