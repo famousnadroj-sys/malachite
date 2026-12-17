@@ -36,10 +36,10 @@ test('verified release assets load cache-first and fetch only on a cache miss', 
 
 
 test('public footer opens the dedicated presentation document with a base-safe relative URL', () => {
-  assert.match(html, /<a href="\\.\\/decouvrir\\.html">À propos de MALACHITE · Présentation et phase pilote<\\/a>/);
+  assert.ok(html.includes('<a href="./decouvrir.html">À propos de MALACHITE · Présentation et phase pilote</a>'));
   const page = fs.readFileSync('decouvrir.html', 'utf8');
-  assert.match(page, /<link rel="canonical" href="https:\\/\\/famousnadroj-sys\\.github\\.io\\/malachite\\/decouvrir\\.html">/);
-  assert.match(page, /<title>Découvrir MALACHITE/);
+  assert.ok(page.includes('<link rel="canonical" href="https://famousnadroj-sys.github.io/malachite/decouvrir.html">'));
+  assert.ok(page.includes('<title>Découvrir MALACHITE'));
 });
 
 test('public presentation navigations keep their own page instead of receiving the app homepage', () => {
