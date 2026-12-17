@@ -36,3 +36,11 @@ test('fresh URLs are reused while expired, missing and avatar URLs are renewed',
   assert.equal(check({ id: 'other', photos: ['https://images.example/photo.jpg'] }, {}), false);
   assert.equal(check({ id: 'other', photos: [], avatar: { type: 'humanforge-3d', imagePath: 'member/avatar.png' } }, {}), true);
 });
+
+test('expired profile-photo URLs renew on image failure and update the shared cache', () => {
+  assert.match(source, /async function malRefreshProfilePhoto\(img,userId,index\)/);
+  assert.match(source, /profilePhotoSignedCache\[bucket\+'\|'+path\]=\{url:url,expiresAt:now\+3500000\}/);
+  assert.match(source, /onerror="malRefreshProfilePhoto\(this,/);
+  assert.match(source, /img\.onerror=function\(\).*malRefreshProfilePhoto/);
+  assert.match(source, /img\.dataset\.malRefreshAttempt===failedUrl/);
+});
