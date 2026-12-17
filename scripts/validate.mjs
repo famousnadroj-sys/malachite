@@ -727,7 +727,7 @@ if (!copilots.includes('mode simulation') || !copilots.includes('Finance, Guardi
 const aiManager = fs.readFileSync('malachite-ai.js', 'utf8');
 if (!html.includes('malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1') || !serviceWorkerEarly.includes('./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1')) throw new Error('AI Manager must use the versioned timeout-safe release asset.');
 for (const required of ['function malAiInvoke(body, timeoutMs)', 'operationsBusy', 'reviewBusy', 'malAiInvoke({action:"dashboard"},12000)', 'malAiInvoke({action:"chat",message:message,history:conversation},45000)', 'malAiInvoke({action:"operations"},15000)', 'malAiInvoke({action:"review_task",task_id:Number(taskId),decision:decision},15000)']) if (!aiManager.includes(required)) throw new Error('AI Manager bounded request requirement missing: ' + required);
-if (/await sb\\.functions\\.invoke/.test(aiManager)) throw new Error('AI Manager contains an unbounded Supabase function invocation.');
+if (/await sb\.functions\.invoke/.test(aiManager)) throw new Error('AI Manager contains an unbounded Supabase function invocation.');
 for (const item of ['malAiLoadDashboard', 'malAiInsights', 'malAiQuickPrompt', 'malachite-ai-manager', 'history.slice(-9,-1)']) {
   if (!aiManager.includes(item)) throw new Error('AI Manager dashboard capability missing: ' + item);
 }
