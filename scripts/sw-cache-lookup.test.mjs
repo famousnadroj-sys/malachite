@@ -136,8 +136,8 @@ test('profile and notification refreshes have bounded network waits', () => {
   assert.ok(app.includes('if(controller)controller.abort();'));
   assert.match(app, /for\(var attempt=0;attempt<2;attempt\+\+\)/);
   assert.match(app, /if\(r\.error\)\{msg='Impossible de charger les rendez-vous/);
-  assert.match(ux, /AbortSignal\.timeout\(15000\)/);
-  assert.match(ux, /query\.abortSignal\(notificationSignal\)/);
+  assert.match(ux, /malBoundedRequest\(window\.sb\.from\('user_notifications'\)/);
+  assert.ok(ux.includes("15000,'Chargement des notifications'") && ux.includes("15000,'Comptage des notifications'"));
 });
 
 test('notification refresh distinguishes loading, empty and network failure', () => {
