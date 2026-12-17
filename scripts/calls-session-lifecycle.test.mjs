@@ -87,3 +87,14 @@ test('call teardown retries stop immediately when the authenticated account chan
   assert.match(source, /endAttempt<3&&!endConfirmed&&me&&me\.id===finishUid/);
   assert.match(source, /callState\.caller_id!==uid&&callState\.callee_id!==uid/);
 });
+
+test('incoming call controls verify that the active account is the callee', () => {
+  assert.match(source, /async function acceptIncoming\(\)\{var uid=me&&me\.id,row=incoming;if\(!uid\|\|!row\|\|row\.callee_id!==uid\|\|callBusy\)return/);
+  assert.match(source, /async function rejectIncoming\(\)\{var uid=me&&me\.id,row=incoming;if\(!uid\|\|!row\|\|row\.callee_id!==uid\|\|callBusy\)return/);
+});
+
+test('outgoing call realtime and expiry callbacks stop after an account switch', () => {
+  assert.match(source, /if\(!me\|\|me\.id!==uid\|\|!row\|\|!callState\|\|callState\.id!==id\)return/);
+  assert.match(source, /if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\|\|callState\.finishing/);
+  assert.match(source, /if\(!me\|\|me\.id!==uid\)return;\n     console\.warn\('Expiration de l’appel non confirmée/);
+});
