@@ -27,6 +27,8 @@ test('accepted-call verification and call-center termination also have bounded w
 
 test('push, payment history and payment moderation use bounded network requests', () => {
   assert.match(source, /malCallBoundedRequest\(sb\.functions\.invoke\('malachite-call-push'/);
+  assert.match(source, /malCallBoundedRequest\(navigator\.serviceWorker\.ready,10000,'Service Worker des notifications d’appel'\)/);
+  assert.match(source, /malCallRequestResult\(sb\.rpc\('update_my_call_session_status'/);
   assert.match(source, /malCallRequestResult\(sb\.from\('paiements'\)\.select/);
   assert.match(source, /malCallBoundedRequest\(sb\.rpc\('traiter_paiement'/);
   assert.match(source, /malCallRequestResult\(sb\.rpc\('malachite_ai_manager_is_admin'/);
