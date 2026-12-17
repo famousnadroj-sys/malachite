@@ -73,3 +73,31 @@ test('Match background poll discards results after an account switch and state r
   assert.deepEqual(notices, [], 'an old-account result must not trigger a Match notification');
   assert.equal(context.matchPollBusy, false, 'the Match polling lock must always be released');
 });
+
+test('conversation-list loading discards results from the previous account', async () => {
+  const pending = deferred();
+  const q = queryBuilder();
+  const context = {
+    me: { id: 'account-a' }, document: { hidden: false }, tab: 'chat', open: null,
+    chatLoadBusyKeys: {}, chatLoadQueuedKeys: {}, chatListLoading: false, chatListLoadError: false,
+    chatCursorFor: 'old', chatCursorId: 44, chatBeforeId: 44, chatHasOlder: true, chatInitialLoading: false,
+    convs: [{ o: 'account-b-existing' }], lastSig: 'new-account',
+    sb: { from: () => q },
+    malChatRequest: () => pending.promise,
+    console: { warn() {} },
+    Date, Promise, Object, Array
+  };
+  const start = source.indexOf('async function loadChat(){');
+  const end = source.indexOf('async function insertChatMessage', start);
+  assert.ok(start >= 0 && end > start, 'loadChat must exist');
+  vm.runInNewContext(source.slice(start, end), context);
+  const running = context.loadChat();
+  await Promise.resolve();
+  context.me = { id: 'account-b' };
+  pending.resolve({ data: [{ de: 'account-a', a: 'someone', texte: 'stale' }], error: null });
+  await running;
+  assert.deepEqual(context.convs.map((row) => row.o), ['account-b-existing'],
+    'the previous account conversation list must not replace the current account list');
+  assert.equal(context.chatLoadBusyKeys.__conversation_list__, undefined,
+    'the conversation-list lock must be released after a stale response');
+});
