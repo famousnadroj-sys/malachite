@@ -95,8 +95,10 @@ for (const match of appShellBlock[1].matchAll(/["']([^"']+)["']/g)) {
 }
 
 if (!coreSource.includes('Date.now()-rdvPolledAt>300000')) throw new Error('Background rendezvous polling must be throttled to five minutes outside the RDV tab.');
-if (!coreSource.includes("sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id)")) {
-  throw new Error('Background message polling must explicitly scope reads to the current sender or recipient.');
+if (!coreSource.includes("sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid)") ||
+    !coreSource.includes('var uid=me&&me.id;') ||
+    !coreSource.includes('if(!me||me.id!==uid||document.hidden)return;')) {
+  throw new Error('Background message polling must be account-scoped before and after asynchronous reads.');
 }
 if (!coreSource.includes("sb.from('messages').select('de,a,texte,created_at,media_type').or('de.eq.'+me.id+',a.eq.'+me.id).order('created_at',{ascending:false}).limit(200)")) {
   throw new Error('Conversation list reads must be explicitly scoped to the current account.');
