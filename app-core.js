@@ -626,7 +626,7 @@ async function loadChat(){
  var current=open,key=current||'__conversation_list__';
  if(chatLoadBusyKeys[key]){chatLoadQueuedKeys[key]=true;return}
  chatLoadBusyKeys[key]=true;
- if(!current){chatListLoading=true;chatListLoadError=false;}
+ if(!current){chatListLoading=true;chatListLoadError=false;if(tab==='chat')draw(true);}
  var firstLoad=!!current&&chatCursorFor!==current;
  try{
   if(tab!=='chat')return;
@@ -705,7 +705,8 @@ async function loadChat(){
    var seen=Object.create(null);convs=[];
    (c.data||[]).forEach(function(m){var other=m.de===uid?m.a:m.de;if(!seen[other]){seen[other]=1;convs.push({o:other,t:m.texte,at:m.created_at,me:m.de===uid})}});
    var sig=JSON.stringify(convs.slice(0,100).map(function(x){return [x.o,x.at,x.t]}));
-   if(sig!==lastSig){lastSig=sig;draw(true)}
+   if(sig!==lastSig)lastSig=sig;
+   draw(true);
   }
  }catch(error){
   console.warn('Chargement de conversation Malachite',error);
