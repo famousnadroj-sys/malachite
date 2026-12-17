@@ -19,6 +19,8 @@
   };
   var appSettingsSyncTimer = null;
   var appSettingsLoading = false;
+  var appSettingsLoadingUserId = null;
+  var appSettingsQueuedUserId = null;
   // Changes made while account preferences are loading must win over the remote snapshot.
   var appSettingsRevision = 0;
   function collectAppSettings() {
@@ -43,14 +45,20 @@
       return;
     }
     if (appSettingsSyncTimer) window.clearTimeout(appSettingsSyncTimer);
+    var userId = user.id;
     setSettingsSyncStatus('Enregistrement des réglages…');
     appSettingsSyncTimer = window.setTimeout(async function () {
       appSettingsSyncTimer = null;
+      // A delayed write must never land in the next account after a fast sign-out/sign-in.
+      if (!currentUser() || currentUser().id !== userId) return;
+      var snapshot = collectAppSettings();
       try {
-        var result = await window.sb.rpc('update_my_app_settings', { p_settings: collectAppSettings() });
+        var result = await window.sb.rpc('update_my_app_settings', { p_settings: snapshot });
         if (result && result.error) throw result.error;
+        if (!currentUser() || currentUser().id !== userId) return;
         setSettingsSyncStatus('Réglages synchronisés avec ton compte.');
       } catch (error) {
+        if (!currentUser() || currentUser().id !== userId) return;
         console.warn('Synchronisation des réglages Malachite', error);
         setSettingsSyncStatus('Réglages conservés sur cet appareil · synchronisation momentanément indisponible.');
       }
@@ -58,8 +66,13 @@
   }
   async function loadRemoteAppSettings() {
     var user = currentUser();
-    if (!user || !window.sb || appSettingsLoading) return;
+    if (!user || !window.sb) return;
+    if (appSettingsLoading) {
+      if (appSettingsLoadingUserId !== user.id) appSettingsQueuedUserId = user.id;
+      return;
+    }
     appSettingsLoading = true;
+    appSettingsLoadingUserId = user.id;
     var revisionAtStart = appSettingsRevision;
     setSettingsSyncStatus('Chargement des réglages du compte…');
     try {
@@ -95,8 +108,16 @@
       setSettingsSyncStatus('Réglages locaux conservés · synchronisation indisponible.');
     } finally {
       appSettingsLoading = false;
-      // Flush local edits once the read lock is released, scoped to the same account.
-      if (appSettingsRevision !== revisionAtStart && currentUser() && currentUser().id === user.id) persistAppSettings();
+      appSettingsLoadingUserId = null;
+      // If the account changed during the read, load its own preferences immediately.
+      var activeUser = currentUser();
+      var queuedUserId = appSettingsQueuedUserId;
+      appSettingsQueuedUserId = null;
+      if (activeUser && activeUser.id !== user.id && (!queuedUserId || queuedUserId === activeUser.id)) {
+        window.setTimeout(loadRemoteAppSettings, 0);
+      } else if (appSettingsRevision !== revisionAtStart && activeUser && activeUser.id === user.id) {
+        persistAppSettings();
+      }
     }
   }
 

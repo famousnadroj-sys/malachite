@@ -1526,8 +1526,11 @@ if (!offerUxSource.includes('var appSettingsRevision = 0;') ||
     !offerUxSource.includes('appSettingsRevision++;') ||
     !offerUxSource.includes('var revisionAtStart = appSettingsRevision;') ||
     !offerUxSource.includes('if (appSettingsRevision !== revisionAtStart) return;') ||
-    !offerUxSource.includes('if (appSettingsRevision !== revisionAtStart && currentUser() && currentUser().id === user.id) persistAppSettings();')) {
-  throw new Error('Account settings hydration must not overwrite local edits made while remote preferences are loading.');
+    !offerUxSource.includes('var appSettingsLoadingUserId = null;') ||
+    !offerUxSource.includes('var appSettingsQueuedUserId = null;') ||
+    !offerUxSource.includes('window.setTimeout(loadRemoteAppSettings, 0)') ||
+    !offerUxSource.includes('activeUser.id === user.id) {\n        persistAppSettings();')) {
+  throw new Error('Account settings hydration must preserve local edits and reload preferences after an account switch.');
 }
 const globalPriceSource = fs.readFileSync('app-core.js', 'utf8');
 if (!offerUxSource.includes('var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;') ||
