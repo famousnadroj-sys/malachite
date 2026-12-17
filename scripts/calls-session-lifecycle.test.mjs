@@ -105,3 +105,9 @@ test('accepted-call realtime listeners capture and verify their session identity
   assert.match(source, /await subscribeReady\(ch\);if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\)return/);
   assert.match(source, /if\(!me\|\|me\.id!==uid\|\|!row\|\|!callState\|\|callState\.id!==id\)return/);
 });
+
+test('call-center refreshes queued during an old account request are retried for the active account', () => {
+  assert.match(source, /var callCenterBusy=false,callCenterQueued=false/);
+  assert.match(source, /if\(callCenterBusy\)\{callCenterQueued=true;return\}/);
+  assert.match(source, /finally\{callCenterBusy=false;if\(callCenterQueued&&me&&tab==='calls'\)\{callCenterQueued=false;window\.setTimeout\(loadCallCenter,0\)\}\}/);
+});
