@@ -55,7 +55,7 @@
     }
     dashboardBusy = true;
     try {
-      var result = await sb.functions.invoke("malachite-ai-manager", {body:{action:"dashboard"}});
+      var result = await malBoundedRequest(sb.functions.invoke("malachite-ai-manager", {body:{action:"dashboard"}}),15000,'Chargement du tableau IA');
       if (result.error) {
         var detail = result.data && result.data.error;
         if (state) state.innerHTML = '<i class="bad"></i><span>'+esc(detail === "admin_only" ? "Accès réservé à l’administrateur." : "Indicateurs indisponibles. Vérifie la connexion.")+'</span>';
@@ -117,7 +117,7 @@
     history.push({role:"user",text:message}); input.value = ""; renderMessages();
     try {
       var conversation = history.slice(-9,-1).map(function(m){return {role:m.role==="assistant"?"model":"user",text:m.text}});
-      var result = await sb.functions.invoke("malachite-ai-manager", {body:{action:"chat",message:message,history:conversation}});
+      var result = await malBoundedRequest(sb.functions.invoke("malachite-ai-manager", {body:{action:"chat",message:message,history:conversation}}),45000,'Réponse de Malachite AI');
       var detail = result.data && result.data.error;
       if (result.error && !detail && result.error.context && typeof result.error.context.clone === "function") {
         try { var errorPayload = await result.error.context.clone().json(); detail = errorPayload && errorPayload.error; } catch (_) {}
@@ -145,7 +145,7 @@
     if(!root || !window.sb || !sb.functions || !sb.functions.invoke) return;
     root.innerHTML='<p class="mal-ai-loading">Actualisation des dossiers…</p>';
     try{
-      var result=await sb.functions.invoke("malachite-ai-manager",{body:{action:"operations"}});
+      var result=await malBoundedRequest(sb.functions.invoke("malachite-ai-manager",{body:{action:"operations"}}),15000,'Chargement des opérations');
       if(result.error || !result.data || !result.data.operations) throw new Error("Dossiers non accessibles. Vérifie la connexion administrateur.");
       var o=result.data.operations;
       function group(title,rows,render){
@@ -170,7 +170,7 @@
   window.malAiReviewTask = async function(taskId, decision) {
     if (!window.sb || !sb.functions || !sb.functions.invoke) { window.alert("Connexion administrateur indisponible."); return; }
     try {
-      var result = await sb.functions.invoke("malachite-ai-manager",{body:{action:"review_task",task_id:Number(taskId),decision:decision}});
+      var result = await malBoundedRequest(sb.functions.invoke("malachite-ai-manager",{body:{action:"review_task",task_id:Number(taskId),decision:decision}}),12000,'Traitement de la tâche');
       if (result.error || !result.data || !result.data.ok) {
         var reason=result.data&&result.data.error;
         window.alert(reason==="task_not_reviewable"?"Ce dossier a déjà été traité.":"Impossible de valider ce dossier. Actualise et réessaie.");
