@@ -58,10 +58,10 @@ if (productionHtml.includes("supabase.min.js")) throw new Error("Production page
 
 const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
-  ["calls.js?v=20261216-call-service-lifecycle-v199", "JitsiMeetExternalAPI"],
+  ["calls.js?v=20261217-call-photo-signing-timeout-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261217-storage-fallback-v1", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v270"],
+  ["sw.js", "malachite-static-v271"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -72,7 +72,7 @@ const productionAssets = [
   ["malachite-founder-finance.js", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v270");
+const deployedWorker = await get("sw.js", "malachite-static-v271");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
