@@ -245,13 +245,13 @@ test("server call-status polling cannot clear or mutate a replacement session", 
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
   assert.match(calls, /function startCallStatusPolling\(id\)\{\s*var uid=me&&me\.id;if\(!uid\|\|!callState\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)return;\s*if\(callStatusPollTimer\)clearInterval\(callStatusPollTimer\);\s*var busy=false,timer=null/);
   assert.match(calls, /if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)\{if\(timer!==null\)clearInterval\(timer\);if\(callStatusPollTimer===timer\)callStatusPollTimer=null;return\}/);
-  assert.match(calls, /var current=await sb\.from\('call_sessions'\)[\s\S]*?if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)return;/);
+  assert.match(calls, /var current=await malCallBoundedRequest\(sb\.from\('call_sessions'\)[\s\S]*?if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)return;/);
   assert.match(calls, /finally\{if\(me&&me\.id===uid&&callState&&callState\.id===id&&\(callState\.caller_id===uid\|\|callState\.callee_id===uid\)\)busy=false\}/);
 });
 
 test("a delayed pending-call expiry response cannot terminate a newer call", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
-  assert.match(calls, /var result=await sb\.rpc\('update_my_call_session_status',\{p_id:id,p_status:'expired'\}\);\s*if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\)return;\s*if\(result\.error\)throw result\.error;\s*var latest=/);
+  assert.match(calls, /var result=await malCallBoundedRequest\(sb\.rpc\('update_my_call_session_status',\{p_id:id,p_status:'expired'\}\),8000,'Expiration de l’appel'\);\s*if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\)return;\s*if\(result\.error\)throw result\.error;\s*var latest=/);
 });
 
 test("manual call-test preview deploys current candidate without restoring an old public baseline", () => {
@@ -376,7 +376,7 @@ test("JaaS join and remote participant waits are bounded and cleared on teardown
 test("JaaS token, SDK and media callbacks cannot continue after an account switch", () => {
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
   assert.match(calls, /async function joinJitsi\(state\)\{\n  var uid=me&&me\.id/);
-  assert.match(calls, /await sb\.functions\.invoke\('malachite-jaas-token'[\s\S]*?if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==state\.id\)return/);
+  assert.match(calls, /await malCallBoundedRequest\(sb\.functions\.invoke\('malachite-jaas-token'[\s\S]*?if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==state\.id\)return/);
   assert.match(calls, /await loadJitsi\(jaasAppId\);if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==state\.id\)return/);
   assert.match(calls, /function isCurrentConference\(\)\{return !!me&&me\.id===uid/);
   assert.match(calls, /async function updateCallAudioStatus\(\)\{\n  var uid=me&&me\.id/);

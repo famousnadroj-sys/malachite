@@ -4,6 +4,12 @@
  'use strict';
  var CALL_PROVIDER_ENABLED=false,callMicProblem='',callCameraProblem='',callMicPermissionState='unknown',callCameraPermissionState='unknown',callMicPermissionReason='',callCameraPermissionReason='',callMediaStatsTimer=null,callMediaStatsBusy=false,callMediaStats={audioUpload:0,audioDownload:0,videoUpload:0,videoDownload:0,videoFramesDecoded:0,updatedAt:0,iceState:'unknown'},photoCache=Object.create(null),callInbox=null,callInboxUserId=null,sessionChannel=null,callState=null,incoming=null,jitsiApi=null,callBusy=false,joiningCallId=null,callClockTimer=null,callStartedAt=0,remoteParticipantConnected=false,audioOutputDevices=[],offerStatusFor=null,offerStatusPending=false,ringTimer=null,ringContext=null,callStatusPollTimer=null,remoteLeaveTimer=null,incomingExpiryTimer=null,notificationBridge={show:null},notificationMessageBound=false,callAcceptStartedAt=0,callMicManuallyChanged=false,callMicAutoUnmuteBusyId=null,callMicAutoUnmuteRetryId=null,callMicToggleBusy=false,callCameraToggleBusy=false;
  var JAAS_PUBLIC_APP_ID='',jaasSdkPromise=null,jaasSdkAppId=null,jaasEdgeWarmPromise=null,jaasEdgeWarmAt=0,callFirstAudioRtpLogged=false;
+ function malCallBoundedRequest(request,timeoutMs,label){
+  var controller=typeof AbortController==='function'?new AbortController():null,pending=request,timer;
+  if(controller&&request&&typeof request.abortSignal==='function')pending=request.abortSignal(controller.signal);
+  return Promise.race([Promise.resolve(pending),new Promise(function(resolve,reject){timer=setTimeout(function(){if(controller)controller.abort();reject(new Error((label||'La requête')+' a expiré.'))},Math.max(1,timeoutMs||10000))})]).finally(function(){if(timer)clearTimeout(timer)});
+ }
+ function malCallRequestResult(request,timeoutMs,label){return malCallBoundedRequest(request,timeoutMs,label).catch(function(error){return {data:null,error:error}})}
  function callDiag(stage,details){var base={stage:stage,callElapsedMs:callAcceptStartedAt?Math.round(performance.now()-callAcceptStartedAt):null,secureContext:!!window.isSecureContext,mediaDevicesAvailable:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),jitsiApiReady:!!window.JitsiMeetExternalAPI};if(details&&typeof details==='object')Object.keys(details).forEach(function(k){base[k]=details[k]});console.info('[Malachite call diagnostic]',base)}
  if(typeof PRIX==='object')PRIX.Appels='Temporairement indisponible';
  window.CALL_PROVIDER_ENABLED=false;
@@ -19,7 +25,7 @@ async function refreshCallProviderStatus(force){
   var task=(async function(){
    try{
     if(!sb||!sb.functions||typeof sb.functions.invoke!=='function')throw new Error('Supabase Functions indisponible');
-    var result=await sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}});
+    var result=await malCallBoundedRequest(sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}}),8000,'Vérification du service d’appel');
     if(!me||me.id!==uid)return false;
     if(result.error||!result.data||result.data.enabled!==true||result.data.configured!==true||typeof result.data.app_id!=='string'||!/^vpaas-magic-cookie-[a-f0-9]{32}$/i.test(result.data.app_id))throw result.error||new Error('JaaS non configuré ou désactivé');
     JAAS_PUBLIC_APP_ID=result.data.app_id;jaasEdgeWarmAt=Date.now();
@@ -173,7 +179,7 @@ function dismissIncoming(id){
   async function saveCallPushSubscription(subscription,expectedUid){
    var uid=expectedUid||me&&me.id;
    if(!uid||!me||me.id!==uid||!subscription)throw new Error('Souscription push ou session utilisateur absente.');
-   var saved=await sb.functions.invoke('malachite-call-push',{body:{action:'subscribe',subscription:subscription.toJSON(),device_label:'Malachite · Android'}});
+   var saved=await malCallBoundedRequest(sb.functions.invoke('malachite-call-push',{body:{action:'subscribe',subscription:subscription.toJSON(),device_label:'Malachite · Android'}}),10000,'Enregistrement des notifications d’appel');
    if(!me||me.id!==uid)throw new Error('Session modifiée pendant l’enregistrement de la souscription push.');
    if(saved.error||!saved.data||saved.data.registered!==true)throw saved.error||new Error('Enregistrement de la souscription push non confirmé.');
    callDiag('push-subscription-registered',{registered:true});
@@ -197,7 +203,7 @@ function dismissIncoming(id){
     var reg=await navigator.serviceWorker.ready;if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
     var sub=await reg.pushManager.getSubscription();if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
     if(!sub){
-     var key=await sb.functions.invoke('malachite-call-push',{body:{action:'public-key'}});
+     var key=await malCallBoundedRequest(sb.functions.invoke('malachite-call-push',{body:{action:'public-key'}}),8000,'Chargement de la clé des notifications');
      if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
      if(key.error||!key.data||typeof key.data.publicKey!=='string')throw key.error||new Error('Clé publique Push indisponible.');
      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes(key.data.publicKey)});
@@ -258,7 +264,7 @@ function dismissIncoming(id){
    if(busy)return;
    busy=true;
    try{
-    var current=await sb.from('call_sessions').select('status').eq('id',id).maybeSingle();
+    var current=await malCallBoundedRequest(sb.from('call_sessions').select('status').eq('id',id).maybeSingle(),8000,'Vérification de la session d’appel');
     if(!me||me.id!==uid||!callState||callState.id!==id||(callState.caller_id!==uid&&callState.callee_id!==uid))return;
     if(!current.error&&current.data){
      var status=current.data.status;callState.status=status;
@@ -271,15 +277,15 @@ function dismissIncoming(id){
   };
   check();timer=setInterval(check,3500);callStatusPollTimer=timer;
  }
- async function watchAcceptedCall(state){var uid=me&&me.id;if(!uid||!state||!state.id||(state.caller_id!==uid&&state.callee_id!==uid))return;if(sessionChannel){try{sb.removeChannel(sessionChannel)}catch(e){}sessionChannel=null}var id=state.id,ch=sb.channel('malachite-call-session-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'call_sessions',filter:'id=eq.'+id},function(ev){var row=ev&&ev.new;if(!me||me.id!==uid||!row||!callState||callState.id!==id)return;callState.status=row.status;if(row.status==='ended'||row.status==='rejected'||row.status==='expired')finishCall(false)});sessionChannel=ch;try{await subscribeReady(ch);if(!me||me.id!==uid||!callState||callState.id!==id)return;var current=await sb.from('call_sessions').select('status').eq('id',id).maybeSingle();if(!me||me.id!==uid||!callState||callState.id!==id)return;if(current.error)throw current.error;if(current.data&&['ended','rejected','expired'].indexOf(current.data.status)>=0){callState.status=current.data.status;await finishCall(false)}}catch(error){if(me&&me.id===uid)console.warn('Realtime de l’appel indisponible, contrôle de secours activé',error)}finally{if(me&&me.id===uid&&callState&&callState.id===id)startCallStatusPolling(id)}} async function acceptIncoming(){var uid=me&&me.id,row=incoming;if(!uid||!row||row.callee_id!==uid||callBusy)return;callAcceptStartedAt=performance.now();callFirstAudioRtpLogged=false;callMicManuallyChanged=false;callDiag('accept-click',{mode:row.mode});callBusy=true;var acceptButton=document.querySelector('#malCallOverlay .accept');if(acceptButton){acceptButton.disabled=true;acceptButton.textContent='Connexion…'}stopRingtone();unlockCallAudio();try{var r=await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'accepted'});if(!me||me.id!==uid)return;var accepted=Array.isArray(r.data)?r.data[0]:r.data;if(r.error)throw r.error;if(!accepted||accepted.status!=='accepted'||new Date(accepted.expires_at).getTime()<=Date.now())throw new Error('Cet appel n’est plus en attente ou a expiré.');clearCallNotification(row.id);if(incomingExpiryTimer){clearTimeout(incomingExpiryTimer);incomingExpiryTimer=null}callState={id:accepted.id,caller:false,caller_id:accepted.caller_id,callee_id:accepted.callee_id,mode:accepted.mode,room:accepted.room,status:accepted.status};incoming=null;watchAcceptedCall(callState);await joinJitsi(callState)}catch(error){if(!me||me.id!==uid){if(callState&&callState.id===row.id)await finishCall(false);return}console.error('Acceptation de l’appel Malachite',error);if(callState&&callState.id===row.id)await finishCall(true);else{incoming=null;callAcceptStartedAt=0;callFirstAudioRtpLogged=false;closeUI()}alert('Impossible de rejoindre l’appel : '+(error&&error.message?error.message:'vérifie ta connexion puis réessaie.'))}finally{callBusy=false}}
- async function rejectIncoming(){var uid=me&&me.id,row=incoming;if(!uid||!row||row.callee_id!==uid||callBusy)return;callBusy=true;var rejectButton=document.querySelector('#malCallOverlay .reject'),acceptButton=document.querySelector('#malCallOverlay .accept'),statusNode=document.getElementById('malCallStatus');if(rejectButton){rejectButton.disabled=true;rejectButton.textContent='Refus…'}if(acceptButton)acceptButton.disabled=true;stopRingtone();try{var result=await sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'});if(!me||me.id!==uid)return;if(result.error)throw result.error;clearCallNotification(row.id);if(incomingExpiryTimer){clearTimeout(incomingExpiryTimer);incomingExpiryTimer=null}incoming=null;closeUI()}catch(error){if(!me||me.id!==uid)return;console.error('Refus de l’appel Malachite',error);if(statusNode)statusNode.textContent='Refus non confirmé · vérifie la connexion et réessaie';if(rejectButton){rejectButton.disabled=false;rejectButton.textContent='Réessayer'}if(acceptButton)acceptButton.disabled=false;startRingtone()}finally{callBusy=false}}
+ async function watchAcceptedCall(state){var uid=me&&me.id;if(!uid||!state||!state.id||(state.caller_id!==uid&&state.callee_id!==uid))return;if(sessionChannel){try{sb.removeChannel(sessionChannel)}catch(e){}sessionChannel=null}var id=state.id,ch=sb.channel('malachite-call-session-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'call_sessions',filter:'id=eq.'+id},function(ev){var row=ev&&ev.new;if(!me||me.id!==uid||!row||!callState||callState.id!==id)return;callState.status=row.status;if(row.status==='ended'||row.status==='rejected'||row.status==='expired')finishCall(false)});sessionChannel=ch;try{await subscribeReady(ch);if(!me||me.id!==uid||!callState||callState.id!==id)return;var current=await sb.from('call_sessions').select('status').eq('id',id).maybeSingle();if(!me||me.id!==uid||!callState||callState.id!==id)return;if(current.error)throw current.error;if(current.data&&['ended','rejected','expired'].indexOf(current.data.status)>=0){callState.status=current.data.status;await finishCall(false)}}catch(error){if(me&&me.id===uid)console.warn('Realtime de l’appel indisponible, contrôle de secours activé',error)}finally{if(me&&me.id===uid&&callState&&callState.id===id)startCallStatusPolling(id)}} async function acceptIncoming(){var uid=me&&me.id,row=incoming;if(!uid||!row||row.callee_id!==uid||callBusy)return;callAcceptStartedAt=performance.now();callFirstAudioRtpLogged=false;callMicManuallyChanged=false;callDiag('accept-click',{mode:row.mode});callBusy=true;var acceptButton=document.querySelector('#malCallOverlay .accept');if(acceptButton){acceptButton.disabled=true;acceptButton.textContent='Connexion…'}stopRingtone();unlockCallAudio();try{var r=await malCallBoundedRequest(sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'accepted'}),12000,'Acceptation de l’appel');if(!me||me.id!==uid)return;var accepted=Array.isArray(r.data)?r.data[0]:r.data;if(r.error)throw r.error;if(!accepted||accepted.status!=='accepted'||new Date(accepted.expires_at).getTime()<=Date.now())throw new Error('Cet appel n’est plus en attente ou a expiré.');clearCallNotification(row.id);if(incomingExpiryTimer){clearTimeout(incomingExpiryTimer);incomingExpiryTimer=null}callState={id:accepted.id,caller:false,caller_id:accepted.caller_id,callee_id:accepted.callee_id,mode:accepted.mode,room:accepted.room,status:accepted.status};incoming=null;watchAcceptedCall(callState);await joinJitsi(callState)}catch(error){if(!me||me.id!==uid){if(callState&&callState.id===row.id)await finishCall(false);return}console.error('Acceptation de l’appel Malachite',error);if(callState&&callState.id===row.id)await finishCall(true);else{incoming=null;callAcceptStartedAt=0;callFirstAudioRtpLogged=false;closeUI()}alert('Impossible de rejoindre l’appel : '+(error&&error.message?error.message:'vérifie ta connexion puis réessaie.'))}finally{callBusy=false}}
+ async function rejectIncoming(){var uid=me&&me.id,row=incoming;if(!uid||!row||row.callee_id!==uid||callBusy)return;callBusy=true;var rejectButton=document.querySelector('#malCallOverlay .reject'),acceptButton=document.querySelector('#malCallOverlay .accept'),statusNode=document.getElementById('malCallStatus');if(rejectButton){rejectButton.disabled=true;rejectButton.textContent='Refus…'}if(acceptButton)acceptButton.disabled=true;stopRingtone();try{var result=await malCallBoundedRequest(sb.rpc('update_my_call_session_status',{p_id:row.id,p_status:'rejected'}),10000,'Refus de l’appel');if(!me||me.id!==uid)return;if(result.error)throw result.error;clearCallNotification(row.id);if(incomingExpiryTimer){clearTimeout(incomingExpiryTimer);incomingExpiryTimer=null}incoming=null;closeUI()}catch(error){if(!me||me.id!==uid)return;console.error('Refus de l’appel Malachite',error);if(statusNode)statusNode.textContent='Refus non confirmé · vérifie la connexion et réessaie';if(rejectButton){rejectButton.disabled=false;rejectButton.textContent='Réessayer'}if(acceptButton)acceptButton.disabled=false;startRingtone()}finally{callBusy=false}}
  window.malAcceptCall=acceptIncoming;window.malRejectCall=rejectIncoming;
  async function hasPass(expectedUid){
   var uid=expectedUid||me&&me.id;if(!uid||!me||me.id!==uid)return false;
-  var s=await sb.from('statuts').select('premium_until').eq('user_id',uid).maybeSingle();
+  var s=await malCallBoundedRequest(sb.from('statuts').select('premium_until').eq('user_id',uid).maybeSingle(),8000,'Vérification de Premium');
   if(!me||me.id!==uid)return false;if(s.error)throw s.error;
   if(s.data&&s.data.premium_until&&new Date(s.data.premium_until).getTime()>Date.now())return true;
-  var r=await sb.from('paiements').select('id,entitlement_expires_at,reviewed_at,created_at').eq('user_id',uid).eq('offre','Appels').eq('statut','valide').limit(20);
+  var r=await malCallBoundedRequest(sb.from('paiements').select('id,entitlement_expires_at,reviewed_at,created_at').eq('user_id',uid).eq('offre','Appels').eq('statut','valide').limit(20),8000,'Vérification du Pass Appels');
   if(!me||me.id!==uid)return false;if(r.error)throw r.error;var now=Date.now();return !!(r.data||[]).some(function(x){var until=x.entitlement_expires_at||((x.reviewed_at||x.created_at)?new Date(x.reviewed_at||x.created_at).getTime()+7*86400000:0);return until>now});
  }
  function subscribeReady(ch){return new Promise(function(resolve,reject){var done=false,t=setTimeout(function(){if(!done){done=true;reject(new Error('Le service temps réel ne répond pas.'))}},12000);ch.subscribe(function(status,error){if(done)return;if(status==='SUBSCRIBED'){done=true;clearTimeout(t);resolve()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){done=true;clearTimeout(t);reject(error||new Error('Connexion Realtime impossible'))}})})}
@@ -306,7 +312,7 @@ function dismissIncoming(id){
     else if(row.status==='ended'||row.status==='expired'){finishCall(false);if(row.status==='expired')alert('Pas de réponse.')} 
    });
    await subscribeReady(ch);if(!me||me.id!==uid){try{sb.removeChannel(ch)}catch(e){}throw new Error('La session a changé pendant la préparation de l’appel.')}sessionChannel=ch;
-   var ins=await sb.rpc('start_call_session',{p_id:id,p_callee_id:target,p_room:room,p_mode:mode,p_expires_at:null});
+   var ins=await malCallBoundedRequest(sb.rpc('start_call_session',{p_id:id,p_callee_id:target,p_room:room,p_mode:mode,p_expires_at:null}),12000,'Création de la session d’appel');
    if(!me||me.id!==uid){try{sb.removeChannel(ch)}catch(e){}if(sessionChannel===ch)sessionChannel=null;throw new Error('La session a changé pendant la création de l’appel.')}if(ins.error)throw ins.error;
    var created=Array.isArray(ins.data)?ins.data[0]:ins.data;
    if(!created||!created.id)throw new Error('La base n’a pas confirmé la création de l’appel.');
@@ -319,7 +325,7 @@ function dismissIncoming(id){
    var expirePendingCall=async function(){
     if(!me||me.id!==uid||!callState||callState.id!==id||callState.finishing||callState.status!=='pending')return;
     try{
-     var result=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'expired'});
+     var result=await malCallBoundedRequest(sb.rpc('update_my_call_session_status',{p_id:id,p_status:'expired'}),8000,'Expiration de l’appel');
      if(!me||me.id!==uid||!callState||callState.id!==id)return;
      if(result.error)throw result.error;
      var latest=Array.isArray(result.data)?result.data[0]:result.data;
@@ -370,7 +376,7 @@ function dismissIncoming(id){
  function warmJaasTokenFunction(){
   if(!sb||!sb.functions||typeof sb.functions.invoke!=='function'||jaasEdgeWarmPromise)return jaasEdgeWarmPromise;
   var now=Date.now();if(now-jaasEdgeWarmAt<30000)return null;jaasEdgeWarmAt=now;
-  jaasEdgeWarmPromise=sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}}).then(function(result){
+  jaasEdgeWarmPromise=malCallBoundedRequest(sb.functions.invoke('malachite-jaas-token',{body:{action:'status'}}),8000,'Préparation du fournisseur d’appel').then(function(result){
    if(result.error)throw result.error;
    var data=result.data||{},enabled=data.enabled===true&&data.configured===true&&typeof data.app_id==='string'&&/^vpaas-magic-cookie-[a-f0-9]{32}$/i.test(data.app_id);
    CALL_PROVIDER_ENABLED=enabled;window.CALL_PROVIDER_ENABLED=enabled;JAAS_PUBLIC_APP_ID=enabled?data.app_id:'';
@@ -396,7 +402,7 @@ function dismissIncoming(id){
   },45000);
   try{
    var tokenStartedAt=performance.now();callDiag('call-token-request-start',{mode:state.mode});
-   var tokenResult=await sb.functions.invoke('malachite-jaas-token',{body:{action:'token',session_id:state.id}});
+   var tokenResult=await malCallBoundedRequest(sb.functions.invoke('malachite-jaas-token',{body:{action:'token',session_id:state.id}}),10000,'Préparation du jeton d’appel');
    if(!me||me.id!==uid||!callState||callState.id!==state.id)return;
    callDiag('call-token-ready',{mode:state.mode,ok:!tokenResult.error&&!!(tokenResult.data&&tokenResult.data.jwt),requestDurationMs:Math.round(performance.now()-tokenStartedAt)});
    if(tokenResult.error||!tokenResult.data||typeof tokenResult.data.jwt!=='string'||tokenResult.data.domain!=='8x8.vc'||typeof tokenResult.data.roomName!=='string')throw tokenResult.error||new Error('Jeton JaaS invalide ou absent');
@@ -782,7 +788,7 @@ function dismissIncoming(id){
    var endConfirmed=false;
    for(var endAttempt=0;endAttempt<3&&!endConfirmed&&me&&me.id===finishUid;endAttempt++){
     try{
-     var ended=await sb.rpc('update_my_call_session_status',{p_id:s.id,p_status:'ended'});
+     var ended=await malCallBoundedRequest(sb.rpc('update_my_call_session_status',{p_id:s.id,p_status:'ended'}),8000,'Fin de la session d’appel');
      if(ended&&ended.error)throw ended.error;
      var endRow=Array.isArray(ended.data)?ended.data[0]:ended.data;
      if(endRow&&['ended','rejected','expired'].indexOf(endRow.status)>=0){endConfirmed=true;break}
@@ -834,7 +840,7 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
  };
  async function loadMyPayments(){
   var node=document.getElementById('malPaymentHistory');if(!node||!me)return;
-  var r=await sb.from('paiements').select('id,offre,statut,created_at,reviewed_at,admin_reason,operateur').eq('user_id',me.id).order('created_at',{ascending:false}).limit(10);
+  var uid=me.id,r=await malCallRequestResult(sb.from('paiements').select('id,offre,statut,created_at,reviewed_at,admin_reason,operateur').eq('user_id',uid).order('created_at',{ascending:false}).limit(10),10000,'Chargement du suivi des paiements');if(!me||me.id!==uid)return;
   if(r.error){node.innerHTML='<p class="note">Impossible de charger le suivi : '+esc(r.error.message)+'</p>';return}
   node.innerHTML='<h3>Suivi de mes demandes</h3>'+(r.data&&r.data.length?'<div class="list">'+r.data.map(function(x){var label=x.statut==='valide'?'Demande vérifiée — accès activé':x.statut==='rejete'?'Demande refusée':'En cours de vérification';var detail=x.statut==='rejete'?'Motif : '+esc(x.admin_reason||'Aucun motif communiqué.'):x.statut==='attente'?'Ta demande reste en vérification manuelle.':'Ton avantage est maintenant actif.';detail+=' · '+(x.operateur==='orange'?'Orange Money':'Airtel Money');return '<div class="card"><b>Demande #'+x.id+' · '+esc(x.offre)+'</b><div>'+label+'</div><div class="note">'+detail+'</div><small>'+new Date(x.created_at).toLocaleString('fr-FR')+'</small></div>'}).join('')+'</div>':'<p class="note">Aucune demande de paiement pour le moment.</p>');
  }
@@ -852,12 +858,12 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
   if(msgEl)msgEl.textContent='Téléversement privé du justificatif puis enregistrement de la demande…';
   try{
    if(offer.value==='Appels'){
-    var premiumCheck=await sb.from('statuts').select('premium_until').eq('user_id',me.id).maybeSingle();
+    var paymentUid=me.id,premiumCheck=await malCallBoundedRequest(sb.from('statuts').select('premium_until').eq('user_id',paymentUid).maybeSingle(),8000,'Vérification de Premium');if(!me||me.id!==paymentUid)throw new Error('La session a changé.');
     if(premiumCheck.error)throw premiumCheck.error;
     if(premiumCheck.data&&premiumCheck.data.premium_until&&new Date(premiumCheck.data.premium_until).getTime()>Date.now())throw new Error('Les appels audio et vidéo sont déjà inclus dans ton abonnement Premium actif. Tu ne dois pas payer le pass à 1 $.');
    }
    var network=operator?operator.value:'airtel';
-   var duplicate=await sb.from('paiements').select('id,offre,statut,user_id,operateur').eq('code',code).eq('operateur',network).maybeSingle();
+   var duplicate=await malCallBoundedRequest(sb.from('paiements').select('id,offre,statut,user_id,operateur').eq('code',code).eq('operateur',network).maybeSingle(),8000,'Vérification de la référence de paiement');if(!me||me.id!==paymentUid)throw new Error('La session a changé.');
    if(duplicate.error)throw duplicate.error;
    if(duplicate.data){if(duplicate.data.user_id!==me.id)throw new Error('Cette référence de transaction a déjà été utilisée. Vérifie le nouveau code reçu de ton opérateur.');throw new Error('Cette référence a déjà été soumise (demande #'+duplicate.data.id+', statut : '+duplicate.data.statut+'). Consulte le suivi de tes demandes ; ne la soumets pas une deuxième fois.');}
    if(typeof malSubmitPayment!=='function')throw new Error('Le module sécurisé de justificatif est indisponible. Recharge la page puis réessaie.');
@@ -872,11 +878,9 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
  };
  var oldTrt=window.trt;
  window.trt=async function(id,ok){
-  var reason=null;if(!ok){reason=prompt('Indique la raison précise du refus (obligatoire, 500 caractères maximum) :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>500){alert('La raison du refus est obligatoire.');return}}
-  var r=await sb.rpc('traiter_paiement',{pid:id,accepter:ok,raison:reason});
-  if(r.error){alert('Traitement impossible : '+r.error.message);return}
-  alert(ok?'Paiement validé. L’avantage correspondant est activé.':'Paiement refusé. Le membre recevra le motif.');
-  if(typeof loadAdm==='function')await loadAdm();
+  var uid=me&&me.id,reason=null;if(!uid)return;if(!ok){reason=prompt('Indique la raison précise du refus (obligatoire, 500 caractères maximum) :');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>500){alert('La raison du refus est obligatoire.');return}if(!me||me.id!==uid)return}
+  try{var r=await malCallBoundedRequest(sb.rpc('traiter_paiement',{pid:id,accepter:ok,raison:reason}),12000,'Traitement du paiement');if(!me||me.id!==uid)return;if(r.error)throw r.error;alert(ok?'Paiement validé. L’avantage correspondant est activé.':'Paiement refusé. Le membre recevra le motif.');if(typeof loadAdm==='function')await loadAdm()}
+  catch(error){if(me&&me.id===uid)alert('Traitement impossible : '+(error&&error.message||'réessaie.'))}
  };
  var adminPaymentChannel=null,adminPaymentUserId=null,adminPaymentPendingFor=null,userNotificationChannel=null,userNotificationUserId=null,userNotificationPendingFor=null,seenNotificationIds=Object.create(null);
  function stopPaymentRealtime(){
@@ -903,7 +907,7 @@ if(me&&open&&tab==='chat'&&typeof draw==='function')draw(true);
   try{
    // Expiry checks and notification-state refresh are best-effort. A temporary
    // failure in either must never prevent the realtime inbox from subscribing.
-   try{await sb.rpc('check_my_entitlement_expirations')}
+   try{await malCallBoundedRequest(sb.rpc('check_my_entitlement_expirations'),8000,'Actualisation des avantages')}
    catch(error){console.warn('Vérification des avantages avant notifications indisponible',error)}
    if(!me||me.id!==uid)return;
    if(typeof window.malRefreshNotificationState==='function'){
@@ -927,7 +931,7 @@ async function startPaymentRealtime(){
   if(adminPaymentPendingFor===uid)return;
   adminPaymentPendingFor=uid;
   try{
-   var access=await sb.rpc('malachite_ai_manager_is_admin');
+   var access=await malCallRequestResult(sb.rpc('malachite_ai_manager_is_admin'),8000,'Vérification des droits administrateur');
    if(!me||me.id!==uid||access.error||access.data!==true)return;
    if(adminPaymentChannel&&adminPaymentUserId===uid)return;
    var channel=sb.channel('mal-admin-payment-inbox-'+uid).on('postgres_changes',{event:'INSERT',schema:'public',table:'paiements'},function(ev){
@@ -979,7 +983,7 @@ async function startPaymentRealtime(){
   if(callCenterBusy){callCenterQueued=true;return}
   callCenterBusy=true;callCenterQueued=false;var uid=me.id;
   try{
-   var r=await sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,created_at,expires_at,ended_at').or('caller_id.eq.'+uid+',callee_id.eq.'+uid).order('created_at',{ascending:false}).limit(50);
+   var r=await malCallBoundedRequest(sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,created_at,expires_at,ended_at').or('caller_id.eq.'+uid+',callee_id.eq.'+uid).order('created_at',{ascending:false}).limit(50),10000,'Chargement de l’historique des appels');
    if(r.error)throw r.error;if(!me||me.id!==uid||tab!=='calls')return;
    callCenterRows=r.data||[];
    var active=callCenterRows.filter(function(x){return (x.status==='pending'||x.status==='accepted')&&Date.parse(x.expires_at)>Date.now()}),historyRows=callCenterRows.filter(function(x){return ['ended','rejected','expired'].indexOf(x.status)>=0||((x.status==='pending'||x.status==='accepted')&&Date.parse(x.expires_at)<=Date.now())}).slice(0,30);
@@ -999,9 +1003,9 @@ async function startPaymentRealtime(){
   }catch(e){if(!me||me.id!==uid)return;console.warn('Historique des appels Malachite',e);var node=document.getElementById('malCallCenterBody');if(node)node.innerHTML='<div class="mal-call-center-empty">Impossible de charger les appels. Vérifie ta connexion puis actualise.<small>'+esc(e&&e.message||'Erreur réseau')+'</small></div>'}
   finally{callCenterBusy=false;if(callCenterQueued&&me&&tab==='calls'){callCenterQueued=false;window.setTimeout(loadCallCenter,0)}}
  }
- async function callCenterGet(id,expectedUid){var uid=expectedUid||me&&me.id;if(!uid||!me||me.id!==uid||!id)throw new Error('Session utilisateur absente.');var r=await sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,created_at,expires_at,ended_at').eq('id',id).maybeSingle();if(!me||me.id!==uid)throw new Error('La session a changé. Actualise la liste des appels.');if(r.error)throw r.error;if(!r.data)throw new Error('Cet appel n’est plus accessible.');return r.data}
+ async function callCenterGet(id,expectedUid){var uid=expectedUid||me&&me.id;if(!uid||!me||me.id!==uid||!id)throw new Error('Session utilisateur absente.');var r=await malCallBoundedRequest(sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,created_at,expires_at,ended_at').eq('id',id).maybeSingle(),8000,'Chargement de la session d’appel');if(!me||me.id!==uid)throw new Error('La session a changé. Actualise la liste des appels.');if(r.error)throw r.error;if(!r.data)throw new Error('Cet appel n’est plus accessible.');return r.data}
  window.malCallCenterAnswer=async function(id){var uid=me&&me.id;try{if(!uid)throw new Error('Session utilisateur absente.');if(!(await refreshCallProviderStatus(true)))throw new Error('Le fournisseur d’appels est temporairement indisponible.');if(!me||me.id!==uid)return;var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.callee_id!==uid||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');incoming=row;await acceptIncoming()}catch(e){if(!me||me.id!==uid)return;alert('Impossible de répondre : '+(e.message||'erreur réseau'));loadCallCenter()}};
- window.malCallCenterReject=async function(id){var uid=me&&me.id;try{if(!uid)throw new Error('Session utilisateur absente.');var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.callee_id!==uid||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');var r=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'rejected'});if(!me||me.id!==uid)return;if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);closeUI();loadCallCenter()}catch(e){if(!me||me.id!==uid)return;alert('Impossible de refuser : '+(e.message||'erreur réseau'))}};
+ window.malCallCenterReject=async function(id){var uid=me&&me.id;try{if(!uid)throw new Error('Session utilisateur absente.');var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.callee_id!==uid||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');var r=await malCallBoundedRequest(sb.rpc('update_my_call_session_status',{p_id:id,p_status:'rejected'}),10000,'Refus de l’appel');if(!me||me.id!==uid)return;if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);closeUI();loadCallCenter()}catch(e){if(!me||me.id!==uid)return;alert('Impossible de refuser : '+(e.message||'erreur réseau'))}};
  window.malCallCenterResume=async function(id){
   var uid=me&&me.id;if(!uid)return;
   if(callState||callBusy){alert('Un autre appel est déjà ouvert. Termine-le avant de reprendre celui-ci.');return}

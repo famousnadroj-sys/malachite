@@ -7,7 +7,7 @@ const source = readFileSync('calls.js', 'utf8');
 test('push subscription registration is bound to the initiating account', () => {
   assert.match(source, /async function saveCallPushSubscription\(subscription,expectedUid\)/);
   assert.match(source, /if\(!uid\|\|!me\|\|me\.id!==uid\|\|!subscription\)/);
-  assert.match(source, /var saved=await sb\.functions\.invoke\('malachite-call-push'/);
+  assert.match(source, /var saved=await malCallBoundedRequest\(sb\.functions\.invoke\('malachite-call-push'/);
   assert.match(source, /if\(!me\|\|me\.id!==uid\)throw new Error\('Session modifiée pendant l’enregistrement/);
 });
 
@@ -65,14 +65,14 @@ test('outgoing call entitlement and session creation remain bound to the initiat
   assert.match(source, /async function startCall\(mode\)\{\n  var uid=me&&me\.id/);
   assert.match(source, /var entitled=await hasPass\(uid\);if\(!me\|\|me\.id!==uid\)return/);
   assert.match(source, /await subscribeReady\(ch\);if\(!me\|\|me\.id!==uid\)/);
-  assert.match(source, /await sb\.rpc\('start_call_session'[\s\S]*?if\(!me\|\|me\.id!==uid\)/);
+  assert.match(source, /await malCallBoundedRequest\(sb\.rpc\('start_call_session'[\s\S]*?if\(!me\|\|me\.id!==uid\)/);
 });
 
 test('accepting or rejecting an incoming call cannot update the next account UI', () => {
   assert.match(source, /async function acceptIncoming\(\)\{var uid=me&&me\.id,row=incoming/);
   assert.match(source, /async function rejectIncoming\(\)\{var uid=me&&me\.id,row=incoming/);
-  assert.match(source, /if\(!me\|\|me\.id!==uid\)return;var accepted=Array\.isArray\(r\.data\)/);
-  assert.match(source, /if\(!me\|\|me\.id!==uid\)return;if\(result\.error\)/);
+  assert.match(source, /await malCallBoundedRequest\(sb\.rpc\('update_my_call_session_status',\{p_id:row\.id,p_status:'accepted'\}\),12000,'Acceptation de l’appel'\);if\(!me\|\|me\.id!==uid\)return;var accepted=Array\.isArray\(r\.data\)/);
+  assert.match(source, /await malCallBoundedRequest\(sb\.rpc\('update_my_call_session_status',\{p_id:row\.id,p_status:'rejected'\}\),10000,'Refus de l’appel'\);if\(!me\|\|me\.id!==uid\)return;if\(result\.error\)/);
 });
 
 test('service-worker call actions cannot dismiss or display another account incoming-call UI', () => {

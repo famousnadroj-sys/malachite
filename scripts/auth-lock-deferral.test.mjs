@@ -267,6 +267,7 @@ test("call-provider status checks coalesce concurrent navigation triggers and ca
   const invokePromise = new Promise(resolve => { resolveInvoke = resolve; });
   const context = {
     me: { id: "user-a" },
+    malCallBoundedRequest(request) { return Promise.resolve(request); },
     callProviderStatusPromise: null,
     callProviderStatusFor: null,
     callProviderStatusCheckedAt: 0,
