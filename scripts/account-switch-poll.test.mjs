@@ -101,3 +101,12 @@ test('conversation-list loading discards results from the previous account', asy
   assert.equal(context.chatLoadBusyKeys.__conversation_list__, undefined,
     'the conversation-list lock must be released after a stale response');
 });
+
+test('a delayed session-resume read cannot overwrite a newer auth event', () => {
+  assert.match(source, /var malAuthRevision=0;\s*sb\.auth\.onAuthStateChange/);
+  assert.match(source, /var authRevision=\+\+malAuthRevision/);
+  assert.match(source, /if\(authRevision!==malAuthRevision\)return;var previousId=me&&me\.id/);
+  assert.match(source, /malResumeBusy=true;malResumeAt=Date\.now\(\);var revision=malAuthRevision/);
+  assert.match(source, /await malReadSessionWithRetry\(\);if\(revision!==malAuthRevision\)return/);
+  assert.match(source, /await load\(true\);if\(revision!==malAuthRevision\|\|!me\|\|me\.id!==next\.id\)return/);
+});
