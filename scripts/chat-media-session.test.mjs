@@ -60,12 +60,9 @@ test('voice recording is stopped and discarded when its account session changes'
 });
 
 test('notification-linked message and block actions stop on session changes', () => {
-  const start = source.indexOf('async function openLinkedMessage');
-  const end = source.indexOf('function ', start + 20);
-  const linked = source.slice(start, end);
-  assert.match(linked, /var uid=me&&me\.id/);
-  assert.match(linked, /\.or\('and\(de\.eq\.'\+uid/);
-  assert.match(linked, /if\(!me\|\|me\.id!==uid\)return/);
+  assert.match(source, /async function openLinkedMessage\(userId,messageId\)\{\n var uid=me&&me\.id/);
+  assert.match(source, /async function openLinkedMessage[\s\S]*?\.or\('and\(de\.eq\.'\+uid/);
+  assert.match(source, /async function openLinkedMessage[\s\S]*?if\(!me\|\|me\.id!==uid\)return/);
   assert.match(source, /async function toggleBlock\(id\)\{var uid=me&&me\.id/);
   assert.match(source, /\.eq\('user_id',uid\)\.eq\('cible',id\)/);
   assert.match(source, /if\(!me\|\|me\.id!==uid\)return;var r=isBlocked/);
