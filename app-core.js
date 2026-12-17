@@ -1689,11 +1689,12 @@ async function markIncomingReceipts(rows,asRead){
  if(asRead&&document.visibilityState==='visible'){
   var ids=incoming.map(function(m){return m.id});
   var upd=await sb.from('message_receipts').update({read_at:now}).in('message_id',ids).eq('recipient_id',uid).is('read_at',null);
+  if(!me||me.id!==uid)return;
   if(upd.error)console.warn('Confirmation de lecture',upd.error);
  }
 }
 function handleReceiptEvent(payload){
- var row=payload&&payload.new;if(!row||row.sender_id!==me.id)return;
+ var row=payload&&payload.new;if(!row||!me||row.sender_id!==me.id)return;
  receiptByMessage[String(row.message_id)]=row;
  patchReceipt(row.message_id);
 }
