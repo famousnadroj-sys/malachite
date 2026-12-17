@@ -3,10 +3,26 @@
   "use strict";
   if (window.__malAiManagerUiLoaded) return;
   window.__malAiManagerUiLoaded = true;
-  var history = [], busy = false, dashboardBusy = false, lastDashboard = null, lastDashboardAt = 0;
+  var history = [], busy = false, dashboardBusy = false, operationsBusy = false, reviewBusy = false, lastDashboard = null, lastDashboardAt = 0;
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function malAiInvoke(body, timeoutMs) {
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var options = {body:body};
+    if (controller) options.signal = controller.signal;
+    var request = sb.functions.invoke("malachite-ai-manager", options);
+    var timer = null;
+    var timeout = new Promise(function (_, reject) {
+      timer = window.setTimeout(function () {
+        if (controller) controller.abort();
+        reject(new Error("Le service de gestion ne répond pas. Réessaie."));
+      }, timeoutMs || 15000);
+    });
+    return Promise.race([Promise.resolve(request), timeout]).finally(function () {
+      if (timer !== null) window.clearTimeout(timer);
     });
   }
   function metric(label, value, hint, icon) {
@@ -55,7 +71,7 @@
     }
     dashboardBusy = true;
     try {
-      var result = await sb.functions.invoke("malachite-ai-manager", {body:{action:"dashboard"}});
+      var result = await malAiInvoke({action:"dashboard"},12000);
       if (result.error) {
         var detail = result.data && result.data.error;
         if (state) state.innerHTML = '<i class="bad"></i><span>'+esc(detail === "admin_only" ? "Accès réservé à l’administrateur." : "Indicateurs indisponibles. Vérifie la connexion.")+'</span>';
@@ -117,7 +133,7 @@
     history.push({role:"user",text:message}); input.value = ""; renderMessages();
     try {
       var conversation = history.slice(-9,-1).map(function(m){return {role:m.role==="assistant"?"model":"user",text:m.text}});
-      var result = await sb.functions.invoke("malachite-ai-manager", {body:{action:"chat",message:message,history:conversation}});
+      var result = await malAiInvoke({action:"chat",message:message,history:conversation},45000);
       var detail = result.data && result.data.error;
       if (result.error && !detail && result.error.context && typeof result.error.context.clone === "function") {
         try { var errorPayload = await result.error.context.clone().json(); detail = errorPayload && errorPayload.error; } catch (_) {}
@@ -142,10 +158,11 @@
 
   window.malAiLoadOperations = async function () {
     var root=document.getElementById("malAiOperations");
-    if(!root || !window.sb || !sb.functions || !sb.functions.invoke) return;
+    if(operationsBusy || !root || !window.sb || !sb.functions || !sb.functions.invoke) return;
+    operationsBusy=true;
     root.innerHTML='<p class="mal-ai-loading">Actualisation des dossiers…</p>';
     try{
-      var result=await sb.functions.invoke("malachite-ai-manager",{body:{action:"operations"}});
+      var result=await malAiInvoke({action:"operations"},15000);
       if(result.error || !result.data || !result.data.operations) throw new Error("Dossiers non accessibles. Vérifie la connexion administrateur.");
       var o=result.data.operations;
       function group(title,rows,render){
@@ -165,12 +182,15 @@
       var stamp=document.getElementById("malAiUpdated");
       if(stamp)stamp.textContent="Dossiers actualisés à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
     }catch(e){root.innerHTML='<p class="mal-ai-error">'+esc(e.message||"Erreur de chargement des dossiers.")+'</p>';}
+    finally { operationsBusy=false; }
   };
 
   window.malAiReviewTask = async function(taskId, decision) {
+    if (reviewBusy) return;
     if (!window.sb || !sb.functions || !sb.functions.invoke) { window.alert("Connexion administrateur indisponible."); return; }
+    reviewBusy=true;
     try {
-      var result = await sb.functions.invoke("malachite-ai-manager",{body:{action:"review_task",task_id:Number(taskId),decision:decision}});
+      var result = await malAiInvoke({action:"review_task",task_id:Number(taskId),decision:decision},15000);
       if (result.error || !result.data || !result.data.ok) {
         var reason=result.data&&result.data.error;
         window.alert(reason==="task_not_reviewable"?"Ce dossier a déjà été traité.":"Impossible de valider ce dossier. Actualise et réessaie.");
@@ -179,6 +199,7 @@
       window.alert(decision==="approve"?"Brouillon approuvé. Le travailleur Malachite l’enregistrera dans le dossier support lors de son prochain passage.":"Dossier refusé.");
       window.malAiLoadOperations();
     } catch (_) { window.alert("Erreur de connexion lors de la validation."); }
+    finally { reviewBusy=false; }
   };
   var originalDraw = window.draw;
   if (typeof originalDraw === "function") {
