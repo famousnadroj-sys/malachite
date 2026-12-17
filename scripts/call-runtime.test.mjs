@@ -245,7 +245,7 @@ test("server call-status polling cannot clear or mutate a replacement session", 
   const calls = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
   assert.match(calls, /function startCallStatusPolling\(id\)\{\s*var uid=me&&me\.id;if\(!uid\|\|!callState\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)return;\s*if\(callStatusPollTimer\)clearInterval\(callStatusPollTimer\);\s*var busy=false,timer=null/);
   assert.match(calls, /if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)\{if\(timer!==null\)clearInterval\(timer\);if\(callStatusPollTimer===timer\)callStatusPollTimer=null;return\}/);
-  assert.match(calls, /var current=await sb\.from\('call_sessions'\)[\s\S]*?if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)return;/);
+  assert.match(calls, /var current=await malCallBoundedRequest\(sb\.from\('call_sessions'\)[\s\S]*?if\(!me\|\|me\.id!==uid\|\|!callState\|\|callState\.id!==id\|\|\(callState\.caller_id!==uid&&callState\.callee_id!==uid\)\)return;/);
   assert.match(calls, /finally\{if\(me&&me\.id===uid&&callState&&callState\.id===id&&\(callState\.caller_id===uid\|\|callState\.callee_id===uid\)\)busy=false\}/);
 });
 
