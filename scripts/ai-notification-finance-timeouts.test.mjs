@@ -35,9 +35,9 @@ test('notification creation, opening and read mutations all have finite deadline
   assert.match(ux, /if\(result\.error\)\{\s*row\.read_at\s*=\s*null;/);
 });
 
-test('notification inbox refresh and member announcements cannot hang', () => {
-  assert.match(ux, /AbortSignal\.timeout\(15000\)/);
-  assert.match(ux, /query\.abortSignal\(notificationSignal\)/);
-  assert.match(ux, /malBoundedRequest\(window\.sb\.rpc\('publish_user_announcement'/);
+test('notification inbox refresh and member announcements cannot hang on older browsers', () => {
+  assert.match(ux, /malBoundedRequest\\(window\\.sb\\.from\\('user_notifications'\\)[\\s\\S]*?15000,'Chargement des notifications'[\\s\\S]*?malBoundedRequest\\(window\\.sb\\.from\\('user_notifications'\\)[\\s\\S]*?15000,'Comptage des notifications'/);
+  assert.doesNotMatch(ux, /AbortSignal\\.timeout\\(15000\\)/);
+  assert.match(ux, /malBoundedRequest\\(window\\.sb\\.rpc\\('publish_user_announcement'/);
   assert.match(ux, /15000,'Publication de l’annonce'/);
 });
