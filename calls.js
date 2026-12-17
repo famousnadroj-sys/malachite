@@ -205,7 +205,7 @@ function dismissIncoming(id){
     if(!me||me.id!==uid)throw new Error('La session a changé. Recommence l’activation des notifications.');
     alert('Notifications d’appel activées sur cet appareil. Android peut encore limiter les alertes si les notifications du navigateur sont coupées.');
     return true;
-   }catch(error){console.error('Activation des notifications d’appel',error);alert('Notifications d’appel non activées : '+(error&&error.message||'erreur inconnue'));return false}
+   }catch(error){if(!me||me.id!==uid)return false;console.error('Activation des notifications d’appel',error);alert('Notifications d’appel non activées : '+(error&&error.message||'erreur inconnue'));return false}
   };
  function startInbox(){
   if(!CALL_PROVIDER_ENABLED)return false;
@@ -992,20 +992,20 @@ async function startPaymentRealtime(){
   finally{callCenterBusy=false}
  }
  async function callCenterGet(id,expectedUid){var uid=expectedUid||me&&me.id;if(!uid||!me||me.id!==uid||!id)throw new Error('Session utilisateur absente.');var r=await sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,created_at,expires_at,ended_at').eq('id',id).maybeSingle();if(!me||me.id!==uid)throw new Error('La session a changé. Actualise la liste des appels.');if(r.error)throw r.error;if(!r.data)throw new Error('Cet appel n’est plus accessible.');return r.data}
- window.malCallCenterAnswer=async function(id){var uid=me&&me.id;try{if(!uid)throw new Error('Session utilisateur absente.');if(!(await refreshCallProviderStatus(true)))throw new Error('Le fournisseur d’appels est temporairement indisponible.');if(!me||me.id!==uid)return;var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.callee_id!==uid||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');incoming=row;await acceptIncoming()}catch(e){alert('Impossible de répondre : '+(e.message||'erreur réseau'));loadCallCenter()}};
- window.malCallCenterReject=async function(id){var uid=me&&me.id;try{if(!uid)throw new Error('Session utilisateur absente.');var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.callee_id!==uid||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');var r=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'rejected'});if(!me||me.id!==uid)return;if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);closeUI();loadCallCenter()}catch(e){alert('Impossible de refuser : '+(e.message||'erreur réseau'))}};
+ window.malCallCenterAnswer=async function(id){var uid=me&&me.id;try{if(!uid)throw new Error('Session utilisateur absente.');if(!(await refreshCallProviderStatus(true)))throw new Error('Le fournisseur d’appels est temporairement indisponible.');if(!me||me.id!==uid)return;var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.callee_id!==uid||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');incoming=row;await acceptIncoming()}catch(e){if(!me||me.id!==uid)return;alert('Impossible de répondre : '+(e.message||'erreur réseau'));loadCallCenter()}};
+ window.malCallCenterReject=async function(id){var uid=me&&me.id;try{if(!uid)throw new Error('Session utilisateur absente.');var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.callee_id!==uid||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');var r=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'rejected'});if(!me||me.id!==uid)return;if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);closeUI();loadCallCenter()}catch(e){if(!me||me.id!==uid)return;alert('Impossible de refuser : '+(e.message||'erreur réseau'))}};
  window.malCallCenterResume=async function(id){
   var uid=me&&me.id;if(!uid)return;
   if(callState||callBusy){alert('Un autre appel est déjà ouvert. Termine-le avant de reprendre celui-ci.');return}
   try{if(!(await refreshCallProviderStatus(true)))throw new Error('Le fournisseur d’appels est temporairement indisponible.');if(!me||me.id!==uid)return;var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.caller_id!==uid&&row.callee_id!==uid)throw new Error('Cet appel n’appartient plus à cette session.');if(row.status!=='accepted'||Date.parse(row.expires_at)<=Date.now())throw new Error('Cette session a expiré. Termine-la puis relance un appel depuis la conversation.');callMicManuallyChanged=false;callBusy=true;callState={id:row.id,caller:row.caller_id===me.id,caller_id:row.caller_id,callee_id:row.callee_id,mode:row.mode,room:row.room,status:row.status};await watchAcceptedCall(callState);if(callState&&callState.id===id)await joinJitsi(callState)}
-  catch(e){console.error('Reprise d’appel Malachite',e);if(callState&&callState.id===id)await finishCall(true);alert('Impossible de reprendre : '+(e.message||'erreur réseau'))}
+  catch(e){if(!me||me.id!==uid){if(callState&&callState.id===id)await finishCall(false);return}console.error('Reprise d’appel Malachite',e);if(callState&&callState.id===id)await finishCall(true);alert('Impossible de reprendre : '+(e.message||'erreur réseau'))}
   finally{callBusy=false}
  };
  window.malCallCenterEnd=async function(id){
   var uid=me&&me.id;if(!uid)return;
   if(!confirm('Terminer cet appel et libérer la session ?'))return;if(!me||me.id!==uid)return;
   try{if(callState&&callState.id===id)await finishCall(true);else{var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.caller_id!==uid&&row.callee_id!==uid)throw new Error('Cet appel n’appartient plus à cette session.');if(['pending','accepted'].indexOf(row.status)<0){loadCallCenter();return}var r=await sb.rpc('update_my_call_session_status',{p_id:id,p_status:'ended'});if(!me||me.id!==uid)return;if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);if(document.getElementById('malCallOverlay'))closeUI()}await loadCallCenter()}
-  catch(e){alert('Impossible de fermer cet appel côté serveur : '+(e.message||'erreur réseau')+'. Réessaie après reconnexion.')}
+  catch(e){if(!me||me.id!==uid)return;alert('Impossible de fermer cet appel côté serveur : '+(e.message||'erreur réseau')+'. Réessaie après reconnexion.')}
  };
  window.addEventListener('visibilitychange',function(){if(!document.hidden&&tab==='calls'&&me)loadCallCenter()});
  var callCenterStyle=document.createElement('style');
