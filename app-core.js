@@ -259,6 +259,7 @@ async function loadOlderMessages(){
 
 async function ensureSignupProfile(user,metadata){
  var md=metadata||user.user_metadata||{},age=Number(md.age),uid=user.id;
+ if(!me||me.id!==uid)throw new Error('La session a changé pendant la création du profil.');
  if(!md.malachite_consent||!md.prenom||!Number.isInteger(age)||age<18||age>100)return null;
  var isPrivate=md.profile_visibility==='private',photos=[],uploaded='';
  try{
@@ -269,6 +270,7 @@ async function ensureSignupProfile(user,metadata){
    uploaded=uid+'/profile-initial.'+ext;
    var up=await sb.storage.from('profile-photos').upload(uploaded,file,{contentType:file.type,upsert:true});
    if(up.error)throw up.error;
+   if(!me||me.id!==uid)throw new Error('La session a changé pendant le transfert de la photo.');
    photos=[uploaded];
   }
   var privateFields={age:age,genre:md.genre||'H',commune:md.commune||'Lubumbashi',quartier:md.quartier||'',profession:md.profession||'',bio:md.bio||'',interets:[],photos:photos,prompts:[]};
@@ -276,11 +278,12 @@ async function ensureSignupProfile(user,metadata){
   var pub={id:uid,username:md.username||null,prenom:md.prenom,age:isPrivate?null:age,genre:isPrivate?null:(md.genre||'H'),commune:isPrivate?null:(md.commune||'Lubumbashi'),quartier:isPrivate?null:(md.quartier||''),profession:isPrivate?null:(md.profession||''),bio:isPrivate?null:(md.bio||''),interets:[],photos:isPrivate?photos.slice(0,1):photos,prompts:[],profile_private:isPrivate};
   var privData={nom_complet:md.nom_complet||md.prenom,adresse:'',telephone:md.telephone||user.phone||'',profile_age:age,prefs:prefs};
   var saved=await sb.rpc('save_my_profile',{p_profile:pub,p_private:privData});
+  if(!me||me.id!==uid)throw new Error('La session a changé pendant l’enregistrement du profil.');
   if(saved.error||!saved.data||saved.data.id!==uid)throw new Error(saved.error?saved.error.message:'La base n’a pas confirmé le profil.');
   pendingSignupPhoto=null;pendingProfileFile=null;pendingSignupEmail='';signupDraft={};
   return {profile:saved.data,privateData:privData};
  }catch(err){
-  if(uploaded){try{await sb.storage.from('profile-photos').remove([uploaded])}catch(cleanup){}}
+  if(uploaded&&me&&me.id===uid){try{await sb.storage.from('profile-photos').remove([uploaded])}catch(cleanup){}}
   console.warn('Création initiale du profil Malachite non confirmée',err);
   throw err;
  }
@@ -1138,7 +1141,7 @@ function pour(){var pr=mine&&mine.prefs;if(!mine)return '';if(!pr||!Object.keys(
 function chips(c,list,sel){var selected=Array.isArray(sel)?sel:[];return (Array.isArray(list)?list:[]).map(function(x){return '<label class="lg chp"><input type="checkbox" class="'+c+'" value="'+x+'"'+(selected.indexOf(x)>-1?' checked':'')+'><span>'+x+'</span></label>'}).join('')}
 function vals(c){return [].slice.call(document.querySelectorAll('.'+c+':checked')).map(function(x){return x.value})}
 function prefsBox(){if(!mine)return '<div class="box" style="margin-top:14px">Enregistre d’abord ton profil, puis dis-nous qui tu cherches 💘</div>';var r=mine.prefs&&typeof mine.prefs==='object'?mine.prefs:{};r=Object.assign({},r,{communes:Array.isArray(r.communes)?r.communes:[],ints:Array.isArray(r.ints)?r.ints:[],rel:Array.isArray(r.rel)?r.rel:[]});return '<h2>💘 Mes préférences</h2><div class="box list"><p class="note" style="margin:0">Dis qui tu cherches : le site classe automatiquement les profils qui te correspondent.</p><div class="g2"><label>Je cherche<select id="xg"><option value="">Peu importe</option><option value="F"'+(r.genre=='F'?' selected':'')+'>Une femme</option><option value="H"'+(r.genre=='H'?' selected':'')+'>Un homme</option></select></label><label>Âge (min – max)<span class="pw"><input id="xa" type="number" inputmode="numeric" value="'+esc(r.amin||18)+'"><input id="xb" type="number" inputmode="numeric" value="'+esc(r.amax||60)+'"></span></label></div><b style="font-size:14px">Communes</b><div>'+chips('xc',COM,r.communes)+'</div><b style="font-size:14px">Ce qu’elle ou il aime</b><div>'+chips('xi',INT,r.ints)+'</div><b style="font-size:14px">Type de relation</b><div>'+chips('xr',REL,r.rel)+'</div><label>Décris la personne idéale (avec tes mots)<textarea id="xd" rows="3" maxlength="300" placeholder="Ex. quelqu’un de sérieux, qui aime voyager et la musique">'+esc(r.desc)+'</textarea></label><button class="b1" onclick="savePrefs()">🔎 Trouver mes profils compatibles</button></div>'}
-async function savePrefs(){var pr={genre:$('xg').value,amin:+$('xa').value||18,amax:+$('xb').value||99,communes:vals('xc'),ints:vals('xi'),rel:vals('xr'),desc:$('xd').value.trim()};var r=await sb.rpc('update_my_preferences',{p_preferences:pr});if(r.error||!r.data){msg='Préférences non enregistrées : '+(r.error?r.error.message:'réponse non confirmée');return draw()}priv.prefs=r.data;mine.prefs=r.data;await loadMatchData();radar()}
+async function savePrefs(){var uid=me&&me.id;if(!uid)return;var pr={genre:$('xg').value,amin:+$('xa').value||18,amax:+$('xb').value||99,communes:vals('xc'),ints:vals('xi'),rel:vals('xr'),desc:$('xd').value.trim()};var r=await sb.rpc('update_my_preferences',{p_preferences:pr});if(!me||me.id!==uid)return;if(r.error||!r.data){msg='Préférences non enregistrées : '+(r.error?r.error.message:'réponse non confirmée');return draw()}priv.prefs=r.data;mine.prefs=r.data;await loadMatchData();if(!me||me.id!==uid)return;radar()}
 function radar(){var n=others().filter(function(p){return fit(mine.prefs,p)>=60}).length,d=document.createElement('div');d.className='wel';d.innerHTML='<div><div class="rdr"><i></i><i></i><i></i><span>💘</span></div><h2 id="rt">Recherche de personnes compatibles…</h2></div>';document.body.appendChild(d);setTimeout(function(){var t=$('rt');if(!t)return;if(!n){t.textContent='Personne pour l’instant. Invite tes amis !';return}t.innerHTML='🎉 <b id="cn">0</b> personne'+(n>1?'s te correspondent':' te correspond')+' !';var i=0,iv=setInterval(function(){i++;var c=$('cn');if(c)c.textContent=i;if(i>=n)clearInterval(iv)},140);hearts()},1700);setTimeout(function(){d.remove();go('home')},4300)}
 var allMsgs=[],lastMsgId=0,pollInit=false,rseen=null,mset=null,swr=null,seen={},notified={};try{seen=JSON.parse(localStorage.getItem('seen')||'{}')}catch(e){}
 function markSeen(id){
@@ -1790,27 +1793,29 @@ function moi(){try{var m=mine||profileDraft||{};function o(a,v){return a.map(fun
  return accountIdentityCard()+'<h2>Construisons ton profil</h2><p class="note">Tes informations sont enregistrées sur ton compte. Tu pourras les modifier quand tu veux.</p>'+malSafeProfilePart('avatar',malAvatarPanel)+malSafeProfilePart('membres bloqués',blockedPanel)+'<div class="box list"><div style="text-align:center"><div class="av" id="malProfilePhotoPreview" style="width:110px;height:110px;margin:0 auto 10px;font-size:40px;'+((pendingProfilePreview||phUrls[0])?'background-image:url('+esc(pendingProfilePreview||phUrls[0])+')':'')+'">'+((pendingProfilePreview||phUrls[0])?'':'📷')+'</div><label class="btn b1" style="position:relative;overflow:hidden">📷 '+(pendingProfileFile?'Photo prête à enregistrer':(ph.length?'Ajouter une autre photo':'Ajouter ma photo de profil'))+'<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="position:absolute;inset:0;opacity:0;width:100%;height:100%" onchange="stageProfilePhoto(this)"></label><div class="ph" style="justify-content:center;margin-top:8px">'+phUrls.map(function(u,i){return '<div><img alt="" src="'+esc(u)+'"><br><button style="padding:3px 8px;font-size:12px" onclick="rm('+i+')">Retirer</button></div>'}).join('')+'</div><div id="malProfileMsg" class="note" style="color:var(--pink)">'+esc(msg)+'</div></div><label>Prénom<input id="pn" value="'+esc(m.prenom)+'"></label><label>Nom d’utilisateur de connexion<input id="pu" autocomplete="username" value="'+esc(m.username||((me.user_metadata&&me.user_metadata.username)||''))+'" placeholder="ex. nadroj_01"><small>Unique · 3 à 24 lettres, chiffres ou _ · facultatif</small></label><div class="g2"><label>Âge<input id="pa" type="number" inputmode="numeric" value="'+esc(m.age)+'"></label><label>Profession<input id="pj" value="'+esc(m.profession)+'"></label></div><div class="g2"><label>Je suis<select id="pg"><option value="H"'+(m.genre=='H'?' selected':'')+'>Un homme</option><option value="F"'+(m.genre=='F'?' selected':'')+'>Une femme</option></select></label><label>Commune<select id="pc">'+o(['Lubumbashi','Kampemba','Katuba','Kenya','Ruashi','Annexe','Golf','Bel-Air','Autre'],m.commune)+'</select></label></div><label>Quartier / avenue<input id="pqtr" value="'+esc(m.quartier)+'" placeholder="Ex. Golf, Bel-Air, quartier..."></label><label>Centres d’intérêt (sépare par des virgules)<input id="pi" value="'+esc((Array.isArray(m.interets)?m.interets:[]).filter(function(x){return typeof x==='string'&&x.indexOf('🗣')<0}).join(', '))+'"></label><div><b style="font-size:14px">Langues parlées</b><div style="margin-top:4px">'+['Français','Swahili','Lingala','Kikongo','Tshiluba','Anglais'].map(function(l){return '<label class="lg"><input type="checkbox" class="lgc" value="'+l+'"'+((Array.isArray(m.interets)?m.interets:[]).indexOf('🗣 '+l)>-1?' checked':'')+'> '+l+'</label>'}).join('')+'</div></div><label>Ma biographie<textarea id="pb" rows="4" maxlength="300">'+esc(m.bio)+'</textarea></label>'+pq()+profilePrivacyControl()+'<h3 style="margin:6px 0 0">Informations privées</h3><p class="note" style="margin:0">Visibles par toi seulement.</p><label>Nom complet<input id="pnm" value="'+esc(priv.nom_complet||m.nom_complet)+'"></label><label>Adresse<input id="pad" value="'+esc(priv.adresse)+'"></label><label>Téléphone<input id="ptl" type="tel" value="'+esc(priv.telephone)+'"></label><label style="display:flex;gap:8px;font-weight:400"><input type="checkbox" id="pok" style="width:auto"'+((mine||(me&&me.user_metadata&&me.user_metadata.malachite_consent))?' checked':'')+'> Je confirme avoir 18 ans ou plus et accepte les règles de respect.</label><button class="b1" onclick="save()">Enregistrer mon profil</button>'+(mine?'<button onclick="profileEditing=false;draw()">Annuler les modifications</button>':'')+'<button onclick="out()">Me déconnecter</button></div>'+malSafeProfilePart('préférences',prefsBox)+malSafeProfilePart('avis',avisBox);
 }catch(renderError){console.error('Rendu de l’espace personnel isolé',renderError&&renderError.stack||renderError);var identity='';try{identity=accountIdentityCard()}catch(identityError){console.error('Carte du compte indisponible',identityError)}var safeName='Mon profil';try{safeName=esc((mine&&mine.prenom)||(profileDraft&&profileDraft.prenom)||'Mon profil')}catch(_){}return identity+'<section class="card" role="alert"><h2>Mon espace</h2><p>Ton profil est conservé. Une rubrique a rencontré un problème ; ton compte reste accessible.</p><b>'+safeName+'</b><button class="b1" type="button" onclick="go(\'me\',true)">Recharger mon espace</button></section>';}
 }
-async function persistProfilePhotoList(next){
- var isPrivate=!!mine.profile_private,basePrefs=Object.assign({},priv.prefs||mine.prefs||{}),hidden=Object.assign({},basePrefs.profile_private||{});
+async function persistProfilePhotoList(next,expectedUid){
+ var uid=expectedUid||me&&me.id,profile=mine;if(!uid||!me||me.id!==uid||!profile||profile.id!==uid)throw new Error('La session du profil a changé.');
+ var isPrivate=!!profile.profile_private,basePrefs=Object.assign({},priv.prefs||mine.prefs||{}),hidden=Object.assign({},basePrefs.profile_private||{});
  hidden.age=mine.age;hidden.genre=mine.genre;hidden.commune=mine.commune;hidden.quartier=mine.quartier;hidden.profession=mine.profession;hidden.bio=mine.bio;hidden.interets=mine.interets||[];hidden.prompts=mine.prompts||[];hidden.photos=next.slice();
  var prefs=Object.assign({},basePrefs,{profile_visibility:{mode:isPrivate?'private':'public'},profile_private:hidden});
- var pub={id:me.id,prenom:mine.prenom,age:isPrivate?null:mine.age,genre:isPrivate?null:mine.genre,commune:isPrivate?null:mine.commune,quartier:isPrivate?null:mine.quartier,profession:isPrivate?null:mine.profession,bio:isPrivate?null:mine.bio,interets:isPrivate?[]:(mine.interets||[]),photos:isPrivate?next.slice(0,1):next,prompts:isPrivate?[]:(mine.prompts||[]),profile_private:isPrivate};
- var privRow={nom_complet:priv.nom_complet||'',adresse:priv.adresse||'',telephone:priv.telephone||'',profile_age:mine.age,prefs:prefs};
- var r=await sb.rpc('save_my_profile',{p_profile:pub,p_private:privRow});if(r.error||!r.data)throw new Error(r.error?r.error.message:'Sauvegarde non confirmée');
- priv.prefs=prefs;mine=Object.assign({},r.data,hidden,{id:me.id,photos:next.slice(),prefs:prefs,profile_private:isPrivate});await resolveProfilePhotos(mine);ph=next.slice();phUrls=(mine.photoUrls||[]).slice();
- var ix=profs.findIndex(function(x){return x.id===me.id});if(ix>=0)profs[ix]=mine;else profs.push(mine);
+ var pub={id:uid,prenom:profile.prenom,age:isPrivate?null:profile.age,genre:isPrivate?null:profile.genre,commune:isPrivate?null:profile.commune,quartier:isPrivate?null:profile.quartier,profession:isPrivate?null:profile.profession,bio:isPrivate?null:profile.bio,interets:isPrivate?[]:(profile.interets||[]),photos:isPrivate?next.slice(0,1):next,prompts:isPrivate?[]:(profile.prompts||[]),profile_private:isPrivate};
+ var privRow={nom_complet:priv.nom_complet||'',adresse:priv.adresse||'',telephone:priv.telephone||'',profile_age:profile.age,prefs:prefs};
+ var r=await sb.rpc('save_my_profile',{p_profile:pub,p_private:privRow});if(!me||me.id!==uid)throw new Error('La session a changé pendant la sauvegarde des photos.');if(r.error||!r.data)throw new Error(r.error?r.error.message:'Sauvegarde non confirmée');
+ priv.prefs=prefs;mine=Object.assign({},r.data,hidden,{id:uid,photos:next.slice(),prefs:prefs,profile_private:isPrivate});await resolveProfilePhotos(mine);if(!me||me.id!==uid)return;ph=next.slice();phUrls=(mine.photoUrls||[]).slice();
+ var ix=profs.findIndex(function(x){return x.id===uid});if(ix>=0)profs[ix]=mine;else profs.push(mine);
 }
 async function up(el){
- var f=el.files&&el.files[0];if(!f)return;
- if(!me||!mine){msg='Enregistre d’abord ton profil.';return draw()}
+ var uid=me&&me.id,profile=mine,f=el.files&&el.files[0];if(!f)return;
+ if(!uid||!me||!profile||profile.id!==uid){msg='Enregistre d’abord ton profil.';return draw()}
  if(ph.length>=3){msg='3 photos maximum.';return draw()}
  if(['image/jpeg','image/png','image/webp','image/gif'].indexOf(f.type)<0||f.size>5e6){msg='Choisis une image JPEG, PNG, WebP ou GIF de 5 Mo maximum.';return draw()}
- var ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[f.type],path=me.id+'/'+Date.now()+'.'+ext;
+ var ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[f.type],path=uid+'/'+Date.now()+'.'+ext;
  var upload=await sb.storage.from('profile-photos').upload(path,f,{contentType:f.type,upsert:false});
+ if(!me||me.id!==uid)return;
  if(upload.error){msg='Photo non envoyée : '+upload.error.message;return draw()}
  var next=ph.concat([path]);
- try{await persistProfilePhotoList(next);msg='Photo ajoutée à ton profil ✔';draw()}
- catch(e){await sb.storage.from('profile-photos').remove([path]);msg='Photo non associée : '+e.message;draw()}
+ try{await persistProfilePhotoList(next,uid);if(!me||me.id!==uid)return;msg='Photo ajoutée à ton profil ✔';draw()}
+ catch(e){if(!me||me.id!==uid)return;await sb.storage.from('profile-photos').remove([path]);if(!me||me.id!==uid)return;msg='Photo non associée : '+e.message;draw()}
 }
 async function rm(i){
  var path=ph[i];if(!path)return;if(ph.length<=1){msg='Garde au moins une photo de profil visible.';return draw()}
