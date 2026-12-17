@@ -35,6 +35,7 @@ jobs:
           node --test scripts/avatar-ui-request-timeouts.test.mjs
           node --test scripts/avatar-admin-push-timeouts.test.mjs
           node --test scripts/auth-chat-match-admin-request-timeouts.test.mjs
+          node --test scripts/ai-notification-finance-timeouts.test.mjs
           node --test scripts/i18n-storage-access.test.mjs
           node --test scripts/settings-storage-access.test.mjs
           node --test scripts/copilot-observer-lifecycle.test.mjs
