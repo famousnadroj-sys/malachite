@@ -779,6 +779,7 @@ async function sendChatMediaFast(file,opts){
  var uid=me&&me.id,target=open;if(!uid||!target||!file)return;
  if(target===uid){setChatUploadStatus('Choisis une conversation avec un autre membre.');return}
  var localUrl='',temp=null,path=opts.path,uploaded=false,row=null;
+ function discardPending(){if(temp)msgs=msgs.filter(function(m){return m.id!==temp.id});if(localUrl){URL.revokeObjectURL(localUrl);localUrl=''}}
  try{
   localUrl=URL.createObjectURL(file);
   temp={id:'pending-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),de:uid,a:target,texte:opts.text,media_type:opts.type,media_url:path,display_url:localUrl,_local_preview:localUrl,created_at:new Date().toISOString(),_pending:true};
@@ -792,23 +793,23 @@ async function sendChatMediaFast(file,opts){
   var uploadFile=file,uploadMime=opts.mime;
   if(opts.optimizeImage){
    setChatUploadStatus('Optimisation de la photo…');
-   var optimized=await compressChatImage(file);if(!me||me.id!==uid){if(localUrl)URL.revokeObjectURL(localUrl);return null}uploadFile=optimized.file;uploadMime=optimized.mime||uploadMime;
+   var optimized=await compressChatImage(file);if(!me||me.id!==uid){discardPending();return null}uploadFile=optimized.file;uploadMime=optimized.mime||uploadMime;
    if(optimized.ext)path=path.replace(/\.[^.]+$/,'.'+optimized.ext);
    temp.media_url=path;
   }
   await uploadChatAsset(path,uploadFile,uploadMime,uid);uploaded=true;
-  if(!me||me.id!==uid){if(localUrl)URL.revokeObjectURL(localUrl);return null}
+  if(!me||me.id!==uid){discardPending();return null}
   setChatUploadStatus('Enregistrement du message…');
   if(target===uid)throw new Error('self_message_blocked');
   var result=await malChatRequest(sb.from('messages').insert({de:uid,a:target,texte:opts.text,media_url:path,media_type:opts.type}).select('*').single(),15000);
   if(result.error){
-   if(!me||me.id!==uid){if(localUrl)URL.revokeObjectURL(localUrl);return null}
+   if(!me||me.id!==uid){discardPending();return null}
    var recovery=await malChatRequest(sb.from('messages').select('*').eq('de',uid).eq('a',target).eq('media_url',path).order('id',{ascending:false}).limit(1).maybeSingle(),10000);
-   if(!me||me.id!==uid){if(localUrl)URL.revokeObjectURL(localUrl);return null}
+   if(!me||me.id!==uid){discardPending();return null}
    if(recovery.error||!recovery.data)throw result.error;
    row=recovery.data;
   }else row=result.data;
-  if(!me||me.id!==uid||open!==target){if(localUrl)URL.revokeObjectURL(localUrl);return row}
+  if(!me||me.id!==uid||open!==target){discardPending();return row}
   row.display_url=localUrl;row._local_preview=localUrl;
   var existingIndex=msgs.findIndex(function(m){return m.id!=null&&String(m.id)===String(row.id)});
   var pendingIndex=msgs.findIndex(function(m){return temp&&m.id===temp.id});
@@ -834,8 +835,8 @@ async function sendChatMediaFast(file,opts){
   setTimeout(function(){if(me&&me.id===uid&&open===target)setChatUploadStatus('')},1800);
   return row;
  }catch(error){
-  if(localUrl)URL.revokeObjectURL(localUrl);
-  if(!me||me.id!==uid)return null
+  if(!me||me.id!==uid){discardPending();return null}
+  if(localUrl)URL.revokeObjectURL(localUrl)
   if(open===target){
    msgs=msgs.filter(function(m){return !temp||m.id!==temp.id});
    var node=temp?document.querySelector('[data-message-id="'+temp.id+'"]'):null;if(node)node.remove();
