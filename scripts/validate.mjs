@@ -1564,7 +1564,7 @@ if (!html.includes('malachite-avatar-ui.js?v=20261217-storage-fallback-v1') ||
 }
 
 const paymentConfigSource = fs.readFileSync('app-core.js', 'utf8');
-if (!paymentConfigSource.includes("window.MAL_PAYMENTS_ENABLED===true?sb.from('config').select('cle,valeur').in('cle',['airtel','orange']):Promise.resolve({data:[],error:null})")) {
+if (!paymentConfigSource.includes("window.MAL_PAYMENTS_ENABLED===true?malRequestResult(sb.from('config').select('cle,valeur').in('cle',['airtel','orange']),8000,'Chargement de la configuration'):Promise.resolve({data:[],error:null})")) {
   throw new Error('Payment destination numbers must not be fetched while payment intake is disabled.');
 }
 
