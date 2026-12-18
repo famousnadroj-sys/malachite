@@ -1189,11 +1189,56 @@ function matchExperience(){
 async function openReceivedLikes(){
  if(matchLikesBusy)return;matchLikesBusy=true;
  try{
+  var uid=me&&me.id;
   var r=await malBoundedRequest(sb.rpc('match_received_likes'),10000,'Chargement des likes reçus');if(r.error)throw r.error;
-  receivedLikesData=r.data||{};var ids=receivedLikesData.ids||[],rows=ids.map(function(id){return prof(id)}).filter(Boolean);
+  if(!me||me.id!==uid)return;
+  receivedLikesData=r.data||{};
+  var ids=Array.isArray(receivedLikesData.ids)?receivedLikesData.ids.filter(Boolean):[];
+  var total=Number(receivedLikesData.total||0),visible=Number(receivedLikesData.visible||0),locked=Number(receivedLikesData.locked||0);
   var d=document.createElement('div');d.className='wel';d.style.zIndex='9999';
-  d.innerHTML='<div class="box list" style="width:min(100%,520px);max-height:82vh;overflow:auto;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><span class="ml-auth-kicker">MALACHITE MATCH</span><h2 style="margin:4px 0">Les personnes intéressées 💗</h2></div><button type="button" aria-label="Fermer" onclick="this.closest(\'.wel\').remove()">✕</button></div><p class="note">'+(receivedLikesData.premium?'Voici toutes les personnes qui ont aimé ton profil.': 'Voici un aperçu gratuit. Premium permet de consulter la liste complète.')+'</p>'+(rows.length?'<div class="list">'+rows.map(function(p){return '<button type="button" class="conv" style="text-align:left" onclick="this.closest(\'.wel\').remove();viewProf(\''+esc(p.id)+'\')">'+av(p)+'<span style="margin-left:10px"><b>'+esc(p.prenom||'Membre')+(p.age?', '+esc(p.age):'')+'</b><small class="sub" style="display:block">'+esc(p.commune||'Lubumbashi')+'</small></span><span style="margin-left:auto">Voir →</span></button>'}).join('')+'</div>':'<p class="note">Aucun like reçu pour le moment. Quand quelqu’un aimera ton profil, tu le verras ici.</p>')+(receivedLikesData.locked?'<div class="box" style="margin-top:12px"><b>'+Number(receivedLikesData.locked)+' autres personnes</b><p class="note">Passe à Premium pour découvrir toute la liste.</p><button class="b1" onclick="this.closest(\'.wel\').remove();go(\'offres\')">Découvrir Premium</button></div>':'')+'<button style="width:100%;margin-top:12px" onclick="this.closest(\'.wel\').remove()">Fermer</button></div>';
-  d.addEventListener('click',function(e){if(e.target===d)d.remove()});document.body.appendChild(d);
+  d.innerHTML='<div class="box list" style="width:min(100%,520px);max-height:82vh;overflow:auto;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><span class="ml-auth-kicker">MALACHITE MATCH</span><h2 style="margin:4px 0">Les personnes intéressées 💗</h2></div><button type="button" aria-label="Fermer" data-close>✕</button></div><p class="note">'+(receivedLikesData.premium?'Voici toutes les personnes qui ont aimé ton profil.':'Voici un aperçu gratuit. Premium permet de consulter la liste complète.')+'</p><div class="list" data-received-like-rows></div><p class="note" data-received-like-status aria-live="polite"></p><button type="button" class="b1" style="width:100%" data-received-like-more hidden>Charger plus</button>'+(locked?'<div class="box" style="margin-top:12px"><b>'+locked+' autres personnes</b><p class="note">Passe à Premium pour découvrir toute la liste.</p><button class="b1" data-upgrade>Découvrir Premium</button></div>':'')+'<button type="button" style="width:100%;margin-top:12px" data-close>Fermer</button></div>';
+  var rowsRoot=d.querySelector('[data-received-like-rows]'),status=d.querySelector('[data-received-like-status]'),moreButton=d.querySelector('[data-received-like-more]');
+  var nextIndex=0,loading=false;
+  async function loadNextBatch(){
+   if(loading||nextIndex>=ids.length)return;
+   loading=true;moreButton.disabled=true;moreButton.textContent='Chargement…';status.textContent='';
+   var batch=ids.slice(nextIndex,nextIndex+40);
+   try{
+    var byId=Object.create(null);
+    batch.forEach(function(id){var cached=prof(id);if(cached)byId[id]=cached});
+    var missing=batch.filter(function(id){return !byId[id]});
+    if(missing.length){
+     var fetched=await malBoundedRequest(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').in('id',missing),10000,'Chargement des profils aimés');
+     if(fetched.error)throw fetched.error;
+     (fetched.data||[]).forEach(function(p){
+      if(!p||!p.id)return;byId[p.id]=p;
+      if(Array.isArray(profs)){var index=profs.findIndex(function(existing){return existing&&existing.id===p.id});if(index>=0)profs[index]=p;else profs.push(p)}
+     });
+    }
+    if(!me||me.id!==uid||!document.body.contains(d))return;
+    var rows=batch.map(function(id){return byId[id]}).filter(Boolean);
+    if(rows.length){
+     rowsRoot.insertAdjacentHTML('beforeend',rows.map(function(p){return '<button type="button" class="conv" style="text-align:left" data-profile-id="'+esc(p.id)+'">'+av(p)+'<span style="margin-left:10px"><b>'+esc(p.prenom||'Membre')+(p.age?', '+esc(p.age):'')+'</b><small class="sub" style="display:block">'+esc(p.commune||'')+'</small></span><span style="margin-left:auto">Voir →</span></button>'}).join(''));
+    }else if(nextIndex===0){status.textContent='Ces profils ne sont plus accessibles. Les paramètres de confidentialité restent appliqués.'}
+    nextIndex+=batch.length;
+    moreButton.hidden=nextIndex>=ids.length;
+    if(nextIndex<ids.length)moreButton.textContent='Charger plus';
+    if(nextIndex>=ids.length&&rows.length===0&&rowsRoot.childElementCount===0)status.textContent='Aucun profil accessible pour le moment.';
+   }catch(error){
+    console.warn('Chargement des profils des likes reçus',error);
+    status.textContent='Chargement impossible pour le moment. Réessaie.';
+    moreButton.textContent='Réessayer';
+    moreButton.hidden=false;
+   }finally{
+    loading=false;moreButton.disabled=false;
+   }
+  }
+  rowsRoot.addEventListener('click',function(e){var button=e.target.closest('[data-profile-id]');if(!button)return;var id=button.getAttribute('data-profile-id');d.remove();viewProf(id)});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.closest('[data-close]'))d.remove();if(e.target.closest('[data-upgrade]')){d.remove();go('offres')}});
+  moreButton.addEventListener('click',loadNextBatch);
+  document.body.appendChild(d);
+  if(!ids.length)status.textContent=total?'Les profils ne sont plus accessibles pour le moment.':'Aucun like reçu pour le moment. Quand quelqu’un aimera ton profil, tu le verras ici.';
+  else await loadNextBatch();
  }catch(e){alert('Impossible de charger les likes reçus. Réessaie dans un instant.');console.warn('Likes reçus',e)}
  finally{matchLikesBusy=false}
 }
