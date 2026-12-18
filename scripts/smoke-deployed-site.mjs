@@ -34,7 +34,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!productionHtml.includes('app-core.js?v=20261218-discover-photo-refresh-retry-v1') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!productionHtml.includes('app-core.js?v=20261218-match-received-likes-cache-fallback-v1') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the verified v203 app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -61,7 +61,7 @@ const productionAssets = [
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v288"],
+  ["sw.js", "malachite-static-v289"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -72,7 +72,7 @@ const productionAssets = [
   ["malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v288");
+const deployedWorker = await get("sw.js", "malachite-static-v289");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -97,7 +97,7 @@ if (!navigation.includes('const isAppHome = url.pathname === scopePath || url.pa
 }
 
 
-const appCore = await get("app-core.js?v=20261218-discover-photo-refresh-retry-v1", "rpc('update_my_preferences'");
+const appCore = await get("app-core.js?v=20261218-match-received-likes-cache-fallback-v1", "rpc('update_my_preferences'");
 if (!appCore.includes('function malLoadDiscoveryExtras(uid)') || !appCore.includes('async function loadMyAvis()')) throw new Error('Moi tab must defer discovery-only loading and bound its personal reviews request.');
 if (!appCore.includes('var discoveryListPromise=') || !appCore.includes('var privateDataPromise=Promise.resolve()') && !appCore.includes('var personalResults=await Promise.allSettled([') || !appCore.includes('Ton profil personnel reste accessible.')) throw new Error('Moi must load its own profile independently of the discovery feed.');
 if (!appCore.includes("async function malReadSessionWithRetry()") || !appCore.includes("function malRetrySession()")) {
