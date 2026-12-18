@@ -71,6 +71,7 @@ test('Match compatibility data renders without waiting for optional discovery ex
 
 test('Search paginates beyond the initial 60 profiles with a stable keyset cursor', () => {
   assert.match(source, /\\.order\\('created_at',\\{ascending:false,nullsFirst:false\\}\\)\\.order\\('id',\\{ascending:false\\}\\)\\.limit\\(60\\)/);
+  assert.match(source, /searchLoadedUid=uid;searchCursor=discoveryTail\?\{created_at:discoveryTail\.created_at,id:discoveryTail\.id\}:null;searchHasMore=discoveryRows\.length===60/);
   const start = source.indexOf('async function loadMoreSearchProfiles()');
   const end = source.indexOf('\nfunction row(p)', start);
   assert.ok(start >= 0 && end > start);
