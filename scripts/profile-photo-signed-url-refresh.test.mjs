@@ -70,6 +70,7 @@ test('the same image can renew a later distinct expired URL without retrying the
   const img = { src: 'signed-url-1', dataset: {} };
   await sandbox.refreshPhoto(img, 'member-1', 0);
   assert.equal(img.src, 'signed-url-2');
+  img.onload();
   await sandbox.refreshPhoto(img, 'member-1', 0);
   assert.equal(img.src, 'signed-url-3');
   assert.equal(urls.length, 0);
