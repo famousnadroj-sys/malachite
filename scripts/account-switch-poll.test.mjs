@@ -80,6 +80,7 @@ test('conversation-list loading discards results from the previous account', asy
   const context = {
     me: { id: 'account-a' }, document: { hidden: false }, tab: 'chat', open: null,
     chatLoadBusyKeys: {}, chatLoadQueuedKeys: {}, chatListLoading: false, chatListLoadError: false,
+    chatListGeneration: 0, chatListCursorId: '', chatListHasMore: false, chatListLoadMoreBusy: false, chatListLoadMoreError: false, malNavigationGeneration: 0,
     chatCursorFor: 'old', chatCursorId: 44, chatBeforeId: 44, chatHasOlder: true, chatInitialLoading: false,
     convs: [{ o: 'account-b-existing' }], lastSig: 'new-account',
     sb: { from: () => q },
