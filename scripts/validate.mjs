@@ -102,9 +102,9 @@ if (!coreSource.includes("sb.from('messages').select('id,de,a,texte,created_at,m
     !coreSource.includes('if(!me||me.id!==uid||document.hidden)return;')) {
   throw new Error('Background message polling must be account-scoped before and after asynchronous reads.');
 }
-if (!coreSource.includes("sb.from('messages').select('de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid).order('created_at',{ascending:false}).limit(200)") ||
-    !coreSource.includes("if(!me||me.id!==uid||tab!=='chat'||open)return;")) {
-  throw new Error('Conversation list reads must be scoped to the captured account and discard stale responses.');
+if (!coreSource.includes("sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid).order('id',{ascending:false}).limit(200)") ||
+    !coreSource.includes("if(!me||me.id!==uid||tab!=='chat'||open||listGeneration!==chatListGeneration||listNavGeneration!==malNavigationGeneration)return;")) {
+  throw new Error('Conversation list reads must be scoped to the captured account, ordered by a stable message cursor, and discard stale responses.');
 }
 if (!coreSource.includes('chatListLoading?') || !coreSource.includes('chatListLoadError?') || !coreSource.includes('chatListLoading=true;chatListLoadError=false;')) {
   throw new Error('The conversation list must distinguish loading, empty and failed states.');
