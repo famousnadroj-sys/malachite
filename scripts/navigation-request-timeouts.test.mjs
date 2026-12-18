@@ -82,6 +82,7 @@ test('Search paginates beyond the initial 60 profiles with a stable keyset curso
   assert.match(loader, /malRequestResult\\(query,10000,'Chargement des profils supplémentaires'\\)/);
   assert.match(loader, /navGeneration!==malNavigationGeneration/);
   assert.match(source, /searchHasMore\\?'<button type="button" class="b1"/);
+  assert.match(source, /function go\\(t,forceRefresh\\)\\{\\s*searchLoadBusy=false/);
 });
 
 test('discovery extras and signed profile photos cannot wait forever', () => {
