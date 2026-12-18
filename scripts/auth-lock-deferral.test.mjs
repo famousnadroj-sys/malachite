@@ -51,6 +51,7 @@ function flush(queue) {
 const appSource = readFileSync(new URL("../app-core.js", import.meta.url), "utf8");
 const callsSource = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
 const appCallback = extractCallback(appSource, "sb.auth.onAuthStateChange(function(e,s){");
+const appTeardown = extractCallback(appSource, "function malTeardownMemberRuntime()");
 const appRecovery = extractCallback(appSource, "function malRecoverInitialSession(session)");
 const callsCallback = extractCallback(callsSource, "sb.auth.onAuthStateChange(function(event,session){");
 const callsNotificationStarter = "async " + extractCallback(callsSource, "async function startUserNotifications(){");
@@ -68,6 +69,11 @@ function appHarness() {
     mode: "app", open: "chat", msgs: ["old"], chatCursor: "cursor",
     chatCursorId: 2, chatCursorFor: "previous-user", lastSig: "old",
     tab: "home", fresh: false,
+    timer: null, msgReconnectTimer: null, msgChannel: null,
+    subOn: false, subUserId: null, msgRealtimeReady: false, msgReconnectAttempt: 0,
+    clearInterval(id) { effects.push(["clearInterval", id]); },
+    clearTimeout(id) { effects.push(["clearTimeout", id]); },
+    stopBackgroundTaskTimers() { effects.push(["stopBackgroundTaskTimers"]); },
     malUpdateProgressStep(percent, message) { effects.push(["progress-step", percent, message]); },
     malUpdateProgressComplete(message) { effects.push(["progress-complete", message]); },
     stopPresence() { effects.push(["stopPresence"]); },
@@ -82,6 +88,7 @@ function appHarness() {
     console: { warn() {} }, Date, Promise
   };
   context.malRecoverInitialSession = vm.runInNewContext("(" + appRecovery + ")", context);
+  context.malTeardownMemberRuntime = vm.runInNewContext("(" + appTeardown + ")", context);
   const callback = vm.runInNewContext("(" + appCallback + ")", context);
   return { callback, queue, effects, supabase, context };
 }
@@ -172,6 +179,10 @@ for (const event of ["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED", "TOKEN_REFRESHED
     flush(h.queue);
     await Promise.resolve();
     assert.ok(h.effects.length > 0, "deferred lifecycle should run");
+    if (event === "SIGNED_OUT") {
+      assert.equal(h.effects.filter(x => x[0] === "stopPresence").length, 1, "presence must be stopped exactly once");
+      assert.equal(h.effects.filter(x => x[0] === "closeTypingChannel").length, 1, "typing channel must be closed exactly once");
+    }
     assert.equal(h.supabase.length, 0, "auth listener must not issue direct Supabase requests");
   });
 }
@@ -295,4 +306,29 @@ test("call-provider status checks coalesce concurrent navigation triggers and ca
   assert.deepEqual(await Promise.all([first, second]), [true, true]);
   assert.equal(await refresh(), true, "a successful status check should be reused during its cooldown");
   assert.equal(invocations, 1, "a cached successful status must not issue another request");
+});
+
+
+test("sign-out runtime teardown releases member channels, timers and subscription flags", () => {
+  const teardown = extractCallback(appSource, "function malTeardownMemberRuntime()");
+  const calls = [];
+  const sandbox = {
+    stopBackgroundTaskTimers() { calls.push("background"); },
+    stopPresence() { calls.push("presence"); },
+    closeTypingChannel() { calls.push("typing"); },
+    clearInterval(id) { calls.push("interval:" + id); },
+    clearTimeout(id) { calls.push("timeout:" + id); },
+    sb: { removeChannel(channel) { calls.push("channel:" + channel); } },
+    console: { warn() {} }, timer: 7, msgReconnectTimer: 9, msgChannel: "messages",
+    subOn: true, subUserId: "member-1", msgRealtimeReady: true, msgReconnectAttempt: 3
+  };
+  vm.runInNewContext("(" + teardown + ")()", sandbox);
+  assert.deepEqual(calls, ["background", "presence", "typing", "interval:7", "timeout:9", "channel:messages"]);
+  assert.equal(sandbox.timer, null);
+  assert.equal(sandbox.msgReconnectTimer, null);
+  assert.equal(sandbox.msgChannel, null);
+  assert.equal(sandbox.subOn, false);
+  assert.equal(sandbox.subUserId, null);
+  assert.equal(sandbox.msgRealtimeReady, false);
+  assert.equal(sandbox.msgReconnectAttempt, 0);
 });
