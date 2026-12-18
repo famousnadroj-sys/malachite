@@ -962,7 +962,7 @@ async function startPaymentRealtime(){
  if(typeof originalGo==='function')window.go=function(t,forceRefresh){originalGo(t,forceRefresh);if(t==='offres')setTimeout(loadMyPayments,0)};
 
 
- var callCenterBusy=false,callCenterQueued=false,callCenterRows=[],callCenterTimerStarted=false;
+ var callCenterBusy=false,callCenterQueued=false,callCenterRows=[],callCenterTimerStarted=false,callCenterUserId=null,callCenterGeneration=0,callCenterCursor=null,callCenterHasMore=false,callCenterLoadMoreBusy=false,callCenterLoadMoreError=false,callCenterLoadError=false;
  function callCenterLabel(row){
   if(row.status==='accepted')return Date.parse(row.expires_at)<=Date.now()?'Session expirée · à fermer':'Appel en cours';
   if(row.status==='pending')return Date.parse(row.expires_at)<=Date.now()?'Invitation expirée · à fermer':'En attente de réponse';
@@ -970,39 +970,113 @@ async function startPaymentRealtime(){
   if(row.status==='expired')return 'Sans réponse';
   return 'Appel terminé';
  }
- function callCenterName(row){var other=row.caller_id===me.id?row.callee_id:row.caller_id,p=prof(other)||{};return p.prenom||'Membre Malachite'}
+ function callCenterName(row){var other=row.caller_id===me.id?row.callee_id:row.caller_id,p=prof(other)||{};return p.prenom||p.username||'Membre Malachite'}
+ function callCenterAvatar(row){var other=row.caller_id===me.id?row.callee_id:row.caller_id,p=prof(other)||{},url=p.photoUrls&&p.photoUrls[0];return url?'<img src="'+esc(url)+'" alt="">':esc((callCenterName(row)||'M').slice(0,1).toUpperCase())}
  function callCenterDate(value){try{return new Date(value).toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+ function callCenterLabel(row){
+  if(row.status==='accepted')return Date.parse(row.expires_at)<=Date.now()?'Session expirée · à fermer':'Appel en cours';
+  if(row.status==='pending')return Date.parse(row.expires_at)<=Date.now()?'Invitation expirée · à fermer':'En attente de réponse';
+  if(row.status==='rejected')return 'Appel refusé';
+  if(row.status==='expired')return 'Sans réponse';
+  return 'Appel terminé';
+ }
+ function renderCallCenterRows(uid,generation,navGeneration){
+  if(!me||me.id!==uid||tab!=='calls'||generation!==callCenterGeneration||navGeneration!==malNavigationGeneration)return;
+  var active=callCenterRows.filter(function(x){return (x.status==='pending'||x.status==='accepted')&&Date.parse(x.expires_at)>Date.now()}),historyRows=callCenterRows.filter(function(x){return ['ended','rejected','expired'].indexOf(x.status)>=0||((x.status==='pending'||x.status==='accepted')&&Date.parse(x.expires_at)<=Date.now())});
+  function card(row,isActive){
+   var name=callCenterName(row),out=row.caller_id===uid,expired=Date.parse(row.expires_at)<=Date.now(),buttons='',kind=out?'Appel envoyé':'Appel reçu',mode=row.mode==='video'?'Vidéo':'Audio';
+   if(isActive){
+    if(row.status==='pending'&&!out&&!expired)buttons+='<button class="mal-call-center-primary" onclick="malCallCenterAnswer(\''+esc(row.id)+'\')">Répondre</button><button onclick="malCallCenterReject(\''+esc(row.id)+'\')">Refuser</button>';
+    if(row.status==='accepted'&&!expired)buttons+='<button class="mal-call-center-primary" onclick="malCallCenterResume(\''+esc(row.id)+'\')">Reprendre l’appel</button>';
+    buttons+='<button class="mal-call-center-danger" onclick="malCallCenterEnd(\''+esc(row.id)+'\')">'+(row.status==='accepted'?'Terminer':'Annuler')+'</button>';
+   }else if(expired&&(row.status==='pending'||row.status==='accepted'))buttons+='<button class="mal-call-center-danger" onclick="malCallCenterEnd(\''+esc(row.id)+'\')">Fermer la session</button>';
+   return '<article class="mal-call-center-row"><div class="mal-call-center-avatar">'+callCenterAvatar(row)+'</div><div class="mal-call-center-details"><b>'+esc(name)+'</b><span>'+kind+' · '+mode+' · '+callCenterDate(row.created_at)+'</span><small class="'+(isActive?'mal-call-center-live':'')+'">'+callCenterLabel(row)+'</small>'+(buttons?'<div class="mal-call-center-actions">'+buttons+'</div>':'')+'</div></article>';
+  }
+  var node=document.getElementById('malCallCenterBody');if(!node)return;
+  var loadError=callCenterLoadError&&callCenterRows.length?'<div class="mal-call-center-empty" role="alert">Actualisation impossible. <button type="button" onclick="malRefreshCallCenter()">Réessayer</button></div>':'';
+  var more=callCenterHasMore?'<div class="mal-call-center-more"><button type="button" onclick="malLoadMoreCallCenter()" '+(callCenterLoadMoreBusy?'disabled':'')+'>'+(callCenterLoadMoreBusy?'Chargement…':callCenterLoadMoreError?'Réessayer':'Charger plus d’appels')+'</button></div>':'';
+  node.innerHTML=loadError+'<section class="mal-call-center-section"><h3>En cours <span>'+active.length+'</span></h3>'+(active.length?active.map(function(x){return card(x,true)}).join(''):'<div class="mal-call-center-empty">Aucun appel actif. Si un appel bloque encore la création, actualise cette liste pour le retrouver.</div>')+'</section><section class="mal-call-center-section"><h3>Historique récent <span>'+historyRows.length+'</span></h3>'+(historyRows.length?historyRows.map(function(x){return card(x,false)}).join(''):'<div class="mal-call-center-empty">Tes appels reçus et envoyés apparaîtront ici après leur fin.</div>')+more+'</section>';
+ }
+ async function hydrateCallCenterProfiles(rows,uid,generation,navGeneration){
+  var ids=[],seen=Object.create(null);
+  (rows||[]).forEach(function(row){var id=row.caller_id===uid?row.callee_id:row.caller_id;if(id&&!seen[id]){seen[id]=1;ids.push(id)}});
+  if(!ids.length)return;
+  var chunks=[];for(var i=0;i<ids.length;i+=40)chunks.push(ids.slice(i,i+40));
+  var results=await Promise.allSettled(chunks.map(function(batch){return malCallRequestResult(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').in('id',batch),10000,'Chargement des profils des appels')}));
+  if(!me||me.id!==uid||tab!=='calls'||generation!==callCenterGeneration||navGeneration!==malNavigationGeneration)return;
+  var byId=Object.create(null),successful=Object.create(null),fresh=[];
+  results.forEach(function(item,index){
+   if(item.status!=='fulfilled'||item.value.error){console.warn('Profil d’appel indisponible',item.status==='fulfilled'?item.value.error:item.reason);return}
+   chunks[index].forEach(function(id){successful[id]=1});
+   (item.value.data||[]).forEach(function(p){if(p&&p.id)byId[p.id]=p});
+  });
+  var hidden=Object.create(null);
+  Object.keys(successful).forEach(function(id){if(!byId[id])hidden[id]=1});
+  profs=profs.filter(function(p){return !p||!hidden[p.id]});
+  Object.keys(byId).forEach(function(id){
+   var p=byId[id],index=profs.findIndex(function(existing){return existing&&existing.id===id});
+   if(index>=0)profs[index]=p;else profs.push(p);
+   fresh.push(p);
+  });
+  if(Object.keys(hidden).length||fresh.length)renderCallCenterRows(uid,generation,navGeneration);
+  if(fresh.length)resolveProfilesPhotosFast(fresh).then(function(){renderCallCenterRows(uid,generation,navGeneration)}).catch(function(error){console.warn('Photos des correspondants d’appel',error)});
+ }
+ async function loadCallCenter(){
+  if(!me||tab!=='calls')return;
+  var uid=me.id,navGeneration=malNavigationGeneration;
+  if(callCenterUserId!==uid){callCenterUserId=uid;callCenterRows=[];callCenterCursor=null;callCenterHasMore=false;callCenterLoadMoreBusy=false;callCenterLoadMoreError=false;callCenterLoadError=false;callCenterGeneration++}
+  if(callCenterBusy){callCenterQueued=true;callCenterGeneration++;return}
+  var generation=++callCenterGeneration;
+  callCenterBusy=true;callCenterQueued=false;callCenterLoadMoreBusy=false;callCenterLoadMoreError=false;callCenterCursor=null;callCenterHasMore=false;
+  try{
+   var r=await malCallBoundedRequest(sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,created_at,expires_at,ended_at').or('caller_id.eq.'+uid+',callee_id.eq.'+uid).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(50),10000,'Chargement de l’historique des appels');
+   if(r.error)throw r.error;
+   if(!me||me.id!==uid||tab!=='calls'||generation!==callCenterGeneration||navGeneration!==malNavigationGeneration)return;
+   callCenterRows=Array.isArray(r.data)?r.data:[];
+   var last=callCenterRows.length?callCenterRows[callCenterRows.length-1]:null;
+   callCenterCursor=last?{created_at:last.created_at,id:last.id}:null;callCenterHasMore=callCenterRows.length===50;callCenterLoadError=false;
+   renderCallCenterRows(uid,generation,navGeneration);
+   hydrateCallCenterProfiles(callCenterRows,uid,generation,navGeneration);
+  }catch(e){
+   if(!me||me.id!==uid||tab!=='calls'||generation!==callCenterGeneration||navGeneration!==malNavigationGeneration)return;
+   console.warn('Historique des appels Malachite',e);callCenterLoadError=true;
+   if(callCenterRows.length)renderCallCenterRows(uid,generation,navGeneration);
+   else{var node=document.getElementById('malCallCenterBody');if(node)node.innerHTML='<div class="mal-call-center-empty">Impossible de charger les appels. Vérifie ta connexion puis actualise.<small>'+esc(e&&e.message||'Erreur réseau')+'</small><button type="button" onclick="malRefreshCallCenter()">Réessayer</button></div>'}
+  }finally{
+   callCenterBusy=false;
+   if(callCenterQueued&&me&&tab==='calls'){callCenterQueued=false;window.setTimeout(loadCallCenter,0)}
+  }
+ }
+ async function loadMoreCallCenter(){
+  if(callCenterLoadMoreBusy||callCenterBusy||!callCenterHasMore||!callCenterCursor||!me||tab!=='calls')return;
+  var uid=me.id,cursor=callCenterCursor,generation=callCenterGeneration,navGeneration=malNavigationGeneration;
+  callCenterLoadMoreBusy=true;callCenterLoadMoreError=false;renderCallCenterRows(uid,generation,navGeneration);
+  try{
+   var filter='and(caller_id.eq.'+uid+',created_at.lt.'+cursor.created_at+'),and(callee_id.eq.'+uid+',created_at.lt.'+cursor.created_at+'),and(caller_id.eq.'+uid+',created_at.eq.'+cursor.created_at+',id.lt.'+cursor.id+'),and(callee_id.eq.'+uid+',created_at.eq.'+cursor.created_at+',id.lt.'+cursor.id+')';
+   var r=await malCallBoundedRequest(sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,created_at,expires_at,ended_at').or(filter).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(50),10000,'Chargement des anciens appels');
+   if(!me||me.id!==uid||tab!=='calls'||generation!==callCenterGeneration||navGeneration!==malNavigationGeneration)return;
+   if(r.error)throw r.error;
+   var incomingRows=Array.isArray(r.data)?r.data:[],known=Object.create(null);
+   callCenterRows.forEach(function(row){known[row.id]=1});
+   incomingRows.forEach(function(row){if(row&&row.id&&!known[row.id]){known[row.id]=1;callCenterRows.push(row)}});
+   var last=incomingRows.length?incomingRows[incomingRows.length-1]:null;
+   if(last)callCenterCursor={created_at:last.created_at,id:last.id};
+   callCenterHasMore=incomingRows.length===50;callCenterLoadMoreError=false;
+   renderCallCenterRows(uid,generation,navGeneration);
+   if(incomingRows.length)hydrateCallCenterProfiles(incomingRows,uid,generation,navGeneration);
+  }catch(error){
+   if(me&&me.id===uid&&tab==='calls'&&generation===callCenterGeneration&&navGeneration===malNavigationGeneration){callCenterLoadMoreError=true;console.warn('Chargement des anciens appels',error)}
+  }finally{
+   if(me&&me.id===uid&&tab==='calls'&&generation===callCenterGeneration&&navGeneration===malNavigationGeneration){callCenterLoadMoreBusy=false;renderCallCenterRows(uid,generation,navGeneration)}
+  }
+ }
+ window.malLoadMoreCallCenter=loadMoreCallCenter;
  window.malRenderCallCenter=function(){
   if(!callCenterTimerStarted){callCenterTimerStarted=true;setInterval(function(){if(tab==='calls'&&!document.hidden&&me)loadCallCenter()},20000)}
   setTimeout(loadCallCenter,0);
   return '<section class="mal-call-center"><div class="mal-call-center-head"><div><small>MALACHITE · COMMUNICATION</small><h2>Appels</h2><p>Retrouve tes appels et reprends une session encore active.</p></div><button class="mal-call-center-notify" onclick="malEnableCallNotifications()">Activer les notifications d’appel</button><button onclick="malRefreshCallCenter()">↻ Actualiser</button></div><div id="malCallCenterBody"><div class="mal-call-center-empty">Chargement de tes appels…</div></div></section>';
  };
  window.malRefreshCallCenter=function(){return loadCallCenter()};
- async function loadCallCenter(){
-  if(!me||tab!=='calls')return;
-  if(callCenterBusy){callCenterQueued=true;return}
-  callCenterBusy=true;callCenterQueued=false;var uid=me.id;
-  try{
-   var r=await malCallBoundedRequest(sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,created_at,expires_at,ended_at').or('caller_id.eq.'+uid+',callee_id.eq.'+uid).order('created_at',{ascending:false}).limit(50),10000,'Chargement de l’historique des appels');
-   if(r.error)throw r.error;if(!me||me.id!==uid||tab!=='calls')return;
-   callCenterRows=r.data||[];
-   var active=callCenterRows.filter(function(x){return (x.status==='pending'||x.status==='accepted')&&Date.parse(x.expires_at)>Date.now()}),historyRows=callCenterRows.filter(function(x){return ['ended','rejected','expired'].indexOf(x.status)>=0||((x.status==='pending'||x.status==='accepted')&&Date.parse(x.expires_at)<=Date.now())}).slice(0,30);
-   function card(row,isActive){
-    var name=callCenterName(row),out=row.caller_id===uid,expired=Date.parse(row.expires_at)<=Date.now(),buttons='',kind=out?'Appel envoyé':'Appel reçu',mode=row.mode==='video'?'Vidéo':'Audio';
-    if(isActive){
-     if(row.status==='pending'&&!out&&!expired)buttons+='<button class="mal-call-center-primary" onclick="malCallCenterAnswer(\''+esc(row.id)+'\')">Répondre</button><button onclick="malCallCenterReject(\''+esc(row.id)+'\')">Refuser</button>';
-     if(row.status==='accepted'&&!expired)buttons+='<button class="mal-call-center-primary" onclick="malCallCenterResume(\''+esc(row.id)+'\')">Reprendre l’appel</button>';
-     buttons+='<button class="mal-call-center-danger" onclick="malCallCenterEnd(\''+esc(row.id)+'\')">'+(row.status==='accepted'?'Terminer':'Annuler')+'</button>';
-    }else if(expired&&(row.status==='pending'||row.status==='accepted')){
-     buttons+='<button class="mal-call-center-danger" onclick="malCallCenterEnd(\''+esc(row.id)+'\')">Fermer la session</button>';
-    }
-    return '<article class="mal-call-center-row"><div class="mal-call-center-avatar">'+esc((name||'M').slice(0,1).toUpperCase())+'</div><div class="mal-call-center-details"><b>'+esc(name)+'</b><span>'+kind+' · '+mode+' · '+callCenterDate(row.created_at)+'</span><small class="'+(isActive?'mal-call-center-live':'')+'">'+callCenterLabel(row)+'</small>'+(buttons?'<div class="mal-call-center-actions">'+buttons+'</div>':'')+'</div></article>';
-   }
-   var node=document.getElementById('malCallCenterBody');if(!node)return;
-   node.innerHTML='<section class="mal-call-center-section"><h3>En cours <span>'+active.length+'</span></h3>'+(active.length?active.map(function(x){return card(x,true)}).join(''):'<div class="mal-call-center-empty">Aucun appel actif. Si un appel bloque encore la création, actualise cette liste pour le retrouver.</div>')+'</section><section class="mal-call-center-section"><h3>Historique récent <span>'+historyRows.length+'</span></h3>'+(historyRows.length?historyRows.map(function(x){return card(x,false)}).join(''):'<div class="mal-call-center-empty">Tes appels reçus et envoyés apparaîtront ici après leur fin.</div>')+'</section>';
-  }catch(e){if(!me||me.id!==uid)return;console.warn('Historique des appels Malachite',e);var node=document.getElementById('malCallCenterBody');if(node)node.innerHTML='<div class="mal-call-center-empty">Impossible de charger les appels. Vérifie ta connexion puis actualise.<small>'+esc(e&&e.message||'Erreur réseau')+'</small></div>'}
-  finally{callCenterBusy=false;if(callCenterQueued&&me&&tab==='calls'){callCenterQueued=false;window.setTimeout(loadCallCenter,0)}}
- }
  async function callCenterGet(id,expectedUid){var uid=expectedUid||me&&me.id;if(!uid||!me||me.id!==uid||!id)throw new Error('Session utilisateur absente.');var r=await malCallBoundedRequest(sb.from('call_sessions').select('id,caller_id,callee_id,mode,status,room,created_at,expires_at,ended_at').eq('id',id).maybeSingle(),8000,'Chargement de la session d’appel');if(!me||me.id!==uid)throw new Error('La session a changé. Actualise la liste des appels.');if(r.error)throw r.error;if(!r.data)throw new Error('Cet appel n’est plus accessible.');return r.data}
  window.malCallCenterAnswer=async function(id){var uid=me&&me.id;try{if(!uid)throw new Error('Session utilisateur absente.');if(!(await refreshCallProviderStatus(true)))throw new Error('Le fournisseur d’appels est temporairement indisponible.');if(!me||me.id!==uid)return;var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.callee_id!==uid||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');incoming=row;await acceptIncoming()}catch(e){if(!me||me.id!==uid)return;alert('Impossible de répondre : '+(e.message||'erreur réseau'));loadCallCenter()}};
  window.malCallCenterReject=async function(id){var uid=me&&me.id;try{if(!uid)throw new Error('Session utilisateur absente.');var row=await callCenterGet(id,uid);if(!me||me.id!==uid)return;if(row.callee_id!==uid||row.status!=='pending')throw new Error('Cet appel n’est plus en attente.');var r=await malCallBoundedRequest(sb.rpc('update_my_call_session_status',{p_id:id,p_status:'rejected'}),10000,'Refus de l’appel');if(!me||me.id!==uid)return;if(r.error)throw r.error;if(incoming&&incoming.id===id)incoming=null;clearCallNotification(id);closeUI();loadCallCenter()}catch(e){if(!me||me.id!==uid)return;alert('Impossible de refuser : '+(e.message||'erreur réseau'))}};
