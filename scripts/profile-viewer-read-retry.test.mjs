@@ -8,7 +8,7 @@ const start = source.indexOf('function malProfileReadShouldRetry(error){');
 const end = source.indexOf('\n window.malOpenProfile=async function', start);
 assert.ok(start >= 0 && end > start, 'profile retry classifier must exist');
 const helper = source.slice(start, end).trim();
-const helpers = vm.runInNewContext(helper + '\\nthis.shouldRetry=malProfileReadShouldRetry;this.isDefinitive=malProfileReadIsDefinitiveAccessFailure;', { Number, String });
+const helpers = vm.runInNewContext(helper + '\nthis.shouldRetry=malProfileReadShouldRetry;this.isDefinitive=malProfileReadIsDefinitiveAccessFailure;', { Number, String });
 const shouldRetry = helpers.shouldRetry;
 const isDefinitive = helpers.isDefinitive;
 
