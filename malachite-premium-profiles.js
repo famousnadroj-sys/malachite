@@ -34,6 +34,7 @@
   if(!activeViewer)return;
   var p=activeViewer._profile,photos=(p.photoUrls||[]).filter(Boolean),img=activeViewer.querySelector('.mal-view-photo img'),fallback=activeViewer.querySelector('.mal-view-fallback');
   if(photos.length){
+   img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)};
    img.src=photos[activeIndex];img.alt='Photo de '+(p.prenom||'membre');img.hidden=false;fallback.hidden=true;
    activeViewer.querySelector('.mal-view-count').textContent=(activeIndex+1)+' / '+photos.length;
    activeViewer.querySelector('.mal-view-dots').innerHTML=photos.map(function(_,i){return '<button type="button" class="'+(i===activeIndex?'active':'')+'" data-photo-index="'+i+'" aria-label="Afficher la photo '+(i+1)+'"></button>'}).join('');
