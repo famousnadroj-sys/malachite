@@ -65,7 +65,7 @@ test('Match choices, received likes and linked-message reads are bounded', () =>
 
 test('Match member-scoped data is cleared on account changes', () => {
   const reset = block('function malResetMatchViewState()', '\nasync function loadMatchData');
-  for (const field of ['ans={}', 'cel={}', 'matchQuota=null', 'receivedLikesData=null', 'matchCompatibleIds=null', 'matchCompatibilityReady=false', 'matchQuotaError=false', 'matchReceivedLikesError=false']) {
+  for (const field of ['ans={}', 'cel={}', 'matchQuota=null', 'receivedLikesData=null', 'matchCompatibleIds=null', 'matchCompatibilityReady=false', 'matchQuotaError=false', 'matchReceivedLikesError=false', 'matchLikesGeneration++']) {
     assert.ok(reset.includes(field), 'Match reset must clear ' + field);
   }
   assert.match(source, /resetMatchPollState\(\);malResetMatchViewState\(\);malAdminAuthorized=false/);
@@ -96,5 +96,7 @@ test('received likes fetch profiles missing from the current discovery cache in 
   assert.match(received, /if\(Array\.isArray\(profs\)\)[\s\S]{0,250}profs\.push\(p\)/);
   assert.match(received, /if\(!me\|\|me\.id!==uid\)\{malCloseReceivedLikesModal\(\);return\}/);
   assert.match(source, /if\(previousId!==\(nextUser&&nextUser\.id\)\)\{resetMatchPollState\(\);malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal\(\)\}me=nextUser/);
+  assert.match(received, /var requestGeneration=\+\+matchLikesGeneration,navigationGeneration=malNavigationGeneration/);
+  assert.match(received, /navigationGeneration!==malNavigationGeneration/);
   assert.match(received, /data-received-like-more/);
 });
