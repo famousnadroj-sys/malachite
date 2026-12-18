@@ -68,8 +68,8 @@ test('Match member-scoped data is cleared on account changes', () => {
   for (const field of ['ans={}', 'cel={}', 'matchQuota=null', 'receivedLikesData=null', 'matchCompatibleIds=null', 'matchCompatibilityReady=false', 'matchQuotaError=false', 'matchReceivedLikesError=false', 'matchLikesGeneration++']) {
     assert.ok(reset.includes(field), 'Match reset must clear ' + field);
   }
-  assert.match(source, /resetMatchPollState\(\);malResetMatchViewState\(\);malResetSearchState\(\);malAdminAuthorized=false/);
-  assert.ok(source.includes('if(previousId!==(next&&next.id)){malResetMatchViewState();malResetSearchState();malCloseReceivedLikesModal()}'));
+  assert.match(source, /resetMatchPollState\(\);malResetMatchViewState\(\);malResetSearchState\(\);malResetChatListState\(\);malAdminAuthorized=false/);
+  assert.ok(source.includes('if(previousId!==(next&&next.id)){malResetMatchViewState();malResetSearchState();malResetChatListState();malCloseReceivedLikesModal()}'));
 });
 
 test('Match quota, received likes and compatibility requests settle independently', () => {
