@@ -10,8 +10,14 @@ test('profile viewer invalidates older asynchronous opens', () => {
   assert.match(source, /openGeneration\s*===\s*profileOpenGeneration/);
 });
 
-test('profile viewer checks account and request identity after asynchronous reads', () => {
+test('profile viewer checks account and request identity after bounded profile reads', () => {
   assert.match(source, /await malRequestResult\(sb\.from\('profiles'\)[\s\S]{0,350}if\s*\(!isCurrentOpen\(\)\)\s*return/);
-  assert.match(source, /await resolveProfilePhotos\(p\);\s*if\s*\(!isCurrentOpen\(\)\)\s*return/);
-  assert.match(source, /if\s*\(!isCurrentOpen\(\)\)\s*return;\s*if\s*\(!p\)/);
+  assert.match(source, /fresh&&fresh\.error&&malProfileReadShouldRetry\(fresh\.error\)/);
+  assert.match(source, /if\s*\(!isCurrentOpen\(\)\)\s*return;[\s\S]{0,260}fresh=await malRequestResult/);
+});
+
+test('profile viewer bounds photo loading and updates the open viewer when photos arrive', () => {
+  assert.match(source, /var photoTask=Promise\.resolve\(\)\.then\(function\(\)\{return resolveProfilePhotos\(p\)\}\)[\s\S]{0,500}Promise\.race\(\[photoTask,/);
+  assert.match(source, /if\(isCurrentOpen\(\)&&activeViewer&&activeViewer\._profile===p\)renderPhoto\(\)/);
+  assert.match(source, /window\.setTimeout\(resolve,2500\)/);
 });

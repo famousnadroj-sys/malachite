@@ -26,7 +26,9 @@ test('payment receipt upload, submission and cleanup are bounded and session-sco
 
 test('premium profile refresh has a bounded network read', () => {
   assert.match(premium, /malRequestResult\(sb\.from\('profiles'\)\.select\('id,username,prenom,age/);
-  assert.match(premium, /8000,'Lecture du profil'/);
+  assert.match(premium, /4000,'Lecture du profil'/);
+  assert.match(premium, /4000,'Nouvelle tentative de lecture du profil'/);
+  assert.match(premium, /malProfileReadShouldRetry\(fresh\.error\)/);
   assert.doesNotMatch(premium, /await sb\.from\('profiles'\)\.select\('id,username,prenom,age/);
 });
 

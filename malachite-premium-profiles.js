@@ -44,6 +44,12 @@
   }
   var arrows=activeViewer.querySelectorAll('.mal-view-arrow');arrows.forEach(function(b){b.hidden=photos.length<2});
  }
+ function malProfileReadShouldRetry(error){
+  if(!error)return false;
+  var status=Number(error.status||error.statusCode||0),code=String(error.code||'').toUpperCase();
+  if([400,401,403,404,406].indexOf(status)>=0||code==='42501'||code==='PGRST116')return false;
+  return true;
+ }
  window.malOpenProfile=async function(id,startIndex){
   if(!id)return;
   var openGeneration=++profileOpenGeneration,viewerUserId=typeof me!=='undefined'&&me?me.id:null;
@@ -51,8 +57,14 @@
   var p=typeof prof==='function'?prof(id):null;
   try{
    if(typeof sb!=='undefined'&&sb&&sb.from){
-    var fresh=await malRequestResult(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').eq('id',id).maybeSingle(),8000,'Lecture du profil');
+    var fresh=await malRequestResult(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').eq('id',id).maybeSingle(),4000,'Lecture du profil');
     if(!isCurrentOpen())return;
+    if(fresh&&fresh.error&&malProfileReadShouldRetry(fresh.error)){
+     await new Promise(function(resolve){window.setTimeout(resolve,250)});
+     if(!isCurrentOpen())return;
+     fresh=await malRequestResult(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').eq('id',id).maybeSingle(),4000,'Nouvelle tentative de lecture du profil');
+     if(!isCurrentOpen())return;
+    }
     if(fresh&&fresh.data){
      p=Object.assign({},p||{},fresh.data);
      if(Array.isArray(profs)){var cachedIndex=profs.findIndex(function(x){return x.id===id});if(cachedIndex>=0)profs[cachedIndex]=p;else profs.push(p)}
@@ -64,7 +76,12 @@
      p={id:id,prenom:'Profil indisponible',age:null,genre:null,commune:null,quartier:null,profession:null,bio:'Aucune fiche de profil ne peut être affichée pour le moment. Le compte peut être incomplet ou soumis à une restriction. Les informations personnelles restent protégées.',interets:[],photos:[],prompts:[],avatar:{},profile_private:false,_profileUnavailable:true};
     }
    }
-   if(p&&typeof resolveProfilePhotos==='function')await resolveProfilePhotos(p);
+   if(p&&typeof resolveProfilePhotos==='function'){
+    var photoTask=Promise.resolve().then(function(){return resolveProfilePhotos(p)}).then(function(){
+     if(isCurrentOpen()&&activeViewer&&activeViewer._profile===p)renderPhoto();
+    }).catch(function(error){console.warn('Chargement différé des photos du profil',error)});
+    await Promise.race([photoTask,new Promise(function(resolve){window.setTimeout(resolve,2500)})]);
+   }
    if(!isCurrentOpen())return;
   }catch(profileError){
    if(!isCurrentOpen())return;
