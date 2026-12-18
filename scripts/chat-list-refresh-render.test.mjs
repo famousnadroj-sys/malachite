@@ -9,7 +9,7 @@ assert.ok(start >= 0 && end > start, 'loadChat must exist');
 const loadChat = source.slice(start, end);
 
 test('chat list loading state is rendered immediately on entry', () => {
-  assert.match(loadChat, /if\(!current\)\{chatListLoading=true;chatListLoadError=false;if\(tab==='chat'\)draw\(true\);\}/);
+  assert.match(loadChat, /if\(!current\)\{chatListGeneration\+\+;chatListCursorId='';chatListHasMore=false;chatListLoadMoreBusy=false;chatListLoadMoreError=false;chatListLoading=true;chatListLoadError=false;if\(tab==='chat'\)draw\(true\);\}/);
 });
 
 test('chat list is redrawn after every successful refresh, even when its data is unchanged', () => {
