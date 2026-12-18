@@ -34,7 +34,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!productionHtml.includes('app-core.js?v=20261218-discover-own-profile-race-v1') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!productionHtml.includes('app-core.js?v=20261218-discover-own-profile-race-v1') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-discover-premium-photo-recovery-v1') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the verified v203 app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -58,10 +58,11 @@ if (productionHtml.includes("supabase.min.js")) throw new Error("Production page
 
 const productionAssets = [
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
+  ["malachite-premium-profiles.js?v=20261218-discover-premium-photo-recovery-v1", "img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}"],
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v297"],
+  ["sw.js", "malachite-static-v298"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -72,7 +73,7 @@ const productionAssets = [
   ["malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedWorker = await get("sw.js", "malachite-static-v297");
+const deployedWorker = await get("sw.js", "malachite-static-v298");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
