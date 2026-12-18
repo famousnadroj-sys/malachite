@@ -16,8 +16,12 @@ test('profile viewer checks account and request identity after bounded profile r
   assert.match(source, /if\s*\(!isCurrentOpen\(\)\)\s*return;[\s\S]{0,260}fresh=await malRequestResult/);
 });
 
-test('profile viewer bounds photo loading and updates the open viewer when photos arrive', () => {
-  assert.match(source, /var photoTask=Promise\.resolve\(\)\.then\(function\(\)\{return resolveProfilePhotos\(p\)\}\)[\s\S]{0,500}Promise\.race\(\[photoTask,/);
-  assert.match(source, /if\(isCurrentOpen\(\)&&activeViewer&&activeViewer\._profile===p\)renderPhoto\(\)/);
-  assert.match(source, /window\.setTimeout\(resolve,2500\)/);
+test('profile viewer renders immediately while photo signing continues in the background', () => {
+  const start = source.indexOf("window.malOpenProfile=async function(id,startIndex){");
+  const end = source.indexOf("document.addEventListener('click',function(e){", start);
+  const viewer = source.slice(start, end);
+  assert.match(viewer, /Promise\.resolve\(\)\.then\(function\(\)\{return resolveProfilePhotos\(p\)\}\)/);
+  assert.match(viewer, /if\(isCurrentOpen\(\)&&activeViewer&&activeViewer\._profile===p\)renderPhoto\(\)/);
+  assert.doesNotMatch(viewer, /await Promise\.race\(\[photoTask/);
+  assert.doesNotMatch(viewer, /setTimeout\(resolve,2500\)/);
 });
