@@ -64,7 +64,7 @@ test('Match choices, received likes and linked-message reads are bounded', () =>
 
 
 test('Match quota, received likes and compatibility requests settle independently', () => {
-  const loader = block('async function loadMatchData()', '\\nfunction matchQuotaMarkup');
+  const loader = block('async function loadMatchData()', '\nfunction matchQuotaMarkup');
   assert.equal((loader.match(/malRequestResult\(sb\.rpc\(/g) || []).length, 3);
   assert.doesNotMatch(loader, /Promise\.all\(\[\s*malBoundedRequest/);
   assert.match(loader, /matchCompatibilityReady=!!\(results\[2\]&&!results\[2\]\.error&&Array\.isArray\(results\[2\]\.data\)\)/);
@@ -72,8 +72,8 @@ test('Match quota, received likes and compatibility requests settle independentl
 });
 
 test('Match dashboard distinguishes failed received-like and quota requests from empty results', () => {
-  const quota = block('function matchQuotaMarkup()', '\\nfunction matchExperience');
-  const experience = block('function matchExperience()', '\\nasync function openReceivedLikes');
+  const quota = block('function matchQuotaMarkup()', '\nfunction matchExperience');
+  const experience = block('function matchExperience()', '\nasync function openReceivedLikes');
   assert.match(quota, /if\(matchQuotaError\)/);
   assert.match(experience, /matchReceivedLikesError\?'Actualiser':total/);
   assert.match(source, /matchQuotaError=!!\(results\[0\]&&results\[0\]\.error\);matchReceivedLikesError=!!\(results\[1\]&&results\[1\]\.error\)/);
