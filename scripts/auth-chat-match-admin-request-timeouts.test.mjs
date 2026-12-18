@@ -69,7 +69,7 @@ test('Match member-scoped data is cleared on account changes', () => {
     assert.ok(reset.includes(field), 'Match reset must clear ' + field);
   }
   assert.match(source, /resetMatchPollState\(\);malResetMatchViewState\(\);malResetSearchState\(\);malAdminAuthorized=false/);
-  assert.match(source, /if\(previousId!==\(next&&next\.id\)\)\{malResetMatchViewState\(\);malCloseReceivedLikesModal\(\)\}/);
+  assert.ok(source.includes('if(previousId!==(next&&next.id)){malResetMatchViewState();malResetSearchState();malCloseReceivedLikesModal()}'));
 });
 
 test('Match quota, received likes and compatibility requests settle independently', () => {
