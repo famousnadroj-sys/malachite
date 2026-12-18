@@ -1186,6 +1186,8 @@ function matchExperience(){
  var total=Number(receivedLikesData&&receivedLikesData.total||0),visible=Number(receivedLikesData&&receivedLikesData.visible||0),locked=Number(receivedLikesData&&receivedLikesData.locked||0);
  return '<section class="mal-match-experience" style="margin:24px 0;padding:18px;border:1px solid #f0d5e0;border-radius:22px;background:linear-gradient(145deg,#fff8fb,#fff)"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><span class="ml-auth-kicker">MALACHITE MATCH</span><h2 style="margin:4px 0">Une belle rencontre, peut-être. 💗</h2><p class="note" style="margin:0">Découvre les profils, aime ceux qui t’intéressent et attends un intérêt réciproque.</p></div><div style="text-align:right;min-width:120px">'+matchQuotaMarkup()+'</div></div>'+(matchCompatibilityReady?deck():'<div class="box" style="text-align:center;margin-top:12px">'+(matchCompatibilityError?'La vérification sécurisée des préférences est indisponible. Aucun profil ne sera proposé tant que la vérification n’aura pas réussi. <button type="button" onclick="loadMatchData().then(draw)">Réessayer</button>':'Vérification des préférences de rencontre…')+'</div>')+'<button type="button" class="b1" style="width:100%;margin-top:12px" onclick="openReceivedLikes()">💌 Likes reçus · '+total+(locked?' · '+locked+' masqués':'')+'</button>'+(locked?'<p class="note" style="text-align:center;margin:7px 0 0">'+visible+' aperçu'+(visible>1?'s':'')+' gratuit'+(visible>1?'s':'')+' · Premium pour voir toute la liste.</p>':'')+'</section>';
 }
+var malReceivedLikesModal=null;
+function malCloseReceivedLikesModal(){var modal=malReceivedLikesModal;malReceivedLikesModal=null;if(modal&&document.body.contains(modal))modal.remove()}
 async function openReceivedLikes(){
  if(matchLikesBusy)return;matchLikesBusy=true;
  try{
@@ -1206,7 +1208,7 @@ async function openReceivedLikes(){
    try{
     var fetched=await malBoundedRequest(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').in('id',batch),10000,'Chargement des profils aimés');
     if(fetched.error)throw fetched.error;
-    if(!me||me.id!==uid||!document.body.contains(d))return;
+    if(!me||me.id!==uid){malCloseReceivedLikesModal();return}if(!document.body.contains(d))return;
     var byId=Object.create(null);
     (fetched.data||[]).forEach(function(p){
      if(!p||!p.id)return;byId[p.id]=p;
@@ -1229,10 +1231,10 @@ async function openReceivedLikes(){
     loading=false;moreButton.disabled=false;
    }
   }
-  rowsRoot.addEventListener('click',function(e){var button=e.target.closest('[data-profile-id]');if(!button)return;var id=button.getAttribute('data-profile-id');d.remove();viewProf(id)});
-  d.addEventListener('click',function(e){if(e.target===d||e.target.closest('[data-close]'))d.remove();if(e.target.closest('[data-upgrade]')){d.remove();go('offres')}});
+  rowsRoot.addEventListener('click',function(e){var button=e.target.closest('[data-profile-id]');if(!button)return;var id=button.getAttribute('data-profile-id');malCloseReceivedLikesModal();viewProf(id)});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.closest('[data-close]')){malCloseReceivedLikesModal();return}if(e.target.closest('[data-upgrade]')){malCloseReceivedLikesModal();go('offres')}});
   moreButton.addEventListener('click',loadNextBatch);
-  document.body.appendChild(d);
+  document.body.appendChild(d);malReceivedLikesModal=d;
   if(!ids.length)status.textContent=total?'Les profils ne sont plus accessibles pour le moment.':'Aucun like reçu pour le moment. Quand quelqu’un aimera ton profil, tu le verras ici.';
   else await loadNextBatch();
  }catch(e){alert('Impossible de charger les likes reçus. Réessaie dans un instant.');console.warn('Likes reçus',e)}
@@ -2237,7 +2239,7 @@ function malTeardownMemberRuntime(){
  subOn=false;subUserId=null;msgRealtimeReady=false;msgReconnectAttempt=0;
 }
 var malAuthRevision=0;
-sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
+sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){
  if(malResumeBusy||!malAuthBooted||document.hidden||Date.now()-malResumeAt<1500)return;
@@ -2245,7 +2247,7 @@ async function malResumeSession(){
  try{
   var r=await malReadSessionWithRetry();if(revision!==malAuthRevision)return;if(r.error)throw r.error;
   var next=r.data&&r.data.session?r.data.session.user:null,previousId=me&&me.id;
-  if(previousId!==(next&&next.id))resetMatchPollState();
+  if(previousId!==(next&&next.id)){resetMatchPollState();malCloseReceivedLikesModal()}
   if(!next){
    stopBackgroundTaskTimers();stopPresence();closeTypingChannel();
    if(msgReconnectTimer){clearTimeout(msgReconnectTimer);msgReconnectTimer=null}
