@@ -8,7 +8,7 @@ const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
 test('published releases advance the cache key so installed clients fetch the new shell', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v287";/);
+  assert.match(worker, /const CACHE = "malachite-static-v288";/);
   assert.match(worker, /const APP_SHELL = \[/);
   assert.match(worker, /const INSTALL_SHELL = \[/);
 });
