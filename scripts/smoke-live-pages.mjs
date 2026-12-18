@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261217-call-network-finalization-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v291";
+const staticCacheMarker = "malachite-static-v292";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -24,6 +24,9 @@ if (isPullRequest) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
   }
   const app = readFileSync("app-core.js", "utf8");
+  if (!app.includes("var coverRecovery=avatarCover?") || !app.includes("malRefreshAvatar(this,this.dataset.profileId)") || !app.includes("malRefreshProfilePhoto(this,this.dataset.profileId,0)")) {
+    throw new Error("PR candidate Découvrir cards must recover expired avatar and profile-photo URLs.");
+  }
   const ux = readFileSync("malachite-user-experience.js", "utf8");
   if (!app.includes("var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['offres','Offres'],['me','Moi']]") || app.includes("['payment','Paiement']")) {
     throw new Error("PR candidate must expose eight compact member tabs and remove the duplicate Payment tab.");
@@ -49,7 +52,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261218-chat-list-profile-hydration-pagination-v1") ||
+  if (!html.includes("./app-core.js?v=20261218-discover-card-photo-recovery-v1") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -135,7 +138,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261218-chat-list-profile-hydration-pagination-v1";
+const appCoreAsset = "app-core.js?v=20261218-discover-card-photo-recovery-v1";
 const financeAsset = "malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes('<a href="./decouvrir.html">À propos de MALACHITE · Présentation et phase pilote</a>')) {
@@ -168,6 +171,7 @@ if (!app.includes("async function malReadSessionWithRetry()") || !app.includes("
   throw new Error("Live app core is missing the v170 auth-session retry and explicit recovery action.");
 }
 if (!app.includes("profileListStatus") || !app.includes("membres visibles") || !app.includes("profileCards")) throw new Error("Live app core is missing the discovery count loading/error state fix.");
+if (!app.includes("var coverRecovery=avatarCover?") || !app.includes("malRefreshAvatar(this,this.dataset.profileId)") || !app.includes("malRefreshProfilePhoto(this,this.dataset.profileId,0)")) throw new Error("Live Découvrir cards must recover expired avatar and profile-photo URLs.");
 const stagingProjectRef = "sbawknyxcjslvhknomkd";
 const stagingPublishableKey = "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5";
 const previewHostGuard = "var malCallPreviewHost=window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/');";
@@ -198,7 +202,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261218-chat-list-profile-hydration-pagination-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261218-discover-card-photo-recovery-v1")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
