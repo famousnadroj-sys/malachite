@@ -70,23 +70,27 @@ test('Match compatibility data renders without waiting for optional discovery ex
 });
 
 test('Search paginates beyond the initial 60 profiles with a stable keyset cursor', () => {
-  assert.match(source, /\\.order\\('created_at',\\{ascending:false,nullsFirst:false\\}\\)\\.order\\('id',\\{ascending:false\\}\\)\\.limit\\(60\\)/);
-  assert.match(source, /searchLoadedUid=uid;searchCursor=discoveryTail\?\{created_at:discoveryTail\.created_at,id:discoveryTail\.id\}:null;searchHasMore=discoveryRows\.length===60/);
+  assert.ok(source.includes(".order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(60)"));
+  assert.ok(source.includes("searchLoadedUid=uid;searchCursor=discoveryTail?{created_at:discoveryTail.created_at,id:discoveryTail.id}:null;searchHasMore=discoveryRows.length===60"));
   const start = source.indexOf('async function loadMoreSearchProfiles()');
-  const end = source.indexOf('\nfunction row(p)', start);
+  const end = source.indexOf('\\nfunction row(p)', start);
   assert.ok(start >= 0 && end > start);
   const loader = source.slice(start, end);
-  assert.match(loader, /var incoming=Array\\.isArray\\(result\\.data\\)\\?result\\.data:\\[\\]/);
-  assert.match(loader, /created_at\\.lt\\./);
-  assert.match(loader, /created_at\\.is\\.null/);
-  assert.match(loader, /if\\(last\\)searchCursor=\\{created_at:last\\.created_at,id:last\\.id\\}/);
-  assert.match(loader, /malRequestResult\\(query,10000,'Chargement des profils supplémentaires'\\)/);
-  assert.match(loader, /navGeneration!==malNavigationGeneration/);
-  assert.match(source, /searchHasMore\\?'<button type="button" class="b1"/);
-  assert.ok(source.includes('var hay=nz([p.username,p.prenom,p.profession,p.commune,p.quartier,p.bio'));
-  assert.ok(source.includes('if(Q.name&&!nz([p.prenom,p.username]'));
-  assert.ok(source.includes('if(Q.area&&!nz([p.quartier,p.commune]'));
-  assert.ok(source.includes("function go(t,forceRefresh){\n searchLoadBusy=false;"));
+  for (const marker of [
+    'var incoming=Array.isArray(result.data)?result.data:[]',
+    'created_at.lt.',
+    'created_at.is.null',
+    'if(last)searchCursor={created_at:last.created_at,id:last.id}',
+    "malRequestResult(query,10000,'Chargement des profils supplémentaires')",
+    'navGeneration!==malNavigationGeneration'
+  ]) assert.ok(loader.includes(marker), 'Search pagination must include ' + marker);
+  for (const marker of [
+    "searchHasMore?'<button type=\"button\" class=\"b1\"",
+    'var hay=nz([p.username,p.prenom,p.profession,p.commune,p.quartier,p.bio',
+    'if(Q.name&&!nz([p.prenom,p.username]',
+    'if(Q.area&&!nz([p.quartier,p.commune]',
+    'function go(t,forceRefresh){\\n searchLoadBusy=false;'
+  ]) assert.ok(source.includes(marker), 'Search UI must include ' + marker);
 });
 
 test('discovery extras and signed profile photos cannot wait forever', () => {
