@@ -457,6 +457,8 @@ async function loadInternal(force){
    profileListStatus='ready';
    if(mine&&!profs.some(function(p){return p&&p.id===uid}))profs.unshift(mine);
   }
+  // Release the cached home as soon as the fresh discovery request settles.
+  if(me&&me.id===uid)malFastHomePending=false;
   if(tab==='home'||tab==='search')draw(true);
   return result;
  }).catch(function(error){
@@ -465,6 +467,7 @@ async function loadInternal(force){
    if(!preserveCachedProfiles)profs=mine?[mine]:[];
    msg='Découverte momentanément indisponible. Ton profil personnel reste accessible.';
    console.warn('Chargement de la découverte interrompu',error);
+   if(me&&me.id===uid)malFastHomePending=false;
    if(tab==='home'||tab==='search')draw(true);
   }
   return {data:null,error:error};
