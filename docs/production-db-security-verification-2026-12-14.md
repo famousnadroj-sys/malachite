@@ -171,3 +171,23 @@ The read-only production recheck returned: 30 public tables, all with RLS enable
 The production security audit baseline is now commit `e4291245eeec39f096f96d44e61edc27a105d2d1`, which includes the already-applied settings RPC migration. Any further change under `supabase/migrations` requires another live read-only production audit before publication.
 
 **Verdict remains NO-GO for general public launch.** Real-device settings verification, synthetic concurrency/load testing, backup restore evidence, account deletion/retention approval, legal review, Auth owner action and two-device call testing remain outstanding.
+
+
+## Revalidation after the discovery-feed index — read-only, 2026-12-18
+
+The only SQL migration added after the previous production audit baseline `e4291245eeec39f096f96d44e61edc27a105d2d1` is `20261218042000_profiles_discovery_order_index.sql`. It creates the B-tree index `public.profiles_created_at_desc_idx` on `profiles(created_at DESC)` to support the newest-profile discovery feed. The migration was applied to production; the Supabase migration ledger records the applied migration under generated version `20261218042416`. A live catalog read-back confirms the index definition.
+
+Read-only production checks after application returned:
+- 30 public tables; all 30 have RLS enabled.
+- 0 direct `SELECT` grants to `anon` on public tables.
+- 0 `INSERT` grants on `public.paiements` to `anon` or `authenticated`.
+- Six Storage buckets: five private and the intentionally public `malachite-campaign-media` promotional-media bucket.
+- The new discovery-feed index exists with the expected descending `created_at` key.
+- Supabase Security Advisor: no critical findings. The warning-level findings remain the documented intentionally public, limited referral-preview SECURITY DEFINER; the reviewed authenticated SECURITY DEFINER RPCs; and leaked-password protection, which remains disabled pending owner-controlled Auth configuration.
+- Supabase Performance and Health warning checks returned no findings. No indexes were dropped and no data or Auth settings were changed.
+
+The last-24-hour production API log sample for `/rest/v1/profiles` contained 25 GET requests, all HTTP 200, with average origin time 323.8 ms, p95 781.2 ms, and maximum 918 ms. It also contained 190 HEAD requests (all HTTP 200), 11 OPTIONS (all HTTP 200), and 11 PATCH requests (all HTTP 204). No profile-list GET errors appeared in this sample. This is a small observational sample, not proof of behavior under high concurrency or a guarantee that intermittent client-side/session failures cannot occur.
+
+The deployment audit baseline is advanced to commit `f9a93b5e0ec5466fefaa47ef2ff80f71bab9b780`, which contains the now-applied index migration. Any future change to `supabase/migrations` still blocks production publication until another read-only production audit verifies the live state.
+
+This revalidation does not clear the outstanding owner, Auth, legal, backup-restore, account-deletion/retention, load-test, or physical-device launch blockers. **Verdict remains NO-GO for general public launch.**
