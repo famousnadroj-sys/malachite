@@ -70,17 +70,18 @@ test('Match compatibility data renders without waiting for optional discovery ex
 });
 
 test('Search paginates beyond the initial 60 profiles with a stable keyset cursor', () => {
-  assert.match(source, /\.order\('created_at',\{ascending:false,nullsFirst:false\}\)\.order\('id',\{ascending:false\}\)\.limit\(60\)/);
+  assert.match(source, /\\.order\\('created_at',\\{ascending:false,nullsFirst:false\\}\\)\\.order\\('id',\\{ascending:false\\}\\)\\.limit\\(60\\)/);
   const start = source.indexOf('async function loadMoreSearchProfiles()');
   const end = source.indexOf('\\nfunction row(p)', start);
   assert.ok(start >= 0 && end > start);
   const loader = source.slice(start, end);
-  assert.match(loader, /ids\.slice/);
-  assert.match(loader, /created_at\.lt\./);
-  assert.match(loader, /created_at\.is\.null/);
-  assert.match(loader, /malRequestResult\(query,10000,'Chargement des profils supplémentaires'\)/);
+  assert.match(loader, /var incoming=Array\\.isArray\\(result\\.data\\)\\?result\\.data:\\[\\]/);
+  assert.match(loader, /created_at\\.lt\\./);
+  assert.match(loader, /created_at\\.is\\.null/);
+  assert.match(loader, /if\\(last\\)searchCursor=\\{created_at:last\\.created_at,id:last\\.id\\}/);
+  assert.match(loader, /malRequestResult\\(query,10000,'Chargement des profils supplémentaires'\\)/);
   assert.match(loader, /navGeneration!==malNavigationGeneration/);
-  assert.match(source, /searchHasMore\?'<button type="button" class="b1"/);
+  assert.match(source, /searchHasMore\\?'<button type="button" class="b1"/);
 });
 
 test('discovery extras and signed profile photos cannot wait forever', () => {
