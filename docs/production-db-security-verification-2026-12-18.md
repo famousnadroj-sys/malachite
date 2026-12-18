@@ -5,7 +5,7 @@ Region: `eu-west-1`
 PostgreSQL: `17.12.0.000`  
 Method: read-only production catalog, ACL, RLS, Storage and Supabase Advisor inspection after applying the discovery ordering index migration `20261218042416_profiles_discovery_order_index`.
 
-Migration tree SHA: `dcfad12de6cb9f8ae987bab3a47154bc71a9e82c`
+Migration tree SHA: dcfad12de6cb9f8ae987bab3a47154bc71a9e82c
 
 ## Live database checks
 
