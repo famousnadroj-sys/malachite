@@ -56,14 +56,14 @@ test('conversation list keeps the newest message per participant in descending m
   assert.ok(start >= 0 && end > start, 'loadChat must exist');
   vm.runInNewContext(source.slice(start, end), context);
   await context.loadChat();
-  assert.deepEqual(context.convs.map(row => [row.o, row.t]), [
+  assert.equal(JSON.stringify(context.convs.map(row => [row.o, row.t])), JSON.stringify([
     ['alice', 'Alice récent'],
     ['bob', 'Bob récent'],
     ['carol', 'Carol récent']
-  ]);
+  ]));
   assert.equal(context.chatListCursorId, '96');
   assert.equal(context.chatListHasMore, false);
-  assert.deepEqual(hydrated[0].ids, ['alice', 'bob', 'carol']);
+  assert.equal(JSON.stringify(hydrated[0].ids), JSON.stringify(['alice', 'bob', 'carol']));
   assert.equal(hydrated[0].uid, 'self');
   assert.ok(draws >= 2, 'loading and successful data states must both render');
 });
