@@ -51,6 +51,7 @@ function flush(queue) {
 const appSource = readFileSync(new URL("../app-core.js", import.meta.url), "utf8");
 const callsSource = readFileSync(new URL("../calls.js", import.meta.url), "utf8");
 const appCallback = extractCallback(appSource, "sb.auth.onAuthStateChange(function(e,s){");
+const appTeardown = extractCallback(appSource, "function malTeardownMemberRuntime()");
 const appRecovery = extractCallback(appSource, "function malRecoverInitialSession(session)");
 const callsCallback = extractCallback(callsSource, "sb.auth.onAuthStateChange(function(event,session){");
 const callsNotificationStarter = "async " + extractCallback(callsSource, "async function startUserNotifications(){");
@@ -68,6 +69,11 @@ function appHarness() {
     mode: "app", open: "chat", msgs: ["old"], chatCursor: "cursor",
     chatCursorId: 2, chatCursorFor: "previous-user", lastSig: "old",
     tab: "home", fresh: false,
+    timer: null, msgReconnectTimer: null, msgChannel: null,
+    subOn: false, subUserId: null, msgRealtimeReady: false, msgReconnectAttempt: 0,
+    clearInterval(id) { effects.push(["clearInterval", id]); },
+    clearTimeout(id) { effects.push(["clearTimeout", id]); },
+    stopBackgroundTaskTimers() { effects.push(["stopBackgroundTaskTimers"]); },
     malUpdateProgressStep(percent, message) { effects.push(["progress-step", percent, message]); },
     malUpdateProgressComplete(message) { effects.push(["progress-complete", message]); },
     stopPresence() { effects.push(["stopPresence"]); },
@@ -82,6 +88,7 @@ function appHarness() {
     console: { warn() {} }, Date, Promise
   };
   context.malRecoverInitialSession = vm.runInNewContext("(" + appRecovery + ")", context);
+  context.malTeardownMemberRuntime = vm.runInNewContext("(" + appTeardown + ")", context);
   const callback = vm.runInNewContext("(" + appCallback + ")", context);
   return { callback, queue, effects, supabase, context };
 }
