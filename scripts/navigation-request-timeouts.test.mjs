@@ -83,10 +83,10 @@ test('Search paginates beyond the initial 60 profiles with a stable keyset curso
   assert.match(loader, /malRequestResult\\(query,10000,'Chargement des profils supplémentaires'\\)/);
   assert.match(loader, /navGeneration!==malNavigationGeneration/);
   assert.match(source, /searchHasMore\\?'<button type="button" class="b1"/);
-  assert.match(source, /var hay=nz\(\[p\.username,p\.prenom,p\.profession,p\.commune,p\.quartier,p\.bio/);
-  assert.match(source, /if\(Q\.name&&!nz\(\[p\.prenom,p\.username\]/);
-  assert.match(source, /if\(Q\.area&&!nz\(\[p\.quartier,p\.commune\]/);
-  assert.match(source, /function go\(t,forceRefresh\)\{\s*searchLoadBusy=false/);
+  assert.ok(source.includes('var hay=nz([p.username,p.prenom,p.profession,p.commune,p.quartier,p.bio'));
+  assert.ok(source.includes('if(Q.name&&!nz([p.prenom,p.username]'));
+  assert.ok(source.includes('if(Q.area&&!nz([p.quartier,p.commune]'));
+  assert.ok(source.includes("function go(t,forceRefresh){\n searchLoadBusy=false;"));
 });
 
 test('discovery extras and signed profile photos cannot wait forever', () => {
