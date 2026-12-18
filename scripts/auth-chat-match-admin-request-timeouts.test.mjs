@@ -60,7 +60,7 @@ test('Match choices, received likes and linked-message reads are bounded', () =>
 
 
 test('received likes fetch profiles missing from the current discovery cache in bounded batches', () => {
-  const received = block('async function openReceivedLikes()', '\\nfunction ice');
+  const received = block('async function openReceivedLikes()', '\nfunction ice');
   assert.match(received, /var ids=Array\.isArray\(receivedLikesData\.ids\)\?receivedLikesData\.ids\.filter\(Boolean\):\[\]/);
   assert.match(received, /ids\.slice\(nextIndex,nextIndex\+40\)/);
   assert.match(received, /var missing=batch\.filter\(function\(id\)\{return !byId\[id\]\}\)/);
