@@ -95,7 +95,7 @@ test('received likes fetch profiles missing from the current discovery cache in 
   assert.match(received, /\.in\('id',batch\)/);
   assert.match(received, /if\(Array\.isArray\(profs\)\)[\s\S]{0,250}profs\.push\(p\)/);
   assert.match(received, /if\(!me\|\|me\.id!==uid\|\|tab!=='match'\)\{if\(malReceivedLikesModal===d\)malCloseReceivedLikesModal\(\);else if\(document\.body\.contains\(d\)\)d\.remove\(\);return\}/);
-  assert.match(source, /if\(previousId!==\(nextUser&&nextUser\.id\)\)\{resetMatchPollState\(\);malResetMatchViewState\(\);malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal\(\)\}me=nextUser/);
+  assert.match(source, /if\(previousId!==\(nextUser&&nextUser\.id\)\)\{resetMatchPollState\(\);malResetMatchViewState\(\);malResetSearchState\(\);malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal\(\)\}me=nextUser/);
   assert.match(received, /var requestGeneration=\+\+matchLikesGeneration,navigationGeneration=malNavigationGeneration/);
   assert.match(received, /navigationGeneration!==malNavigationGeneration/);
   assert.match(received, /data-received-like-more/);
