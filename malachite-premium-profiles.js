@@ -57,6 +57,11 @@
   if([400,401,403,404,406].indexOf(status)>=0||code==='42501'||code==='PGRST116')return false;
   return true;
  }
+ function malProfileReadIsDefinitiveAccessFailure(error){
+  if(!error)return false;
+  var status=Number(error.status||error.statusCode||0),code=String(error.code||'').toUpperCase();
+  return status===401||status===403||code==='42501'||code==='PGRST116';
+ }
  window.malOpenProfile=async function(id,startIndex){
   if(!id)return;
   var openGeneration=++profileOpenGeneration,viewerUserId=typeof me!=='undefined'&&me?me.id:null;
@@ -75,13 +80,24 @@
     if(fresh&&fresh.data){
      p=Object.assign({},p||{},fresh.data);
      if(Array.isArray(profs)){var cachedIndex=profs.findIndex(function(x){return x.id===id});if(cachedIndex>=0)profs[cachedIndex]=p;else profs.push(p)}
+    }else if(fresh&&fresh.error){
+     if(malProfileReadIsDefinitiveAccessFailure(fresh.error)){
+      console.warn('Accès au profil refusé ; retrait de la copie locale pour respecter les règles d’accès',fresh.error);
+      p=malMakeUnavailableProfile(id,profs);
+     }else if(!p){
+      console.warn('Lecture temporairement impossible et aucune fiche en cache',fresh.error);
+      alert('Connexion momentanément indisponible. Réessaie dans un instant.');
+      return;
+     }else{
+      console.warn('Lecture temporairement impossible ; conservation de la fiche en cache',fresh.error);
+     }
     }else{
-     if(fresh&&fresh.error)console.warn('Lecture du profil impossible ; retrait de la copie locale pour respecter les règles d’accès',fresh.error);
-     else console.warn('Aucune fiche de profil accessible ; retrait de la copie locale');
+     console.warn('Aucune fiche de profil accessible ; retrait de la copie locale');
      p=malMakeUnavailableProfile(id,profs);
     }
-   }else{
-    p=malMakeUnavailableProfile(id,profs);
+   }else if(!p){
+    alert('Connexion momentanément indisponible. Réessaie dans un instant.');
+    return;
    }
    if(p&&p.profile_private)p=Object.assign({},p,{photoUrls:[],photos:[],avatar:{}});
    if(p&&!p.profile_private&&typeof resolveProfilePhotos==='function'){
