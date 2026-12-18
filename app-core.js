@@ -39,7 +39,25 @@ async function rep(id){var uid=me&&me.id;if(!uid)return;var motif=prompt('Pourqu
 function others(){return profs.filter(function(p){return p.id!=me.id&&blocked.indexOf(p.id)<0}).sort(function(a,b){return (!!(st[b.id]||{}).boost_active?1:0)-(!!(st[a.id]||{}).boost_active?1:0)})}
 function storagePath(bucket,value){if(!value)return '';var marker='/storage/v1/object/public/'+bucket+'/';var i=String(value).indexOf(marker);if(i>=0)return decodeURIComponent(String(value).slice(i+marker.length).split('?')[0]);return String(value)}
 async function signedUrl(bucket,path,download){if(!path)return '';var request=download?sb.storage.from(bucket).createSignedUrl(path,3600,{download:true}):sb.storage.from(bucket).createSignedUrl(path,3600);var r=await malBoundedRequest(request,10000,'Renouvellement du lien de la photo');return r.error?'':r.data.signedUrl}
-async function malRefreshAvatar(img,userId){if(!img||img.dataset.refreshing==='1')return;img.dataset.refreshing='1';try{var p=mine&&mine.id===userId?mine:profs.find(function(x){return x.id===userId});var path=p&&p.avatar&&p.avatar.imagePath;if(!path)return;var url=await signedUrl('profile-photos',path);if(url){var now=Date.now();profilePhotoSignedCache['profile-photos|'+path]={url:url,expiresAt:now+3500000};p.avatar.imageUrl=url;img.src=url}}catch(e){console.warn('Renouvellement du lien avatar différé.',e)}finally{img.dataset.refreshing='0'}}
+async function malRefreshAvatar(img,userId){
+ if(!img||!img.dataset||img.dataset.refreshing==='1')return;
+ var failedUrl=img.src||'';
+ if(img.dataset.malAvatarRefreshAttempt===failedUrl)return;
+ img.dataset.refreshing='1';
+ try{
+  var p=mine&&mine.id===userId?mine:profs.find(function(x){return x&&x.id===userId});
+  var path=p&&p.avatar&&p.avatar.imagePath;if(!path)return;
+  var url=await signedUrl('profile-photos',path);
+  if(img.src!==failedUrl)return;
+  if(!url||url===failedUrl){img.dataset.malAvatarRefreshAttempt=failedUrl;return}
+  var now=Date.now();profilePhotoSignedCache['profile-photos|'+path]={url:url,expiresAt:now+3500000};
+  p.avatar.imageUrl=url;
+  img.dataset.malAvatarRefreshAttempt=url;
+  img.onload=function(){if(this.dataset&&this.dataset.malAvatarRefreshAttempt===url)this.dataset.malAvatarRefreshAttempt='';this.onload=null};
+  img.src=url;
+ }catch(e){console.warn('Renouvellement du lien avatar différé.',e)}
+ finally{img.dataset.refreshing='0'}
+}
 var profilePhotoSignedCache=Object.create(null);
 async function malRefreshProfilePhoto(img,userId,index){
  if(!img||!img.dataset||img.dataset.refreshing==='1')return;
@@ -57,12 +75,14 @@ async function malRefreshProfilePhoto(img,userId,index){
  img.dataset.refreshing='1';
  try{
   var url=await signedUrl(bucket,path);
-  if(!url||url===failedUrl||img.src!==failedUrl)return;
+  if(img.src!==failedUrl)return;
+  if(!url||url===failedUrl){img.dataset.malRefreshAttempt=failedUrl;return}
   var now=Date.now();
   profilePhotoSignedCache[bucket+'|'+path]={url:url,expiresAt:now+3500000};
   if(Array.isArray(p.photoUrls))p.photoUrls[index]=url;
   if(typeof malProfileViewerPhotos!=='undefined'&&malProfileViewerUser&&malProfileViewerUser.id===userId&&Array.isArray(malProfileViewerPhotos))malProfileViewerPhotos[index]=url;
-  img.dataset.malRefreshAttempt=failedUrl;
+  img.dataset.malRefreshAttempt=url;
+  img.onload=function(){if(this.dataset&&this.dataset.malRefreshAttempt===url)this.dataset.malRefreshAttempt='';this.onload=null};
   img.src=url;
  }catch(error){console.warn('Renouvellement de la photo de profil différé.',error)}
  finally{img.dataset.refreshing='0'}
@@ -483,7 +503,6 @@ async function loadInternal(force){
  if(seq!==loadSeq||!me||me.id!==uid)return;
  var q={data:priv||{},error:null};
  var cachedMine=mine,directMine=!self.error&&self.data?self.data:null;
- if(mine&&profileListStatus==='ready'&&!profs.some(function(p){return p&&p.id===uid}))profs.unshift(mine);
  if(directMine)mine=directMine;
  else if(cachedMine)mine=cachedMine;
  else if(self.error){
@@ -492,6 +511,12 @@ async function loadInternal(force){
   console.warn('Lecture du profil personnel impossible',self.error);
   if(tab==='me')draw(true);
   return;
+ }
+ // Reconcile the member's own row after the direct profile read settles.
+ // The discovery request may finish first (or fail before mine is available).
+ if(mine){
+  var ownProfileIndex=profs.findIndex(function(p){return p&&p.id===uid});
+  if(ownProfileIndex>=0)profs[ownProfileIndex]=mine;else profs.unshift(mine);
  }
  if(mine&&mine.avatar&&(mine.avatar.type==='pro-vector'||mine.avatar.type==='pro-photo')&&mine.avatar.config){var savedAvatar=Object.assign({},mine.avatar.config);if(savedAvatar.gender==='female')savedAvatar.gender='woman';if(savedAvatar.gender==='male')savedAvatar.gender='man';Object.keys(malAvatarState).forEach(function(k){if(savedAvatar[k]!==undefined)malAvatarState[k]=savedAvatar[k]})}malAvatarTouched=false;
  if(!mine){
