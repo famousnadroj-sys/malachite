@@ -95,7 +95,7 @@ jobs:
           test -f docs/production-db-security-verification-2026-12-18.md
           grep -Fq 'Production database security verification — 2026-12-18' docs/production-db-security-verification-2026-12-18.md
           grep -Fq 'Project: `tscsmemsvgacqioncash`' docs/production-db-security-verification-2026-12-18.md
-          grep -Fq "Migration tree SHA: `$DB_AUDIT_MIGRATIONS_TREE`" docs/production-db-security-verification-2026-12-18.md
+          grep -Fq "Migration tree SHA: $DB_AUDIT_MIGRATIONS_TREE" docs/production-db-security-verification-2026-12-18.md
           actual_migration_tree="$(git rev-parse HEAD:supabase/migrations)"
           if [ "$actual_migration_tree" != "$DB_AUDIT_MIGRATIONS_TREE" ]; then
             echo "::error::Production SQL migration tree differs from the live audited migration set. Re-run the read-only production security verification before publishing."
