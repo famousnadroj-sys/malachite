@@ -1196,7 +1196,7 @@ async function openReceivedLikes(){
   var uid=me&&me.id;
   var r=await malBoundedRequest(sb.rpc('match_received_likes'),10000,'Chargement des likes reçus');if(r.error)throw r.error;
   if(!me||me.id!==uid)return;
-  receivedLikesData=r.data||{};
+  receivedLikesData=r.data||{};matchReceivedLikesError=false;
   var ids=Array.isArray(receivedLikesData.ids)?receivedLikesData.ids.filter(Boolean):[];
   var total=Number(receivedLikesData.total||0),visible=Number(receivedLikesData.visible||0),locked=Number(receivedLikesData.locked||0);
   var d=document.createElement('div');d.className='wel';d.style.zIndex='9999';
@@ -1239,7 +1239,7 @@ async function openReceivedLikes(){
   document.body.appendChild(d);malReceivedLikesModal=d;
   if(!ids.length)status.textContent=total?'Les profils ne sont plus accessibles pour le moment.':'Aucun like reçu pour le moment. Quand quelqu’un aimera ton profil, tu le verras ici.';
   else await loadNextBatch();
- }catch(e){alert('Impossible de charger les likes reçus. Réessaie dans un instant.');console.warn('Likes reçus',e)}
+ }catch(e){if(me&&me.id===uid)matchReceivedLikesError=true;alert('Impossible de charger les likes reçus. Réessaie dans un instant.');console.warn('Likes reçus',e)}
  finally{matchLikesBusy=false}
 }
 
