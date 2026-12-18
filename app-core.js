@@ -1204,18 +1204,14 @@ async function openReceivedLikes(){
    loading=true;moreButton.disabled=true;moreButton.textContent='Chargement…';status.textContent='';
    var batch=ids.slice(nextIndex,nextIndex+40);
    try{
-    var byId=Object.create(null);
-    batch.forEach(function(id){var cached=prof(id);if(cached)byId[id]=cached});
-    var missing=batch.filter(function(id){return !byId[id]});
-    if(missing.length){
-     var fetched=await malBoundedRequest(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').in('id',missing),10000,'Chargement des profils aimés');
-     if(fetched.error)throw fetched.error;
-     (fetched.data||[]).forEach(function(p){
-      if(!p||!p.id)return;byId[p.id]=p;
-      if(Array.isArray(profs)){var index=profs.findIndex(function(existing){return existing&&existing.id===p.id});if(index>=0)profs[index]=p;else profs.push(p)}
-     });
-    }
+    var fetched=await malBoundedRequest(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').in('id',batch),10000,'Chargement des profils aimés');
+    if(fetched.error)throw fetched.error;
     if(!me||me.id!==uid||!document.body.contains(d))return;
+    var byId=Object.create(null);
+    (fetched.data||[]).forEach(function(p){
+     if(!p||!p.id)return;byId[p.id]=p;
+     if(Array.isArray(profs)){var index=profs.findIndex(function(existing){return existing&&existing.id===p.id});if(index>=0)profs[index]=p;else profs.push(p)}
+    });
     var rows=batch.map(function(id){return byId[id]}).filter(Boolean);
     if(rows.length){
      rowsRoot.insertAdjacentHTML('beforeend',rows.map(function(p){return '<button type="button" class="conv" style="text-align:left" data-profile-id="'+esc(p.id)+'">'+av(p)+'<span style="margin-left:10px"><b>'+esc(p.prenom||'Membre')+(p.age?', '+esc(p.age):'')+'</b><small class="sub" style="display:block">'+esc(p.commune||'')+'</small></span><span style="margin-left:auto">Voir →</span></button>'}).join(''));
