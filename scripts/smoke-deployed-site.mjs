@@ -79,6 +79,13 @@ if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes
 const navigationStart = deployedWorker.indexOf('if (request.mode === "navigate") {');
 const staticStart = deployedWorker.indexOf('const staticPaths', navigationStart);
 const navigation = navigationStart >= 0 && staticStart > navigationStart ? deployedWorker.slice(navigationStart, staticStart) : '';
+if (!deployedWorker.includes('const INSTALL_SHELL = ["./", "./decouvrir.html"') ||
+    !navigation.includes('const presentationPath = new URL("./decouvrir.html", self.registration.scope).pathname;') ||
+    !navigation.includes('if (url.pathname === presentationPath)') ||
+    !navigation.includes('const cached = await cache.match(presentationUrl);') ||
+    !navigation.includes('if (cached) return cached;')) {
+  throw new Error("The public presentation page must be pre-cached and opened cache-first by the deployed service worker.");
+}
 if (!navigation.includes('const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";') ||
     !navigation.includes('if (!isAppHome)') ||
     navigation.indexOf('if (!isAppHome)') > navigation.indexOf('const cached = await cache.match("./")') ||
