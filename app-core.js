@@ -2222,7 +2222,11 @@ function go(t,forceRefresh){
    return malLoadDiscoveryExtras(me.id);
   }).then(renderIfCurrent);
  }else if(t==='match'){
-  refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return malLoadDiscoveryExtras(me.id)}).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return Promise.allSettled([loadAns(),loadMatchData()])}).then(renderIfCurrent);
+  refreshTask=load(!!forceRefresh).then(function(){
+   if(tab!==t||generation!==malNavigationGeneration)return;
+   var extrasTask=malLoadDiscoveryExtras(me.id).then(renderIfCurrent).catch(function(error){console.warn('Chargement des compléments Match différé',error)});
+   return Promise.allSettled([loadAns(),loadMatchData()]).then(renderIfCurrent).then(function(){return extrasTask});
+  });
  }else if(t==='calls'){
   refreshTask=Promise.resolve().then(function(){if(tab==='calls'&&generation===malNavigationGeneration&&window.malRefreshCallCenter)return window.malRefreshCallCenter()});
  }else if(t==='rdv'){
