@@ -8,12 +8,24 @@ const start = source.indexOf('function malProfileReadShouldRetry(error){');
 const end = source.indexOf('\n window.malOpenProfile=async function', start);
 assert.ok(start >= 0 && end > start, 'profile retry classifier must exist');
 const helper = source.slice(start, end).trim();
-const shouldRetry = vm.runInNewContext('(' + helper + ')', { Number, String });
+const helperContext = { Number, String };
+vm.runInNewContext(helper + '\nthis.shouldRetry=malProfileReadShouldRetry;this.isDefinitive=malProfileReadIsDefinitiveAccessFailure;', helperContext);
+const shouldRetry = helperContext.shouldRetry;
+const isDefinitive = helperContext.isDefinitive;
 
 test('profile viewer retries transient network and server errors', () => {
   assert.equal(shouldRetry({ status: 503 }), true);
   assert.equal(shouldRetry(new TypeError('Failed to fetch')), true);
   assert.equal(shouldRetry({ code: 'PGRST000' }), true);
+});
+
+test('profile viewer distinguishes explicit access denial from temporary request failures', () => {
+  assert.equal(isDefinitive({ status: 401 }), true);
+  assert.equal(isDefinitive({ status: 403, code: '42501' }), true);
+  assert.equal(isDefinitive({ code: 'PGRST116' }), true);
+  assert.equal(isDefinitive({ status: 503 }), false);
+  assert.equal(isDefinitive({ status: 404 }), false);
+  assert.equal(isDefinitive(new TypeError('Failed to fetch')), false);
 });
 
 test('profile viewer does not retry permission, validation or missing-row errors', () => {
@@ -83,6 +95,9 @@ test('profile viewer fails closed when a fresh read is denied or returns no row'
   const end = source.indexOf("document.addEventListener('click',function(e){", start);
   assert.ok(start >= 0 && end > start, 'premium profile viewer must exist');
   const viewer = source.slice(start, end);
-  assert.match(viewer, /else\{\s*if\(fresh&&fresh\.error\)console\.warn[\s\S]*?p=malMakeUnavailableProfile\(id,profs\);\s*\}/);
-  assert.match(viewer, /\}else\{\s*p=malMakeUnavailableProfile\(id,profs\);\s*\}/);
+  assert.match(viewer, /malProfileReadIsDefinitiveAccessFailure\(fresh\.error\)/);
+  assert.match(viewer, /Lecture temporairement impossible ; conservation de la fiche en cache/);
+  assert.match(viewer, /if\(!p\)\{\s*console\.warn\('Lecture temporairement impossible et aucune fiche en cache'/);
+  assert.match(viewer, /else\{\s*console\.warn\('Aucune fiche de profil accessible ; retrait de la copie locale'/);
+  assert.match(viewer, /else if\(!p\)\{\s*alert\('Connexion momentanément indisponible/);
 });
