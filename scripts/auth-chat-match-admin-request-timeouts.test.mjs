@@ -57,3 +57,15 @@ test('Match choices, received likes and linked-message reads are bounded', () =>
   assert.match(linked, /malBoundedRequest\(sb\.from\('messages'\)\.select/);
   assert.match(linked, /8000,'Vérification du message ciblé'/);
 });
+
+
+test('received likes fetch profiles missing from the current discovery cache in bounded batches', () => {
+  const received = block('async function openReceivedLikes()', '\\nfunction ice');
+  assert.match(received, /var ids=Array\.isArray\(receivedLikesData\.ids\)\?receivedLikesData\.ids\.filter\(Boolean\):\[\]/);
+  assert.match(received, /ids\.slice\(nextIndex,nextIndex\+40\)/);
+  assert.match(received, /var missing=batch\.filter\(function\(id\)\{return !byId\[id\]\}\)/);
+  assert.match(received, /\.in\('id',missing\)/);
+  assert.match(received, /if\(Array\.isArray\(profs\)\)[\s\S]{0,250}profs\.push\(p\)/);
+  assert.match(received, /if\(!me\|\|me\.id!==uid\|\|!document\.body\.contains\(d\)\)return/);
+  assert.match(received, /data-received-like-more/);
+});
