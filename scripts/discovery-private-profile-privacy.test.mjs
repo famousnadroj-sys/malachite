@@ -50,3 +50,15 @@ test('private profiles skip signed-photo resolution before the private viewer re
   assert.ok(photoResolve > privateClear && privateBranch > photoResolve, 'private profiles must skip photo signing before the private viewer renders');
   assert.match(premium.slice(photoResolve, privateBranch), /!p\.profile_private/);
 });
+
+test('private profiles cannot be inferred through online, verified or photo search filters', () => {
+  const start = core.indexOf('function res(){');
+  const end = core.indexOf('\nfunction row(p)', start);
+  assert.ok(start >= 0 && end > start, 'profile search renderer must exist');
+  const search = core.slice(start, end);
+  assert.match(search, /Q\.on&&\(p\.profile_private\|\|!online\(p\)\)/);
+  assert.match(search, /Q\.ver&&\(p\.profile_private\|\|!\(\(st\[p\.id\]\|\|\{\}\)\.verified_active\)\)/);
+  assert.match(search, /Q\.ph&&\(p\.profile_private\|\|!\(p\.photos&&p\.photos\.length\)\)/);
+  assert.match(search, /!b\.profile_private&&online\(b\)/);
+  assert.match(search, /!a\.profile_private&&online\(a\)/);
+});
