@@ -50,7 +50,7 @@ test('public presentation is pre-cached and served immediately even when offline
   assert.ok(nav.includes('const presentationPath = new URL("./decouvrir.html", self.registration.scope).pathname;'));
   assert.ok(nav.includes('if (url.pathname === presentationPath)'));
   assert.ok(nav.includes('const cached = await cache.match(presentationUrl);'));
-  assert.ok(nav.includes('if (cached) return cached;') === false || nav.includes('if (cached) return cached;'));
+  assert.ok(nav.includes('if (cached) return cached;'));
   assert.ok(nav.includes('return cached || Response.error()'));
   assert.ok(nav.indexOf('if (url.pathname === presentationPath)') < nav.indexOf('if (!isAppHome)'));
   assert.ok(nav.includes('const cached = await cache.match("./")'));
