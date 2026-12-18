@@ -322,6 +322,10 @@ async function loadOlderMessages(){
  finally{chatOlderBusy=false}
 }
 
+function malCanRecoverSignupProfileAfterReadError(user){
+ var md=user&&user.user_metadata||{},age=Number(md.age);
+ return md.malachite_consent===true&&typeof md.prenom==='string'&&!!md.prenom.trim()&&Number.isInteger(age)&&age>=18&&age<=100;
+}
 async function ensureSignupProfile(user,metadata){
  var md=metadata||user.user_metadata||{},age=Number(md.age),uid=user.id;
  if(!me||me.id!==uid)throw new Error('La session a changé pendant la création du profil.');
@@ -506,11 +510,17 @@ async function loadInternal(force){
  if(directMine)mine=directMine;
  else if(cachedMine)mine=cachedMine;
  else if(self.error){
-  profileListStatus=preserveCachedProfiles?'ready':'error';
-  msg='Impossible de charger ton profil pour le moment. Tes données enregistrées ne sont pas supprimées.';
-  console.warn('Lecture du profil personnel impossible',self.error);
-  if(tab==='me')draw(true);
-  return;
+  if(!malCanRecoverSignupProfileAfterReadError(me)){
+   profileListStatus=preserveCachedProfiles?'ready':'error';
+   msg='Impossible de charger ton profil pour le moment. Tes données enregistrées ne sont pas supprimées.';
+   console.warn('Lecture du profil personnel impossible',self.error);
+   if(tab==='me')draw(true);
+   return;
+  }
+  // A transient read failure must not bypass the idempotent, owner-scoped
+  // signup recovery below. save_my_profile validates auth.uid() and consent
+  // metadata before creating only this member's missing profile.
+  console.warn('Lecture du profil personnel impossible ; tentative de récupération sécurisée du profil initial',self.error);
  }
  // Reconcile the member's own row after the direct profile read settles.
  // The discovery request may finish first (or fail before mine is available).
