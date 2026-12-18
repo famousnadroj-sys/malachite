@@ -9,7 +9,7 @@ assert.ok(start >= 0 && end > start, 'Découvrir profile-card renderer must exis
 const discoverCard = source.slice(start, end);
 
 test('Découvrir profile cards recover expired humanforge avatar URLs', () => {
-  assert.match(discoverCard, /avatarCover=!!\(p\.avatar&&p\.avatar\.type==='humanforge-3d'&&p\.avatar\.imageUrl\)/);
+  assert.match(discoverCard, /avatarCover=!locked&&!!\(p\.avatar&&p\.avatar\.type==='humanforge-3d'&&p\.avatar\.imageUrl\)/);
   assert.match(discoverCard, /malRefreshAvatar\(this,this\.dataset\.profileId\)/);
 });
 
