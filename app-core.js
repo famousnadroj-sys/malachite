@@ -1192,11 +1192,11 @@ function matchExperience(){
 var malReceivedLikesModal=null;
 function malCloseReceivedLikesModal(){var modal=malReceivedLikesModal;malReceivedLikesModal=null;if(modal&&document.body.contains(modal))modal.remove()}
 async function openReceivedLikes(){
- if(matchLikesBusy)return;matchLikesBusy=true;var requestGeneration=++matchLikesGeneration;
+ if(matchLikesBusy)return;matchLikesBusy=true;var requestGeneration=++matchLikesGeneration,navigationGeneration=malNavigationGeneration;
  try{
   var uid=me&&me.id;
   var r=await malBoundedRequest(sb.rpc('match_received_likes'),10000,'Chargement des likes reçus');if(r.error)throw r.error;
-  if(!me||me.id!==uid||tab!=='match'||requestGeneration!==matchLikesGeneration)return;
+  if(!me||me.id!==uid||tab!=='match'||requestGeneration!==matchLikesGeneration||navigationGeneration!==malNavigationGeneration)return;
   receivedLikesData=r.data||{};matchReceivedLikesError=false;
   var ids=Array.isArray(receivedLikesData.ids)?receivedLikesData.ids.filter(Boolean):[];
   var total=Number(receivedLikesData.total||0),visible=Number(receivedLikesData.visible||0),locked=Number(receivedLikesData.locked||0);
@@ -1211,7 +1211,7 @@ async function openReceivedLikes(){
    try{
     var fetched=await malBoundedRequest(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').in('id',batch),10000,'Chargement des profils aimés');
     if(fetched.error)throw fetched.error;
-    if(requestGeneration!==matchLikesGeneration){if(document.body.contains(d))d.remove();return}
+    if(requestGeneration!==matchLikesGeneration||navigationGeneration!==malNavigationGeneration){if(document.body.contains(d))d.remove();return}
     if(!me||me.id!==uid||tab!=='match'){if(malReceivedLikesModal===d)malCloseReceivedLikesModal();else if(document.body.contains(d))d.remove();return}
     if(!document.body.contains(d))return;
     var byId=Object.create(null);
@@ -1228,6 +1228,7 @@ async function openReceivedLikes(){
     if(nextIndex<ids.length)moreButton.textContent='Charger plus';
     if(nextIndex>=ids.length&&rows.length===0&&rowsRoot.childElementCount===0)status.textContent='Aucun profil accessible pour le moment.';
    }catch(error){
+    if(requestGeneration!==matchLikesGeneration||navigationGeneration!==malNavigationGeneration||!document.body.contains(d))return;
     console.warn('Chargement des profils des likes reçus',error);
     status.textContent='Chargement impossible pour le moment. Réessaie.';
     moreButton.textContent='Réessayer';
