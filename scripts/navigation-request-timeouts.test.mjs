@@ -96,7 +96,7 @@ test('Search paginates beyond the initial 60 profiles with a stable keyset curso
 test('Messages paginates older conversations and hydrates counterpart profiles outside discovery cache', () => {
   assert.ok(source.includes(".or('de.eq.'+uid+',a.eq.'+uid).order('id',{ascending:false}).limit(200)"));
   const start = source.indexOf('async function loadMoreChatList()');
-  const end = source.indexOf('\\nasync function insertChatMessage', start);
+  const end = source.indexOf('\nasync function insertChatMessage', start);
   assert.ok(start >= 0 && end > start);
   const loader = source.slice(start, end);
   for (const marker of [
@@ -105,7 +105,7 @@ test('Messages paginates older conversations and hydrates counterpart profiles o
     'navGeneration!==malNavigationGeneration'
   ]) assert.ok(loader.includes(marker), 'Chat pagination must include ' + marker);
   const hydrateStart = source.indexOf('async function malHydrateChatProfiles');
-  const hydrateEnd = source.indexOf('\\nasync function loadMoreChatList', hydrateStart);
+  const hydrateEnd = source.indexOf('\nasync function loadMoreChatList', hydrateStart);
   assert.ok(hydrateStart >= 0 && hydrateEnd > hydrateStart);
   const hydrate = source.slice(hydrateStart, hydrateEnd);
   assert.ok(hydrate.includes(".in('id',batch)"));
@@ -113,6 +113,7 @@ test('Messages paginates older conversations and hydrates counterpart profiles o
   assert.ok(hydrate.includes('profile_private'));
   assert.ok(source.includes('malResetChatListState();malAdminAuthorized=false'));
   assert.ok(source.includes('loadMoreChatList()'));
+  assert.ok(source.includes("if(me&&tab==='chat'&&!open)updateChatListVisibility();"));
 });
 
 test('discovery extras and signed profile photos cannot wait forever', () => {
