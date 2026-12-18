@@ -1162,8 +1162,8 @@ var cel={};
 function celebrate(id){var d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Nouveau Match');d.innerHTML='<div><div class="cup" style="font-size:60px"><span class="cb">😇🏹</span><span class="ar">➳</span><span class="ht">💘</span></div><h2>🎉 C’est un match !</h2><p>Vous vous plaisez tous les deux. Vous pouvez maintenant commencer à discuter.</p><button type="button" class="b1" onclick="event.stopPropagation();this.closest(\'.wel\').remove();talk(\''+esc(id)+'\')">Envoyer un message 💬</button><button type="button" onclick="event.stopPropagation();this.closest(\'.wel\').remove()">Plus tard</button></div>';d.onclick=function(){d.remove()};document.body.appendChild(d);hearts();setTimeout(function(){d.remove()},8000)}
 var ans={},ICE=['Salut ! Tu es de quelle commune ? 😊','Rumba ou Ndombolo ? 🎶','Ton plat congolais préféré ?','Un week-end idéal à Lubumbashi, ça ressemble à quoi ?','Karibu ! Comment s’est passée ta journée ?'];
 async function loadAns(){var uid=me&&me.id;if(!uid)return;var r=await malBoundedRequest(sb.from('avis_match').select('autre,ok'),8000,'Chargement des réponses Match');if(!me||me.id!==uid)return;if(r.error){console.warn('Réponses Match indisponibles',r.error);return}ans={};(r.data||[]).forEach(function(x){ans[x.autre]=x.ok})}
-var matchQuota=null,receivedLikesData=null,matchCompatibleIds=null,matchCompatibilityReady=false,matchCompatibilityError=false,matchQuotaError=false,matchReceivedLikesError=false,matchLikesBusy=false;
-function malResetMatchViewState(){ans={};cel={};matchQuota=null;receivedLikesData=null;matchCompatibleIds=null;matchCompatibilityReady=false;matchCompatibilityError=false;matchQuotaError=false;matchReceivedLikesError=false;matchLikesBusy=false}
+var matchQuota=null,receivedLikesData=null,matchCompatibleIds=null,matchCompatibilityReady=false,matchCompatibilityError=false,matchQuotaError=false,matchReceivedLikesError=false,matchLikesBusy=false,matchLikesGeneration=0;
+function malResetMatchViewState(){ans={};cel={};matchQuota=null;receivedLikesData=null;matchCompatibleIds=null;matchCompatibilityReady=false;matchCompatibilityError=false;matchQuotaError=false;matchReceivedLikesError=false;matchLikesGeneration++;matchLikesBusy=false}
 async function loadMatchData(){
  var uid=me&&me.id;if(!uid)return;
  try{
@@ -1192,11 +1192,11 @@ function matchExperience(){
 var malReceivedLikesModal=null;
 function malCloseReceivedLikesModal(){var modal=malReceivedLikesModal;malReceivedLikesModal=null;if(modal&&document.body.contains(modal))modal.remove()}
 async function openReceivedLikes(){
- if(matchLikesBusy)return;matchLikesBusy=true;
+ if(matchLikesBusy)return;matchLikesBusy=true;var requestGeneration=++matchLikesGeneration;
  try{
   var uid=me&&me.id;
   var r=await malBoundedRequest(sb.rpc('match_received_likes'),10000,'Chargement des likes reçus');if(r.error)throw r.error;
-  if(!me||me.id!==uid)return;
+  if(!me||me.id!==uid||tab!=='match'||requestGeneration!==matchLikesGeneration)return;
   receivedLikesData=r.data||{};matchReceivedLikesError=false;
   var ids=Array.isArray(receivedLikesData.ids)?receivedLikesData.ids.filter(Boolean):[];
   var total=Number(receivedLikesData.total||0),visible=Number(receivedLikesData.visible||0),locked=Number(receivedLikesData.locked||0);
@@ -1211,7 +1211,9 @@ async function openReceivedLikes(){
    try{
     var fetched=await malBoundedRequest(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').in('id',batch),10000,'Chargement des profils aimés');
     if(fetched.error)throw fetched.error;
-    if(!me||me.id!==uid){malCloseReceivedLikesModal();return}if(!document.body.contains(d))return;
+    if(requestGeneration!==matchLikesGeneration){if(document.body.contains(d))d.remove();return}
+    if(!me||me.id!==uid||tab!=='match'){if(malReceivedLikesModal===d)malCloseReceivedLikesModal();else if(document.body.contains(d))d.remove();return}
+    if(!document.body.contains(d))return;
     var byId=Object.create(null);
     (fetched.data||[]).forEach(function(p){
      if(!p||!p.id)return;byId[p.id]=p;
@@ -1240,8 +1242,8 @@ async function openReceivedLikes(){
   document.body.appendChild(d);malReceivedLikesModal=d;
   if(!ids.length)status.textContent=total?'Les profils ne sont plus accessibles pour le moment.':'Aucun like reçu pour le moment. Quand quelqu’un aimera ton profil, tu le verras ici.';
   else await loadNextBatch();
- }catch(e){if(me&&me.id===uid)matchReceivedLikesError=true;alert('Impossible de charger les likes reçus. Réessaie dans un instant.');console.warn('Likes reçus',e)}
- finally{matchLikesBusy=false}
+ }catch(e){if(me&&me.id===uid&&requestGeneration===matchLikesGeneration)matchReceivedLikesError=true;if(requestGeneration===matchLikesGeneration){alert('Impossible de charger les likes reçus. Réessaie dans un instant.');console.warn('Likes reçus',e)}}
+ finally{if(requestGeneration===matchLikesGeneration)matchLikesBusy=false}
 }
 
 function ice(i){var m=$('mi');if(m){m.value=ICE[i];m.focus()}}
@@ -2196,6 +2198,7 @@ var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastR
 var malNavigationGeneration=0;
 function go(t,forceRefresh){
  if(t!=='chat')closeTypingChannel();
+ if(t!=='match')malCloseReceivedLikesModal();
  document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});
  tab=t;
  var generation=++malNavigationGeneration;
