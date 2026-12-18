@@ -69,6 +69,20 @@ test('Match compatibility data renders without waiting for optional discovery ex
   assert.ok(matchNavigation.indexOf('var extrasTask=') < matchNavigation.indexOf('Promise.allSettled'), 'optional extras start independently before critical Match rendering');
 });
 
+test('Search paginates beyond the initial 60 profiles with a stable keyset cursor', () => {
+  assert.match(source, /\.order\('created_at',\{ascending:false,nullsFirst:false\}\)\.order\('id',\{ascending:false\}\)\.limit\(60\)/);
+  const start = source.indexOf('async function loadMoreSearchProfiles()');
+  const end = source.indexOf('\\nfunction row(p)', start);
+  assert.ok(start >= 0 && end > start);
+  const loader = source.slice(start, end);
+  assert.match(loader, /ids\.slice/);
+  assert.match(loader, /created_at\.lt\./);
+  assert.match(loader, /created_at\.is\.null/);
+  assert.match(loader, /malRequestResult\(query,10000,'Chargement des profils supplémentaires'\)/);
+  assert.match(loader, /navGeneration!==malNavigationGeneration/);
+  assert.match(source, /searchHasMore\?'<button type="button" class="b1"/);
+});
+
 test('discovery extras and signed profile photos cannot wait forever', () => {
   assert.match(source, /malRequestResult\(sb\.rpc\('blocked_user_ids'\),8000,'Chargement des blocages'\)/);
   assert.match(source, /malRequestResult\(sb\.rpc\('my_blocked_profiles'\),8000,'Chargement des profils bloqués'\)/);
