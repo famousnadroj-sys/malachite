@@ -296,3 +296,28 @@ test("call-provider status checks coalesce concurrent navigation triggers and ca
   assert.equal(await refresh(), true, "a successful status check should be reused during its cooldown");
   assert.equal(invocations, 1, "a cached successful status must not issue another request");
 });
+
+
+test("sign-out runtime teardown releases member channels, timers and subscription flags", () => {
+  const teardown = extractCallback(appSource, "function malTeardownMemberRuntime()");
+  const calls = [];
+  const sandbox = {
+    stopBackgroundTaskTimers() { calls.push("background"); },
+    stopPresence() { calls.push("presence"); },
+    closeTypingChannel() { calls.push("typing"); },
+    clearInterval(id) { calls.push("interval:" + id); },
+    clearTimeout(id) { calls.push("timeout:" + id); },
+    sb: { removeChannel(channel) { calls.push("channel:" + channel); } },
+    console: { warn() {} }, timer: 7, msgReconnectTimer: 9, msgChannel: "messages",
+    subOn: true, subUserId: "member-1", msgRealtimeReady: true, msgReconnectAttempt: 3
+  };
+  vm.runInNewContext("(" + teardown + ")()", sandbox);
+  assert.deepEqual(calls, ["background", "presence", "typing", "interval:7", "timeout:9", "channel:messages"]);
+  assert.equal(sandbox.timer, null);
+  assert.equal(sandbox.msgReconnectTimer, null);
+  assert.equal(sandbox.msgChannel, null);
+  assert.equal(sandbox.subOn, false);
+  assert.equal(sandbox.subUserId, null);
+  assert.equal(sandbox.msgRealtimeReady, false);
+  assert.equal(sandbox.msgReconnectAttempt, 0);
+});
