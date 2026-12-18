@@ -411,6 +411,7 @@ async function loadInternal(force){
  var keepWarmCache=!force&&loadedUid===uid&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000;
  if(keepWarmCache){sub();return;}
  var preserveCachedProfiles=loadedUid===uid&&profileListStatus==='ready';
+ if(!preserveCachedProfiles){searchCursor=null;searchHasMore=false;searchLoadBusy=false;searchLoadError=false;searchLoadedUid=uid}
  if(!preserveCachedProfiles){
   mine=null;profileDraft={};ph=[];phUrls=[];priv={};privLoadFailed=false;profs=[];st={};blocked=[];blockedProfiles=[];
   profileListStatus='loading';loadedUid=null;profilesLoadedAt=0;
@@ -447,12 +448,16 @@ async function loadInternal(force){
  var discoveryListPromise=Promise.resolve().then(function(){return retryProfileQuery(function(){return sb.from('profiles').select(profileColumns).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(60)},5500)}).then(function(result){
   if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
   if(result.error){
+   searchLoadError=true;if(!preserveCachedProfiles){searchCursor=null;searchHasMore=false;searchLoadedUid=uid}
+   searchLoadError=true;if(!preserveCachedProfiles){searchCursor=null;searchHasMore=false;searchLoadedUid=uid}
    profileListStatus=preserveCachedProfiles?'ready':'error';
    if(!preserveCachedProfiles)profs=mine?[mine]:[];
    msg='Découverte momentanément indisponible. Ton profil personnel reste accessible.';
    console.warn('Liste de découverte indisponible',result.error);
   }else{
-   profs=Array.isArray(result.data)?result.data:[];
+   var discoveryRows=Array.isArray(result.data)?result.data:[],discoveryTail=discoveryRows.length?discoveryRows[discoveryRows.length-1]:null;
+   searchLoadedUid=uid;searchCursor=discoveryTail?{created_at:discoveryTail.created_at,id:discoveryTail.id}:null;searchHasMore=discoveryRows.length===60;searchLoadError=false;
+   profs=discoveryRows.slice();
    profileListStatus='ready';
    if(mine&&!profs.some(function(p){return p&&p.id===uid}))profs.unshift(mine);
   }
@@ -2308,7 +2313,7 @@ function malTeardownMemberRuntime(){
  subOn=false;subUserId=null;msgRealtimeReady=false;msgReconnectAttempt=0;
 }
 var malAuthRevision=0;
-sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malResetMatchViewState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
+sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malResetMatchViewState();malResetSearchState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){
  if(malResumeBusy||!malAuthBooted||document.hidden||Date.now()-malResumeAt<1500)return;
@@ -2316,7 +2321,7 @@ async function malResumeSession(){
  try{
   var r=await malReadSessionWithRetry();if(revision!==malAuthRevision)return;if(r.error)throw r.error;
   var next=r.data&&r.data.session?r.data.session.user:null,previousId=me&&me.id;
-  if(previousId!==(next&&next.id))resetMatchPollState();if(previousId!==(next&&next.id)){malResetMatchViewState();malCloseReceivedLikesModal()}
+  if(previousId!==(next&&next.id))resetMatchPollState();if(previousId!==(next&&next.id)){malResetMatchViewState();malResetSearchState();malCloseReceivedLikesModal()}
   if(!next){
    stopBackgroundTaskTimers();stopPresence();closeTypingChannel();
    if(msgReconnectTimer){clearTimeout(msgReconnectTimer);msgReconnectTimer=null}
