@@ -10,12 +10,12 @@ const liveSmoke = read('scripts/smoke-live-pages.mjs');
 const artifactSmoke = read('scripts/smoke-deployed-site.mjs');
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261218-chat-list-profile-hydration-pagination-v1';
+  const appCoreKey = './app-core.js?v=20261218-discover-card-photo-recovery-v1';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261218-chat-list-profile-hydration-pagination-v1'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261218-discover-card-photo-recovery-v1'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261218-chat-list-profile-hydration-pagination-v1'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261218-discover-card-photo-recovery-v1'), 'artifact smoke missing current app-core URL');
   for (const file of [
     './malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1',
     './malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1'
@@ -30,6 +30,13 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(html.includes(financeKey), 'HTML missing current founder finance URL');
   assert.ok(worker.includes(financeKey), 'service worker missing current founder finance URL');
   assert.ok(validation.includes(financeKey), 'validation missing current founder finance URL');
+});
+
+test('Découvrir profile photo recovery is shipped with the current app-core and cache versions', () => {
+  const app = read('app-core.js');
+  assert.ok(app.includes('var coverRecovery=avatarCover?'));
+  assert.ok(app.includes('malRefreshAvatar(this,this.dataset.profileId)'));
+  assert.ok(app.includes('malRefreshProfilePhoto(this,this.dataset.profileId,0)'));
 });
 
 test('AI Manager timeout release is versioned in HTML and service worker', () => {
@@ -47,5 +54,5 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v291'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v292'), file + ' has a stale release cache marker');
 });
