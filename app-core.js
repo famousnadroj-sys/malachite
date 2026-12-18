@@ -1167,9 +1167,9 @@ async function loadMatchData(){
  var uid=me&&me.id;if(!uid)return;
  try{
   var results=await Promise.all([
-   malBoundedRequest(sb.rpc('match_like_quota'),8000,'Chargement du quota Match'),
-   malBoundedRequest(sb.rpc('match_received_likes'),8000,'Chargement des likes reçus'),
-   malBoundedRequest(sb.rpc('match_relation_compatible_ids'),8000,'Vérification des compatibilités')
+   malRequestResult(sb.rpc('match_like_quota'),8000,'Chargement du quota Match'),
+   malRequestResult(sb.rpc('match_received_likes'),8000,'Chargement des likes reçus'),
+   malRequestResult(sb.rpc('match_relation_compatible_ids'),8000,'Vérification des compatibilités')
   ]);
   if(!me||me.id!==uid)return;
   matchQuotaError=!!(results[0]&&results[0].error);matchReceivedLikesError=!!(results[1]&&results[1].error);
