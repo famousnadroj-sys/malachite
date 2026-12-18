@@ -94,6 +94,9 @@ test('profile viewer fails closed when a fresh read is denied or returns no row'
   const end = source.indexOf("document.addEventListener('click',function(e){", start);
   assert.ok(start >= 0 && end > start, 'premium profile viewer must exist');
   const viewer = source.slice(start, end);
-  assert.match(viewer, /else\{\s*if\(fresh&&fresh\.error\)console\.warn[\s\S]*?p=malMakeUnavailableProfile\(id,profs\);\s*\}/);
-  assert.match(viewer, /\}else\{\s*p=malMakeUnavailableProfile\(id,profs\);\s*\}/);
+  assert.match(viewer, /malProfileReadIsDefinitiveAccessFailure\(fresh\.error\)/);
+  assert.match(viewer, /Lecture temporairement impossible ; conservation de la fiche en cache/);
+  assert.match(viewer, /if\(!p\)\{\s*console\.warn\('Lecture temporairement impossible et aucune fiche en cache'/);
+  assert.match(viewer, /else\{\s*console\.warn\('Aucune fiche de profil accessible ; retrait de la copie locale'/);
+  assert.match(viewer, /else if\(!p\)\{\s*alert\('Connexion momentanément indisponible/);
 });
