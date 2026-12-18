@@ -8,12 +8,23 @@ const start = source.indexOf('function malProfileReadShouldRetry(error){');
 const end = source.indexOf('\n window.malOpenProfile=async function', start);
 assert.ok(start >= 0 && end > start, 'profile retry classifier must exist');
 const helper = source.slice(start, end).trim();
-const shouldRetry = vm.runInNewContext('(' + helper + ')', { Number, String });
+const helpers = vm.runInNewContext(helper + '\\nthis.shouldRetry=malProfileReadShouldRetry;this.isDefinitive=malProfileReadIsDefinitiveAccessFailure;', { Number, String });
+const shouldRetry = helpers.shouldRetry;
+const isDefinitive = helpers.isDefinitive;
 
 test('profile viewer retries transient network and server errors', () => {
   assert.equal(shouldRetry({ status: 503 }), true);
   assert.equal(shouldRetry(new TypeError('Failed to fetch')), true);
   assert.equal(shouldRetry({ code: 'PGRST000' }), true);
+});
+
+test('profile viewer distinguishes explicit access denial from temporary request failures', () => {
+  assert.equal(isDefinitive({ status: 401 }), true);
+  assert.equal(isDefinitive({ status: 403, code: '42501' }), true);
+  assert.equal(isDefinitive({ code: 'PGRST116' }), true);
+  assert.equal(isDefinitive({ status: 503 }), false);
+  assert.equal(isDefinitive({ status: 404 }), false);
+  assert.equal(isDefinitive(new TypeError('Failed to fetch')), false);
 });
 
 test('profile viewer does not retry permission, validation or missing-row errors', () => {
