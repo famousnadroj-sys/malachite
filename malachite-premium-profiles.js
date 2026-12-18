@@ -45,6 +45,12 @@
   }
   var arrows=activeViewer.querySelectorAll('.mal-view-arrow');arrows.forEach(function(b){b.hidden=photos.length<2});
  }
+ function malMakeUnavailableProfile(id,profiles){
+  if(Array.isArray(profiles)){
+   for(var i=profiles.length-1;i>=0;i--)if(profiles[i]&&profiles[i].id===id)profiles.splice(i,1);
+  }
+  return {id:id,prenom:'Profil indisponible',age:null,genre:null,commune:null,quartier:null,profession:null,bio:'Les informations de ce profil ne sont pas accessibles pour le moment. Les règles de confidentialité et de sécurité sont respectées.',interets:[],photos:[],photoUrls:[],prompts:[],avatar:{},profile_private:false,_profileUnavailable:true};
+ }
  function malProfileReadShouldRetry(error){
   if(!error)return false;
   var status=Number(error.status||error.statusCode||0),code=String(error.code||'').toUpperCase();
@@ -69,13 +75,13 @@
     if(fresh&&fresh.data){
      p=Object.assign({},p||{},fresh.data);
      if(Array.isArray(profs)){var cachedIndex=profs.findIndex(function(x){return x.id===id});if(cachedIndex>=0)profs[cachedIndex]=p;else profs.push(p)}
-    }else if(fresh&&fresh.error){
-     console.warn('Lecture du profil impossible',fresh.error);
-     if(!p){alert('Impossible de lire ce profil : '+(fresh.error.message||'erreur de permission ou de connexion')+'.');return;}
-    }else if(!p){
-     console.warn('Aucune fiche de profil accessible pour ce compte de conversation');
-     p={id:id,prenom:'Profil indisponible',age:null,genre:null,commune:null,quartier:null,profession:null,bio:'Aucune fiche de profil ne peut être affichée pour le moment. Le compte peut être incomplet ou soumis à une restriction. Les informations personnelles restent protégées.',interets:[],photos:[],prompts:[],avatar:{},profile_private:false,_profileUnavailable:true};
+    }else{
+     if(fresh&&fresh.error)console.warn('Lecture du profil impossible ; retrait de la copie locale pour respecter les règles d’accès',fresh.error);
+     else console.warn('Aucune fiche de profil accessible ; retrait de la copie locale');
+     p=malMakeUnavailableProfile(id,profs);
     }
+   }else{
+    p=malMakeUnavailableProfile(id,profs);
    }
    if(p&&p.profile_private)p=Object.assign({},p,{photoUrls:[],photos:[],avatar:{}});
    if(p&&!p.profile_private&&typeof resolveProfilePhotos==='function'){
