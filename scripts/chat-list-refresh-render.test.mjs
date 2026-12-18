@@ -51,7 +51,7 @@ test('conversation list keeps the newest message per participant in descending m
     Date, Promise, Object, Array, JSON, String
   };
   const start = source.indexOf('async function loadChat(){');
-  const end = source.indexOf('\\nasync function malHydrateChatProfiles', start);
+  const end = source.indexOf('\nasync function malHydrateChatProfiles', start);
   assert.ok(start >= 0 && end > start, 'loadChat must exist');
   vm.runInNewContext(source.slice(start, end), context);
   await context.loadChat();
