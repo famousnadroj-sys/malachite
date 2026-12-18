@@ -53,8 +53,20 @@ test('all slow tab data paths use bounded requests', () => {
   assert.match(source, /await malBoundedRequest\(query,15000,'Chargement des rendez-vous'\)/);
   assert.match(source, /await malBoundedRequest\(query,7000,'Chargement des avis'\)/);
   assert.match(source, /malBoundedRequest\(sb\.from\('avis_match'\)\.select\('autre,ok'\),8000,'Chargement des réponses Match'\)/);
-  assert.match(source, /malBoundedRequest\(sb\.rpc\('match_like_quota'\),8000,'Chargement du quota Match'\)/);
+  assert.match(source, /malRequestResult\(sb\.rpc\('match_like_quota'\),8000,'Chargement du quota Match'\)/);
+  assert.match(source, /malRequestResult\(sb\.rpc\('match_received_likes'\),8000,'Chargement des likes reçus'\)/);
+  assert.match(source, /malRequestResult\(sb\.rpc\('match_relation_compatible_ids'\),8000,'Vérification des compatibilités'\)/);
   assert.match(source, /malRequestResult\(sb\.from\('paiements'\)[\s\S]*?10000,'Chargement des paiements'\)/);
+});
+
+test('Match compatibility data renders without waiting for optional discovery extras', () => {
+  const start = source.indexOf("}else if(t==='match'){");
+  const end = source.indexOf("}else if(t==='calls'){", start);
+  assert.ok(start >= 0 && end > start);
+  const matchNavigation = source.slice(start, end);
+  assert.match(matchNavigation, /var extrasTask=malLoadDiscoveryExtras\(me\.id\)/);
+  assert.match(matchNavigation, /Promise\.allSettled\(\[loadAns\(\),loadMatchData\(\)\]\)\.then\(renderIfCurrent\)/);
+  assert.ok(matchNavigation.indexOf('var extrasTask=') < matchNavigation.indexOf('Promise.allSettled'), 'optional extras start independently before critical Match rendering');
 });
 
 test('discovery extras and signed profile photos cannot wait forever', () => {

@@ -1162,40 +1162,89 @@ var cel={};
 function celebrate(id){var d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Nouveau Match');d.innerHTML='<div><div class="cup" style="font-size:60px"><span class="cb">😇🏹</span><span class="ar">➳</span><span class="ht">💘</span></div><h2>🎉 C’est un match !</h2><p>Vous vous plaisez tous les deux. Vous pouvez maintenant commencer à discuter.</p><button type="button" class="b1" onclick="event.stopPropagation();this.closest(\'.wel\').remove();talk(\''+esc(id)+'\')">Envoyer un message 💬</button><button type="button" onclick="event.stopPropagation();this.closest(\'.wel\').remove()">Plus tard</button></div>';d.onclick=function(){d.remove()};document.body.appendChild(d);hearts();setTimeout(function(){d.remove()},8000)}
 var ans={},ICE=['Salut ! Tu es de quelle commune ? 😊','Rumba ou Ndombolo ? 🎶','Ton plat congolais préféré ?','Un week-end idéal à Lubumbashi, ça ressemble à quoi ?','Karibu ! Comment s’est passée ta journée ?'];
 async function loadAns(){var uid=me&&me.id;if(!uid)return;var r=await malBoundedRequest(sb.from('avis_match').select('autre,ok'),8000,'Chargement des réponses Match');if(!me||me.id!==uid)return;if(r.error){console.warn('Réponses Match indisponibles',r.error);return}ans={};(r.data||[]).forEach(function(x){ans[x.autre]=x.ok})}
-var matchQuota=null,receivedLikesData=null,matchCompatibleIds=null,matchCompatibilityReady=false,matchCompatibilityError=false,matchLikesBusy=false;
+var matchQuota=null,receivedLikesData=null,matchCompatibleIds=null,matchCompatibilityReady=false,matchCompatibilityError=false,matchQuotaError=false,matchReceivedLikesError=false,matchLikesBusy=false,matchLikesGeneration=0;
+function malResetMatchViewState(){ans={};cel={};matchQuota=null;receivedLikesData=null;matchCompatibleIds=null;matchCompatibilityReady=false;matchCompatibilityError=false;matchQuotaError=false;matchReceivedLikesError=false;matchLikesGeneration++;matchLikesBusy=false}
 async function loadMatchData(){
  var uid=me&&me.id;if(!uid)return;
  try{
   var results=await Promise.all([
-   malBoundedRequest(sb.rpc('match_like_quota'),8000,'Chargement du quota Match'),
-   malBoundedRequest(sb.rpc('match_received_likes'),8000,'Chargement des likes reçus'),
-   malBoundedRequest(sb.rpc('match_relation_compatible_ids'),8000,'Vérification des compatibilités')
+   malRequestResult(sb.rpc('match_like_quota'),8000,'Chargement du quota Match'),
+   malRequestResult(sb.rpc('match_received_likes'),8000,'Chargement des likes reçus'),
+   malRequestResult(sb.rpc('match_relation_compatible_ids'),8000,'Vérification des compatibilités')
   ]);
   if(!me||me.id!==uid)return;
+  matchQuotaError=!!(results[0]&&results[0].error);matchReceivedLikesError=!!(results[1]&&results[1].error);
   matchQuota=results[0]&&!results[0].error?results[0].data:null;
   receivedLikesData=results[1]&&!results[1].error?results[1].data:null;
   matchCompatibilityReady=!!(results[2]&&!results[2].error&&Array.isArray(results[2].data));matchCompatibilityError=!matchCompatibilityReady;matchCompatibleIds=matchCompatibilityReady?results[2].data:null;
- }catch(e){if(!me||me.id!==uid)return;matchQuota=null;receivedLikesData=null;matchCompatibleIds=null;matchCompatibilityReady=false;matchCompatibilityError=true;console.warn('Chargement des données Match',e)}
+ }catch(e){if(!me||me.id!==uid)return;matchQuota=null;receivedLikesData=null;matchQuotaError=true;matchReceivedLikesError=true;matchCompatibleIds=null;matchCompatibilityReady=false;matchCompatibilityError=true;console.warn('Chargement des données Match',e)}
 }
 function matchQuotaMarkup(){
+ if(matchQuotaError)return '<span class="note">Quota temporairement indisponible. La limite sera vérifiée lors du like.</span>';
  if(!matchQuota)return '<span class="note">Limite quotidienne vérifiée au moment du like.</span>';
  if(matchQuota.premium)return '<span class="chip">👑 Premium · Likes illimités</span>';
  return '<span class="note">'+Number(matchQuota.remaining||0)+' likes gratuits restants aujourd’hui · 10 maximum</span>';
 }
 function matchExperience(){
  var total=Number(receivedLikesData&&receivedLikesData.total||0),visible=Number(receivedLikesData&&receivedLikesData.visible||0),locked=Number(receivedLikesData&&receivedLikesData.locked||0);
- return '<section class="mal-match-experience" style="margin:24px 0;padding:18px;border:1px solid #f0d5e0;border-radius:22px;background:linear-gradient(145deg,#fff8fb,#fff)"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><span class="ml-auth-kicker">MALACHITE MATCH</span><h2 style="margin:4px 0">Une belle rencontre, peut-être. 💗</h2><p class="note" style="margin:0">Découvre les profils, aime ceux qui t’intéressent et attends un intérêt réciproque.</p></div><div style="text-align:right;min-width:120px">'+matchQuotaMarkup()+'</div></div>'+(matchCompatibilityReady?deck():'<div class="box" style="text-align:center;margin-top:12px">'+(matchCompatibilityError?'La vérification sécurisée des préférences est indisponible. Aucun profil ne sera proposé tant que la vérification n’aura pas réussi. <button type="button" onclick="loadMatchData().then(draw)">Réessayer</button>':'Vérification des préférences de rencontre…')+'</div>')+'<button type="button" class="b1" style="width:100%;margin-top:12px" onclick="openReceivedLikes()">💌 Likes reçus · '+total+(locked?' · '+locked+' masqués':'')+'</button>'+(locked?'<p class="note" style="text-align:center;margin:7px 0 0">'+visible+' aperçu'+(visible>1?'s':'')+' gratuit'+(visible>1?'s':'')+' · Premium pour voir toute la liste.</p>':'')+'</section>';
+ return '<section class="mal-match-experience" style="margin:24px 0;padding:18px;border:1px solid #f0d5e0;border-radius:22px;background:linear-gradient(145deg,#fff8fb,#fff)"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><span class="ml-auth-kicker">MALACHITE MATCH</span><h2 style="margin:4px 0">Une belle rencontre, peut-être. 💗</h2><p class="note" style="margin:0">Découvre les profils, aime ceux qui t’intéressent et attends un intérêt réciproque.</p></div><div style="text-align:right;min-width:120px">'+matchQuotaMarkup()+'</div></div>'+(matchCompatibilityReady?deck():'<div class="box" style="text-align:center;margin-top:12px">'+(matchCompatibilityError?'La vérification sécurisée des préférences est indisponible. Aucun profil ne sera proposé tant que la vérification n’aura pas réussi. <button type="button" onclick="loadMatchData().then(draw)">Réessayer</button>':'Vérification des préférences de rencontre…')+'</div>')+'<button type="button" class="b1" style="width:100%;margin-top:12px" onclick="openReceivedLikes()">💌 Likes reçus · '+(matchReceivedLikesError?'Actualiser':total)+(locked?' · '+locked+' masqués':'')+'</button>'+(locked?'<p class="note" style="text-align:center;margin:7px 0 0">'+visible+' aperçu'+(visible>1?'s':'')+' gratuit'+(visible>1?'s':'')+' · Premium pour voir toute la liste.</p>':'')+'</section>';
 }
+var malReceivedLikesModal=null;
+function malCloseReceivedLikesModal(){var modal=malReceivedLikesModal;malReceivedLikesModal=null;if(modal&&document.body.contains(modal))modal.remove()}
 async function openReceivedLikes(){
- if(matchLikesBusy)return;matchLikesBusy=true;
+ if(matchLikesBusy)return;matchLikesBusy=true;var requestGeneration=++matchLikesGeneration,navigationGeneration=malNavigationGeneration;
  try{
+  var uid=me&&me.id;
   var r=await malBoundedRequest(sb.rpc('match_received_likes'),10000,'Chargement des likes reçus');if(r.error)throw r.error;
-  receivedLikesData=r.data||{};var ids=receivedLikesData.ids||[],rows=ids.map(function(id){return prof(id)}).filter(Boolean);
+  if(!me||me.id!==uid||tab!=='match'||requestGeneration!==matchLikesGeneration||navigationGeneration!==malNavigationGeneration)return;
+  receivedLikesData=r.data||{};matchReceivedLikesError=false;
+  var ids=Array.isArray(receivedLikesData.ids)?receivedLikesData.ids.filter(Boolean):[];
+  var total=Number(receivedLikesData.total||0),visible=Number(receivedLikesData.visible||0),locked=Number(receivedLikesData.locked||0);
   var d=document.createElement('div');d.className='wel';d.style.zIndex='9999';
-  d.innerHTML='<div class="box list" style="width:min(100%,520px);max-height:82vh;overflow:auto;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><span class="ml-auth-kicker">MALACHITE MATCH</span><h2 style="margin:4px 0">Les personnes intéressées 💗</h2></div><button type="button" aria-label="Fermer" onclick="this.closest(\'.wel\').remove()">✕</button></div><p class="note">'+(receivedLikesData.premium?'Voici toutes les personnes qui ont aimé ton profil.': 'Voici un aperçu gratuit. Premium permet de consulter la liste complète.')+'</p>'+(rows.length?'<div class="list">'+rows.map(function(p){return '<button type="button" class="conv" style="text-align:left" onclick="this.closest(\'.wel\').remove();viewProf(\''+esc(p.id)+'\')">'+av(p)+'<span style="margin-left:10px"><b>'+esc(p.prenom||'Membre')+(p.age?', '+esc(p.age):'')+'</b><small class="sub" style="display:block">'+esc(p.commune||'Lubumbashi')+'</small></span><span style="margin-left:auto">Voir →</span></button>'}).join('')+'</div>':'<p class="note">Aucun like reçu pour le moment. Quand quelqu’un aimera ton profil, tu le verras ici.</p>')+(receivedLikesData.locked?'<div class="box" style="margin-top:12px"><b>'+Number(receivedLikesData.locked)+' autres personnes</b><p class="note">Passe à Premium pour découvrir toute la liste.</p><button class="b1" onclick="this.closest(\'.wel\').remove();go(\'offres\')">Découvrir Premium</button></div>':'')+'<button style="width:100%;margin-top:12px" onclick="this.closest(\'.wel\').remove()">Fermer</button></div>';
-  d.addEventListener('click',function(e){if(e.target===d)d.remove()});document.body.appendChild(d);
- }catch(e){alert('Impossible de charger les likes reçus. Réessaie dans un instant.');console.warn('Likes reçus',e)}
- finally{matchLikesBusy=false}
+  d.innerHTML='<div class="box list" style="width:min(100%,520px);max-height:82vh;overflow:auto;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><span class="ml-auth-kicker">MALACHITE MATCH</span><h2 style="margin:4px 0">Les personnes intéressées 💗</h2></div><button type="button" aria-label="Fermer" data-close>✕</button></div><p class="note">'+(receivedLikesData.premium?'Voici toutes les personnes qui ont aimé ton profil.':'Voici un aperçu gratuit. Premium permet de consulter la liste complète.')+'</p><div class="list" data-received-like-rows></div><p class="note" data-received-like-status aria-live="polite"></p><button type="button" class="b1" style="width:100%" data-received-like-more hidden>Charger plus</button>'+(locked?'<div class="box" style="margin-top:12px"><b>'+locked+' autres personnes</b><p class="note">Passe à Premium pour découvrir toute la liste.</p><button class="b1" data-upgrade>Découvrir Premium</button></div>':'')+'<button type="button" style="width:100%;margin-top:12px" data-close>Fermer</button></div>';
+  var rowsRoot=d.querySelector('[data-received-like-rows]'),status=d.querySelector('[data-received-like-status]'),moreButton=d.querySelector('[data-received-like-more]');
+  var nextIndex=0,loading=false;
+  async function loadNextBatch(){
+   if(loading||nextIndex>=ids.length)return;
+   loading=true;moreButton.disabled=true;moreButton.textContent='Chargement…';status.textContent='';
+   var batch=ids.slice(nextIndex,nextIndex+40);
+   try{
+    var fetched=await malBoundedRequest(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').in('id',batch),10000,'Chargement des profils aimés');
+    if(fetched.error)throw fetched.error;
+    if(requestGeneration!==matchLikesGeneration||navigationGeneration!==malNavigationGeneration){if(document.body.contains(d))d.remove();return}
+    if(!me||me.id!==uid||tab!=='match'){if(malReceivedLikesModal===d)malCloseReceivedLikesModal();else if(document.body.contains(d))d.remove();return}
+    if(!document.body.contains(d))return;
+    var byId=Object.create(null);
+    (fetched.data||[]).forEach(function(p){
+     if(!p||!p.id)return;byId[p.id]=p;
+     if(Array.isArray(profs)){var index=profs.findIndex(function(existing){return existing&&existing.id===p.id});if(index>=0)profs[index]=p;else profs.push(p)}
+    });
+    var rows=batch.map(function(id){return byId[id]}).filter(Boolean);
+    if(rows.length){
+     rowsRoot.insertAdjacentHTML('beforeend',rows.map(function(p){return '<button type="button" class="conv" style="text-align:left" data-profile-id="'+esc(p.id)+'">'+av(p)+'<span style="margin-left:10px"><b>'+esc(p.prenom||'Membre')+(p.age?', '+esc(p.age):'')+'</b><small class="sub" style="display:block">'+esc(p.commune||'')+'</small></span><span style="margin-left:auto">Voir →</span></button>'}).join(''));
+    }else if(nextIndex===0){status.textContent='Ces profils ne sont plus accessibles. Les paramètres de confidentialité restent appliqués.'}
+    nextIndex+=batch.length;
+    moreButton.hidden=nextIndex>=ids.length;
+    if(nextIndex<ids.length)moreButton.textContent='Charger plus';
+    if(nextIndex>=ids.length&&rows.length===0&&rowsRoot.childElementCount===0)status.textContent='Aucun profil accessible pour le moment.';
+   }catch(error){
+    if(requestGeneration!==matchLikesGeneration||navigationGeneration!==malNavigationGeneration||!document.body.contains(d))return;
+    console.warn('Chargement des profils des likes reçus',error);
+    status.textContent='Chargement impossible pour le moment. Réessaie.';
+    moreButton.textContent='Réessayer';
+    moreButton.hidden=false;
+   }finally{
+    loading=false;moreButton.disabled=false;
+   }
+  }
+  rowsRoot.addEventListener('click',function(e){var button=e.target.closest('[data-profile-id]');if(!button)return;var id=button.getAttribute('data-profile-id');malCloseReceivedLikesModal();viewProf(id)});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.closest('[data-close]')){malCloseReceivedLikesModal();return}if(e.target.closest('[data-upgrade]')){malCloseReceivedLikesModal();go('offres')}});
+  moreButton.addEventListener('click',loadNextBatch);
+  document.body.appendChild(d);malReceivedLikesModal=d;
+  if(!ids.length)status.textContent=total?'Les profils ne sont plus accessibles pour le moment.':'Aucun like reçu pour le moment. Quand quelqu’un aimera ton profil, tu le verras ici.';
+  else await loadNextBatch();
+ }catch(e){if(me&&me.id===uid&&requestGeneration===matchLikesGeneration)matchReceivedLikesError=true;if(requestGeneration===matchLikesGeneration){alert('Impossible de charger les likes reçus. Réessaie dans un instant.');console.warn('Likes reçus',e)}}
+ finally{if(requestGeneration===matchLikesGeneration)matchLikesBusy=false}
 }
 
 function ice(i){var m=$('mi');if(m){m.value=ICE[i];m.focus()}}
@@ -1205,23 +1254,33 @@ function cands(){if(!matchCompatibilityReady||!Array.isArray(matchCompatibleIds)
 function deck(){var c=cands()[0];if(!c)return '<div class="box" style="text-align:center;margin-top:12px">Plus de nouveaux profils pour l’instant 💫<div class="note">Reviens bientôt, ou invite tes amis !</div></div>';var locked=!!c.profile_private,f=locked?null:(c.photoUrls&&c.photoUrls[0]);return '<div class="dk"><div class="dcard'+(!!(st[c.id]||{}).premium_active?' vipc':'')+'" id="dc" data-id="'+c.id+'"><div class="dph" style="'+(f?'background-image:url('+esc(f)+')':'')+'">'+(f?'':'<span>'+esc((c.prenom||'?')[0])+'</span>')+'</div><div class="dinfo"><div class="nm" style="font-size:22px">'+esc(c.prenom)+(locked?'':(c.age?', '+esc(c.age):''))+'</div>'+(locked?'<div class="sub">Profil privé</div>':'<div class="sub">'+esc(c.commune||'')+(c.profession?' · '+esc(c.profession):'')+'</div>'+aff(c)+'<p style="margin:6px 0">'+esc(c.bio||'')+'</p>'+qaHtml(c)+'<div>'+(c.interets||[]).map(function(x){return '<span class="chip">'+esc(x)+'</span>'}).join('')+'</div>')+'</div></div><div class="dbtn"><button onclick="swipe(-1)" aria-label="Passer">✖</button><button class="yes" onclick="swipe(1)" aria-label="J’aime">💗</button></div><p class="note" style="text-align:center">Glisse à droite pour aimer, à gauche pour passer.</p></div>'}
 async function swipe(d){
  var el=$('dc');if(!el||el.dataset.busy)return;
- var id=el.dataset.id;el.dataset.busy='1';
+ var id=el.dataset.id,uid=me&&me.id;if(!uid)return;el.dataset.busy='1';
  try{
   try{navigator.vibrate&&navigator.vibrate(d>0?[20,40,20]:10)}catch(e){}
   var saved=await malBoundedRequest(sb.from('avis_match').upsert({autre:id,ok:d>0},{onConflict:'user_id,autre'}),10000,'Enregistrement du choix Match');
+  if(!me||me.id!==uid)return;
   if(saved.error){
    el.dataset.busy='';await loadMatchData();
+   if(!me||me.id!==uid)return;
    var message=/match_like_limit_reached/.test(saved.error.message)?'Tu as utilisé tes 10 likes gratuits du jour. Passe à Premium pour continuer.':'Ton choix n’a pas été enregistré. Vérifie ta connexion et réessaie.';
-   alert(message);draw(true);return;
+   alert(message);if(tab==='match')draw(true);return;
   }
   ans[id]=d>0;
   el.style.transition='transform .35s,opacity .35s';el.style.transform='translateX('+(d*130)+'vw) rotate('+(d*25)+'deg)';el.style.opacity=0;
-  if(d>0){hearts();await loadMatchData();var m=await malRequestResult(sb.rpc('est_match',{p_autre:id}),8000,'Vérification du Match');if(!m.error&&m.data){cel[id]=1;celebrate(id)}}
-  setTimeout(function(){draw(true)},250);
+  if(d>0){
+   if(tab==='match')hearts();
+   await loadMatchData();
+   if(!me||me.id!==uid||tab!=='match')return;
+   var m=await malRequestResult(sb.rpc('est_match',{p_autre:id}),8000,'Vérification du Match');
+   if(!me||me.id!==uid||tab!=='match')return;
+   if(!m.error&&m.data){cel[id]=1;celebrate(id)}
+  }
+  setTimeout(function(){if(me&&me.id===uid&&tab==='match')draw(true)},250);
  }catch(error){
+  if(!me||me.id!==uid)return;
   el.dataset.busy='';console.warn('Action Match non terminée',error);
   alert('Ton choix n’a pas pu être enregistré. Vérifie ta connexion puis réessaie.');
-  draw(true);
+  if(tab==='match')draw(true);
  }
 }
 function bindDrag(){var el=$('dc');if(!el)return;var x0=null;el.onpointerdown=function(e){x0=e.clientX;try{el.setPointerCapture(e.pointerId)}catch(z){}el.style.transition='none'};el.onpointermove=function(e){if(x0===null)return;var dx=e.clientX-x0;el.style.transform='perspective(900px) translateX('+dx+'px) rotate('+dx/18+'deg) rotateY('+dx/14+'deg)';el.classList.toggle('lk',dx>40);el.classList.toggle('ps',dx<-40)};el.onpointerup=function(e){if(x0===null)return;var dx=e.clientX-x0;x0=null;if(Math.abs(dx)>90)swipe(dx>0?1:-1);else{el.style.transition='transform .25s';el.style.transform='';el.classList.remove('lk','ps')}}}
@@ -2140,6 +2199,7 @@ var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastR
 var malNavigationGeneration=0;
 function go(t,forceRefresh){
  if(t!=='chat')closeTypingChannel();
+ if(t!=='match')malCloseReceivedLikesModal();
  document.querySelectorAll('.sheetbg,.viewer,.lbx').forEach(function(e){e.remove()});
  tab=t;
  var generation=++malNavigationGeneration;
@@ -2167,7 +2227,11 @@ function go(t,forceRefresh){
    return malLoadDiscoveryExtras(me.id);
   }).then(renderIfCurrent);
  }else if(t==='match'){
-  refreshTask=load(!!forceRefresh).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return malLoadDiscoveryExtras(me.id)}).then(function(){if(tab!==t||generation!==malNavigationGeneration)return;return Promise.allSettled([loadAns(),loadMatchData()])}).then(renderIfCurrent);
+  refreshTask=load(!!forceRefresh).then(function(){
+   if(tab!==t||generation!==malNavigationGeneration)return;
+   var extrasTask=malLoadDiscoveryExtras(me.id).then(renderIfCurrent).catch(function(error){console.warn('Chargement des compléments Match différé',error)});
+   return Promise.allSettled([loadAns(),loadMatchData()]).then(renderIfCurrent).then(function(){return extrasTask});
+  });
  }else if(t==='calls'){
   refreshTask=Promise.resolve().then(function(){if(tab==='calls'&&generation===malNavigationGeneration&&window.malRefreshCallCenter)return window.malRefreshCallCenter()});
  }else if(t==='rdv'){
@@ -2196,7 +2260,7 @@ function malTeardownMemberRuntime(){
  subOn=false;subUserId=null;msgRealtimeReady=false;msgReconnectAttempt=0;
 }
 var malAuthRevision=0;
-sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
+sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malResetMatchViewState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){
  if(malResumeBusy||!malAuthBooted||document.hidden||Date.now()-malResumeAt<1500)return;
@@ -2204,7 +2268,7 @@ async function malResumeSession(){
  try{
   var r=await malReadSessionWithRetry();if(revision!==malAuthRevision)return;if(r.error)throw r.error;
   var next=r.data&&r.data.session?r.data.session.user:null,previousId=me&&me.id;
-  if(previousId!==(next&&next.id))resetMatchPollState();
+  if(previousId!==(next&&next.id))resetMatchPollState();if(previousId!==(next&&next.id)){malResetMatchViewState();malCloseReceivedLikesModal()}
   if(!next){
    stopBackgroundTaskTimers();stopPresence();closeTypingChannel();
    if(msgReconnectTimer){clearTimeout(msgReconnectTimer);msgReconnectTimer=null}
