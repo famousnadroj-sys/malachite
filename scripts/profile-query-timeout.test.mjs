@@ -50,3 +50,12 @@ test('a timed-out query is retried once and eventually returns a recoverable err
   assert.equal(attempts, 2);
   assert.ok(result.error);
 });
+
+test('the direct self-profile result is reconciled after the discovery request can settle first', () => {
+  const direct = source.indexOf('if(directMine)mine=directMine;');
+  const reconcile = source.indexOf('var ownProfileIndex=profs.findIndex', direct);
+  const avatarSetup = source.indexOf("if(mine&&mine.avatar&&(mine.avatar.type==='pro-vector'", direct);
+  assert.ok(direct >= 0 && reconcile > direct && avatarSetup > reconcile,
+    'the direct profile must be inserted or refreshed in the discovery list before later rendering');
+  assert.match(source.slice(reconcile, avatarSetup), /if\(ownProfileIndex>=0\)profs\[ownProfileIndex\]=mine;else profs\.unshift\(mine\)/);
+});
