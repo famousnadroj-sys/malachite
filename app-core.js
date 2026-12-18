@@ -1960,13 +1960,13 @@ function res(){
   if(Q.g&&p.genre!=Q.g)return false;
   if(Q.c&&p.commune!=Q.c)return false;
   if(!p.profile_private&&(p.age<Q.a||p.age>Q.b))return false;
-  if(Q.on&&!online(p))return false;
-  if(Q.ver&&!((st[p.id]||{}).verified_active))return false;
-  if(Q.ph&&!(p.photos&&p.photos.length))return false;
+  if(Q.on&&(p.profile_private||!online(p)))return false;
+  if(Q.ver&&(p.profile_private||!((st[p.id]||{}).verified_active)))return false;
+  if(Q.ph&&(p.profile_private||!(p.photos&&p.photos.length)))return false;
   if(Q.ints.length&&!Q.ints.every(function(x){return (p.interets||[]).map(nz).indexOf(nz(x))>-1}))return false;
   return true
  }),nm=function(p){return t.length&&nz(p.prenom).indexOf(t[0])==0?1:0};
- L.sort(function(a,b){if(Q.sort=='on')return (online(b)?1:0)-(online(a)?1:0);if(Q.sort=='new')return new Date(b.created_at||0)-new Date(a.created_at||0);return nm(b)-nm(a)||sc(b)-sc(a)});
+ L.sort(function(a,b){if(Q.sort=='on')return ((!b.profile_private&&online(b))?1:0)-((!a.profile_private&&online(a))?1:0);if(Q.sort=='new')return new Date(b.created_at||0)-new Date(a.created_at||0);return nm(b)-nm(a)||sc(b)-sc(a)});
  var e=$('rc');if(!e)return;
  var note=L.length+' résultat'+(L.length>1?'s':'')+' parmi '+all.length+' profils chargés';
  if(searchHasMore)note+=' · recherche partielle';
