@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261217-call-network-finalization-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v283";
+const staticCacheMarker = "malachite-static-v284";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -138,6 +138,9 @@ async function get(path, expected, cacheBust = false) {
 const appCoreAsset = "app-core.js?v=20261217-photo-share-fetch-timeouts-v1";
 const financeAsset = "malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1";
 const html = await get("", "./" + appCoreAsset, true);
+if (!html.includes('<a href="./decouvrir.html">À propos de MALACHITE · Présentation et phase pilote</a>')) {
+  throw new Error("The live footer must link to the dedicated public presentation page.");
+}
 await get(financeAsset, "installFinanceDashboard");
 const presentationHtml = await get("decouvrir.html", "Découvrir MALACHITE", true);
 if (!presentationHtml.includes('rel="canonical"') || !presentationHtml.includes('href="https://famousnadroj-sys.github.io/malachite/decouvrir.html"')) {
@@ -202,6 +205,12 @@ if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
   throw new Error("Public homepage is not referencing the current stable call/media cache key.");
 }
 const worker = await get("sw.js", staticCacheMarker);
+if (!worker.includes('const INSTALL_SHELL = ["./", "./decouvrir.html"') ||
+    !worker.includes('const presentationPath = new URL("./decouvrir.html", self.registration.scope).pathname;') ||
+    !worker.includes('if (url.pathname === presentationPath)') ||
+    !worker.includes('const cached = await cache.match(presentationUrl);')) {
+  throw new Error("The live presentation page must be pre-cached and served by the dedicated service-worker route.");
+}
 if (!isPullRequest && (!worker.includes("client.postMessage({") || !worker.includes("malachite-call-notification-action"))) throw new Error("Live service worker is not preserving active call pages for notification actions.");
 if (!isPullRequest) {
   const ux = await get("malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "display:flex!important;align-items:center!important;justify-content:space-between!important");

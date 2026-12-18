@@ -8,7 +8,7 @@ const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
 test('published releases advance the cache key so installed clients fetch the new shell', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v283";/);
+  assert.match(worker, /const CACHE = "malachite-static-v284";/);
   assert.match(worker, /const APP_SHELL = \[/);
   assert.match(worker, /const INSTALL_SHELL = \[/);
 });
@@ -42,15 +42,17 @@ test('public footer opens the dedicated presentation document with a base-safe r
   assert.ok(page.includes('<title>Découvrir MALACHITE'));
 });
 
-test('public presentation navigations keep their own page instead of receiving the app homepage', () => {
+test('public presentation is pre-cached and served immediately even when offline', () => {
   const navStart = worker.indexOf('if (request.mode === "navigate") {');
   const staticStart = worker.indexOf('const staticPaths', navStart);
   const nav = navStart >= 0 && staticStart > navStart ? worker.slice(navStart, staticStart) : '';
-  assert.ok(nav.includes('const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";'));
-  assert.ok(nav.includes('if (!isAppHome)'));
-  assert.ok(nav.includes('fetch(request, { cache: "no-cache" })'));
-  assert.ok(nav.includes('cache.put(request, response.clone())'));
+  assert.ok(worker.includes('const INSTALL_SHELL = ["./", "./decouvrir.html"'));
+  assert.ok(nav.includes('const presentationPath = new URL("./decouvrir.html", self.registration.scope).pathname;'));
+  assert.ok(nav.includes('if (url.pathname === presentationPath)'));
+  assert.ok(nav.includes('const cached = await cache.match(presentationUrl);'));
+  assert.ok(nav.includes('if (cached) return cached;'));
   assert.ok(nav.includes('return cached || Response.error()'));
+  assert.ok(nav.indexOf('if (url.pathname === presentationPath)') < nav.indexOf('if (!isAppHome)'));
   assert.ok(nav.includes('const cached = await cache.match("./")'));
 });
 

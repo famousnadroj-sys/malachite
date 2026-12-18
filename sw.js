@@ -1,7 +1,7 @@
 // v240: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
-const CACHE = "malachite-static-v283";
+const CACHE = "malachite-static-v284";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "./app-core.js?v=20261217-photo-share-fetch-timeouts-v1", "./malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "./malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"];
 async function notifyUpdateProgress(percent,label){
@@ -13,7 +13,7 @@ async function notifyUpdateProgress(percent,label){
 
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./i18n.js", "./app-core.js?v=20261217-photo-share-fetch-timeouts-v1"];
+const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./i18n.js", "./app-core.js?v=20261217-photo-share-fetch-timeouts-v1"];
 
 async function fetchRequiredAsset(path) {
   let lastError;
@@ -93,6 +93,25 @@ self.addEventListener("fetch", (event) => {
     // as decouvrir.html must keep their own URL and HTML response.
     const scopePath = new URL(self.registration.scope).pathname;
     const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";
+    const presentationPath = new URL("./decouvrir.html", self.registration.scope).pathname;
+    if (url.pathname === presentationPath) {
+      // The presentation page is part of the install cache: open it immediately
+      // and retain a network fallback so the footer link also works offline.
+      event.respondWith((async () => {
+        const cache = await caches.open(CACHE);
+        const presentationUrl = new URL("./decouvrir.html", self.registration.scope).href;
+        const cached = await cache.match(presentationUrl);
+        if (cached) return cached;
+        const response = await fetch(request, { cache: "no-cache" });
+        if (response && response.ok) await cache.put(presentationUrl, response.clone());
+        return response;
+      })().catch(async () => {
+        const cache = await caches.open(CACHE).catch(() => null);
+        const cached = cache ? await cache.match(new URL("./decouvrir.html", self.registration.scope).href) : null;
+        return cached || Response.error();
+      }));
+      return;
+    }
     if (!isAppHome) {
       event.respondWith((async () => {
         const response = await fetch(request, { cache: "no-cache" });
