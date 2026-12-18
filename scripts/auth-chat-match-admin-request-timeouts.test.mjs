@@ -68,8 +68,8 @@ test('Match member-scoped data is cleared on account changes', () => {
   for (const field of ['ans={}', 'cel={}', 'matchQuota=null', 'receivedLikesData=null', 'matchCompatibleIds=null', 'matchCompatibilityReady=false', 'matchQuotaError=false', 'matchReceivedLikesError=false', 'matchLikesGeneration++']) {
     assert.ok(reset.includes(field), 'Match reset must clear ' + field);
   }
-  assert.match(source, /resetMatchPollState\(\);malResetMatchViewState\(\);malResetSearchState\(\);malAdminAuthorized=false/);
-  assert.ok(source.includes('if(previousId!==(next&&next.id)){malResetMatchViewState();malResetSearchState();malCloseReceivedLikesModal()}'));
+  assert.match(source, /resetMatchPollState\(\);malResetMatchViewState\(\);malResetSearchState\(\);malResetChatListState\(\);malAdminAuthorized=false/);
+  assert.ok(source.includes('if(previousId!==(next&&next.id)){malResetMatchViewState();malResetSearchState();malResetChatListState();malCloseReceivedLikesModal()}'));
 });
 
 test('Match quota, received likes and compatibility requests settle independently', () => {
@@ -95,7 +95,7 @@ test('received likes fetch profiles missing from the current discovery cache in 
   assert.match(received, /\.in\('id',batch\)/);
   assert.match(received, /if\(Array\.isArray\(profs\)\)[\s\S]{0,250}profs\.push\(p\)/);
   assert.match(received, /if\(!me\|\|me\.id!==uid\|\|tab!=='match'\)\{if\(malReceivedLikesModal===d\)malCloseReceivedLikesModal\(\);else if\(document\.body\.contains\(d\)\)d\.remove\(\);return\}/);
-  assert.match(source, /if\(previousId!==\(nextUser&&nextUser\.id\)\)\{resetMatchPollState\(\);malResetMatchViewState\(\);malResetSearchState\(\);malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal\(\)\}me=nextUser/);
+  assert.match(source, /if\(previousId!==\(nextUser&&nextUser\.id\)\)\{resetMatchPollState\(\);malResetMatchViewState\(\);malResetSearchState\(\);malResetChatListState\(\);malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal\(\)\}me=nextUser/);
   assert.match(received, /var requestGeneration=\+\+matchLikesGeneration,navigationGeneration=malNavigationGeneration/);
   assert.match(received, /navigationGeneration!==malNavigationGeneration/);
   assert.match(received, /data-received-like-more/);

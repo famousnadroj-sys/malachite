@@ -3,7 +3,7 @@
 var malCallPreviewHost=window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/');
 var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
 var malReferralId=(function(){try{var v=new URLSearchParams(window.location.search).get('ref')||'';return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v)?v:null}catch(e){return null}})(),malReferralPreviewStarted=false;
-var malSessionReadPromise=null,malStartupPending=true,malStartupMessage='',malAvatarTouched=false,malAvatar3dDraft=null,profilesLoadedAt=0,me=null,mine=null,profileDraft={},signupDraft={},signupStep=1,pendingSignupAvatar=null,pendingSignupPhoto=null,pendingSignupPreview='',pendingSignupEmail='',loginPrefillEmail='',phUrls=[],loadSeq=0,loadedUid=null,profileEditing=false,pendingProfileFile=null,pendingProfilePreview='',profileSaving=false,privLoadFailed=false,admSuspensions=[],malAdminAuthorized=false,malAdminCheckedFor=null,malAdminLastConfirmedFor=null,malAdminRetryAfter=0,malAdminCheckPromise=null,malAdminCheckFor=null,av2=null,mutual=false,ct=null,lastSig='',rdvFor=null,fresh=false,adm=[],admPage=0,admTotal=0,admSearch='',admPaymentStatus='attente',admPaymentPeriod='today',sigs=[],referralRows=[],blocked=[],blockedProfiles=[],profileListStatus='idle',matchNoticeChecked={},blockedCurrent=false,blockedCheckedFor=null,NUM='',ORANGE='',rdvs=[],pos='',priv={},profs=[],st={},tab='home',open=null,msgs=[],convs=[],chatCursor=null,chatCursorId=0,chatCursorFor=null,chatLoadBusy=false,chatLoadQueued=false,chatSending=false,chatBeforeId=0,chatHasOlder=false,chatOlderBusy=false,chatInitialLoading=false,chatListLoading=false,chatListLoadError=false,chatLoadBusyKeys=Object.create(null),chatLoadQueuedKeys=Object.create(null),msgRealtimeReady=false,chatMediaUrlCache=Object.create(null),receiptByMessage=Object.create(null),msgChannel=null,subUserId=null,backgroundTimersStarted=false,presenceChannel=null,presenceUserId=null,presenceReady=false,presenceReconnectTimer=null,presenceReconnectAttempt=0,onlineIds=Object.create(null),typingChannel=null,typingTarget=null,typingStopTimer=null,typingHideTimer=null,typingActive=false,typingReconnectTimer=null,typingReconnectAttempt=0,ph=[],msg='',F={g:'',c:'',a:18,b:99},timer,mode='landing';
+var malSessionReadPromise=null,malStartupPending=true,malStartupMessage='',malAvatarTouched=false,malAvatar3dDraft=null,profilesLoadedAt=0,me=null,mine=null,profileDraft={},signupDraft={},signupStep=1,pendingSignupAvatar=null,pendingSignupPhoto=null,pendingSignupPreview='',pendingSignupEmail='',loginPrefillEmail='',phUrls=[],loadSeq=0,loadedUid=null,profileEditing=false,pendingProfileFile=null,pendingProfilePreview='',profileSaving=false,privLoadFailed=false,admSuspensions=[],malAdminAuthorized=false,malAdminCheckedFor=null,malAdminLastConfirmedFor=null,malAdminRetryAfter=0,malAdminCheckPromise=null,malAdminCheckFor=null,av2=null,mutual=false,ct=null,lastSig='',rdvFor=null,fresh=false,adm=[],admPage=0,admTotal=0,admSearch='',admPaymentStatus='attente',admPaymentPeriod='today',sigs=[],referralRows=[],blocked=[],blockedProfiles=[],profileListStatus='idle',matchNoticeChecked={},blockedCurrent=false,blockedCheckedFor=null,NUM='',ORANGE='',rdvs=[],pos='',priv={},profs=[],st={},tab='home',open=null,msgs=[],convs=[],chatCursor=null,chatCursorId=0,chatCursorFor=null,chatLoadBusy=false,chatLoadQueued=false,chatSending=false,chatBeforeId=0,chatHasOlder=false,chatOlderBusy=false,chatInitialLoading=false,chatListLoading=false,chatListLoadError=false,chatListCursorId='',chatListHasMore=false,chatListLoadMoreBusy=false,chatListLoadMoreError=false,chatListGeneration=0,chatLoadBusyKeys=Object.create(null),chatLoadQueuedKeys=Object.create(null),msgRealtimeReady=false,chatMediaUrlCache=Object.create(null),receiptByMessage=Object.create(null),msgChannel=null,subUserId=null,backgroundTimersStarted=false,presenceChannel=null,presenceUserId=null,presenceReady=false,presenceReconnectTimer=null,presenceReconnectAttempt=0,onlineIds=Object.create(null),typingChannel=null,typingTarget=null,typingStopTimer=null,typingHideTimer=null,typingActive=false,typingReconnectTimer=null,typingReconnectAttempt=0,ph=[],msg='',F={g:'',c:'',a:18,b:99},timer,mode='landing';
 var $=function(i){return document.getElementById(i)};
 if(malReferralId){mode='up';signupStep=1;}
 function malTogglePassword(button){var input=button&&button.previousElementSibling;if(!input)return;var show=input.type==='password';input.type=show?'text':'password';button.textContent=show?'Masquer':'Afficher';button.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe')}
@@ -675,7 +675,8 @@ async function loadChat(){
  var current=open,key=current||'__conversation_list__';
  if(chatLoadBusyKeys[key]){chatLoadQueuedKeys[key]=true;return}
  chatLoadBusyKeys[key]=true;
- if(!current){chatListLoading=true;chatListLoadError=false;if(tab==='chat')draw(true);}
+ if(!current){chatListGeneration++;chatListCursorId='';chatListHasMore=false;chatListLoadMoreBusy=false;chatListLoadMoreError=false;chatListLoading=true;chatListLoadError=false;if(tab==='chat')draw(true);}
+ var listGeneration=chatListGeneration,listNavGeneration=malNavigationGeneration;
  var firstLoad=!!current&&chatCursorFor!==current;
  try{
   if(tab!=='chat')return;
@@ -747,26 +748,76 @@ async function loadChat(){
    }
   }else{
    chatCursorFor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatInitialLoading=false;
-   var c=await malChatRequest(sb.from('messages').select('de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid).order('created_at',{ascending:false}).limit(200),12000);
-   if(!me||me.id!==uid||tab!=='chat'||open)return;
+   var c=await malChatRequest(sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid).order('id',{ascending:false}).limit(200),12000);
+   if(!me||me.id!==uid||tab!=='chat'||open||listGeneration!==chatListGeneration||listNavGeneration!==malNavigationGeneration)return;
    if(c.error)throw c.error;
+   var messageRows=Array.isArray(c.data)?c.data:[];
+   chatListCursorId=messageRows.length?String(messageRows[messageRows.length-1].id):'';chatListHasMore=messageRows.length===200;chatListLoadMoreError=false;
    chatListLoading=false;chatListLoadError=false;
    var seen=Object.create(null);convs=[];
-   (c.data||[]).forEach(function(m){var other=m.de===uid?m.a:m.de;if(!seen[other]){seen[other]=1;convs.push({o:other,t:m.texte,at:m.created_at,me:m.de===uid})}});
+   messageRows.forEach(function(m){var other=m.de===uid?m.a:m.de;if(!seen[other]){seen[other]=1;convs.push({o:other,t:m.texte,at:m.created_at,me:m.de===uid})}});
    var sig=JSON.stringify(convs.slice(0,100).map(function(x){return [x.o,x.at,x.t]}));
    if(sig!==lastSig)lastSig=sig;
    draw(true);
+   if(convs.length)malHydrateChatProfiles(convs.map(function(x){return x.o}),uid,listGeneration,listNavGeneration);
   }
  }catch(error){
   console.warn('Chargement de conversation Malachite',error);
-  if(me&&me.id===uid&&!current&&tab==='chat'&&!open){chatListLoading=false;chatListLoadError=true;draw(true)}
+  if(me&&me.id===uid&&!current&&tab==='chat'&&!open&&listGeneration===chatListGeneration&&listNavGeneration===malNavigationGeneration){chatListLoading=false;chatListLoadError=true;draw(true)}
   if(me&&me.id===uid&&open===current&&tab==='chat'&&firstLoad){chatCursorFor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatInitialLoading=false;msg='Impossible de charger les messages pour le moment. Réessaie.';draw(true)}
  }finally{
-  if(me&&me.id===uid&&!current)chatListLoading=false;
+  if(me&&me.id===uid&&!current&&listGeneration===chatListGeneration&&listNavGeneration===malNavigationGeneration)chatListLoading=false;
   delete chatLoadBusyKeys[key];
   if(chatLoadQueuedKeys[key]){delete chatLoadQueuedKeys[key];if(tab==='chat'&&open===current)loadChat()}
  }
 }
+
+async function malHydrateChatProfiles(ids,uid,listGeneration,navGeneration){
+ var unique=[],seen=Object.create(null);
+ (ids||[]).forEach(function(id){if(id&&!seen[id]){seen[id]=1;unique.push(id)}});
+ if(!unique.length)return;
+ var chunks=[];for(var i=0;i<unique.length;i+=40)chunks.push(unique.slice(i,i+40));
+ var results=await Promise.allSettled(chunks.map(function(batch){return malChatRequest(sb.from('profiles').select('id,username,prenom,age,genre,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').in('id',batch),10000)}));
+ if(!me||me.id!==uid||tab!=='chat'||open||listGeneration!==chatListGeneration||navGeneration!==malNavigationGeneration)return;
+ var byId=Object.create(null),successful=Object.create(null),fresh=[];
+ results.forEach(function(item,index){
+  if(item.status!=='fulfilled'||item.value.error){console.warn('Profil de conversation indisponible',item.status==='fulfilled'?item.value.error:item.reason);return}
+  chunks[index].forEach(function(id){successful[id]=1});
+  (item.value.data||[]).forEach(function(p){if(p&&p.id)byId[p.id]=p});
+ });
+ var hidden=Object.create(null);
+ Object.keys(successful).forEach(function(id){if(!byId[id])hidden[id]=1});
+ profs=profs.filter(function(p){return !p||!hidden[p.id]});
+ Object.keys(byId).forEach(function(id){
+  var p=byId[id],index=profs.findIndex(function(existing){return existing&&existing.id===id});
+  if(index>=0)profs[index]=p;else profs.push(p);
+  fresh.push(p);
+ });
+ if(hidden&&Object.keys(hidden).length||fresh.length)draw(true);
+ if(fresh.length)resolveProfilePhotosBatch(fresh).then(function(){if(me&&me.id===uid&&tab==='chat'&&!open&&listGeneration===chatListGeneration&&navGeneration===malNavigationGeneration)draw(true)}).catch(function(error){console.warn('Photos des correspondants',error)});
+}
+async function loadMoreChatList(){
+ if(chatListLoadMoreBusy||!chatListHasMore||!chatListCursorId||!me||tab!=='chat'||open)return;
+ var uid=me.id,cursor=chatListCursorId,listGeneration=chatListGeneration,navGeneration=malNavigationGeneration;
+ chatListLoadMoreBusy=true;chatListLoadMoreError=false;draw(true);
+ try{
+  var result=await malChatRequest(sb.from('messages').select('id,de,a,texte,created_at,media_type').or('de.eq.'+uid+',a.eq.'+uid).lt('id',cursor).order('id',{ascending:false}).limit(200),12000);
+  if(!me||me.id!==uid||tab!=='chat'||open||listGeneration!==chatListGeneration||navGeneration!==malNavigationGeneration)return;
+  if(result.error)throw result.error;
+  var incoming=Array.isArray(result.data)?result.data:[],seen=Object.create(null),fresh=[];
+  convs.forEach(function(row){seen[row.o]=1});
+  incoming.forEach(function(m){var other=m.de===uid?m.a:m.de;if(!seen[other]){seen[other]=1;var row={o:other,t:m.texte,at:m.created_at,me:m.de===uid};convs.push(row);fresh.push(row)}});
+  if(incoming.length)chatListCursorId=String(incoming[incoming.length-1].id);
+  chatListHasMore=incoming.length===200;chatListLoadMoreError=false;
+  draw(true);
+  if(fresh.length)malHydrateChatProfiles(fresh.map(function(x){return x.o}),uid,listGeneration,navGeneration);
+ }catch(error){
+  if(me&&me.id===uid&&tab==='chat'&&!open&&listGeneration===chatListGeneration&&navGeneration===malNavigationGeneration){chatListLoadMoreError=true;console.warn('Chargement des anciennes conversations',error)}
+ }finally{
+  if(me&&me.id===uid&&tab==='chat'&&!open&&listGeneration===chatListGeneration&&navGeneration===malNavigationGeneration){chatListLoadMoreBusy=false;draw(true)}
+ }
+}
+
 async function insertChatMessage(payload,targetOverride){
  var target=targetOverride||open,uid=me&&me.id;
  if(!uid||!target)throw new Error('conversation_introuvable');
@@ -1517,6 +1568,7 @@ async function matchPoll(){
 }
 function ago(t){var d=new Date(t);if(!Number.isFinite(d.getTime()))return 'Date indisponible';return d.toDateString()==new Date().toDateString()?d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}
 var chatListFilter='all',chatListQuery='';
+function malResetChatListState(){chatListGeneration++;chatListCursorId='';chatListHasMore=false;chatListLoadMoreBusy=false;chatListLoadMoreError=false;chatListLoading=false;chatListLoadError=false;convs=[];msgs=[];open=null;chatCursor=null;chatCursorId=0;chatCursorFor=null;chatBeforeId=0;chatHasOlder=false;chatOlderBusy=false;chatInitialLoading=false;chatListQuery='';chatListFilter='all'}
 function updateChatListVisibility(){
  var rows=document.querySelectorAll('.mal-conversation-row'),visible=0;
  rows.forEach(function(row){
@@ -1537,7 +1589,9 @@ function chat(){
   var searchable=(name+' '+preview+' '+(p.username||'')).toLocaleLowerCase('fr');
   return '<button type="button" class="conv mal-conversation-row'+(u?' un':'')+'" data-unread="'+(u?'true':'false')+'" data-search="'+esc(searchable)+'" onclick="openConv(\''+c.o+'\')"><span class="conv-avatar" onclick="event.stopPropagation();viewProf(\''+c.o+'\')" role="button" aria-label="Voir le profil de '+esc(name)+'">'+av(p)+'</span><div class="cb2"><div class="cn"><b>'+esc(name)+(online(p)?'<i class="dot"></i>':'')+'</b><span class="ct">'+ago(c.at)+'</span></div><div class="cm">'+esc(preview)+(u?'<em class="bd2">'+u+'</em>':'')+'</div></div><span class="mal-conversation-chevron" aria-hidden="true">›</span></button>';
  }).join(''):chatListLoading?'<div class="mal-chat-empty" role="status"><span>♡</span><b>Chargement de tes conversations…</b><p>Nous vérifions tes messages.</p></div>':chatListLoadError?'<div class="mal-chat-empty" role="alert"><span>!</span><b>Impossible de charger tes conversations</b><p>Vérifie ta connexion puis réessaie.</p><button type="button" class="b1" onclick="loadChat()">Réessayer</button></div>':'<div class="mal-chat-empty"><span>♡</span><b>Vos conversations commencent ici</b><p>Découvre les membres de Malachite et envoie ton premier message.</p><button type="button" class="b1" onclick="go(\'home\')">Découvrir les membres</button></div>';
- return '<section class="mal-chat-list-page"><header class="mal-chat-list-head"><div><span class="ml-auth-kicker">MALACHITE · ÉCHANGES</span><h1>Messages</h1><p>Retrouve tes conversations en un instant.</p></div><button type="button" class="mal-chat-new" onclick="go(\'home\')" aria-label="Découvrir des membres">＋</button></header><label class="mal-chat-search"><span aria-hidden="true">⌕</span><input type="search" value="'+esc(chatListQuery)+'" placeholder="Rechercher une conversation" aria-label="Rechercher une conversation" oninput="filterChatList(this.value)"><button type="button" onclick="filterChatList(\'\');var input=this.parentNode.querySelector(\'input\');if(input)input.value=\'\'" aria-label="Effacer la recherche">×</button></label><div class="mal-chat-list-filters"><button type="button" class="mal-chat-list-filter" data-filter="all" aria-pressed="true" onclick="setChatListFilter(\'all\')">Toutes</button><button type="button" class="mal-chat-list-filter" data-filter="unread" aria-pressed="false" onclick="setChatListFilter(\'unread\')">Non lues</button></div><div class="list mal-chat-conversations">'+rows+'</div><div id="malChatNoResults" class="mal-chat-no-results" hidden>Aucune conversation ne correspond à cette recherche.</div></section>';
+ var loadMore=chatListHasMore?'<div class="mal-chat-list-more"><button type="button" class="b1" onclick="loadMoreChatList()" '+(chatListLoadMoreBusy?'disabled':'')+'>'+(chatListLoadMoreBusy?'Chargement…':chatListLoadMoreError?'Réessayer':'Charger plus de conversations')+'</button></div>':'';
+ var loadError=chatListLoadError&&convs.length?'<div class="mal-chat-empty" role="alert" style="padding:12px">Impossible d’actualiser les conversations. <button type="button" class="b1" onclick="loadChat()">Réessayer</button></div>':'';
+ return '<section class="mal-chat-list-page"><header class="mal-chat-list-head"><div><span class="ml-auth-kicker">MALACHITE · ÉCHANGES</span><h1>Messages</h1><p>Retrouve tes conversations en un instant.</p></div><button type="button" class="mal-chat-new" onclick="go(\'home\')" aria-label="Découvrir des membres">＋</button></header><label class="mal-chat-search"><span aria-hidden="true">⌕</span><input type="search" value="'+esc(chatListQuery)+'" placeholder="Rechercher une conversation" aria-label="Rechercher une conversation" oninput="filterChatList(this.value)"><button type="button" onclick="filterChatList(\'\');var input=this.parentNode.querySelector(\'input\');if(input)input.value=\'\'" aria-label="Effacer la recherche">×</button></label><div class="mal-chat-list-filters"><button type="button" class="mal-chat-list-filter" data-filter="all" aria-pressed="true" onclick="setChatListFilter(\'all\')">Toutes</button><button type="button" class="mal-chat-list-filter" data-filter="unread" aria-pressed="false" onclick="setChatListFilter(\'unread\')">Non lues</button></div><div class="list mal-chat-conversations">'+rows+'</div>'+loadError+loadMore+'<div id="malChatNoResults" class="mal-chat-no-results" hidden>Aucune conversation ne correspond à cette recherche.</div></section>';
 }
 
 async function call(){alert('Les appels vidéo sont temporairement désactivés pour protéger la confidentialité.');}
@@ -2248,7 +2302,7 @@ else{
  malPageHTML=((tab==='chat'&&open)?'':banner())+malPageContent;
  if(tab==='home')malSaveFastHome(malPageContent);
 }
-var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML));if(pageChanged){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab=='search'){if(pageChanged)fqr();res()}if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(pageChanged&&!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
+var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML));if(pageChanged){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab=='search'){if(pageChanged)fqr();res()}if(me&&tab==='chat'&&!open)updateChatListVisibility();if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(pageChanged&&!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
 var malNavigationGeneration=0;
 function go(t,forceRefresh){
  searchLoadBusy=false;
@@ -2314,7 +2368,7 @@ function malTeardownMemberRuntime(){
  subOn=false;subUserId=null;msgRealtimeReady=false;msgReconnectAttempt=0;
 }
 var malAuthRevision=0;
-sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malResetMatchViewState();malResetSearchState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
+sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malResetMatchViewState();malResetSearchState();malResetChatListState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){
  if(malResumeBusy||!malAuthBooted||document.hidden||Date.now()-malResumeAt<1500)return;
@@ -2322,7 +2376,7 @@ async function malResumeSession(){
  try{
   var r=await malReadSessionWithRetry();if(revision!==malAuthRevision)return;if(r.error)throw r.error;
   var next=r.data&&r.data.session?r.data.session.user:null,previousId=me&&me.id;
-  if(previousId!==(next&&next.id))resetMatchPollState();if(previousId!==(next&&next.id)){malResetMatchViewState();malResetSearchState();malCloseReceivedLikesModal()}
+  if(previousId!==(next&&next.id))resetMatchPollState();if(previousId!==(next&&next.id)){malResetMatchViewState();malResetSearchState();malResetChatListState();malCloseReceivedLikesModal()}
   if(!next){
    stopBackgroundTaskTimers();stopPresence();closeTypingChannel();
    if(msgReconnectTimer){clearTimeout(msgReconnectTimer);msgReconnectTimer=null}
