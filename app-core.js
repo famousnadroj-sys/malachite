@@ -44,8 +44,7 @@ var profilePhotoSignedCache=Object.create(null);
 async function malRefreshProfilePhoto(img,userId,index){
  if(!img||!img.dataset||img.dataset.refreshing==='1')return;
  var failedUrl=img.src||'';
- if(img.dataset.malRefreshAttempts==='1'||img.dataset.malRefreshAttempt===failedUrl)return;
- img.dataset.malRefreshAttempts='1';
+ if(img.dataset.malRefreshAttempt===failedUrl)return;
  var p=mine&&mine.id===userId?mine:profs.find(function(x){return x&&x.id===userId});
  if(!p)return;
  var rawPhotos=Array.isArray(p.photos)?p.photos.filter(Boolean):[],raw=rawPhotos[index];
