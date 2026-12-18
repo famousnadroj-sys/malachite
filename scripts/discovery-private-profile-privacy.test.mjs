@@ -40,3 +40,13 @@ test('private profile viewer clears stale signed photo URLs and avatars before r
   const privateBranch = premium.slice(privateStart, privateEnd);
   assert.match(privateBranch, /p=Object\.assign\(\{\},p,\{photoUrls:\[\],photos:\[\],avatar:\{\}\}\)/);
 });
+
+test('private profiles skip signed-photo resolution before the private viewer renders', () => {
+  const viewerStart = premium.indexOf('window.malOpenProfile=async function');
+  const privateClear = premium.indexOf('if(p&&p.profile_private)p=Object.assign', viewerStart);
+  const photoResolve = premium.indexOf('if(p&&!p.profile_private&&typeof resolveProfilePhotos', viewerStart);
+  const privateBranch = premium.indexOf('if(p.profile_private){', viewerStart);
+  assert.ok(viewerStart >= 0 && privateClear > viewerStart, 'private data must be cleared before photo processing');
+  assert.ok(photoResolve > privateClear && privateBranch > photoResolve, 'private profiles must skip photo signing before the private viewer renders');
+  assert.match(premium.slice(photoResolve, privateBranch), /!p\.profile_private/);
+});

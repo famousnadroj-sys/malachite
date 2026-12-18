@@ -76,7 +76,8 @@
      p={id:id,prenom:'Profil indisponible',age:null,genre:null,commune:null,quartier:null,profession:null,bio:'Aucune fiche de profil ne peut être affichée pour le moment. Le compte peut être incomplet ou soumis à une restriction. Les informations personnelles restent protégées.',interets:[],photos:[],prompts:[],avatar:{},profile_private:false,_profileUnavailable:true};
     }
    }
-   if(p&&typeof resolveProfilePhotos==='function'){
+   if(p&&p.profile_private)p=Object.assign({},p,{photoUrls:[],photos:[],avatar:{}});
+   if(p&&!p.profile_private&&typeof resolveProfilePhotos==='function'){
     var photoTask=Promise.resolve().then(function(){return resolveProfilePhotos(p)}).then(function(){
      if(isCurrentOpen()&&activeViewer&&activeViewer._profile===p)renderPhoto();
     }).catch(function(error){console.warn('Chargement différé des photos du profil',error)});
