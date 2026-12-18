@@ -503,7 +503,6 @@ async function loadInternal(force){
  if(seq!==loadSeq||!me||me.id!==uid)return;
  var q={data:priv||{},error:null};
  var cachedMine=mine,directMine=!self.error&&self.data?self.data:null;
- if(mine&&profileListStatus==='ready'&&!profs.some(function(p){return p&&p.id===uid}))profs.unshift(mine);
  if(directMine)mine=directMine;
  else if(cachedMine)mine=cachedMine;
  else if(self.error){
@@ -512,6 +511,12 @@ async function loadInternal(force){
   console.warn('Lecture du profil personnel impossible',self.error);
   if(tab==='me')draw(true);
   return;
+ }
+ // Reconcile the member's own row after the direct profile read settles.
+ // The discovery request may finish first (or fail before mine is available).
+ if(mine){
+  var ownProfileIndex=profs.findIndex(function(p){return p&&p.id===uid});
+  if(ownProfileIndex>=0)profs[ownProfileIndex]=mine;else profs.unshift(mine);
  }
  if(mine&&mine.avatar&&(mine.avatar.type==='pro-vector'||mine.avatar.type==='pro-photo')&&mine.avatar.config){var savedAvatar=Object.assign({},mine.avatar.config);if(savedAvatar.gender==='female')savedAvatar.gender='woman';if(savedAvatar.gender==='male')savedAvatar.gender='man';Object.keys(malAvatarState).forEach(function(k){if(savedAvatar[k]!==undefined)malAvatarState[k]=savedAvatar[k]})}malAvatarTouched=false;
  if(!mine){
