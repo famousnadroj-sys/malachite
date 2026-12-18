@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const source = readFileSync('app-core.js', 'utf8');
 const start = source.indexOf('async function loadChat(){');
