@@ -13,9 +13,9 @@ const success = lifecycle.slice(0, catchAt);
 const failure = lifecycle.slice(catchAt);
 
 test('fresh discovery results release the cached home before rendering', () => {
-  assert.match(success, /if\(me&&me\.id===uid\)malFastHomePending=false;[\\s\\S]*?draw\\(true\\)/);
+  assert.match(success, /if\(me&&me\.id===uid\)malFastHomePending=false;[\s\S]*?draw\(true\)/);
 });
 
 test('failed discovery refresh also releases the cached home and exposes recovery UI', () => {
-  assert.match(failure, /if\(me&&me\.id===uid\)malFastHomePending=false;[\\s\\S]*?draw\\(true\\)/);
+  assert.match(failure, /if\(me&&me\.id===uid\)malFastHomePending=false;[\s\S]*?draw\(true\)/);
 });
