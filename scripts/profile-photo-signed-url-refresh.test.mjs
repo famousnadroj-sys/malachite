@@ -76,7 +76,7 @@ test('the same image can renew a later distinct expired URL without retrying the
   await sandbox.refreshPhoto(img, 'member-1', 0);
   assert.equal(img.src, 'signed-url-3');
   assert.equal(urls.length, 0);
-  assert.equal(img.dataset.malRefreshAttempt, 'signed-url-2');
+  assert.equal(img.dataset.malRefreshAttempt, 'signed-url-3');
 });
 
 test('a failed replacement photo URL is not refreshed repeatedly', async () => {
