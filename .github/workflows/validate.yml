@@ -29,6 +29,7 @@ jobs:
           node --test scripts/profile-query-timeout.test.mjs
           node --test scripts/discovery-fast-home-refresh.test.mjs
           node --test scripts/discovery-card-photo-recovery.test.mjs
+          node --test scripts/discovery-private-profile-privacy.test.mjs
           node --test scripts/navigation-request-timeouts.test.mjs
           node --test scripts/chat-list-refresh-render.test.mjs
           node --test scripts/chat-media-request-timeouts.test.mjs
