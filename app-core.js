@@ -1162,7 +1162,7 @@ var cel={};
 function celebrate(id){var d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Nouveau Match');d.innerHTML='<div><div class="cup" style="font-size:60px"><span class="cb">😇🏹</span><span class="ar">➳</span><span class="ht">💘</span></div><h2>🎉 C’est un match !</h2><p>Vous vous plaisez tous les deux. Vous pouvez maintenant commencer à discuter.</p><button type="button" class="b1" onclick="event.stopPropagation();this.closest(\'.wel\').remove();talk(\''+esc(id)+'\')">Envoyer un message 💬</button><button type="button" onclick="event.stopPropagation();this.closest(\'.wel\').remove()">Plus tard</button></div>';d.onclick=function(){d.remove()};document.body.appendChild(d);hearts();setTimeout(function(){d.remove()},8000)}
 var ans={},ICE=['Salut ! Tu es de quelle commune ? 😊','Rumba ou Ndombolo ? 🎶','Ton plat congolais préféré ?','Un week-end idéal à Lubumbashi, ça ressemble à quoi ?','Karibu ! Comment s’est passée ta journée ?'];
 async function loadAns(){var uid=me&&me.id;if(!uid)return;var r=await malBoundedRequest(sb.from('avis_match').select('autre,ok'),8000,'Chargement des réponses Match');if(!me||me.id!==uid)return;if(r.error){console.warn('Réponses Match indisponibles',r.error);return}ans={};(r.data||[]).forEach(function(x){ans[x.autre]=x.ok})}
-var matchQuota=null,receivedLikesData=null,matchCompatibleIds=null,matchCompatibilityReady=false,matchCompatibilityError=false,matchLikesBusy=false;
+var matchQuota=null,receivedLikesData=null,matchCompatibleIds=null,matchCompatibilityReady=false,matchCompatibilityError=false,matchQuotaError=false,matchReceivedLikesError=false,matchLikesBusy=false;
 async function loadMatchData(){
  var uid=me&&me.id;if(!uid)return;
  try{
@@ -1172,19 +1172,21 @@ async function loadMatchData(){
    malBoundedRequest(sb.rpc('match_relation_compatible_ids'),8000,'Vérification des compatibilités')
   ]);
   if(!me||me.id!==uid)return;
+  matchQuotaError=!!(results[0]&&results[0].error);matchReceivedLikesError=!!(results[1]&&results[1].error);
   matchQuota=results[0]&&!results[0].error?results[0].data:null;
   receivedLikesData=results[1]&&!results[1].error?results[1].data:null;
   matchCompatibilityReady=!!(results[2]&&!results[2].error&&Array.isArray(results[2].data));matchCompatibilityError=!matchCompatibilityReady;matchCompatibleIds=matchCompatibilityReady?results[2].data:null;
- }catch(e){if(!me||me.id!==uid)return;matchQuota=null;receivedLikesData=null;matchCompatibleIds=null;matchCompatibilityReady=false;matchCompatibilityError=true;console.warn('Chargement des données Match',e)}
+ }catch(e){if(!me||me.id!==uid)return;matchQuota=null;receivedLikesData=null;matchQuotaError=true;matchReceivedLikesError=true;matchCompatibleIds=null;matchCompatibilityReady=false;matchCompatibilityError=true;console.warn('Chargement des données Match',e)}
 }
 function matchQuotaMarkup(){
+ if(matchQuotaError)return '<span class="note">Quota temporairement indisponible. La limite sera vérifiée lors du like.</span>';
  if(!matchQuota)return '<span class="note">Limite quotidienne vérifiée au moment du like.</span>';
  if(matchQuota.premium)return '<span class="chip">👑 Premium · Likes illimités</span>';
  return '<span class="note">'+Number(matchQuota.remaining||0)+' likes gratuits restants aujourd’hui · 10 maximum</span>';
 }
 function matchExperience(){
  var total=Number(receivedLikesData&&receivedLikesData.total||0),visible=Number(receivedLikesData&&receivedLikesData.visible||0),locked=Number(receivedLikesData&&receivedLikesData.locked||0);
- return '<section class="mal-match-experience" style="margin:24px 0;padding:18px;border:1px solid #f0d5e0;border-radius:22px;background:linear-gradient(145deg,#fff8fb,#fff)"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><span class="ml-auth-kicker">MALACHITE MATCH</span><h2 style="margin:4px 0">Une belle rencontre, peut-être. 💗</h2><p class="note" style="margin:0">Découvre les profils, aime ceux qui t’intéressent et attends un intérêt réciproque.</p></div><div style="text-align:right;min-width:120px">'+matchQuotaMarkup()+'</div></div>'+(matchCompatibilityReady?deck():'<div class="box" style="text-align:center;margin-top:12px">'+(matchCompatibilityError?'La vérification sécurisée des préférences est indisponible. Aucun profil ne sera proposé tant que la vérification n’aura pas réussi. <button type="button" onclick="loadMatchData().then(draw)">Réessayer</button>':'Vérification des préférences de rencontre…')+'</div>')+'<button type="button" class="b1" style="width:100%;margin-top:12px" onclick="openReceivedLikes()">💌 Likes reçus · '+total+(locked?' · '+locked+' masqués':'')+'</button>'+(locked?'<p class="note" style="text-align:center;margin:7px 0 0">'+visible+' aperçu'+(visible>1?'s':'')+' gratuit'+(visible>1?'s':'')+' · Premium pour voir toute la liste.</p>':'')+'</section>';
+ return '<section class="mal-match-experience" style="margin:24px 0;padding:18px;border:1px solid #f0d5e0;border-radius:22px;background:linear-gradient(145deg,#fff8fb,#fff)"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><span class="ml-auth-kicker">MALACHITE MATCH</span><h2 style="margin:4px 0">Une belle rencontre, peut-être. 💗</h2><p class="note" style="margin:0">Découvre les profils, aime ceux qui t’intéressent et attends un intérêt réciproque.</p></div><div style="text-align:right;min-width:120px">'+matchQuotaMarkup()+'</div></div>'+(matchCompatibilityReady?deck():'<div class="box" style="text-align:center;margin-top:12px">'+(matchCompatibilityError?'La vérification sécurisée des préférences est indisponible. Aucun profil ne sera proposé tant que la vérification n’aura pas réussi. <button type="button" onclick="loadMatchData().then(draw)">Réessayer</button>':'Vérification des préférences de rencontre…')+'</div>')+'<button type="button" class="b1" style="width:100%;margin-top:12px" onclick="openReceivedLikes()">💌 Likes reçus · '+(matchReceivedLikesError?'Actualiser':total)+(locked?' · '+locked+' masqués':'')+'</button>'+(locked?'<p class="note" style="text-align:center;margin:7px 0 0">'+visible+' aperçu'+(visible>1?'s':'')+' gratuit'+(visible>1?'s':'')+' · Premium pour voir toute la liste.</p>':'')+'</section>';
 }
 var malReceivedLikesModal=null;
 function malCloseReceivedLikesModal(){var modal=malReceivedLikesModal;malReceivedLikesModal=null;if(modal&&document.body.contains(modal))modal.remove()}
