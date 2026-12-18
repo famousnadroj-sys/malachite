@@ -18,7 +18,9 @@ test('renewed 3D avatar URLs update the shared signed-URL cache', () => {
   const end = source.indexOf('var profilePhotoSignedCache', start);
   const block = source.slice(start, end);
   assert.match(block, /profilePhotoSignedCache\['profile-photos\|'\+path\]=\{url:url,expiresAt:now\+3500000\}/);
-  assert.match(block, /p\.avatar\.imageUrl=url/);\n  assert.match(block, /img\.dataset\.malAvatarRefreshAttempt===failedUrl/);\n  assert.match(block, /img\.onload=function/);
+  assert.match(block, /p\.avatar\.imageUrl=url/);
+  assert.match(block, /img\.dataset\.malAvatarRefreshAttempt===failedUrl/);
+  assert.match(block, /img\.onload=function/);
 });
 
 test('fresh URLs are reused while expired, missing and avatar URLs are renewed', () => {
