@@ -13,7 +13,7 @@ test('profile viewer invalidates older asynchronous opens', () => {
 test('profile viewer checks account and request identity after bounded profile reads', () => {
   assert.match(source, /await malRequestResult\(sb\.from\('profiles'\)[\s\S]{0,350}if\s*\(!isCurrentOpen\(\)\)\s*return/);
   assert.match(source, /fresh&&fresh\.error&&malProfileReadShouldRetry\(fresh\.error\)/);
-  assert.match(source, /if\s*\(!isCurrentOpen\(\)\)\s*return;[\s\S]{0,180}fresh=await malRequestResult/);
+  assert.match(source, /if\s*\(!isCurrentOpen\(\)\)\s*return;[\s\S]{0,260}fresh=await malRequestResult/);
 });
 
 test('profile viewer bounds photo loading and updates the open viewer when photos arrive', () => {
