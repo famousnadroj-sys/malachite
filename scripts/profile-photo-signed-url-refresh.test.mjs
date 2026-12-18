@@ -44,5 +44,34 @@ test('expired profile-photo URLs renew on image failure and update the shared ca
   assert.match(source, /img\.onerror=function\(\).*malRefreshProfilePhoto/);
   assert.match(source, /img\.dataset\.malRefreshAttempt===failedUrl/);
   assert.match(source, /img\.src!==failedUrl/);
-  assert.match(source, /img\.dataset\.malRefreshAttempts==='1'/);
+  assert.doesNotMatch(source, /malRefreshAttempts/);
+});
+
+test('the same image can renew a later distinct expired URL without retrying the same failed URL repeatedly', async () => {
+  const start = source.indexOf('async function malRefreshProfilePhoto(img,userId,index){');
+  const end = source.indexOf('\nasync function resolveProfilePhotos', start);
+  assert.ok(start >= 0 && end > start, 'profile photo refresh helper must exist');
+  const helper = source.slice(start, end);
+  const urls = ['signed-url-2', 'signed-url-3'];
+  const profile = { id: 'member-1', photos: ['member/photo.jpg'] };
+  const sandbox = {
+    mine: null,
+    profs: [profile],
+    storagePath: (_bucket, value) => value,
+    signedUrl: async () => urls.shift(),
+    profilePhotoSignedCache: {},
+    Date,
+    Array,
+    String,
+    Promise,
+    console
+  };
+  runInNewContext(helper + '\nthis.refreshPhoto = malRefreshProfilePhoto;', sandbox);
+  const img = { src: 'signed-url-1', dataset: {} };
+  await sandbox.refreshPhoto(img, 'member-1', 0);
+  assert.equal(img.src, 'signed-url-2');
+  await sandbox.refreshPhoto(img, 'member-1', 0);
+  assert.equal(img.src, 'signed-url-3');
+  assert.equal(urls.length, 0);
+  assert.equal(img.dataset.malRefreshAttempt, 'signed-url-2');
 });
