@@ -93,6 +93,28 @@ test('Search paginates beyond the initial 60 profiles with a stable keyset curso
   ]) assert.ok(source.includes(marker), 'Search UI must include ' + marker);
 });
 
+test('Messages paginates older conversations and hydrates counterpart profiles outside discovery cache', () => {
+  assert.ok(source.includes(".or('de.eq.'+uid+',a.eq.'+uid).order('id',{ascending:false}).limit(200)"));
+  const start = source.indexOf('async function loadMoreChatList()');
+  const end = source.indexOf('\\nasync function insertChatMessage', start);
+  assert.ok(start >= 0 && end > start);
+  const loader = source.slice(start, end);
+  for (const marker of [
+    ".lt('id',cursor).order('id',{ascending:false}).limit(200)",
+    'chatListHasMore=incoming.length===200',
+    'navGeneration!==malNavigationGeneration'
+  ]) assert.ok(loader.includes(marker), 'Chat pagination must include ' + marker);
+  const hydrateStart = source.indexOf('async function malHydrateChatProfiles');
+  const hydrateEnd = source.indexOf('\\nasync function loadMoreChatList', hydrateStart);
+  assert.ok(hydrateStart >= 0 && hydrateEnd > hydrateStart);
+  const hydrate = source.slice(hydrateStart, hydrateEnd);
+  assert.ok(hydrate.includes(".in('id',batch)"));
+  assert.ok(hydrate.includes('Promise.allSettled'));
+  assert.ok(hydrate.includes('profile_private'));
+  assert.ok(source.includes('malResetChatListState();malAdminAuthorized=false'));
+  assert.ok(source.includes('loadMoreChatList()'));
+});
+
 test('discovery extras and signed profile photos cannot wait forever', () => {
   assert.match(source, /malRequestResult\(sb\.rpc\('blocked_user_ids'\),8000,'Chargement des blocages'\)/);
   assert.match(source, /malRequestResult\(sb\.rpc\('my_blocked_profiles'\),8000,'Chargement des profils bloqués'\)/);
