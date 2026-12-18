@@ -64,7 +64,7 @@ test('Match choices, received likes and linked-message reads are bounded', () =>
 
 
 test('Match member-scoped data is cleared on account changes', () => {
-  const reset = block('function malResetMatchViewState()', '\\nasync function loadMatchData');
+  const reset = block('function malResetMatchViewState()', '\nasync function loadMatchData');
   for (const field of ['ans={}', 'cel={}', 'matchQuota=null', 'receivedLikesData=null', 'matchCompatibleIds=null', 'matchCompatibilityReady=false', 'matchQuotaError=false', 'matchReceivedLikesError=false']) {
     assert.ok(reset.includes(field), 'Match reset must clear ' + field);
   }
