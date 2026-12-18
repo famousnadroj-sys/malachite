@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261217-call-network-finalization-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v300";
+const staticCacheMarker = "malachite-static-v301";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -23,7 +23,7 @@ if (isPullRequest) {
   if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261210-call-runtime-v8")) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
   }
-  if (!html.includes("./malachite-premium-profiles.js?v=20261218-profile-transient-fallback-v1") || !readFileSync("malachite-premium-profiles.js", "utf8").includes("img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}") || !readFileSync("malachite-premium-profiles.js", "utf8").includes("function malMakeUnavailableProfile(id,profiles)")) {
+  if (!html.includes("./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2") || !readFileSync("malachite-premium-profiles.js", "utf8").includes("img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}") || !readFileSync("malachite-premium-profiles.js", "utf8").includes("function malMakeUnavailableProfile(id,profiles)")) {
     throw new Error("PR candidate premium profile viewer must recover expired signed photo URLs and use a versioned asset URL.");
   }
   const app = readFileSync("app-core.js", "utf8");
@@ -55,7 +55,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261218-discover-own-profile-race-v1") ||
+  if (!html.includes("./app-core.js?v=20261218-profile-recovery-cache-v2") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -141,8 +141,8 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261218-discover-own-profile-race-v1";
-const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-transient-fallback-v1";
+const appCoreAsset = "app-core.js?v=20261218-profile-recovery-cache-v2";
+const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
 const financeAsset = "malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes("./" + premiumProfilesAsset)) throw new Error("Live homepage is not referencing the current premium profile viewer asset.");
@@ -212,7 +212,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261218-discover-own-profile-race-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261218-profile-recovery-cache-v2")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
