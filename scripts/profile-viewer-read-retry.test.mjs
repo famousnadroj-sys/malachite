@@ -57,3 +57,32 @@ test('premium profile viewer renews a photo when its signed URL expires', () => 
   image.onerror();
   assert.equal(refreshCalls, 1, 'expired viewer photos must invoke the shared signed-URL recovery');
 });
+
+test('a profile hidden by a fresh read is removed from the local cache before rendering', () => {
+  const start = source.indexOf(' function malMakeUnavailableProfile(id,profiles){');
+  const end = source.indexOf('\n function malProfileReadShouldRetry', start);
+  assert.ok(start >= 0 && end > start, 'unavailable-profile cache invalidation helper must exist');
+  const helper = source.slice(start, end).trim();
+  const makeUnavailable = vm.runInNewContext('(' + helper + ')', { Array });
+  const profiles = [
+    { id: 'member-1', prenom: 'Ancienne fiche', profile_private: false, bio: 'Ancienne donnée publique' },
+    { id: 'member-2', prenom: 'Autre membre' }
+  ];
+  const unavailable = makeUnavailable('member-1', profiles);
+  assert.equal(profiles.some(profile => profile.id === 'member-1'), false, 'stale profile must be purged from the local cache');
+  assert.equal(profiles.length, 1);
+  assert.equal(profiles[0].id, 'member-2');
+  assert.equal(unavailable._profileUnavailable, true);
+  assert.equal(unavailable.photoUrls.length, 0);
+  assert.equal(unavailable.photos.length, 0);
+  assert.equal(unavailable.bio.includes('confidentialité'), true);
+});
+
+test('profile viewer fails closed when a fresh read is denied or returns no row', () => {
+  const start = source.indexOf('window.malOpenProfile=async function(id,startIndex){');
+  const end = source.indexOf("document.addEventListener('click',function(e){", start);
+  assert.ok(start >= 0 && end > start, 'premium profile viewer must exist');
+  const viewer = source.slice(start, end);
+  assert.match(viewer, /else\{\s*if\(fresh&&fresh\.error\)console\.warn[\s\S]*?p=malMakeUnavailableProfile\(id,profs\);\s*\}/);
+  assert.match(viewer, /\}else\{\s*p=malMakeUnavailableProfile\(id,profs\);\s*\}/);
+});
