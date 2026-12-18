@@ -63,6 +63,14 @@ test('Match choices, received likes and linked-message reads are bounded', () =>
 });
 
 
+test('Match dashboard distinguishes failed received-like and quota requests from empty results', () => {
+  const quota = block('function matchQuotaMarkup()', '\\nfunction matchExperience');
+  const experience = block('function matchExperience()', '\\nasync function openReceivedLikes');
+  assert.match(quota, /if\(matchQuotaError\)/);
+  assert.match(experience, /matchReceivedLikesError\?'Actualiser':total/);
+  assert.match(source, /matchQuotaError=!!\(results\[0\]&&results\[0\]\.error\);matchReceivedLikesError=!!\(results\[1\]&&results\[1\]\.error\)/);
+});
+
 test('received likes fetch profiles missing from the current discovery cache in bounded batches', () => {
   const received = block('async function openReceivedLikes()', '\nfunction ice');
   assert.match(received, /var ids=Array\.isArray\(receivedLikesData\.ids\)\?receivedLikesData\.ids\.filter\(Boolean\):\[\]/);
