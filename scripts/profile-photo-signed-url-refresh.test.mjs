@@ -18,7 +18,7 @@ test('renewed 3D avatar URLs update the shared signed-URL cache', () => {
   const end = source.indexOf('var profilePhotoSignedCache', start);
   const block = source.slice(start, end);
   assert.match(block, /profilePhotoSignedCache\['profile-photos\|'\+path\]=\{url:url,expiresAt:now\+3500000\}/);
-  assert.match(block, /p\.avatar\.imageUrl=url;img\.src=url/);
+  assert.match(block, /p\.avatar\.imageUrl=url/);\n  assert.match(block, /img\.dataset\.malAvatarRefreshAttempt===failedUrl/);\n  assert.match(block, /img\.onload=function/);
 });
 
 test('fresh URLs are reused while expired, missing and avatar URLs are renewed', () => {
@@ -74,4 +74,34 @@ test('the same image can renew a later distinct expired URL without retrying the
   assert.equal(img.src, 'signed-url-3');
   assert.equal(urls.length, 0);
   assert.equal(img.dataset.malRefreshAttempt, 'signed-url-2');
+});
+
+test('a failed replacement photo URL is not refreshed repeatedly', async () => {
+  const start = source.indexOf('async function malRefreshProfilePhoto(img,userId,index){');
+  const end = source.indexOf('\nasync function resolveProfilePhotos', start);
+  const helper = source.slice(start, end);
+  const profile = { id: 'member-1', photos: ['member/photo.jpg'] };
+  let calls = 0;
+  const sandbox = { mine: null, profs: [profile], storagePath: (_bucket, value) => value, signedUrl: async () => { calls++; return 'replacement-url'; }, profilePhotoSignedCache: {}, Date, Array, String, Promise, console };
+  runInNewContext(helper + '\nthis.refreshPhoto = malRefreshProfilePhoto;', sandbox);
+  const img = { src: 'expired-url', dataset: {} };
+  await sandbox.refreshPhoto(img, 'member-1', 0);
+  assert.equal(img.src, 'replacement-url');
+  await sandbox.refreshPhoto(img, 'member-1', 0);
+  assert.equal(calls, 1);
+});
+
+test('a failed replacement avatar URL is not refreshed repeatedly', async () => {
+  const start = source.indexOf('async function malRefreshAvatar(img,userId){');
+  const end = source.indexOf('var profilePhotoSignedCache', start);
+  const helper = source.slice(start, end);
+  const profile = { id: 'member-1', avatar: { imagePath: 'member/avatar.png' } };
+  let calls = 0;
+  const sandbox = { mine: null, profs: [profile], signedUrl: async () => { calls++; return 'replacement-avatar-url'; }, profilePhotoSignedCache: {}, Date, Array, String, Promise, console };
+  runInNewContext(helper + '\nthis.refreshAvatar = malRefreshAvatar;', sandbox);
+  const img = { src: 'expired-avatar-url', dataset: {} };
+  await sandbox.refreshAvatar(img, 'member-1');
+  assert.equal(img.src, 'replacement-avatar-url');
+  await sandbox.refreshAvatar(img, 'member-1');
+  assert.equal(calls, 1);
 });
