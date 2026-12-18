@@ -205,6 +205,12 @@ if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
   throw new Error("Public homepage is not referencing the current stable call/media cache key.");
 }
 const worker = await get("sw.js", staticCacheMarker);
+if (!worker.includes('const INSTALL_SHELL = ["./", "./decouvrir.html"') ||
+    !worker.includes('const presentationPath = new URL("./decouvrir.html", self.registration.scope).pathname;') ||
+    !worker.includes('if (url.pathname === presentationPath)') ||
+    !worker.includes('const cached = await cache.match(presentationUrl);')) {
+  throw new Error("The live presentation page must be pre-cached and served by the dedicated service-worker route.");
+}
 if (!isPullRequest && (!worker.includes("client.postMessage({") || !worker.includes("malachite-call-notification-action"))) throw new Error("Live service worker is not preserving active call pages for notification actions.");
 if (!isPullRequest) {
   const ux = await get("malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "display:flex!important;align-items:center!important;justify-content:space-between!important");
