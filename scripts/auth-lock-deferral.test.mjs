@@ -179,6 +179,10 @@ for (const event of ["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED", "TOKEN_REFRESHED
     flush(h.queue);
     await Promise.resolve();
     assert.ok(h.effects.length > 0, "deferred lifecycle should run");
+    if (event === "SIGNED_OUT") {
+      assert.equal(h.effects.filter(x => x[0] === "stopPresence").length, 1, "presence must be stopped exactly once");
+      assert.equal(h.effects.filter(x => x[0] === "closeTypingChannel").length, 1, "typing channel must be closed exactly once");
+    }
     assert.equal(h.supabase.length, 0, "auth listener must not issue direct Supabase requests");
   });
 }
