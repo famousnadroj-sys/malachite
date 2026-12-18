@@ -53,6 +53,10 @@ test('Match choices, received likes and linked-message reads are bounded', () =>
   const linked = block('async function openLinkedMessage(userId,messageId)', '\nfunction closeConv');
   assert.match(swipe, /malBoundedRequest\(sb\.from\('avis_match'\)\.upsert/);
   assert.match(swipe, /malRequestResult\(sb\.rpc\('est_match'/);
+  assert.match(swipe, /var id=el\.dataset\.id,uid=me&&me\.id;if\(!uid\)return/);
+  assert.match(swipe, /if\(!me\|\|me\.id!==uid\)return;[\s\S]{0,100}if\(saved\.error\)/);
+  assert.match(swipe, /await loadMatchData\(\);[\s\S]{0,100}if\(!me\|\|me\.id!==uid\|\|tab!=='match'\)return/);
+  assert.match(swipe, /setTimeout\(function\(\)\{if\(me&&me\.id===uid&&tab==='match'\)draw\(true\)\},250\)/);
   assert.match(received, /malBoundedRequest\(sb\.rpc\('match_received_likes'/);
   assert.match(linked, /malBoundedRequest\(sb\.from\('messages'\)\.select/);
   assert.match(linked, /8000,'Vérification du message ciblé'/);
