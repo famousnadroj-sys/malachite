@@ -66,6 +66,6 @@ test('received likes fetch profiles missing from the current discovery cache in 
   assert.match(received, /\.in\('id',batch\)/);
   assert.match(received, /\.in\('id',missing\)/);
   assert.match(received, /if\(Array\.isArray\(profs\)\)[\s\S]{0,250}profs\.push\(p\)/);
-  assert.match(received, /if\(!me\|\|me\.id!==uid\|\|!document\.body\.contains\(d\)\)return/);
+  assert.match(received, /if\(!me\|\|me\.id!==uid\)\{malCloseReceivedLikesModal\(\);return\}/);\n  assert.match(source, /if\(previousId!==\(nextUser&&nextUser\.id\)\)\{resetMatchPollState\(\);malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal\(\)\}me=nextUser/);
   assert.match(received, /data-received-like-more/);
 });
