@@ -2257,7 +2257,7 @@ async function malResumeSession(){
  try{
   var r=await malReadSessionWithRetry();if(revision!==malAuthRevision)return;if(r.error)throw r.error;
   var next=r.data&&r.data.session?r.data.session.user:null,previousId=me&&me.id;
-  if(previousId!==(next&&next.id)){resetMatchPollState();malCloseReceivedLikesModal()}
+  if(previousId!==(next&&next.id))resetMatchPollState();if(previousId!==(next&&next.id))malCloseReceivedLikesModal();
   if(!next){
    stopBackgroundTaskTimers();stopPresence();closeTypingChannel();
    if(msgReconnectTimer){clearTimeout(msgReconnectTimer);msgReconnectTimer=null}
