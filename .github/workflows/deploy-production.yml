@@ -89,18 +89,19 @@ jobs:
         env:
           LAUNCH_APPROVED: ${{ vars.MALACHITE_LAUNCH_APPROVED }}
           FULL_LAUNCH: ${{ github.event.inputs.full_launch || 'false' }}
-          DB_AUDIT_BASE: e4291245eeec39f096f96d44e61edc27a105d2d1
+          DB_AUDIT_MIGRATIONS_TREE: dcfad12de6cb9f8ae987bab3a47154bc71a9e82c
         run: |
           set -euo pipefail
-          test -f docs/production-db-security-verification-2026-12-14.md
-          grep -Fq 'Production database security verification — 2026-12-14' docs/production-db-security-verification-2026-12-14.md
-          grep -Fq 'Project: `tscsmemsvgacqioncash`' docs/production-db-security-verification-2026-12-14.md
-          git fetch --no-tags --depth=1 origin "$DB_AUDIT_BASE"
-          if ! git diff --quiet "$DB_AUDIT_BASE" HEAD -- supabase/migrations; then
-            echo "::error::Production SQL migrations changed after the live database audit. Re-run the read-only production security verification before publishing."
+          test -f docs/production-db-security-verification-2026-12-18.md
+          grep -Fq 'Production database security verification — 2026-12-18' docs/production-db-security-verification-2026-12-18.md
+          grep -Fq 'Project: `tscsmemsvgacqioncash`' docs/production-db-security-verification-2026-12-18.md
+          grep -Fq "Migration tree SHA: $DB_AUDIT_MIGRATIONS_TREE" docs/production-db-security-verification-2026-12-18.md
+          actual_migration_tree="$(git rev-parse HEAD:supabase/migrations)"
+          if [ "$actual_migration_tree" != "$DB_AUDIT_MIGRATIONS_TREE" ]; then
+            echo "::error::Production SQL migration tree differs from the live audited migration set. Re-run the read-only production security verification before publishing."
             exit 1
           fi
-          echo "Production database security is backed by the live read-only audit; no SQL migration has changed since the audited commit."
+          echo "Production database security is backed by a live read-only audit of this exact migration tree."
           if [ "$FULL_LAUNCH" = "true" ] && [ "$LAUNCH_APPROVED" != "true" ]; then
             echo "::error::Full launch requested. Complete Auth, legal, domain, recovery and moderation checks, then set MALACHITE_LAUNCH_APPROVED=true."
             exit 1
