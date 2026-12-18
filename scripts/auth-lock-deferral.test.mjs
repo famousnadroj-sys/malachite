@@ -80,6 +80,7 @@ function appHarness() {
     closeTypingChannel() { effects.push(["closeTypingChannel"]); },
     resetMatchPollState() { effects.push(["resetMatchPollState"]); },
     malResetMatchViewState() { effects.push(["resetMatchViewState"]); },
+    malResetSearchState() { effects.push(["resetSearchState"]); },
     malCloseReceivedLikesModal() { effects.push(["closeReceivedLikesModal"]); },
     restoreMalView() { effects.push(["restoreMalView"]); },
     malRenderNavigation() { effects.push(["malRenderNavigation"]); },
@@ -183,6 +184,7 @@ for (const event of ["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED", "TOKEN_REFRESHED
     assert.ok(h.effects.length > 0, "deferred lifecycle should run");
     assert.ok(h.effects.some(x => x[0] === "closeReceivedLikesModal"), "account changes must close the previous member's Match modal");
     assert.ok(h.effects.some(x => x[0] === "resetMatchViewState"), "account changes must clear previous member Match state");
+    assert.ok(h.effects.some(x => x[0] === "resetSearchState"), "account changes must clear previous member search cursor and filters");
     if (event === "SIGNED_OUT") {
       assert.equal(h.effects.filter(x => x[0] === "stopPresence").length, 1, "presence must be stopped exactly once");
       assert.equal(h.effects.filter(x => x[0] === "closeTypingChannel").length, 1, "typing channel must be closed exactly once");
