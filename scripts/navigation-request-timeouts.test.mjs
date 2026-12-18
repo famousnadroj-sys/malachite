@@ -73,7 +73,7 @@ test('Search paginates beyond the initial 60 profiles with a stable keyset curso
   assert.ok(source.includes(".order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(60)"));
   assert.ok(source.includes("searchLoadedUid=uid;searchCursor=discoveryTail?{created_at:discoveryTail.created_at,id:discoveryTail.id}:null;searchHasMore=discoveryRows.length===60"));
   const start = source.indexOf('async function loadMoreSearchProfiles()');
-  const end = source.indexOf('\\nfunction row(p)', start);
+  const end = source.indexOf('\nfunction row(p)', start);
   assert.ok(start >= 0 && end > start);
   const loader = source.slice(start, end);
   for (const marker of [
@@ -89,7 +89,7 @@ test('Search paginates beyond the initial 60 profiles with a stable keyset curso
     'var hay=nz([p.username,p.prenom,p.profession,p.commune,p.quartier,p.bio',
     'if(Q.name&&!nz([p.prenom,p.username]',
     'if(Q.area&&!nz([p.quartier,p.commune]',
-    'function go(t,forceRefresh){\\n searchLoadBusy=false;'
+    'function go(t,forceRefresh){\n searchLoadBusy=false;'
   ]) assert.ok(source.includes(marker), 'Search UI must include ' + marker);
 });
 
