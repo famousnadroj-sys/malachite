@@ -68,7 +68,7 @@ test('Match member-scoped data is cleared on account changes', () => {
   for (const field of ['ans={}', 'cel={}', 'matchQuota=null', 'receivedLikesData=null', 'matchCompatibleIds=null', 'matchCompatibilityReady=false', 'matchQuotaError=false', 'matchReceivedLikesError=false', 'matchLikesGeneration++']) {
     assert.ok(reset.includes(field), 'Match reset must clear ' + field);
   }
-  assert.match(source, /resetMatchPollState\(\);malResetMatchViewState\(\);malAdminAuthorized=false/);
+  assert.match(source, /resetMatchPollState\(\);malResetMatchViewState\(\);malResetSearchState\(\);malAdminAuthorized=false/);
   assert.match(source, /if\(previousId!==\(next&&next\.id\)\)\{malResetMatchViewState\(\);malCloseReceivedLikesModal\(\)\}/);
 });
 
