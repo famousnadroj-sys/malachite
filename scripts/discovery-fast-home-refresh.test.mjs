@@ -19,3 +19,11 @@ test('fresh discovery results release the cached home before rendering', () => {
 test('failed discovery refresh also releases the cached home and exposes recovery UI', () => {
   assert.match(failure, /if\(me&&me\.id===uid\)malFastHomePending=false;[\s\S]*?draw\(true\)/);
 });
+
+test('discovery query failures reset pagination state only once', () => {
+  const block = source.slice(start, end);
+  const failure = block.slice(block.indexOf('if(result.error){'), block.indexOf('}else{'));
+  assert.equal((failure.match(/searchLoadError=true/g)||[]).length, 1);
+  assert.equal((failure.match(/searchCursor=null/g)||[]).length, 1);
+  assert.equal((failure.match(/searchHasMore=false/g)||[]).length, 1);
+});

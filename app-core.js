@@ -449,7 +449,6 @@ async function loadInternal(force){
   if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
   if(result.error){
    searchLoadError=true;if(!preserveCachedProfiles){searchCursor=null;searchHasMore=false;searchLoadedUid=uid}
-   searchLoadError=true;if(!preserveCachedProfiles){searchCursor=null;searchHasMore=false;searchLoadedUid=uid}
    profileListStatus=preserveCachedProfiles?'ready':'error';
    if(!preserveCachedProfiles)profs=mine?[mine]:[];
    msg='Découverte momentanément indisponible. Ton profil personnel reste accessible.';
