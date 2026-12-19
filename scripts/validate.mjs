@@ -1688,6 +1688,6 @@ if (!foregroundRecoverySource.includes('loadSeq++;malProfileLoadPromise=null;mal
 
 
 const chatUiRuntimeGuard = fs.readFileSync('malachite-chat-ui.js', 'utf8');
-if (/\\bIC\\.centre\\s*=/.test(chatUiRuntimeGuard)) {
+if (chatUiRuntimeGuard.includes('IC.centre=')) {
   throw new Error('Chat UI must not execute an assignment to the undefined IC global.');
 }
