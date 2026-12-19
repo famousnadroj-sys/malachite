@@ -64,7 +64,7 @@ const productionAssets = [
   ["malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "action: 'checkForUpdates'"],
   ["sw.js", "malachite-static-v303"],
   ["manifest.webmanifest", '"display"'],
-  ["icons/malachite.svg", "<svg"],
+  ["icons/malachite.svg", "<svg"],\n  ["decouvrir.html", "./icons/malachite.svg"],
   ["i18n.js", "LANGS"],
   ["malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "malAiLoadDashboard"],
   ["malachite-performance.js", "mal-low-power"],
