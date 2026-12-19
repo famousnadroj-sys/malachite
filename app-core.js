@@ -2139,7 +2139,7 @@ async function save(){
  var raw={prenom:name,username:username||((mine&&mine.username)||null),age:age,genre:$('pg').value,commune:$('pc').value,quartier:$('pqtr').value.trim(),profession:$('pj').value.trim(),bio:$('pb').value.trim(),interets:$('pi').value.split(',').map(function(x){return x.trim()}).filter(Boolean).slice(0,6).concat([].slice.call(document.querySelectorAll('.lgc:checked')).map(function(x){return '🗣 '+x.value})),prompts:pqv()};
  var previewPhotos=pendingProfilePreview?[pendingProfilePreview].concat(phUrls||[]).slice(0,3):(phUrls||[]).slice(0,3);
  var oldPrefs=Object.assign({},priv.prefs||(mine&&mine.prefs)||{});
- var avatarForSave=malAvatar3dDraft||(mine&&mine.avatar&&Object.keys(mine.avatar).length&&!malAvatarTouched?mine.avatar:{});
+ var avatarForSave=malAvatarForStorage(malAvatar3dDraft||(mine&&mine.avatar&&Object.keys(mine.avatar).length&&!malAvatarTouched?mine.avatar:{}));
  mine=Object.assign({},mine||{},raw,{id:uid,photos:ph.slice(),photoUrls:previewPhotos,profile_private:isPrivate,prefs:oldPrefs,avatar:avatarForSave});
  phUrls=previewPhotos;profileEditing=false;profileSaving=true;tab='me';msg='Ton profil s’affiche maintenant. Enregistrement sécurisé en cours…';
  var idx=profs.findIndex(function(x){return x.id===uid});if(idx>=0)profs[idx]=mine;else profs.push(mine);malAvatar3dDraft=null;
@@ -2401,6 +2401,14 @@ function malTeardownMemberRuntime(){
  if(msgReconnectTimer){clearTimeout(msgReconnectTimer);msgReconnectTimer=null}
  if(msgChannel){var staleChannel=msgChannel;msgChannel=null;try{sb.removeChannel(staleChannel)}catch(error){console.warn('Fermeture du canal de messages',error)}}
  subOn=false;subUserId=null;msgRealtimeReady=false;msgReconnectAttempt=0;
+}
+// A signed Storage URL is only valid for minutes. Resolving the avatar adds it to the in-memory
+// profile (avatar.imageUrl); persisting it would leave every other member's browser requesting an
+// expired URL (HTTP 400 on /storage/v1/object/sign). Store only the durable fields (imagePath, config...).
+function malAvatarForStorage(avatar){
+ if(!avatar||typeof avatar!=='object'||Array.isArray(avatar))return {};
+ var clean={};Object.keys(avatar).forEach(function(key){if(key!=='imageUrl')clean[key]=avatar[key]});
+ return clean;
 }
 var malAuthRevision=0;
 sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malResetMatchViewState();malResetSearchState();malResetChatListState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
