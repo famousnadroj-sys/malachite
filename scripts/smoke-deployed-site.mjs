@@ -62,13 +62,13 @@ const productionAssets = [
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v302"],
+  ["sw.js", "malachite-static-v303"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
   ["malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "malAiLoadDashboard"],
   ["malachite-performance.js", "mal-low-power"],
-  ["malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "function matchBox()"],
+  ["malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v1", "function matchBox()"],
   ["malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "function malAvatarSvg"],
   ["malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "installFinanceDashboard"],
 ];
@@ -77,7 +77,9 @@ const deployedPremiumProfiles = await get("malachite-premium-profiles.js?v=20261
 if (!deployedPremiumProfiles.includes("img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)")) {
   throw new Error("Deployed premium profile viewer must retain expired-photo recovery.");
 }
-const deployedWorker = await get("sw.js", "malachite-static-v302");
+const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v1", "function matchBox()");
+if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
+const deployedWorker = await get("sw.js", "malachite-static-v303");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -176,6 +178,7 @@ if (!calls.includes("Promise.resolve().then(query).catch(function(){return undef
   throw new Error("Jitsi status query failures must not break the remaining call controls or be reported as an open microphone.");
 }
 const discoveryHtml = await get("decouvrir.html", "Pass Appels");
+if (!discoveryHtml.includes('href="./icons/malachite.svg"')) throw new Error("The presentation page must declare its local Malachite SVG favicon.");
 for (const retiredValue of ["2 $", "0,50 $", "Pour 30 jours", "Pour 24 heures"]) {
   if (discoveryHtml.includes(retiredValue)) {
     throw new Error(`Un tarif ou une durée non approuvés sont encore publiés : ${retiredValue}`);
@@ -214,3 +217,4 @@ if (/Disallow:\s*\/preview\//i.test(robotsTxt)) {
 }
 
 console.log("MALACHITE deployed-site smoke checks passed for production and isolated Match preview.");
+

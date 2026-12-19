@@ -51,4 +51,3 @@ function go(t){
  if(t==="adm"){loadAdm();return}
  draw(true);
 }
-IC.centre='<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>';
