@@ -1691,3 +1691,9 @@ const chatUiRuntimeGuard = fs.readFileSync('malachite-chat-ui.js', 'utf8');
 if (chatUiRuntimeGuard.includes('IC.centre=')) {
   throw new Error('Chat UI must not execute an assignment to the undefined IC global.');
 }
+
+const chatUiRuntimeKey = './malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v1';
+if (!fs.readFileSync('index.html', 'utf8').includes(chatUiRuntimeKey) ||
+    !fs.readFileSync('sw.js', 'utf8').includes(chatUiRuntimeKey)) {
+  throw new Error('The chat UI runtime fix must be cache-busted consistently in HTML and the service worker.');
+}
