@@ -262,7 +262,7 @@ if (!calls.includes("callFrame.setAttribute('allow'") || !calls.includes("update
   throw new Error("Live call client is missing JaaS media permissions or audio diagnostics.");
 }
 const chatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v1", "Disponibles après un match réciproque.");
-  if (/\\bIC\\.centre\\s*=/.test(chatUi)) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
+if (chatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
 if (!chatUi.includes("malOriginalChatMatchBox") || !chatUi.includes("Appel audio") || !chatUi.includes("Appel vidéo")) {
   throw new Error("Live chat is missing the audio/video call entry points.");
 }
