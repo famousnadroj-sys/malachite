@@ -64,7 +64,7 @@ const productionAssets = [
   ["malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "action: 'checkForUpdates'"],
   ["sw.js", "malachite-static-v303"],
   ["manifest.webmanifest", '"display"'],
-  ["icons/malachite.svg", "<svg"],\n  ["decouvrir.html", "./icons/malachite.svg"],
+  ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
   ["malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "malAiLoadDashboard"],
   ["malachite-performance.js", "mal-low-power"],
@@ -178,6 +178,7 @@ if (!calls.includes("Promise.resolve().then(query).catch(function(){return undef
   throw new Error("Jitsi status query failures must not break the remaining call controls or be reported as an open microphone.");
 }
 const discoveryHtml = await get("decouvrir.html", "Pass Appels");
+if (!discoveryHtml.includes('href="./icons/malachite.svg"')) throw new Error("The presentation page must declare its local Malachite SVG favicon.");
 for (const retiredValue of ["2 $", "0,50 $", "Pour 30 jours", "Pour 24 heures"]) {
   if (discoveryHtml.includes(retiredValue)) {
     throw new Error(`Un tarif ou une durée non approuvés sont encore publiés : ${retiredValue}`);
