@@ -78,7 +78,7 @@ if (!deployedPremiumProfiles.includes("img.onerror=function(){if(typeof malRefre
   throw new Error("Deployed premium profile viewer must retain expired-photo recovery.");
 }
 const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v1", "function matchBox()");
-if (/\\bIC\\.centre\\s*=/.test(deployedChatUi)) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
+if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
 const deployedWorker = await get("sw.js", "malachite-static-v303");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
