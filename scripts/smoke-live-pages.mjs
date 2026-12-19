@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261217-call-network-finalization-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v302";
+const staticCacheMarker = "malachite-static-v303";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -261,7 +261,8 @@ if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
 if (!calls.includes("callFrame.setAttribute('allow'") || !calls.includes("updateCallAudioStatus") || (!isPullRequest && (!calls.includes("startWithAudioMuted:false,startWithVideoMuted:true") || !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}") || !calls.includes("watchAcceptedCall(callState);await joinJitsi(callState)") || !calls.includes("startCallStatusPolling")))) {
   throw new Error("Live call client is missing JaaS media permissions or audio diagnostics.");
 }
-const chatUi = await get("malachite-chat-ui.js?v=20261130-call-controls-v1", "Disponibles après un match réciproque.");
+const chatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v1", "Disponibles après un match réciproque.");
+  if (/\\bIC\\.centre\\s*=/.test(chatUi)) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
 if (!chatUi.includes("malOriginalChatMatchBox") || !chatUi.includes("Appel audio") || !chatUi.includes("Appel vidéo")) {
   throw new Error("Live chat is missing the audio/video call entry points.");
 }
