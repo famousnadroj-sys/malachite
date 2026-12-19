@@ -62,13 +62,13 @@ const productionAssets = [
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v302"],
+  ["sw.js", "malachite-static-v303"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
   ["malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "malAiLoadDashboard"],
   ["malachite-performance.js", "mal-low-power"],
-  ["malachite-chat-ui.js?v=20261214-refined-call-icons-v2", "function matchBox()"],
+  ["malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v1", "function matchBox()"],
   ["malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "function malAvatarSvg"],
   ["malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "installFinanceDashboard"],
 ];
@@ -77,7 +77,9 @@ const deployedPremiumProfiles = await get("malachite-premium-profiles.js?v=20261
 if (!deployedPremiumProfiles.includes("img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)")) {
   throw new Error("Deployed premium profile viewer must retain expired-photo recovery.");
 }
-const deployedWorker = await get("sw.js", "malachite-static-v302");
+const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v1", "function matchBox()");
+if (/\\bIC\\.centre\\s*=/.test(deployedChatUi)) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
+const deployedWorker = await get("sw.js", "malachite-static-v303");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -214,3 +216,4 @@ if (/Disallow:\s*\/preview\//i.test(robotsTxt)) {
 }
 
 console.log("MALACHITE deployed-site smoke checks passed for production and isolated Match preview.");
+
