@@ -74,5 +74,5 @@ test('chat UI runtime fix is cache-busted across HTML, worker and deployment che
   assert.ok(validation.includes(chatKey), 'validation missing current chat UI URL');
   assert.ok(liveSmoke.includes(chatKey.slice(2)), 'live smoke missing current chat UI URL');
   assert.ok(artifactSmoke.includes(chatKey.slice(2)), 'deployed smoke missing current chat UI URL');
-  assert.doesNotMatch(read('malachite-chat-ui.js'), /\\bIC\\.centre\\s*=/, 'chat UI must not execute an assignment to an undefined IC global');
+  assert.equal(read('malachite-chat-ui.js').includes('IC.centre='), false, 'chat UI must not execute an assignment to an undefined IC global');
 });
