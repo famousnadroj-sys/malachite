@@ -170,7 +170,6 @@ async function resolveProfilePhotosBatch(profiles){
   jobs.push({profile:p,resolved:resolved,avatarPath:avatarPath});
  });
  await Promise.all(Object.keys(groups).map(async function(bucket){
-  try{
   var paths=Object.keys(groups[bucket]);if(!paths.length)return;
   try{
    var result=await malBoundedRequest(sb.storage.from(bucket).createSignedUrls(paths,3600),10000,'Signature des photos de découverte');
