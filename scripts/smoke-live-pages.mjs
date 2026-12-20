@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261217-call-network-finalization-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v304";
+const staticCacheMarker = "malachite-static-v305";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -55,7 +55,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261218-profile-recovery-cache-v3") ||
+  if (!html.includes("./app-core.js?v=20261220-avatar-persistence-photo-cache-v1") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -141,7 +141,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261218-profile-recovery-cache-v3";
+const appCoreAsset = "app-core.js?v=20261220-avatar-persistence-photo-cache-v1";
 const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
 const financeAsset = "malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1";
 const html = await get("", "./" + appCoreAsset, true);
@@ -212,7 +212,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261218-profile-recovery-cache-v3")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261220-avatar-persistence-photo-cache-v1")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {

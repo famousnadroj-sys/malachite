@@ -50,7 +50,7 @@ async function malRefreshAvatar(img,userId){
   var url=await signedUrl('profile-photos',path);
   if(img.src!==failedUrl)return;
   if(!url||url===failedUrl){img.dataset.malAvatarRefreshAttempt=failedUrl;return}
-  var now=Date.now();profilePhotoSignedCache['profile-photos|'+path]={url:url,expiresAt:now+3500000};
+  var now=Date.now();malRememberProfilePhoto('profile-photos|'+path,url,now);
   p.avatar.imageUrl=url;
   img.dataset.malAvatarRefreshAttempt=url;
   img.onload=function(){if(this.dataset&&this.dataset.malAvatarRefreshAttempt===url)this.dataset.malAvatarRefreshAttempt='';this.onload=null};
@@ -59,6 +59,22 @@ async function malRefreshAvatar(img,userId){
  finally{img.dataset.refreshing='0'}
 }
 var profilePhotoSignedCache=Object.create(null);
+var MAL_PROFILE_PHOTO_CACHE_PREFIX='malachite:profile-photo-url:v1:';
+function malReadProfilePhotoCache(key,now){
+ var cached=profilePhotoSignedCache[key];
+ if(cached&&cached.expiresAt>now+30000)return cached;
+ try{var raw=sessionStorage.getItem(MAL_PROFILE_PHOTO_CACHE_PREFIX+key);if(raw){cached=JSON.parse(raw);if(cached&&cached.url&&cached.expiresAt>now+30000){profilePhotoSignedCache[key]=cached;return cached}sessionStorage.removeItem(MAL_PROFILE_PHOTO_CACHE_PREFIX+key)}}catch(error){}
+ return null;
+}
+function malRememberProfilePhoto(key,url,now){
+ if(!key||!url)return;
+ var cached={url:url,expiresAt:now+3300000};profilePhotoSignedCache[key]=cached;
+ try{sessionStorage.setItem(MAL_PROFILE_PHOTO_CACHE_PREFIX+key,JSON.stringify(cached))}catch(error){}
+}
+function malClearProfilePhotoCache(){
+ Object.keys(profilePhotoSignedCache).forEach(function(key){delete profilePhotoSignedCache[key]});
+ try{Object.keys(sessionStorage).forEach(function(key){if(key.indexOf(MAL_PROFILE_PHOTO_CACHE_PREFIX)===0)sessionStorage.removeItem(key)})}catch(error){}
+}
 async function malRefreshProfilePhoto(img,userId,index){
  if(!img||!img.dataset||img.dataset.refreshing==='1')return;
  var failedUrl=img.src||'';
@@ -78,7 +94,7 @@ async function malRefreshProfilePhoto(img,userId,index){
   if(img.src!==failedUrl)return;
   if(!url||url===failedUrl){img.dataset.malRefreshAttempt=failedUrl;return}
   var now=Date.now();
-  profilePhotoSignedCache[bucket+'|'+path]={url:url,expiresAt:now+3500000};
+  malRememberProfilePhoto(bucket+'|'+path,url,now);
   if(Array.isArray(p.photoUrls))p.photoUrls[index]=url;
   if(typeof malProfileViewerPhotos!=='undefined'&&malProfileViewerUser&&malProfileViewerUser.id===userId&&Array.isArray(malProfileViewerPhotos))malProfileViewerPhotos[index]=url;
   img.dataset.malRefreshAttempt=url;
@@ -91,7 +107,7 @@ async function resolveProfilePhotos(p){
  if(!p)return;
  var now=Date.now(),photos=Array.isArray(p.photos)?p.photos:[],resolved=new Array(photos.length),groups=Object.create(null),avatarPath=p.avatar&&p.avatar.type==='humanforge-3d'&&p.avatar.imagePath?String(p.avatar.imagePath):'';
  function add(bucket,path,index){
-  var key=bucket+'|'+path,cached=profilePhotoSignedCache[key];
+  var key=bucket+'|'+path,cached=malReadProfilePhotoCache(key,now);
   if(cached&&cached.expiresAt>now+30000){if(index==='avatar')p.avatar.imageUrl=cached.url;else resolved[index]=cached.url;return}
   if(!groups[bucket])groups[bucket]=Object.create(null);
   if(!groups[bucket][path])groups[bucket][path]=[];
@@ -114,7 +130,7 @@ async function resolveProfilePhotos(p){
    (result.data||[]).forEach(function(item,index){
     var path=item.path||paths[index],url=item.signedUrl||'';
     if(!url)return;
-    profilePhotoSignedCache[bucket+'|'+path]={url:url,expiresAt:now+3500000};
+    malRememberProfilePhoto(bucket+'|'+path,url,now);
     (groups[bucket][path]||[]).forEach(function(slot){
      if(slot==='avatar')p.avatar.imageUrl=url;else resolved[slot]=url;
     });
@@ -125,7 +141,7 @@ async function resolveProfilePhotos(p){
  if(currentPhotos.length!==photos.length||photos.some(function(photo,index){return photo!==currentPhotos[index]}))return;
  p.photoUrls=resolved.filter(Boolean);p._photoGalleryResolved=true;
  if(avatarPath&&!p.avatar.imageUrl){
-  var cachedAvatar=profilePhotoSignedCache['profile-photos|'+avatarPath];
+  var cachedAvatar=malReadProfilePhotoCache('profile-photos|'+avatarPath,now);
   if(cachedAvatar&&cachedAvatar.expiresAt>now+30000)p.avatar.imageUrl=cachedAvatar.url;
  }
 }
@@ -136,7 +152,7 @@ async function resolveProfilePhotosBatch(profiles){
   var photos=Array.isArray(p.photos)?p.photos:[],resolved=new Array(photos.length),avatarPath=p.avatar&&p.avatar.type==='humanforge-3d'&&p.avatar.imagePath?String(p.avatar.imagePath):'';
   function add(bucket,path,slot){
    if(!path)return;
-   var key=bucket+'|'+path,cached=profilePhotoSignedCache[key];
+   var key=bucket+'|'+path,cached=malReadProfilePhotoCache(key,now);
    if(cached&&cached.expiresAt>now+30000){if(slot==='avatar')p.avatar.imageUrl=cached.url;else resolved[slot]=cached.url;return}
    if(!groups[bucket])groups[bucket]=Object.create(null);
    if(!groups[bucket][path])groups[bucket][path]=[];
@@ -161,7 +177,7 @@ async function resolveProfilePhotosBatch(profiles){
    (result.data||[]).forEach(function(item,index){
     var path=item.path||paths[index],url=item.signedUrl||'';
     if(!url)return;
-    profilePhotoSignedCache[bucket+'|'+path]={url:url,expiresAt:now+3500000};
+    malRememberProfilePhoto(bucket+'|'+path,url,now);
     (groups[bucket][path]||[]).forEach(function(job){
      if(job.slot==='avatar')job.profile.avatar.imageUrl=url;else job.resolved[job.slot]=url;
     });
@@ -171,7 +187,7 @@ async function resolveProfilePhotosBatch(profiles){
  jobs.forEach(function(job){
   job.profile.photoUrls=job.resolved.filter(Boolean);job.profile._photoGalleryResolved=false;
   if(job.avatarPath&&!job.profile.avatar.imageUrl){
-   var cached=profilePhotoSignedCache['profile-photos|'+job.avatarPath];
+   var cached=malReadProfilePhotoCache('profile-photos|'+job.avatarPath,now);
    if(cached&&cached.expiresAt>now+30000)job.profile.avatar.imageUrl=cached.url;
   }
  });
@@ -386,7 +402,7 @@ function malDiscoveryPhotosNeedRefresh(uid){
   }
   var avatarPath=p.avatar&&p.avatar.type==='humanforge-3d'&&p.avatar.imagePath?String(p.avatar.imagePath):'';
   if(avatarPath)paths.push('profile-photos|'+avatarPath);
-  return paths.some(function(key){var cached=profilePhotoSignedCache[key];return !cached||cached.expiresAt<=refreshBefore});
+  return paths.some(function(key){var cached=malReadProfilePhotoCache(key,Date.now());return !cached||cached.expiresAt<=refreshBefore});
  });
 }
 function malRefreshDiscoveryPhotos(uid){
@@ -2069,7 +2085,7 @@ window.malOpenProfile=async function(id,startIndex){
   if(!p){alert('Ce profil est momentanément indisponible. Vérifie ta connexion puis réessaie.');return}
  }
  if(!me||me.id!==uid)return;
- var owner=p.id===uid,locked=!!p.profile_private&&!owner,photos=locked?[]:(p.photoUrls||[]).filter(Boolean),a=p.avatar||{},avatar=(a.type==='humanforge-3d'&&a.imageUrl)?'<img class="mal-profile-3d-image" src="'+esc(a.imageUrl)+'" alt="Avatar 3D">':a.emoji?'<span class="mal-legacy-avatar">'+esc(a.emoji)+'</span>':'<span>'+esc((p.prenom||'M')[0])+'</span>',hero=photos.length&&!(a&&(a.type==='pro-vector'||a.type==='pro-photo')&&a.config&&a.config.useAsProfilePhoto!==false)?'<img id="malProfileHeroImage" src="'+esc(photos[0])+'" alt="Photo de '+esc(p.prenom||'membre')+'" onerror="malRefreshProfilePhoto(this,\''+esc(p.id)+'\',malProfileViewerIndex)">':'<div class="mal-profile-no-photo mal-profile-avatar-hero">'+avatar+'</div>',facts=locked?'<div class="mal-profile-section"><p>Ce membre a choisi de garder les informations de son profil privées.</p></div>':'<div class="mal-profile-facts">'+(p.age?'<div><small>ÂGE</small><b>'+esc(p.age)+' ans</b></div>':'')+(p.commune?'<div><small>COMMUNE</small><b>'+esc(p.commune)+'</b></div>':'')+(p.profession?'<div><small>ACTIVITÉ</small><b>'+esc(p.profession)+'</b></div>':'')+(p.genre?'<div><small>PROFIL</small><b>'+(p.genre==='H'?'Homme':'Femme')+'</b></div>':'')+'</div>'+(p.bio?'<section class="mal-profile-section"><small>À PROPOS</small><p>'+esc(p.bio)+'</p></section>':'')+((p.interets||[]).length?'<section class="mal-profile-section"><small>CENTRES D’INTÉRÊT</small><div class="mal-profile-tags">'+p.interets.map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</div></section>':'')+qaHtml(p);malProfileViewerUser=p;malProfileViewerPhotos=photos;malProfileViewerIndex=0;var html='<section id="malProfileOverlay" class="mal-profile-overlay" role="dialog" aria-modal="true" aria-label="Profil de '+esc(p.prenom||'membre')+'"><button class="mal-profile-close" type="button" onclick="closeMalProfile()" aria-label="Fermer">×</button><div class="mal-profile-hero">'+hero+'<div class="mal-profile-hero-shade"></div><div class="mal-profile-hero-caption"><span>MALACHITE · PROFIL</span><h1>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</h1><p>'+esc(locked?'Profil privé':(p.commune||'Membre Malachite'))+'</p></div>'+(photos.length>1?'<button class="mal-profile-arrow prev" type="button" onclick="malProfilePhoto(malProfileViewerIndex-1)" aria-label="Photo précédente">‹</button><button class="mal-profile-arrow next" type="button" onclick="malProfilePhoto(malProfileViewerIndex+1)" aria-label="Photo suivante">›</button><span id="malProfilePhotoCount" class="mal-profile-photo-count">1 / '+photos.length+'</span>':'')+'</div><div class="mal-profile-body"><div class="mal-profile-presence">'+(online(p)?'● En ligne':'Membre Malachite')+'</div>'+(photos.length>1?'<div class="mal-profile-thumbs">'+photos.map(function(u,i){return '<button type="button" class="mal-profile-thumb '+(i===0?'active':'')+'" onclick="malProfilePhoto('+i+')"><img src="'+esc(u)+'" alt="Photo '+(i+1)+'" onerror="malRefreshProfilePhoto(this,\''+esc(p.id)+'\','+i+')"></button>'}).join('')+'</div>':'')+facts+'<div class="mal-profile-actions">'+(owner?'<button type="button" class="b1" onclick="closeMalProfile();goTab(\'me\')">Modifier mon profil</button>':(!locked?'<button type="button" class="b1" onclick="closeMalProfile();talk(\''+p.id+'\')">Écrire à '+esc(p.prenom||'ce membre')+'</button>':'') )+'<button type="button" onclick="closeMalProfile()">Fermer</button></div></div></section>';var old=$('malProfileOverlay');if(old)old.remove();document.body.insertAdjacentHTML('beforeend',html);var layer=$('malProfileOverlay');if(layer){layer.className='mal-profile-viewer';layer.classList.add('mal-profile-overlay')}document.body.classList.add('mal-profile-open');document.body.style.overflow='hidden';if(photos.length)malProfilePhoto(Math.max(0,Math.min(photos.length-1,Number(startIndex)||0)));};
+ var owner=p.id===uid,locked=!!p.profile_private&&!owner,photos=locked?[]:(p.photoUrls||[]).filter(Boolean),a=p.avatar||{},avatar=(a.type==='humanforge-3d'&&a.imageUrl)?'<img class="mal-profile-3d-image" src="'+esc(a.imageUrl)+'" alt="Avatar 3D">':a.emoji?'<span class="mal-legacy-avatar">'+esc(a.emoji)+'</span>':'<span>'+esc((p.prenom||'M')[0])+'</span>',hero=a.type==='humanforge-3d'&&a.imageUrl?'<img class="mal-profile-3d-image" src="'+esc(a.imageUrl)+'" alt="Avatar 3D de '+esc(p.prenom||'membre')+'" loading="eager" fetchpriority="high" decoding="async" onerror="malRefreshAvatar(this,\''+esc(p.id)+'\')">':photos.length&&!(a&&(a.type==='pro-vector'||a.type==='pro-photo')&&a.config&&a.config.useAsProfilePhoto!==false)?'<img id="malProfileHeroImage" src="'+esc(photos[0])+'" alt="Photo de '+esc(p.prenom||'membre')+'" onerror="malRefreshProfilePhoto(this,\''+esc(p.id)+'\',malProfileViewerIndex)">':'<div class="mal-profile-no-photo mal-profile-avatar-hero">'+avatar+'</div>',facts=locked?'<div class="mal-profile-section"><p>Ce membre a choisi de garder les informations de son profil privées.</p></div>':'<div class="mal-profile-facts">'+(p.age?'<div><small>ÂGE</small><b>'+esc(p.age)+' ans</b></div>':'')+(p.commune?'<div><small>COMMUNE</small><b>'+esc(p.commune)+'</b></div>':'')+(p.profession?'<div><small>ACTIVITÉ</small><b>'+esc(p.profession)+'</b></div>':'')+(p.genre?'<div><small>PROFIL</small><b>'+(p.genre==='H'?'Homme':'Femme')+'</b></div>':'')+'</div>'+(p.bio?'<section class="mal-profile-section"><small>À PROPOS</small><p>'+esc(p.bio)+'</p></section>':'')+((p.interets||[]).length?'<section class="mal-profile-section"><small>CENTRES D’INTÉRÊT</small><div class="mal-profile-tags">'+p.interets.map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</div></section>':'')+qaHtml(p);malProfileViewerUser=p;malProfileViewerPhotos=photos;malProfileViewerIndex=0;var html='<section id="malProfileOverlay" class="mal-profile-overlay" role="dialog" aria-modal="true" aria-label="Profil de '+esc(p.prenom||'membre')+'"><button class="mal-profile-close" type="button" onclick="closeMalProfile()" aria-label="Fermer">×</button><div class="mal-profile-hero">'+hero+'<div class="mal-profile-hero-shade"></div><div class="mal-profile-hero-caption"><span>MALACHITE · PROFIL</span><h1>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</h1><p>'+esc(locked?'Profil privé':(p.commune||'Membre Malachite'))+'</p></div>'+(photos.length>1?'<button class="mal-profile-arrow prev" type="button" onclick="malProfilePhoto(malProfileViewerIndex-1)" aria-label="Photo précédente">‹</button><button class="mal-profile-arrow next" type="button" onclick="malProfilePhoto(malProfileViewerIndex+1)" aria-label="Photo suivante">›</button><span id="malProfilePhotoCount" class="mal-profile-photo-count">1 / '+photos.length+'</span>':'')+'</div><div class="mal-profile-body"><div class="mal-profile-presence">'+(online(p)?'● En ligne':'Membre Malachite')+'</div>'+(photos.length>1?'<div class="mal-profile-thumbs">'+photos.map(function(u,i){return '<button type="button" class="mal-profile-thumb '+(i===0?'active':'')+'" onclick="malProfilePhoto('+i+')"><img src="'+esc(u)+'" alt="Photo '+(i+1)+'" onerror="malRefreshProfilePhoto(this,\''+esc(p.id)+'\','+i+')"></button>'}).join('')+'</div>':'')+facts+'<div class="mal-profile-actions">'+(owner?'<button type="button" class="b1" onclick="closeMalProfile();goTab(\'me\')">Modifier mon profil</button>':(!locked?'<button type="button" class="b1" onclick="closeMalProfile();talk(\''+p.id+'\')">Écrire à '+esc(p.prenom||'ce membre')+'</button>':'') )+'<button type="button" onclick="closeMalProfile()">Fermer</button></div></div></section>';var old=$('malProfileOverlay');if(old)old.remove();document.body.insertAdjacentHTML('beforeend',html);var layer=$('malProfileOverlay');if(layer){layer.className='mal-profile-viewer';layer.classList.add('mal-profile-overlay')}document.body.classList.add('mal-profile-open');document.body.style.overflow='hidden';if(photos.length)malProfilePhoto(Math.max(0,Math.min(photos.length-1,Number(startIndex)||0)));};
 function closeMalProfile(){var el=$('malProfileOverlay');if(el)el.remove();document.body.classList.remove('mal-profile-open');document.body.style.overflow='';}
 var HP='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z',FC='M11.5 6 20 11 28.5 6M4 13.5h32M4 13.5 20 35 36 13.5M13 13.5 20 11 27 13.5 20 35z';
 function logo(z){return '<svg class="logo" viewBox="0 0 40 40" width="'+z+'" height="'+z+'" aria-hidden="true"><path d="'+HP+'" fill="url(#lg)"/><path d="'+FC+'" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-linejoin="round"/><path d="M33 1v6M30 4h6" stroke="#C9A227" stroke-width="1.1" stroke-linecap="round"/></svg>'}
@@ -2394,6 +2410,7 @@ function go(t,forceRefresh){
 }
 // Release member-scoped realtime channels, timers and subscription state on sign-out.
 function malTeardownMemberRuntime(){
+ if(typeof malClearProfilePhotoCache==='function')malClearProfilePhotoCache();
  stopBackgroundTaskTimers();
  stopPresence();
  closeTypingChannel();

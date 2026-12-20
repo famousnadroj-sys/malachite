@@ -63,25 +63,26 @@ function openMalAvatarBuilder(forSignup){
 async function malPersistAvatar3d(config,image){
  if(!me||!me.id)throw new Error('Session expirée. Reconnecte-toi.');
  var userId=me.id;
+ if(!mine||mine.id!==userId){if(typeof load==='function')await load(true);if(!me||me.id!==userId)throw new Error('La session a changé. Relance l’enregistrement de ton avatar.');}
+ if(!mine||mine.id!==userId)throw new Error('Ton profil est encore en chargement. Réessaie dans quelques secondes pour enregistrer ton avatar.');
  if(!config||typeof config!=='object'||typeof image!=='string'||image.indexOf('data:image/png;base64,')!==0)throw new Error('Export 3D invalide.');
  var blob=await fetch(image).then(function(r){return r.blob()});
  if(!me||me.id!==userId)throw new Error('La session a changé. Relance l’enregistrement de ton avatar.');
  if(blob.size>5*1024*1024)throw new Error('L’image de l’avatar dépasse 5 Mo.');
  var path=userId+'/avatar-'+Date.now()+'.png';
- var upload=await malRequestResult(sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',upsert:false}),20000,'Envoi de l’avatar 3D');
+ var upload=await malRequestResult(sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',cacheControl:'31536000',upsert:false}),20000,'Envoi de l’avatar 3D');
  if(upload.error){await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar 3D');throw upload.error;}
  var avatar={type:'humanforge-3d',version:1,config:config,imagePath:path};
  try{
   if(!me||me.id!==userId){await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar');throw new Error('La session a changé. Relance l’enregistrement de ton avatar.')}
   if(mine&&mine.id===userId){
    var r=await malRequestResult(sb.rpc('update_my_avatar',{p_avatar:avatar}),10000,'Enregistrement de l’avatar 3D');
-   if(r.error)throw r.error;if(!r.data)throw new Error('Profil introuvable.');
+   if(r.error)throw r.error;if(!r.data||!r.data.avatar||r.data.avatar.imagePath!==path)throw new Error('La base n’a pas confirmé le nouvel avatar. Réessaie.');
    if(!me||me.id!==userId)return;
    mine=Object.assign({},mine,r.data);try{await resolveProfilePhotos(mine)}catch(photoError){console.warn('Avatar enregistré; actualisation des autres photos différée.',photoError)}
    if(!me||me.id!==userId)return;
    var ix=profs.findIndex(function(p){return p.id===userId});if(ix>=0)profs[ix]=mine;else profs.push(mine);
-  }else if(!mine||!mine.id){if(!me||me.id!==userId)throw new Error('La session a changé.');malAvatar3dDraft=avatar;profileDraft.avatar=avatar}
-  else throw new Error('Le profil actif ne correspond plus à la session.');
+  }else throw new Error('Le profil actif ne correspond plus à la session.');
   if(!me||me.id!==userId)return;
   malAvatarTouched=false;if(malAvatarPreloadFrame&&malAvatarPreloadFrame.contentWindow)malAvatarPreloadFrame.contentWindow.postMessage({source:'malachite-avatar-parent',type:'saved'},location.origin);closeMalAvatarBuilder();tab='me';profileEditing=false;msg='Ton avatar 3D est enregistré et affiché sur ton profil.';draw(false);
  }catch(e){if(me&&me.id===userId)await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar');throw e}
@@ -101,7 +102,7 @@ async function malAttachPendingSignupAvatar(){
  if(!me||me.id!==userId)throw new Error('La session a changé; avatar en attente conservé.');
  if(blob.size>5*1024*1024)throw new Error('Avatar trop volumineux.');
  var path=userId+'/avatar-'+Date.now()+'.png';
- var up=await malRequestResult(sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',upsert:false}),20000,'Envoi de l’avatar en attente');
+ var up=await malRequestResult(sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/png',cacheControl:'31536000',upsert:false}),20000,'Envoi de l’avatar en attente');
  if(up.error){await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar en attente');throw up.error;}
  if(!me||me.id!==userId){await malRequestResult(sb.storage.from('profile-photos').remove([path]),5000,'Nettoyage de l’avatar en attente');throw new Error('La session a changé; avatar en attente conservé.')}
  var avatar={type:'humanforge-3d',version:1,config:saved.config,imagePath:path};
