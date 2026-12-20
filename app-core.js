@@ -264,7 +264,6 @@ async function resolveMessagesMedia(rows){
     }catch(error){console.warn('Téléchargement du document indisponible',error)}
    }
   }));
-  }
  }));
  return rows;
 }
