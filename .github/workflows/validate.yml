@@ -19,6 +19,8 @@ jobs:
           node scripts/validate.mjs
           node --test scripts/call-runtime.test.mjs
           node --test scripts/sw-cache-lookup.test.mjs
+          node --test scripts/dependency-loader-order.test.mjs
+          node --test scripts/avatar-storage-sanitize.test.mjs
           node --test scripts/realtime-reconnect.test.mjs
           node --test scripts/navigation-direct-binding.test.mjs
           node --test scripts/avatar-account-switch.test.mjs
