@@ -17,7 +17,7 @@ test('renewed 3D avatar URLs update the shared signed-URL cache', () => {
   const start = source.indexOf('async function malRefreshAvatar');
   const end = source.indexOf('var profilePhotoSignedCache', start);
   const block = source.slice(start, end);
-  assert.match(block, /profilePhotoSignedCache\['profile-photos\|'\+path\]=\{url:url,expiresAt:now\+3500000\}/);
+  assert.match(block, /malRememberProfilePhoto\('profile-photos\\|'+path,url,now\)/);
   assert.match(block, /p\.avatar\.imageUrl=url/);
   assert.match(block, /img\.dataset\.malAvatarRefreshAttempt===failedUrl/);
   assert.match(block, /img\.onload=function/);
