@@ -29,7 +29,7 @@ test('fresh URLs are reused while expired, missing and avatar URLs are renewed',
   const helper = source.slice(start, end);
   const check = (profile, cache) => runInNewContext(
     helper + '\nmalDiscoveryPhotosNeedRefresh("me")',
-    { profs: [profile], profilePhotoSignedCache: cache, storagePath: (_bucket, value) => value, Date: { now: () => 1000000 } }
+    { profs: [profile], profilePhotoSignedCache: cache, malReadProfilePhotoCache: (key, now) => cache[key] && cache[key].expiresAt > now + 30000 ? cache[key] : null, storagePath: (_bucket, value) => value, Date: { now: () => 1000000 } }
   );
   const profile = { id: 'other', photos: ['member/photo.jpg'] };
   assert.equal(check(profile, { 'profile-photos|member/photo.jpg': { url: 'fresh', expiresAt: 1060000 } }), false);
@@ -41,7 +41,7 @@ test('fresh URLs are reused while expired, missing and avatar URLs are renewed',
 
 test('expired profile-photo URLs renew on image failure and update the shared cache', () => {
   assert.match(source, /async function malRefreshProfilePhoto\(img,userId,index\)/);
-  assert.match(source, /profilePhotoSignedCache\[bucket\+'[|]'\+path\]=\{url:url,expiresAt:now\+3500000\}/);
+  assert.match(source, /malRememberProfilePhoto\(bucket\+'[|]'\+path,url,now\)/);
   assert.match(source, /onerror="malRefreshProfilePhoto\(this,/);
   assert.match(source, /img\.onerror=function\(\).*malRefreshProfilePhoto/);
   assert.match(source, /img\.dataset\.malRefreshAttempt===failedUrl/);
@@ -61,7 +61,7 @@ test('the same image can renew a later distinct expired URL without retrying the
     profs: [profile],
     storagePath: (_bucket, value) => value,
     signedUrl: async () => urls.shift(),
-    profilePhotoSignedCache: {},
+    profilePhotoSignedCache: {}, malRememberProfilePhoto: (key,url,now) => { sandbox.profilePhotoSignedCache[key] = {url,expiresAt:now+3300000}; },
     Date,
     Array,
     String,
@@ -85,7 +85,7 @@ test('a failed replacement photo URL is not refreshed repeatedly', async () => {
   const helper = source.slice(start, end);
   const profile = { id: 'member-1', photos: ['member/photo.jpg'] };
   let calls = 0;
-  const sandbox = { mine: null, profs: [profile], storagePath: (_bucket, value) => value, signedUrl: async () => { calls++; return 'replacement-url'; }, profilePhotoSignedCache: {}, Date, Array, String, Promise, console };
+  const sandbox = { mine: null, profs: [profile], storagePath: (_bucket, value) => value, signedUrl: async () => { calls++; return 'replacement-url'; }, profilePhotoSignedCache: {}, malRememberProfilePhoto: (key,url,now) => { sandbox.profilePhotoSignedCache[key] = {url,expiresAt:now+3300000}; }, Date, Array, String, Promise, console };
   runInNewContext(helper + '\nthis.refreshPhoto = malRefreshProfilePhoto;', sandbox);
   const img = { src: 'expired-url', dataset: {} };
   await sandbox.refreshPhoto(img, 'member-1', 0);
@@ -107,4 +107,17 @@ test('a failed replacement avatar URL is not refreshed repeatedly', async () => 
   assert.equal(img.src, 'replacement-avatar-url');
   await sandbox.refreshAvatar(img, 'member-1');
   assert.equal(calls, 1);
+});
+
+
+test('profile photo URLs are cached in the active tab session and cleared on sign-out', () => {
+  assert.match(source, /MAL_PROFILE_PHOTO_CACHE_PREFIX='malachite:profile-photo-url:v1:'/);
+  assert.match(source, /sessionStorage\\.setItem\\(MAL_PROFILE_PHOTO_CACHE_PREFIX\\+key,JSON\\.stringify\\(cached\\)\\)/);
+  assert.match(source, /function malClearProfilePhotoCache\\(\\)/);
+  assert.match(source, /function malTeardownMemberRuntime\\(\\)\\{\\s*malClearProfilePhotoCache\\(\\)/);
+});
+
+test('the immersive profile hero displays the saved 3D avatar when selected', () => {
+  assert.match(source, /hero=a\\.type==='humanforge-3d'&&a\\.imageUrl\\?/);
+  assert.match(source, /onerror="malRefreshAvatar\\(this,/);
 });
