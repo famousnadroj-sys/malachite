@@ -100,7 +100,7 @@ test('a failed replacement avatar URL is not refreshed repeatedly', async () => 
   const helper = source.slice(start, end);
   const profile = { id: 'member-1', avatar: { imagePath: 'member/avatar.png' } };
   let calls = 0;
-  const sandbox = { mine: null, profs: [profile], signedUrl: async () => { calls++; return 'replacement-avatar-url'; }, profilePhotoSignedCache: {}, Date, Array, String, Promise, console };
+  const sandbox = { mine: null, profs: [profile], signedUrl: async () => { calls++; return 'replacement-avatar-url'; }, profilePhotoSignedCache: {}, malRememberProfilePhoto: (key,url,now) => { sandbox.profilePhotoSignedCache[key] = {url,expiresAt:now+3300000}; }, Date, Array, String, Promise, console };
   runInNewContext(helper + '\nthis.refreshAvatar = malRefreshAvatar;', sandbox);
   const img = { src: 'expired-avatar-url', dataset: {} };
   await sandbox.refreshAvatar(img, 'member-1');
@@ -112,12 +112,12 @@ test('a failed replacement avatar URL is not refreshed repeatedly', async () => 
 
 test('profile photo URLs are cached in the active tab session and cleared on sign-out', () => {
   assert.match(source, /MAL_PROFILE_PHOTO_CACHE_PREFIX='malachite:profile-photo-url:v1:'/);
-  assert.match(source, /sessionStorage\\.setItem\\(MAL_PROFILE_PHOTO_CACHE_PREFIX\\+key,JSON\\.stringify\\(cached\\)\\)/);
-  assert.match(source, /function malClearProfilePhotoCache\\(\\)/);
-  assert.match(source, /function malTeardownMemberRuntime\\(\\)\\{\\s*malClearProfilePhotoCache\\(\\)/);
+  assert.match(source, /sessionStorage\.setItem\(MAL_PROFILE_PHOTO_CACHE_PREFIX\+key,JSON\.stringify\(cached\)\)/);
+  assert.match(source, /function malClearProfilePhotoCache\(\)/);
+  assert.match(source, /function malTeardownMemberRuntime\(\)\{\s*malClearProfilePhotoCache\(\)/);
 });
 
 test('the immersive profile hero displays the saved 3D avatar when selected', () => {
-  assert.match(source, /hero=a\\.type==='humanforge-3d'&&a\\.imageUrl\\?/);
-  assert.match(source, /onerror="malRefreshAvatar\\(this,/);
+  assert.match(source, /hero=a\.type==='humanforge-3d'&&a\.imageUrl\?/);
+  assert.match(source, /onerror="malRefreshAvatar\(this,/);
 });
