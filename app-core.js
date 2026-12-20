@@ -2410,7 +2410,7 @@ function go(t,forceRefresh){
 }
 // Release member-scoped realtime channels, timers and subscription state on sign-out.
 function malTeardownMemberRuntime(){
- malClearProfilePhotoCache();
+ if(typeof malClearProfilePhotoCache==='function')malClearProfilePhotoCache();
  stopBackgroundTaskTimers();
  stopPresence();
  closeTypingChannel();
