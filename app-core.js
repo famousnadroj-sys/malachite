@@ -232,6 +232,13 @@ async function resolveMessagesMedia(rows){
   var paths=Object.keys(groups[bucket]);if(!paths.length)return;
   var result=await malBoundedRequest(sb.storage.from(bucket).createSignedUrls(paths,3600),10000,'Signature des médias de la conversation');
   if(result.error)console.warn('Signature des médias de la conversation ('+bucket+')',result.error);
+  var docPaths=paths.filter(function(path){return (groups[bucket][path]||[]).some(function(m){return m.media_type==='document'})});
+  if(docPaths.length){
+   try{
+    var docResult=await malBoundedRequest(sb.storage.from(bucket).createSignedUrls(docPaths,3600,{download:true}),10000,'Préparation du téléchargement du document');
+    (docResult.data||[]).forEach(function(item,index){var path=item.path||docPaths[index];if(item.signedUrl&&!item.error){var cache=chatMediaUrlCache[bucket+'|'+path]||{};cache.downloadUrl=item.signedUrl;cache.expiresAt=Math.max(cache.expiresAt||0,now+3500000);writeChatMediaCache(bucket+'|'+path,cache);(groups[bucket][path]||[]).forEach(function(m){if(m.media_type==='document')m.download_url=item.signedUrl})}});
+   }catch(error){console.warn('Téléchargement groupé des documents indisponible',error)}
+  }
   var returned=Object.create(null);
   (result.data||[]).forEach(function(item,index){
    var path=item.path||paths[index];
