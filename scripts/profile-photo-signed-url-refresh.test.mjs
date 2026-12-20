@@ -17,7 +17,7 @@ test('renewed 3D avatar URLs update the shared signed-URL cache', () => {
   const start = source.indexOf('async function malRefreshAvatar');
   const end = source.indexOf('var profilePhotoSignedCache', start);
   const block = source.slice(start, end);
-  assert.match(block, /malRememberProfilePhoto\('profile-photos\\|'+path,url,now\)/);
+  assert.match(block, /malRememberProfilePhoto\('profile-photos\|'+path,url,now\)/);
   assert.match(block, /p\.avatar\.imageUrl=url/);
   assert.match(block, /img\.dataset\.malAvatarRefreshAttempt===failedUrl/);
   assert.match(block, /img\.onload=function/);
@@ -114,7 +114,7 @@ test('profile photo URLs are cached in the active tab session and cleared on sig
   assert.match(source, /MAL_PROFILE_PHOTO_CACHE_PREFIX='malachite:profile-photo-url:v1:'/);
   assert.match(source, /sessionStorage\.setItem\(MAL_PROFILE_PHOTO_CACHE_PREFIX\+key,JSON\.stringify\(cached\)\)/);
   assert.match(source, /function malClearProfilePhotoCache\(\)/);
-  assert.match(source, /function malTeardownMemberRuntime\(\)\{\s*malClearProfilePhotoCache\(\)/);
+  assert.match(source, /function malTeardownMemberRuntime\(\)\{\s*if\(typeof malClearProfilePhotoCache==='function'\)malClearProfilePhotoCache\(\)/);
 });
 
 test('the immersive profile hero displays the saved 3D avatar when selected', () => {
