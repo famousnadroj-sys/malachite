@@ -1100,7 +1100,7 @@ async function sendImg(el){
 async function sendVideo(el){
  var f=el&&el.files&&el.files[0];if(!f)return;
  var clear=function(){if(el)el.value=''},target=open;if(!target||!me){clear();return}
- var ext=(f.name||'').split('.').pop().toLowerCase(),types={mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',mov:'video/quicktime',3gp:'video/3gpp',ogv:'video/ogg'};
+ var ext=(f.name||'').split('.').pop().toLowerCase(),types={mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',mov:'video/quicktime','3gp':'video/3gpp',ogv:'video/ogg'};
  var mime=types[ext]||f.type;
  if(!/^video\\//i.test(mime||'')){setChatUploadStatus('Format vidéo non pris en charge. Choisis MP4, WebM, MOV ou 3GP.');clear();return}
  if(f.size>50*1024*1024){setChatUploadStatus('Vidéo trop volumineuse : 50 Mo maximum.');clear();return}
