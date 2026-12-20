@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const match = /<script id="malachite-dependency-loader">([\\s\\S]*?)<\\/script>/.exec(html);
+const match = /<script id="malachite-dependency-loader">([\s\S]*?)<\/script>/.exec(html);
 assert.ok(match, "the dependency loader must exist");
 const loaderSource = match[1];
 
@@ -25,10 +25,10 @@ function runLoader(readyState = "loading") {
   };
   window.window = window;
   vm.runInNewContext(loaderSource, { document, window, console }, { filename: "index.html#malachite-dependency-loader" });
-  const cdnScripts = appended.filter(node => /supabase\\.js/.test(node.src || ""));
+  const cdnScripts = appended.filter(node => /supabase\.js/.test(node.src || ""));
   return { appended, cdnScripts, domListeners, loadListeners, timers };
 }
-const coreScripts = appended => appended.filter(node => /app-core\\.js/.test(node.src || ""));
+const coreScripts = appended => appended.filter(node => /app-core\.js/.test(node.src || ""));
 
 test("app-core waits for DOMContentLoaded when the SDK arrives first", () => {
   const ctx = runLoader();
