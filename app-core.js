@@ -1102,7 +1102,7 @@ async function sendVideo(el){
  var clear=function(){if(el)el.value=''},target=open;if(!target||!me){clear();return}
  var ext=(f.name||'').split('.').pop().toLowerCase(),types={mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',mov:'video/quicktime','3gp':'video/3gpp',ogv:'video/ogg'};
  var mime=types[ext]||f.type;
- if(!/^video\\//i.test(mime||'')){setChatUploadStatus('Format vidéo non pris en charge. Choisis MP4, WebM, MOV ou 3GP.');clear();return}
+ if(!/^video\//i.test(mime||'')){setChatUploadStatus('Format vidéo non pris en charge. Choisis MP4, WebM, MOV ou 3GP.');clear();return}
  if(f.size>50*1024*1024){setChatUploadStatus('Vidéo trop volumineuse : 50 Mo maximum.');clear();return}
  if(!/^(mp4|m4v|webm|mov|3gp|ogv)$/.test(ext))ext=({'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/3gpp':'3gp','video/ogg':'ogv'})[mime]||'mp4';
  var path=me.id+'/'+target+'/video-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.'+ext;
