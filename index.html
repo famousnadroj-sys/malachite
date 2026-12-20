@@ -804,13 +804,17 @@ body:not(.mal-chat-mode)>header #malUserMenuTrigger .mal-user-menu-icon,body:not
 <script id="malachite-dependency-loader">
 (function(){
   "use strict";
-  var coreStarted=false,attemptStarted=false;
+  var coreStarted=false,attemptStarted=false,coreWanted=false,domReady=document.readyState==="complete";
+  function domReadyNow(){domReady=true;if(coreWanted)startCore();}
+  if(!domReady){document.addEventListener("DOMContentLoaded",domReadyNow,{once:true});window.addEventListener("load",domReadyNow,{once:true});}
   var cdns=[
     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js",
     "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"
   ];
   function startCore(){
-    if(coreStarted)return;coreStarted=true;
+    if(coreStarted)return;
+    if(!domReady){coreWanted=true;return;}
+    coreStarted=true;
     var core=document.createElement("script");core.src="./app-core.js?v=20261218-profile-recovery-cache-v3";
     core.onload=function(){
       var runtime=document.createElement("script");runtime.src="./call-runtime.js?v=20261210-call-runtime-v8";runtime.async=false;
