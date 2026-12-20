@@ -233,7 +233,7 @@ async function resolveMessagesMedia(rows){
  await Promise.all(Object.keys(groups).map(async function(bucket){
   var paths=Object.keys(groups[bucket]);if(!paths.length)return;
   var result=await malBoundedRequest(sb.storage.from(bucket).createSignedUrls(paths,3600),12000,'Chargement des médias de la conversation');
-  if(result.error)console.warn('Signature groupée des médias impossible',result.error);
+  if(result.error)console.warn('Signature des médias de la conversation ('+bucket+')',result.error);
   var returned=Object.create(null);
   (result.data||[]).forEach(function(item,index){
    var path=item.path||paths[index];
@@ -264,7 +264,7 @@ async function resolveMessagesMedia(rows){
     }catch(error){console.warn('Téléchargement du document indisponible',error)}
    }
   }));
-  }catch(error){console.warn('Signature des médias de la conversation ('+bucket+')',error)}
+  }
  }));
  return rows;
 }
