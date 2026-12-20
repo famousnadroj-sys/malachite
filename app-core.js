@@ -193,10 +193,17 @@ async function resolveProfilePhotosBatch(profiles){
  });
 }
 function messageMediaLocation(m){
- var raw=String(m.media_url||''),bucket='chat-media',path=raw;
- if(raw.indexOf('/storage/v1/object/public/photos/')>=0){bucket='photos';path=storagePath(bucket,raw)}
- else if(raw.indexOf('/storage/v1/object/public/chat-media/')>=0){bucket='chat-media';path=storagePath(bucket,raw)}
- return {bucket:bucket,path:path};
+ var raw=String(m.media_url||'').trim(),bucket='chat-media',path=raw;
+ // Accept both stored object paths and Supabase public/signed object URLs.
+ var match=raw.match(/\/storage\/v1\/object\/(?:public|sign)\/([^/?#]+)\/([^?#]+)/i);
+ if(match){
+  bucket=decodeURIComponent(match[1]);
+  try{path=decodeURIComponent(match[2])}catch(e){path=match[2]}
+ }else if(/^https?:\/\//i.test(raw)){
+  // External media URLs are not Supabase object keys.
+  return {bucket:'',path:raw,external:true};
+ }
+ return {bucket:bucket,path:path.replace(/^\/+/, '')};
 }
 function readChatMediaCache(key,now){
  var value=chatMediaUrlCache[key];
@@ -211,34 +218,50 @@ function writeChatMediaCache(key,value){
 async function resolveMessagesMedia(rows){
  var groups=Object.create(null),docs=Object.create(null),now=Date.now();
  (rows||[]).forEach(function(m){
-  if(!m||!m.media_url||m.media_type==='call'||m.display_url)return;
-  var loc=messageMediaLocation(m),key=loc.bucket+'|'+loc.path,cached=readChatMediaCache(key,now);
-  if(cached&&cached.expiresAt>now+30000){m.display_url=cached.url;if(m.media_type==='document'){if(cached.downloadUrl)m.download_url=cached.downloadUrl;else{if(!docs[loc.bucket])docs[loc.bucket]={};if(!docs[loc.bucket][loc.path])docs[loc.bucket][loc.path]=[];docs[loc.bucket][loc.path].push(m)}}return}
-  if(!groups[loc.bucket])groups[loc.bucket]={};
+  if(!m||!m.media_url||m.media_type==='call'||(m.display_url&&/^blob:/.test(String(m.display_url))))return;
+  var loc=messageMediaLocation(m);
+  if(loc.external){m.display_url=loc.path;return}
+  if(!loc.path)return;
+  var key=loc.bucket+'|'+loc.path,cached=readChatMediaCache(key,now);
+  if(cached&&cached.expiresAt>now+30000){m.display_url=cached.url;if(m.media_type==='document'&&cached.downloadUrl)m.download_url=cached.downloadUrl;return}
+  if(!groups[loc.bucket])groups[loc.bucket]=Object.create(null);
   if(!groups[loc.bucket][loc.path])groups[loc.bucket][loc.path]=[];
   groups[loc.bucket][loc.path].push(m);
  });
  await Promise.all(Object.keys(groups).map(async function(bucket){
-  try{
-   var paths=Object.keys(groups[bucket]);if(!paths.length)return;
-   var result=await malBoundedRequest(sb.storage.from(bucket).createSignedUrls(paths,3600),10000,'Signature des médias de la conversation');
-   if(result.error)throw result.error;
-   (result.data||[]).forEach(function(item,index){
-    var path=item.path||paths[index],url=item.signedUrl||'';
-    (groups[bucket][path]||[]).forEach(function(m){
-     if(url){m.display_url=url;var key=bucket+'|'+path,cache=chatMediaUrlCache[key]||{};cache.url=url;cache.expiresAt=now+3500000;writeChatMediaCache(key,cache)}
-    });
-   });
-   var docPaths=Array.from(new Set(paths.filter(function(path){return (groups[bucket][path]||[]).some(function(m){return m.media_type==='document'})}).concat(Object.keys(docs[bucket]||{}))));
-   if(docPaths.length){
-    var downloads=await malBoundedRequest(sb.storage.from(bucket).createSignedUrls(docPaths,3600,{download:true}),10000,'Préparation du téléchargement du document');
-    if(downloads.error)throw downloads.error;
-    (downloads.data||[]).forEach(function(item,index){
-     var path=item.path||docPaths[index],url=item.signedUrl||'';
-     (groups[bucket][path]||[]).concat(docs[bucket]&&docs[bucket][path]||[]).forEach(function(m){if(m.media_type==='document'&&url){m.download_url=url;var key=bucket+'|'+path,cache=chatMediaUrlCache[key]||{};cache.downloadUrl=url;cache.expiresAt=now+3500000;chatMediaUrlCache[key]=cache}});
-    });
+  var paths=Object.keys(groups[bucket]);if(!paths.length)return;
+  var result=await malBoundedRequest(sb.storage.from(bucket).createSignedUrls(paths,3600),12000,'Chargement des médias de la conversation');
+  if(result.error)console.warn('Signature groupée des médias impossible',result.error);
+  var returned=Object.create(null);
+  (result.data||[]).forEach(function(item,index){
+   var path=item.path||paths[index];
+   if(item.signedUrl&&!item.error)returned[path]=item.signedUrl;
+  });
+  // Supabase may return per-object errors in a successful batch response; retry those paths individually.
+  await Promise.all(paths.map(async function(path){
+   var url=returned[path]||'';
+   if(!url){
+    try{
+     var single=await malBoundedRequest(sb.storage.from(bucket).createSignedUrl(path,3600),10000,'Ouverture du média');
+     if(!single.error&&single.data&&single.data.signedUrl)url=single.data.signedUrl;
+     else if(single.error)console.warn('Média inaccessible',bucket,path,single.error);
+    }catch(error){console.warn('Échec de signature du média',bucket,path,error)}
    }
-  }catch(error){console.warn('Signature des médias de la conversation ('+bucket+')',error)}
+   if(!url)return;
+   var key=bucket+'|'+path,cache=chatMediaUrlCache[key]||{};
+   cache.url=url;cache.expiresAt=now+3500000;
+   writeChatMediaCache(key,cache);
+   (groups[bucket][path]||[]).forEach(function(m){m.display_url=url});
+   if((groups[bucket][path]||[]).some(function(m){return m.media_type==='document'})){
+    try{
+     var dl=await malBoundedRequest(sb.storage.from(bucket).createSignedUrl(path,3600,{download:true}),10000,'Préparation du téléchargement');
+     if(!dl.error&&dl.data&&dl.data.signedUrl){
+      cache.downloadUrl=dl.data.signedUrl;writeChatMediaCache(key,cache);
+      (groups[bucket][path]||[]).forEach(function(m){if(m.media_type==='document')m.download_url=dl.data.signedUrl});
+     }
+    }catch(error){console.warn('Téléchargement du document indisponible',error)}
+   }
+  }));
  }));
  return rows;
 }
@@ -1492,9 +1515,7 @@ function initSW(){
    notice.querySelector('button').addEventListener('click',function(){if(!applyWaitingUpdate(reg)&&isBusy())alert('Termine ton appel avant d’actualiser Malachite ou ferme ton champ de saisie.');});
    document.body.appendChild(notice);
   }
-  // Install automatically for everyone as soon as the new shell is ready.
-  // An active call or an edited field defers activation to protect the member's activity.
-  window.setTimeout(function(){applyWaitingUpdate(reg)},500);
+  // Never activate or reload automatically: each member chooses when to refresh.
  }
  window.malCheckForServiceWorkerUpdate=function(){
   var registration=swr;
@@ -1537,8 +1558,8 @@ function initSW(){
   });
   reg.update().then(function(){offerUpdate(reg)}).catch(function(){});
   window.addEventListener('online',function(){runPeriodicUpdateCheck()});
-  window.addEventListener('focus',function(){if(waitingRegistration)applyWaitingUpdate(waitingRegistration)});
-  document.addEventListener('focusout',function(){if(waitingRegistration)setTimeout(function(){applyWaitingUpdate(waitingRegistration)},250)});
+  // A waiting update remains available until the member taps the refresh button.
+  
   var updateCheckTimer=null,updateCheckBusy=false;
   function runPeriodicUpdateCheck(){
    if(document.hidden||updateCheckBusy)return;
