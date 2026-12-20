@@ -13,7 +13,7 @@ async function notifyUpdateProgress(percent,label){
 
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./i18n.js", "./app-core.js?v=20261220-avatar-persistence-photo-cache-v1"];
+const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./i18n.js", "./app-core.js?v=20261220-chat-reference-layout-v1"];
 
 async function fetchRequiredAsset(path) {
   let lastError;
