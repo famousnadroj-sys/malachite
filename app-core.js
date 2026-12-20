@@ -123,7 +123,6 @@ async function resolveProfilePhotos(p){
  });
  if(avatarPath)add('profile-photos',avatarPath,'avatar');
  await Promise.all(Object.keys(groups).map(async function(bucket){
-  try{
   var paths=Object.keys(groups[bucket]);if(!paths.length)return;
   try{
    var result=await malBoundedRequest(sb.storage.from(bucket).createSignedUrls(paths,3600),10000,'Signature des photos de profil');
