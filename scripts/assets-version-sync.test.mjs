@@ -39,6 +39,17 @@ test('Découvrir profile photo recovery is shipped with the current app-core and
   assert.ok(app.includes('malRefreshProfilePhoto(this,this.dataset.profileId,0)'));
 });
 
+test('chat photos and videos provide a visible responsive preview, full viewer, sound controls and download actions', () => {
+  const app = read('app-core.js');
+  assert.ok(app.includes('class="chat-video-card"'), 'video messages must render as a visible media card');
+  assert.ok(app.includes('controls playsinline preload="metadata"'), 'inline videos must expose native play and sound controls');
+  assert.ok(app.includes('function viewVideo('), 'videos must open in a dedicated viewer');
+  assert.ok(app.includes('function downloadChatMedia('), 'chat media must provide a download action');
+  assert.ok(app.includes('onclick="viewImg(this.src,event)"'), 'photos must open in the image viewer');
+  assert.ok(app.includes('⬇ Télécharger'), 'video download action must be visible');
+  assert.ok(html.includes('.chat-video-card') && html.includes('.mal-video-full'), 'responsive video viewer styles must ship in the app shell');
+});
+
 test('AI Manager timeout release is versioned in HTML and service worker', () => {
   const aiKey = 'malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1';
   assert.ok(html.includes(aiKey), 'HTML missing current AI Manager URL');
