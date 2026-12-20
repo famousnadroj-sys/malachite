@@ -2196,6 +2196,16 @@ body.mal-chat-mode .mal-video-viewer{display:flex;flex-direction:column;align-it
 body.mal-chat-mode .mal-video-full{display:block;width:min(100%,900px);max-height:78vh;object-fit:contain;background:#100d10;border-radius:14px}
 body.mal-chat-mode .mal-video-viewer .lbar{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 @media(max-width:420px){body.mal-chat-mode #msgs .chat-video{min-height:125px;max-height:290px}body.mal-chat-mode #msgs .chat-video-card{width:min(100%,320px)}}
+
+/* WhatsApp-style voice message viewer */
+body.mal-chat-mode #msgs .chat-audio-card{display:grid;gap:7px;width:min(100%,320px);max-width:100%;min-width:0;padding:3px 0}
+body.mal-chat-mode #msgs .chat-audio-card .aud{width:100%!important;max-width:100%!important;height:44px!important}
+body.mal-chat-mode .mal-audio-viewer{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:24px}
+body.mal-chat-mode .mal-audio-full{display:grid;justify-items:center;gap:16px;width:min(100%,420px);padding:26px 18px;border-radius:22px;background:rgba(255,255,255,.94);color:#653b53;box-shadow:0 12px 40px rgba(45,20,35,.18)}
+body.mal-chat-mode .mal-audio-full>span{font-size:48px}
+body.mal-chat-mode .mal-audio-full audio{width:100%;max-width:100%}
+body.mal-chat-mode #msgs .chat-media-error{display:none;font-size:11px;color:var(--muted)}
+body.mal-chat-mode #msgs .chat-video-card.media-playback-error .chat-media-error{display:block}
 </style>
 
 </body>
