@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const match = /<script id="malachite-dependency-loader">([\s\S]*?)<\/script>/.exec(html);
+assert.ok(match, "the dependency loader must exist");
+const loaderSource = match[1];
+
+function runLoader(readyState = "loading") {
+  const appended = [], domListeners = [], loadListeners = [], timers = [];
+  const document = {
+    readyState,
+    head: { appendChild(node) { node.parentNode = this; appended.push(node); return node; }, removeChild(node) { const i = appended.indexOf(node); if (i >= 0) appended.splice(i, 1); node.parentNode = null; } },
+    createElement: () => ({ parentNode: null }),
+    addEventListener(type, fn) { if (type === "DOMContentLoaded") domListeners.push(fn); }
+  };
+  const window = {
+    supabase: { createClient() {} },
+    setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length; },
+    clearTimeout() {},
+    addEventListener(type, fn) { if (type === "load") loadListeners.push(fn); },
+    malShowStartupRecovery() {}
+  };
+  window.window = window;
+  vm.runInNewContext(loaderSource, { document, window, console }, { filename: "index.html#malachite-dependency-loader" });
+  const cdnScripts = appended.filter(node => /supabase\.js/.test(node.src || ""));
+  return { appended, cdnScripts, domListeners, loadListeners, timers };
+}
+const coreScripts = appended => appended.filter(node => /app-core\.js/.test(node.src || ""));
+
+test("app-core waits for DOMContentLoaded when the SDK arrives first", () => {
+  const ctx = runLoader();
+  assert.equal(ctx.cdnScripts.length, 2);
+  ctx.cdnScripts[0].onload();
+  assert.equal(coreScripts(ctx.appended).length, 0);
+  ctx.domListeners.forEach(fn => fn());
+  assert.equal(coreScripts(ctx.appended).length, 1);
+});
+
+test("app-core starts after DOMContentLoaded when the SDK arrives later", () => {
+  const ctx = runLoader();
+  ctx.domListeners.forEach(fn => fn());
+  assert.equal(coreScripts(ctx.appended).length, 0);
+  ctx.cdnScripts[0].onload();
+  assert.equal(coreScripts(ctx.appended).length, 1);
+});
+
+test("a completed document starts app-core immediately after the SDK is ready", () => {
+  const ctx = runLoader("complete");
+  ctx.cdnScripts[0].onload();
+  assert.equal(coreScripts(ctx.appended).length, 1);
+});
+
+test("the load event is a safe fallback if DOMContentLoaded was missed", () => {
+  const ctx = runLoader("interactive");
+  ctx.cdnScripts[0].onload();
+  assert.equal(coreScripts(ctx.appended).length, 0);
+  ctx.loadListeners.forEach(fn => fn());
+  assert.equal(coreScripts(ctx.appended).length, 1);
+});
+
+test("CDN timeout callbacks cannot bypass the deferred-module ordering gate", () => {
+  const ctx = runLoader();
+  ctx.cdnScripts[0].onload();
+  ctx.timers.forEach(timer => timer.fn());
+  assert.equal(coreScripts(ctx.appended).length, 0);
+});
+
+test("DOMContentLoaded and load cannot start app-core more than once", () => {
+  const ctx = runLoader();
+  ctx.cdnScripts[0].onload();
+  ctx.domListeners.forEach(fn => fn());
+  ctx.loadListeners.forEach(fn => fn());
+  assert.equal(coreScripts(ctx.appended).length, 1);
+});
