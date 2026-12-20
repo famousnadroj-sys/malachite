@@ -54,7 +54,7 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v303'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v304'), file + ' has a stale release cache marker');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
@@ -75,4 +75,11 @@ test('chat UI runtime fix is cache-busted across HTML, worker and deployment che
   assert.ok(liveSmoke.includes(chatKey.slice(2)), 'live smoke missing current chat UI URL');
   assert.ok(artifactSmoke.includes(chatKey.slice(2)), 'deployed smoke missing current chat UI URL');
   assert.equal(read('malachite-chat-ui.js').includes('IC.centre='), false, 'chat UI must not execute an assignment to an undefined IC global');
+});
+
+
+test('the dependency loader waits until deferred modules finish before starting app-core', () => {
+  assert.ok(html.includes('document.addEventListener("DOMContentLoaded",domReadyNow,{once:true})'));
+  assert.ok(html.includes('if(!domReady){coreWanted=true;return;}'));
+  assert.ok(html.includes('window.addEventListener("load",domReadyNow,{once:true})'));
 });
