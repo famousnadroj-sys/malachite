@@ -164,7 +164,7 @@ Deno.serve(async (req: Request) => {
     let sent = 0, removed = 0, failed = 0;
     await Promise.all(subscriptions.map(async (sub: any) => {
       if (!isAllowedWebPushEndpoint(sub.endpoint)) {
-        const { error } = await admin.from("call_push_subscriptions").delete().eq("id", sub.id);
+        const { error } = await admin.from("message_push_subscriptions").delete().eq("id", sub.id);
         if (!error) removed++;
         return;
       }
@@ -177,7 +177,7 @@ Deno.serve(async (req: Request) => {
       } catch (error: any) {
         const status = Number(error?.statusCode || 0);
         if (status === 404 || status === 410) {
-          await admin.from("call_push_subscriptions").delete().eq("id", sub.id);
+          await admin.from("message_push_subscriptions").delete().eq("id", sub.id);
           removed++;
         } else {
           failed++;
