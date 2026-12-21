@@ -46,6 +46,7 @@ test('conversation list keeps the newest message per participant in descending m
     malNavigationGeneration: 4, convs: [], lastSig: '',
     sb: { from: () => query },
     malChatRequest: async () => ({ data: rows, error: null }),
+    malMergeInboxMessages: () => {}, updNav: () => {},
     malHydrateChatProfiles: (ids, uid, generation, navGeneration) => hydrated.push({ ids, uid, generation, navGeneration }),
     draw: () => { draws++; },
     console: { warn() {} },
