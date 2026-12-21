@@ -13,6 +13,18 @@ for (const required of ['coalesce(p.profile_private, false) = false', 'not priva
   if (!referralPreviewDefinition.includes(required)) throw new Error('Referral preview must remain limited to public, non-suspended, non-blocked identity fields: ' + required);
 }
 if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPreviewDefinition)) throw new Error('Referral preview must not expose contact details or private profile fields.');
+const messagePushMigration = fs.readFileSync('supabase/migrations/20261221130000_member_message_push.sql', 'utf8');
+const messagePushFunction = fs.readFileSync('supabase/functions/malachite-message-push/index.ts', 'utf8');
+const messagePushClient = fs.readFileSync('malachite-message-push.js', 'utf8');
+if (!messagePushMigration.includes('trg_enqueue_member_message_push') ||
+    !messagePushMigration.includes('claim_message_push') ||
+    !messagePushMigration.includes('message_push_enabled') ||
+    !messagePushFunction.includes('x-malachite-hook') ||
+    !messagePushFunction.includes('message_push_enabled !== true') ||
+    messagePushFunction.includes('message.texte') ||
+    !messagePushClient.includes('malachite-call-push')) {
+  throw new Error('Member message push must reuse secured subscriptions, honor account opt-in, avoid message-content leakage, and use an idempotent queue.');
+}
 const html = fs.readFileSync('index.html', 'utf8');
 if (!html.includes('id="mal-public-first-paint"') ||
     !html.includes('Présentation publique de MALACHITE') ||
