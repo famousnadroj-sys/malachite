@@ -26,7 +26,7 @@ test('chat media keeps full image visibility, inline video controls and usable a
 });
 
 test('visual refresh advances the installed shell cache', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v312";/);
+  assert.match(worker, /const CACHE = "malachite-static-v313";/);
   assert.ok(app.includes("var mediaClass=m.media_type=='image'?'media-image'"), 'image messages must receive an explicit media class');
   assert.ok(app.includes("m.media_type=='video'?'media-video'"), 'video messages must receive an explicit media class');
   assert.ok(app.includes("m.media_type=='audio'?'media-audio'"), 'audio messages must receive an explicit media class');
