@@ -1,4 +1,5 @@
-// v317: force a clean production shell refresh so the latest chat UI and message-push settings reach Chrome clients.\n// v240: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
+// v317: force a clean production shell refresh so the latest chat UI and message-push settings reach Chrome clients.
+// v240: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
 const CACHE = "malachite-static-v317";
@@ -11,7 +12,8 @@ async function notifyUpdateProgress(percent,label){
  }catch(_){}
 }
 
-// v311: classify media message bubbles in the renderer; size them without :has().\n// v308: force clients to fetch the current shell and retry failed update checks.
+// v311: classify media message bubbles in the renderer; size them without :has().
+// v308: force clients to fetch the current shell and retry failed update checks.
 // v308 forces clients to fetch the current shell and retry failed update checks.
 // Includes the current chat photo/video presentation in the install-critical shell.
 // Only the critical app shell is downloaded during installation. Other modules are cached
