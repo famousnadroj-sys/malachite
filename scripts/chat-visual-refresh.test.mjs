@@ -26,7 +26,7 @@ test('chat media keeps full image visibility, inline video controls and usable a
 });
 
 test('visual refresh advances the installed shell cache', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v316";/);
+  assert.match(worker, /const CACHE = "malachite-static-v317";/);
   assert.ok(app.includes("var mediaClass=m.media_type=='image'?'media-image'"), 'image messages must receive an explicit media class');
   assert.ok(app.includes("m.media_type=='video'?'media-video'"), 'video messages must receive an explicit media class');
   assert.ok(app.includes("m.media_type=='audio'?'media-audio'"), 'audio messages must receive an explicit media class');
@@ -58,6 +58,6 @@ test('unread inbox indicators stay synchronized when opening and paging the conv
   assert.ok(html.includes('<style id="mal-chat-inbox-indicators-v1">'));
   assert.ok(html.includes('app-core.js?v=20261221-chat-unread-read-watermark-v2'));
   assert.ok(html.includes('nav#nav button .bd'));
-  assert.ok(worker.includes('malachite-static-v316'));
+  assert.ok(worker.includes('malachite-static-v317'));
   assert.ok(worker.includes('app-core.js?v=20261221-chat-unread-read-watermark-v2'));
 });
