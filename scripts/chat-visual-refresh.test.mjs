@@ -23,6 +23,8 @@ test('chat UI has one authoritative mobile style and no conflicting legacy skins
   assert.ok(style.includes('body.mal-chat-mode #v #msgs>.m.out'));
   assert.ok(style.includes('@media(max-width:420px)'));
   assert.ok(style.includes('prefers-reduced-motion:reduce'));
+  assert.ok(html.lastIndexOf(marker) > html.lastIndexOf('<style'), 'unified chat rules must load after all legacy page styles');
+  assert.ok(style.includes('.mal-chat-push-prompt'));
   assert.ok(!style.includes(':has('), 'mobile layout must use explicit media classes');
 });
 
