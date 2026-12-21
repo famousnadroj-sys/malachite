@@ -6,59 +6,52 @@ const html = readFileSync('index.html', 'utf8');
 const worker = readFileSync('sw.js', 'utf8');
 const app = readFileSync('app-core.js', 'utf8');
 
-test('chat visual refresh ships as the final scoped mobile chat style', () => {
-  const marker = '<style id="mal-chat-visual-refresh-v1">';
+test('chat UI has one authoritative mobile style and no conflicting legacy skins', () => {
+  const marker = '<style id="mal-chat-unified-v1">';
   assert.ok(html.includes(marker));
-  assert.ok(html.lastIndexOf(marker) > html.lastIndexOf('mal-chat-media-layout-v3'));
-  assert.ok(html.includes('body.mal-chat-mode main#v #msgs>.m.in'));
-  assert.ok(html.includes('body.mal-chat-mode main#v #msgs>.m.out'));
-  assert.ok(html.includes('@media(max-width:420px)'));
+  assert.equal((html.match(/id="mal-chat-unified-v1"/g) || []).length, 1);
+  for (const legacy of [
+    'mal-chat-bubble-refinement-v2',
+    'mal-chat-media-layout-v3',
+    'mal-chat-visual-refresh-v1',
+    'mal-chat-media-explicit-classes-v1',
+    'mal-chat-bubble-refinement-v1',
+    'mal-chat-bubble-refinement-v3'
+  ]) assert.ok(!html.includes(legacy), legacy + ' must not remain in the cascade');
+  const style = html.slice(html.indexOf(marker));
+  assert.ok(style.includes('body.mal-chat-mode #v #msgs>.m.in'));
+  assert.ok(style.includes('body.mal-chat-mode #v #msgs>.m.out'));
+  assert.ok(style.includes('@media(max-width:420px)'));
+  assert.ok(style.includes('prefers-reduced-motion:reduce'));
+  assert.ok(!style.includes(':has('), 'mobile layout must use explicit media classes');
 });
 
-test('chat media keeps full image visibility, inline video controls and usable audio controls', () => {
+test('image, video, audio and document messages retain visible, usable media', () => {
   assert.ok(app.includes('class="pic"'));
   assert.ok(app.includes('class="chat-video-card"'));
   assert.ok(app.includes('controls playsinline preload="metadata"'));
   assert.ok(app.includes('class="chat-audio-card"'));
-  assert.ok(html.includes('object-fit:contain!important'));
-  assert.ok(html.includes('chat-media-actions button'));
-  assert.ok(html.includes('chat-audio-card .aud'));
+  assert.ok(app.includes("var mediaClass=m.media_type=='image'?'media-image'"));
+  assert.ok(app.includes("m.media_type=='video'?'media-video'"));
+  assert.ok(app.includes("m.media_type=='audio'?'media-audio'"));
+  assert.ok(app.includes("m.media_type=='document'?'media-document'"));
+  assert.ok(app.includes("(mediaClass?' '+mediaClass:'')"));
+  const style = html.slice(html.indexOf('<style id="mal-chat-unified-v1">'));
+  assert.ok(style.includes('object-fit:contain!important'));
+  assert.ok(style.includes('.chat-media-actions button'));
+  assert.ok(style.includes('.chat-audio-card'));
 });
 
-test('visual refresh advances the installed shell cache', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v318";/);
-  assert.ok(app.includes("var mediaClass=m.media_type=='image'?'media-image'"), 'image messages must receive an explicit media class');
-  assert.ok(app.includes("m.media_type=='video'?'media-video'"), 'video messages must receive an explicit media class');
-  assert.ok(app.includes("m.media_type=='audio'?'media-audio'"), 'audio messages must receive an explicit media class');
-  assert.ok(app.includes("m.media_type=='document'?'media-document'"), 'document messages must receive an explicit media class');
-  assert.ok(app.includes("(mediaClass?' '+mediaClass:'')"), 'the message wrapper must carry its media class');
-  const explicitStyle = html.slice(html.lastIndexOf('<style id="mal-chat-media-explicit-classes-v1">'));
-  assert.ok(explicitStyle.includes('.m.media-image') && explicitStyle.includes('.m.media-video'));
-  assert.ok(!explicitStyle.includes(':has('), 'new media layout must not depend on :has()');
-  assert.ok(worker.includes('./app-core.js?v=20261221-chat-unread-read-watermark-v2'));
-});
-
-test('WhatsApp-inspired bubble refinement is the final chat skin and preserves reduced-motion/mobile rules', () => {
-  const style = html.slice(html.lastIndexOf('<style id="mal-chat-bubble-refinement-v3">'));
-  assert.ok(style.includes('body.mal-chat-mode #v #msgs>.m.in'));
-  assert.ok(style.includes('body.mal-chat-mode #v #msgs>.m.out'));
-  assert.ok(!/#msgs\s+\.m/.test(style), 'bubble skin must target only direct message children');
-  assert.ok(style.includes('.mal-chat-push-prompt'));
-  assert.ok(style.includes('media-image') && style.includes('media-video'));
-  assert.ok(style.includes('@media(max-width:380px)'));
-  assert.ok(style.includes('prefers-reduced-motion:reduce'));
-  assert.ok(!style.includes(':has('), 'the final bubble skin must not rely on :has()');
-  assert.ok(style.indexOf('</style>') > style.indexOf('mal-chat-bubble-refinement-v1'));
-});
-
-test('unread inbox indicators stay synchronized when opening and paging the conversation list', () => {
+test('unread inbox indicators stay synchronized when opening and paging conversations', () => {
   assert.ok(app.includes('function malMergeInboxMessages(rows,uid)'));
   assert.ok(app.includes('malMergeInboxMessages(messageRows,uid);updNav();'));
   assert.ok(app.includes('malMergeInboxMessages(incoming,uid);updNav();'));
   assert.ok(app.includes('class="mal-unread-dot"'));
   assert.ok(html.includes('<style id="mal-chat-inbox-indicators-v1">'));
-  assert.ok(html.includes('app-core.js?v=20261221-chat-unread-read-watermark-v2'));
   assert.ok(html.includes('nav#nav button .bd'));
-  assert.ok(worker.includes('malachite-static-v318'));
-  assert.ok(worker.includes('app-core.js?v=20261221-chat-unread-read-watermark-v2'));
+});
+
+test('service worker cache is advanced so mobile clients receive the consolidated skin', () => {
+  assert.match(worker, /const CACHE = "malachite-static-v319";/);
+  assert.ok(worker.includes('./app-core.js?v=20261221-chat-unread-read-watermark-v2'));
 });
