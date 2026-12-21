@@ -16,10 +16,11 @@ test('message push notifications extend the existing worker without replacing ca
   assert.match(worker, /incoming_call/);
   assert.match(worker, /catch \(_\) \{\s*break;/);
 });
-test('push activation is explicit and account-scoped, reusing the existing call subscription endpoint', () => {
+test('push activation is explicit and account-scoped, using a dedicated message subscription endpoint', () => {
   assert.match(push, /currentUserId\(\)/);
   assert.match(push, /sameUser\(userId\)/);
-  assert.match(push, /malachite-call-push/);
+  assert.match(push, /malachite-message-push/);
+  assert.doesNotMatch(push, /malachite-call-push/);
   assert.match(push, /pushManager\.subscribe/);
   assert.match(push, /function \(silent\)/);
   assert.match(ux, /malMessagePushEnabled/);
@@ -30,12 +31,17 @@ test('message notifications never expose private message text', () => {
   assert.match(edge, /T’a envoyé un message/);
   assert.doesNotMatch(edge, /message\.texte/);
   assert.match(edge, /message_push_enabled !== true/);
+  assert.match(edge, /authData\.user\.id/);
+  assert.match(edge, /message_push_subscriptions/);
+  assert.doesNotMatch(edge, /call_push_subscriptions/);
   assert.match(edge, /TTL: 2419200/);
 });
 test('delivery is recipient-scoped, idempotent and retried', () => {
   assert.match(edge, /\.eq\("user_id", message\.a\)/);
   assert.match(edge, /claim_message_push/);
+  assert.match(migration, /message_push_subscriptions/);
   assert.match(migration, /primary key references public\.messages\(id\)/);
+  assert.doesNotMatch(migration, /call_push_subscriptions/);
   assert.match(migration, /attempts < 12/);
   assert.match(migration, /vault\.decrypted_secrets/);
   assert.match(migration, /cron\.schedule/);
