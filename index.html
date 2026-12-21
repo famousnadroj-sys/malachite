@@ -789,6 +789,17 @@ body.mal-chat-mode .sendbar .chat-composer .chat-send{background:#13a45b!importa
 .mal-chat-new{margin-left:auto!important}
 .mal-chat-site-back:focus-visible{outline:3px solid #13a45b55!important;outline-offset:3px}
 </style>
+
+<style id="mal-chat-inbox-indicators-v1">
+/* Clear unread signals, with a calm Malachite finish and no motion dependency. */
+nav#nav button span{position:relative!important;overflow:visible!important}
+nav#nav button .bd{top:-5px!important;right:calc(50% - 22px)!important;min-width:18px!important;height:18px!important;padding:0 5px!important;border:2px solid #fff!important;background:#d81b60!important;color:#fff!important;font-size:10px!important;font-weight:850!important;line-height:1!important;box-shadow:0 2px 7px rgba(145,24,73,.22)!important;animation:none!important}
+.mal-conversation-row.un{background:linear-gradient(90deg,#fff7fa 0%,#fff 72%)!important}
+.mal-conversation-row.un .cn>b{color:#351728!important}
+.mal-conversation-row .mal-unread-dot{display:inline-block;flex:none;width:7px;height:7px;margin-left:2px;border-radius:50%;background:#d81b60;box-shadow:0 0 0 3px rgba(216,27,96,.10)}
+.mal-conversation-row .bd2{background:#d81b60!important;box-shadow:0 2px 5px rgba(216,27,96,.16)}
+@media(prefers-reduced-motion:reduce){nav#nav button .bd{animation:none!important}}
+</style>
 </head>
 <body>
 <script>
