@@ -56,7 +56,7 @@ $preference$;
 
 INSERT INTO public.messages(de, a, media_type)
 VALUES ('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002', 'text')
-RETURNING id AS first_message_id \gset
+;
 
 DO $queue$
 DECLARE v_claim boolean; v_second_claim boolean; v_requests integer;
@@ -70,12 +70,12 @@ BEGIN
   IF (SELECT request_headers->>'x-malachite-hook' FROM net.requests ORDER BY id LIMIT 1) <> 'test-hook-secret' THEN
     RAISE EXCEPTION 'database dispatch did not use the Vault hook secret';
   END IF;
-  SELECT public.claim_message_push(:first_message_id) INTO v_claim;
-  SELECT public.claim_message_push(:first_message_id) INTO v_second_claim;
+  SELECT public.claim_message_push(1) INTO v_claim;
+  SELECT public.claim_message_push(1) INTO v_second_claim;
   IF v_claim IS DISTINCT FROM true OR v_second_claim IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'message push claim must be idempotent';
   END IF;
-  UPDATE public.message_push_queue SET processing_at = NULL WHERE message_id = :first_message_id;
+  UPDATE public.message_push_queue SET processing_at = NULL WHERE message_id = 1;
   PERFORM private.dispatch_pending_member_message_push();
   SELECT count(*) INTO v_requests FROM net.requests;
   IF v_requests <> 2 THEN RAISE EXCEPTION 'pending message push was not retried'; END IF;
