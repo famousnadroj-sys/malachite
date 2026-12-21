@@ -34,7 +34,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!productionHtml.includes('app-core.js?v=20261220-whatsapp-media-viewer-v2') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!productionHtml.includes('app-core.js?v=20261220-whatsapp-media-viewer-v3') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the verified v203 app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -62,13 +62,13 @@ const productionAssets = [
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v306"],
+  ["sw.js", "malachite-static-v309"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
   ["malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "malAiLoadDashboard"],
   ["malachite-performance.js", "mal-low-power"],
-  ["malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v1", "function matchBox()"],
+  ["malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()"],
   ["malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "function malAvatarSvg"],
   ["malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "installFinanceDashboard"],
 ];
@@ -77,9 +77,9 @@ const deployedPremiumProfiles = await get("malachite-premium-profiles.js?v=20261
 if (!deployedPremiumProfiles.includes("img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)")) {
   throw new Error("Deployed premium profile viewer must retain expired-photo recovery.");
 }
-const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v1", "function matchBox()");
+const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()");
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
-const deployedWorker = await get("sw.js", "malachite-static-v306");
+const deployedWorker = await get("sw.js", "malachite-static-v309");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -104,7 +104,7 @@ if (!navigation.includes('const isAppHome = url.pathname === scopePath || url.pa
 }
 
 
-const appCore = await get("app-core.js?v=20261220-whatsapp-media-viewer-v2", "rpc('update_my_preferences'");
+const appCore = await get("app-core.js?v=20261220-whatsapp-media-viewer-v3", "rpc('update_my_preferences'");
 if (!appCore.includes('var coverRecovery=avatarCover?') || !appCore.includes('malRefreshAvatar(this,this.dataset.profileId)') || !appCore.includes('malRefreshProfilePhoto(this,this.dataset.profileId,0)')) throw new Error('Deployed Découvrir cards must recover expired avatar and profile-photo URLs.');
 if (!appCore.includes('function malLoadDiscoveryExtras(uid)') || !appCore.includes('async function loadMyAvis()')) throw new Error('Moi tab must defer discovery-only loading and bound its personal reviews request.');
 if (!appCore.includes('var discoveryListPromise=') || !appCore.includes('var privateDataPromise=Promise.resolve()') && !appCore.includes('var personalResults=await Promise.allSettled([') || !appCore.includes('Ton profil personnel reste accessible.')) throw new Error('Moi must load its own profile independently of the discovery feed.');

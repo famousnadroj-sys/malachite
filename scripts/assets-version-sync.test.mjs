@@ -10,12 +10,12 @@ const liveSmoke = read('scripts/smoke-live-pages.mjs');
 const artifactSmoke = read('scripts/smoke-deployed-site.mjs');
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261220-whatsapp-media-viewer-v2';
+  const appCoreKey = './app-core.js?v=20261220-whatsapp-media-viewer-v3';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261220-whatsapp-media-viewer-v2'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261220-whatsapp-media-viewer-v3'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261220-whatsapp-media-viewer-v2'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261220-whatsapp-media-viewer-v3'), 'artifact smoke missing current app-core URL');
   for (const file of [
     './malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1',
     './malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1'
@@ -68,7 +68,7 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v306'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v309'), file + ' has a stale release cache marker');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
@@ -82,7 +82,7 @@ test('premium profile photo recovery is cache-busted across HTML, service worker
 
 
 test('chat UI runtime fix is cache-busted across HTML, worker and deployment checks', () => {
-  const chatKey = './malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v1';
+  const chatKey = './malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2';
   assert.ok(html.includes(chatKey), 'HTML missing current chat UI URL');
   assert.ok(worker.includes(chatKey), 'service worker missing current chat UI URL');
   assert.ok(validation.includes(chatKey), 'validation missing current chat UI URL');
