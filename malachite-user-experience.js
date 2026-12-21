@@ -121,6 +121,13 @@
       safeLocalStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
       applyDisplaySettings();
       if (inbox.drawer && inbox.tab === 'settings') renderInbox();
+      // If this account already opted in, reclaim this browser subscription after an account switch.
+      if (messagePushEnabled && window.Notification && Notification.permission === 'granted' &&
+          typeof window.malEnableMessagePush === 'function') {
+        window.malEnableMessagePush(true).catch(function (error) {
+          console.warn('Synchronisation de l’abonnement push de messages différée', error);
+        });
+      }
       setSettingsSyncStatus('Réglages synchronisés avec ton compte.');
     } catch (error) {
       console.warn('Chargement des réglages synchronisés', error);
