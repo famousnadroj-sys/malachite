@@ -243,7 +243,7 @@ if (!subscriptionBlock.includes('startBackgroundTaskTimers()') ||
   throw new Error('Background task lifecycle must be visibility-aware and avoid permanent intervals.');
 }
 const startupWorker = fs.readFileSync('sw.js', 'utf8');
-if (!startupWorker.includes('malachite-static-v314') ||
+if (!/const CACHE = [\"']malachite-static-v\\d+[\"'];/.test(startupWorker) ||
     !startupWorker.includes('const isAppHome = url.pathname === scopePath || url.pathname === scopePath + "index.html";') ||
     !startupWorker.includes('if (!isAppHome)') ||
     !startupWorker.includes('const cached = await cache.match(request)') ||
