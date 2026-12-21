@@ -72,9 +72,11 @@
       }), 12000, 'Enregistrement de cet appareil');
       if (!sameUser(userId)) return false;
       if (saved.error || !saved.data || !saved.data.ok) throw new Error((saved.data && saved.data.error) || 'Enregistrement de l’appareil impossible.');
+      window.__malMessagePushReadyUserId = userId;
       return true;
     } catch (error) {
       if (!sameUser(userId)) return false;
+      if (window.__malMessagePushReadyUserId === userId) window.__malMessagePushReadyUserId = null;
       console.error('Activation des notifications de messages Malachite', error);
       if (!silent) alert('Activation impossible : ' + (error && error.message ? error.message : 'erreur temporaire') + '. Réessaie après avoir vérifié les autorisations.');
       return false;
