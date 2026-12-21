@@ -578,7 +578,7 @@ if (!currentUser() || typeof window.go !== 'function') {
       '<label><input id="malNotifSound" type="checkbox"' + (soundEnabled ? ' checked' : '') + '> Son des notifications</label>' +
       '<label><input id="malNotifVibration" type="checkbox"' + (vibrationEnabled ? ' checked' : '') + '> Vibration sur cet appareil</label>' +
       '<label class="mal-message-push-toggle"><input id="malMessagePushEnabled" type="checkbox"' + (messagePushEnabled ? ' checked' : '') + '> Notifications push des nouveaux messages</label>' +
-      '<p class="note">Reçois une alerte sur ton téléphone même lorsque Malachite est fermé. Autorisation du navigateur requise.</p>' +
+      '<p class="note">Reçois une alerte même lorsque Malachite est fermé. Autorisation du navigateur requise ; sur iPhone, Malachite doit être ajouté à l’écran d’accueil.</p>' +
       '<p id="malMessagePushStatus" class="note" role="status" aria-live="polite"></p>' +
       '<p class="note">Les notifications restent dans ton historique jusqu’à ce que tu les consultes.</p></section>' +
       '<section class="mal-display-settings mal-settings-group"><h3>Apparence et accessibilité</h3>' +
