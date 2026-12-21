@@ -21,6 +21,7 @@ test('push activation is explicit and account-scoped, reusing the existing call 
   assert.match(push, /sameUser\(userId\)/);
   assert.match(push, /malachite-call-push/);
   assert.match(push, /pushManager\.subscribe/);
+  assert.match(push, /function \(silent\)/);
   assert.match(ux, /malMessagePushEnabled/);
   assert.match(ux, /message_push_enabled/);
 });
