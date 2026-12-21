@@ -231,7 +231,7 @@ self.addEventListener("push", (event) => {
       badge: "./icons/malachite.svg",
       tag: data.tag || "malachite",
       renotify: true,
-      silent: false,
+      silent: isMessage ? data.silent === true : false,
       requireInteraction: isCall,
       data: { url: data.url || "./", payment_id: data.payment_id || null, type: data.type || "general", call_session_id: data.call_session_id || null, sender_id: data.sender_id || null, message_id: data.message_id || null },
       actions: isCall
@@ -239,7 +239,7 @@ self.addEventListener("push", (event) => {
         : isMessage
           ? [{ action: "open", title: "Ouvrir la conversation" }]
           : [{ action: "open", title: "Voir les paiements" }, { action: "dismiss", title: "Plus tard" }],
-      vibrate: isCall ? [500, 200, 500, 200, 500] : [100, 50, 100]
+      vibrate: isCall ? [500, 200, 500, 200, 500] : (isMessage && Array.isArray(data.vibrate) ? data.vibrate : [100, 50, 100])
     })
   );
 });
