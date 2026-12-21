@@ -14,6 +14,7 @@ test('message push notifications extend the existing worker without replacing ca
   assert.match(worker, /malachite-static-v316/);
   assert.match(worker, /malachite-message-push\.js/);
   assert.match(worker, /incoming_call/);
+  assert.match(worker, /catch \(_\) \{\s*break;/);
 });
 test('push activation is explicit and account-scoped, reusing the existing call subscription endpoint', () => {
   assert.match(push, /currentUserId\(\)/);
@@ -28,6 +29,7 @@ test('message notifications never expose private message text', () => {
   assert.match(edge, /T’a envoyé un message/);
   assert.doesNotMatch(edge, /message\.texte/);
   assert.match(edge, /message_push_enabled !== true/);
+  assert.match(edge, /TTL: 2419200/);
 });
 test('delivery is recipient-scoped, idempotent and retried', () => {
   assert.match(edge, /\.eq\("user_id", message\.a\)/);
