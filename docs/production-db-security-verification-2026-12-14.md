@@ -191,3 +191,22 @@ The last-24-hour production API log sample for `/rest/v1/profiles` contained 25 
 The deployment audit baseline is advanced to commit `f9a93b5e0ec5466fefaa47ef2ff80f71bab9b780`, which contains the now-applied index migration. Any future change to `supabase/migrations` still blocks production publication until another read-only production audit verifies the live state.
 
 This revalidation does not clear the outstanding owner, Auth, legal, backup-restore, account-deletion/retention, load-test, or physical-device launch blockers. **Verdict remains NO-GO for general public launch.**
+
+
+## Revalidation après activation des notifications push de messages — 21 décembre 2026
+
+La migration `20261221130000_member_message_push` a été appliquée à la base de production `tscsmemsvgacqioncash`. Le registre Supabase confirme son application sous la version `20261221114044`. L'Edge Function `malachite-message-push` est déployée et active en version 1 ; elle vérifie elle-même le JWT des membres pour l'inscription des appareils et utilise un secret Vault distinct pour les appels internes.
+
+Vérifications de sécurité en lecture seule après migration :
+- `message_push_subscriptions` et `message_push_queue` ont toutes deux RLS activé.
+- Aucun accès SELECT direct n'est accordé à `anon` ou `authenticated` sur ces deux tables ; le rôle `service_role` conserve l'accès serveur requis.
+- `claim_message_push(bigint)` refuse EXECUTE à `anon` et `authenticated`, et l'autorise uniquement à `service_role`.
+- Le trigger d'enqueue des messages et le cron de reprise à intervalle d'une minute sont présents.
+- Le secret interne est présent dans Vault ; sa valeur n'a pas été lue ni exposée.
+- Security, performance et health advisors ont été réexécutés. Aucun finding critique n'a été signalé ; les avertissements déjà documentés restent inchangés.
+
+Les tests CI PostgreSQL 17 du nouveau flux de notifications, les validations JavaScript/Edge Function et le parseur SQL ont réussi. Le flux est isolé des abonnements d'appels ; les messages personnels et événements d'appel ne sont pas envoyés comme notifications de message. Le contenu du message n'est jamais inclus dans la notification push.
+
+La livraison réelle sur appareils n'a pas été simulée avec les appareils des membres : chaque membre doit autoriser les notifications et activer l'option de notification des messages sur son appareil. La vérification de l'inscription et de la réception sur plusieurs appareils reste donc un test terrain à effectuer. Aucun compte membre ni abonnement privé n'a été modifié pendant l'audit.
+
+Cette vérification technique ne lève pas les blocages de lancement général déjà listés plus haut. **Verdict reste NO-GO pour le lancement public général.**
