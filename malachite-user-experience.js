@@ -69,7 +69,7 @@
       if (status) status.textContent = 'Alertes activées sur cet appareil. Tu seras prévenu des nouveaux messages.';
       if (button) { button.textContent = '✓ Alertes activées'; button.disabled = true; }
     } else {
-      if (status && !status.textContent) status.textContent = 'Activation non terminée. Vérifie les autorisations du navigateur puis réessaie.';
+      if (status) status.textContent = 'Activation non terminée. Vérifie les autorisations du navigateur puis réessaie.';
       if (button) { button.textContent = 'Réessayer'; button.disabled = false; }
     }
     return messagePushEnabled;
