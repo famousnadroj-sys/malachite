@@ -67,15 +67,15 @@ Deno.serve(async (req: Request) => {
   // Public client actions authenticate the member explicitly because this function
   // also accepts server-to-server database webhooks without a Supabase JWT.
   if (body.action === "public-key" || body.action === "subscribe") {
-    const anon = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
-    const authorization = req.headers.get("authorization") || "";
-    if (!anon || !/^Bearer\s+\S+$/i.test(authorization)) return json({ error: "unauthorized" }, 401, origin);
+    const anon = Deno.env.get("SUPABASE_ANON_KEY") || "";
+    const token = (req.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!anon || !token) return json({ error: "authentication_required" }, 401, origin);
     const userClient = createClient(url, anon, {
-      global: { headers: { Authorization: authorization } },
+      global: { headers: { Authorization: "Bearer " + token } },
       auth: { persistSession: false, autoRefreshToken: false }
     });
-    const { data: authData, error: authError } = await userClient.auth.getUser();
-    if (authError || !authData?.user) return json({ error: "unauthorized" }, 401, origin);
+    const { data: authData, error: authError } = await userClient.auth.getUser(token);
+    if (authError || !authData.user) return json({ error: "invalid_session" }, 401, origin);
     if (body.action === "public-key") {
       const { data: secrets, error } = await admin.rpc("get_malachite_push_secrets");
       const publicKey = String(secrets?.malachite_vapid_public || "");
