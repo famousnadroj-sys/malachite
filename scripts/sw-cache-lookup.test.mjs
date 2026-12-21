@@ -8,7 +8,7 @@ const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
 test('published releases advance the cache key so installed clients fetch the new shell', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v313";/);
+  assert.match(worker, /const CACHE = "malachite-static-v314";/);
   assert.match(worker, /const APP_SHELL = \[/);
   assert.match(worker, /const INSTALL_SHELL = \[/);
 });
@@ -113,7 +113,8 @@ test('manual refresh waits for the active view and bypasses warm cache', () => {
 });
 
 test('unread message badges use recipient-scoped server timestamps, not the device clock', () => {
-  assert.match(app, /Use the server timestamp of messages actually rendered in this conversation/);
+  assert.match(app, /Opening a conversation marks every currently synchronized incoming message as read/);
+  assert.match(app, /includeLatest\(allMsgs\);/);
   assert.match(app, /new Date\(m\.created_at\)\.getTime\(\)/);
   assert.match(app, /m\.a===me\.id&&m\.de!==me\.id/);
   assert.match(app, /m\.a===me\.id&&m\.de==o/);
