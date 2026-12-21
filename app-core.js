@@ -833,6 +833,8 @@ async function loadChat(){
    if(!me||me.id!==uid||tab!=='chat'||open||listGeneration!==chatListGeneration||listNavGeneration!==malNavigationGeneration)return;
    if(c.error)throw c.error;
    var messageRows=Array.isArray(c.data)?c.data:[];
+   // Keep unread counts in sync even when Messages opens before background polling.
+   malMergeInboxMessages(messageRows,uid);updNav();
    chatListCursorId=messageRows.length?String(messageRows[messageRows.length-1].id):'';chatListHasMore=messageRows.length===200;chatListLoadMoreError=false;
    chatListLoading=false;chatListLoadError=false;
    var seen=Object.create(null);convs=[];
@@ -886,6 +888,7 @@ async function loadMoreChatList(){
   if(!me||me.id!==uid||tab!=='chat'||open||listGeneration!==chatListGeneration||navGeneration!==malNavigationGeneration)return;
   if(result.error)throw result.error;
   var incoming=Array.isArray(result.data)?result.data:[],seen=Object.create(null),fresh=[];
+  malMergeInboxMessages(incoming,uid);updNav();
   convs.forEach(function(row){seen[row.o]=1});
   incoming.forEach(function(m){var other=m.de===uid?m.a:m.de;if(!seen[other]){seen[other]=1;var row={o:other,t:m.texte,at:m.created_at,me:m.de===uid};convs.push(row);fresh.push(row)}});
   if(incoming.length)chatListCursorId=String(incoming[incoming.length-1].id);
@@ -1444,6 +1447,17 @@ function prefsBox(){if(!mine)return '<div class="box" style="margin-top:14px">En
 async function savePrefs(){var uid=me&&me.id;if(!uid)return;var pr={genre:$('xg').value,amin:+$('xa').value||18,amax:+$('xb').value||99,communes:vals('xc'),ints:vals('xi'),rel:vals('xr'),desc:$('xd').value.trim()};try{var r=await malBoundedRequest(sb.rpc('update_my_preferences',{p_preferences:pr}),12000,'Enregistrement des préférences');if(!me||me.id!==uid)return;if(r.error||!r.data)throw r.error||new Error('réponse non confirmée');priv.prefs=r.data;mine.prefs=r.data;await loadMatchData();if(!me||me.id!==uid)return;radar()}catch(error){if(!me||me.id!==uid)return;msg='Préférences non enregistrées : '+(error&&error.message||'réessaie.');draw()}}
 function radar(){var n=others().filter(function(p){return fit(mine.prefs,p)>=60}).length,d=document.createElement('div');d.className='wel';d.innerHTML='<div><div class="rdr"><i></i><i></i><i></i><span>💘</span></div><h2 id="rt">Recherche de personnes compatibles…</h2></div>';document.body.appendChild(d);setTimeout(function(){var t=$('rt');if(!t)return;if(!n){t.textContent='Personne pour l’instant. Invite tes amis !';return}t.innerHTML='🎉 <b id="cn">0</b> personne'+(n>1?'s te correspondent':' te correspond')+' !';var i=0,iv=setInterval(function(){i++;var c=$('cn');if(c)c.textContent=i;if(i>=n)clearInterval(iv)},140);hearts()},1700);setTimeout(function(){d.remove();go('home')},4300)}
 var allMsgs=[],lastMsgId=0,pollInit=false,rseen=null,mset=null,swr=null,seen={},notified={};try{seen=JSON.parse(localStorage.getItem('seen')||'{}')}catch(e){}
+function malMergeInboxMessages(rows,uid){
+ var known=Object.create(null),merged=[],incoming=Array.isArray(rows)?rows:[];
+ incoming.concat(allMsgs||[]).forEach(function(m){
+  if(!m||m.a!==uid||m.de===uid||m.id==null)return;
+  var key=String(m.id);if(!known[key]){known[key]=1;merged.push(m)}
+ });
+ merged.sort(function(x,y){return (Number(y.id)||0)-(Number(x.id)||0)});
+ allMsgs=merged.slice(0,200);
+ incoming.forEach(function(m){lastMsgId=Math.max(lastMsgId,Number(m&&m.id)||0)});
+ pollInit=true;
+}
 function markSeen(id){
  // Use the server timestamp of messages actually rendered in this conversation.
  // Device clocks can drift; Date.now() made already-read messages look unread again.
@@ -1679,7 +1693,7 @@ function chat(){
  var rows=convs.length?convs.map(function(c){
   var p=prof(c.o)||{},u=unr(c.o),name=p.prenom||'Membre',preview=(c.me?'Toi : ':'')+(c.t||'').slice(0,90);
   var searchable=(name+' '+preview+' '+(p.username||'')).toLocaleLowerCase('fr');
-  return '<button type="button" class="conv mal-conversation-row'+(u?' un':'')+'" data-unread="'+(u?'true':'false')+'" data-search="'+esc(searchable)+'" onclick="openConv(\''+c.o+'\')"><span class="conv-avatar" onclick="event.stopPropagation();viewProf(\''+c.o+'\')" role="button" aria-label="Voir le profil de '+esc(name)+'">'+av(p)+'</span><div class="cb2"><div class="cn"><b>'+esc(name)+(online(p)?'<i class="dot"></i>':'')+'</b><span class="ct">'+ago(c.at)+'</span></div><div class="cm">'+esc(preview)+(u?'<em class="bd2">'+u+'</em>':'')+'</div></div><span class="mal-conversation-chevron" aria-hidden="true">›</span></button>';
+  return '<button type="button" class="conv mal-conversation-row'+(u?' un':'')+'" data-unread="'+(u?'true':'false')+'" data-search="'+esc(searchable)+'" onclick="openConv(\''+c.o+'\')"><span class="conv-avatar" onclick="event.stopPropagation();viewProf(\''+c.o+'\')" role="button" aria-label="Voir le profil de '+esc(name)+'">'+av(p)+'</span><div class="cb2"><div class="cn"><b>'+esc(name)+(online(p)?'<i class="dot"></i>':'')+(u?'<i class="mal-unread-dot" aria-label="Messages non lus"></i>':'')+'</b><span class="ct">'+ago(c.at)+'</span></div><div class="cm">'+esc(preview)+(u?'<em class="bd2">'+u+'</em>':'')+'</div></div><span class="mal-conversation-chevron" aria-hidden="true">›</span></button>';
  }).join(''):chatListLoading?'<div class="mal-chat-empty" role="status"><span>♡</span><b>Chargement de tes conversations…</b><p>Nous vérifions tes messages.</p></div>':chatListLoadError?'<div class="mal-chat-empty" role="alert"><span>!</span><b>Impossible de charger tes conversations</b><p>Vérifie ta connexion puis réessaie.</p><button type="button" class="b1" onclick="loadChat()">Réessayer</button></div>':'<div class="mal-chat-empty"><span>♡</span><b>Vos conversations commencent ici</b><p>Découvre les membres de Malachite et envoie ton premier message.</p><button type="button" class="b1" onclick="go(\'home\')">Découvrir les membres</button></div>';
  var loadMore=chatListHasMore?'<div class="mal-chat-list-more"><button type="button" class="b1" onclick="loadMoreChatList()" '+(chatListLoadMoreBusy?'disabled':'')+'>'+(chatListLoadMoreBusy?'Chargement…':chatListLoadMoreError?'Réessayer':'Charger plus de conversations')+'</button></div>':'';
  var loadError=chatListLoadError&&convs.length?'<div class="mal-chat-empty" role="alert" style="padding:12px">Impossible d’actualiser les conversations. <button type="button" class="b1" onclick="loadChat()">Réessayer</button></div>':'';
