@@ -26,7 +26,7 @@ test('chat media keeps full image visibility, inline video controls and usable a
 });
 
 test('visual refresh advances the installed shell cache', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v311";/);
+  assert.match(worker, /const CACHE = "malachite-static-v312";/);
   assert.ok(app.includes("var mediaClass=m.media_type=='image'?'media-image'"), 'image messages must receive an explicit media class');
   assert.ok(app.includes("m.media_type=='video'?'media-video'"), 'video messages must receive an explicit media class');
   assert.ok(app.includes("m.media_type=='audio'?'media-audio'"), 'audio messages must receive an explicit media class');
@@ -36,4 +36,16 @@ test('visual refresh advances the installed shell cache', () => {
   assert.ok(explicitStyle.includes('.m.media-image') && explicitStyle.includes('.m.media-video'));
   assert.ok(!explicitStyle.includes(':has('), 'new media layout must not depend on :has()');
   assert.ok(worker.includes('./app-core.js?v=20261220-whatsapp-media-viewer-v3'));
+});
+
+\ntest('WhatsApp-inspired bubble refinement is the final chat skin and preserves reduced-motion/mobile rules', () => {
+  const style = html.slice(html.lastIndexOf('<style id="mal-chat-bubble-refinement-v1">'));
+  assert.ok(style.includes('body.mal-chat-mode main#v #msgs>.m.in'));
+  assert.ok(style.includes('body.mal-chat-mode main#v #msgs>.m.out'));
+  assert.ok(style.includes('.mal-chat-profile'));
+  assert.ok(style.includes('.sendbar .send input'));
+  assert.ok(style.includes('@media(max-width:420px)'));
+  assert.ok(style.includes('prefers-reduced-motion:reduce'));
+  assert.ok(!style.includes(':has('), 'the final bubble skin must not rely on :has()');
+  assert.ok(style.indexOf('</style>') > style.indexOf('mal-chat-bubble-refinement-v1'));
 });
