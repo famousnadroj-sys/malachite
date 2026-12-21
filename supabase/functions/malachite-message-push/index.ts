@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
   if (origin && origin !== ORIGIN) return json({ error: "origin_not_allowed" }, 403, origin);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: {
     "Access-Control-Allow-Origin": ORIGIN,
-    "Access-Control-Allow-Headers": "content-type, x-malachite-hook",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-malachite-hook",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400", "Vary": "Origin"
   }});
@@ -63,6 +63,43 @@ Deno.serve(async (req: Request) => {
     body = JSON.parse(raw || "{}");
   } catch { return json({ error: "invalid_json" }, 400, origin); }
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  // Public client actions authenticate the member explicitly because this function
+  // also accepts server-to-server database webhooks without a Supabase JWT.
+  if (body.action === "public-key" || body.action === "subscribe") {
+    const anon = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+    const authorization = req.headers.get("authorization") || "";
+    if (!anon || !/^Bearer\\s+\\S+$/i.test(authorization)) return json({ error: "unauthorized" }, 401, origin);
+    const userClient = createClient(url, anon, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+    const { data: authData, error: authError } = await userClient.auth.getUser();
+    if (authError || !authData?.user) return json({ error: "unauthorized" }, 401, origin);
+    if (body.action === "public-key") {
+      const { data: secrets, error } = await admin.rpc("get_malachite_push_secrets");
+      const publicKey = String(secrets?.malachite_vapid_public || "");
+      if (error || !publicKey) return json({ error: "vapid_public_key_unavailable" }, 503, origin);
+      return json({ publicKey }, 200, origin);
+    }
+    const subscription = body.subscription as any;
+    const endpoint = typeof subscription?.endpoint === "string" ? subscription.endpoint : "";
+    const p256dh = typeof subscription?.keys?.p256dh === "string" ? subscription.keys.p256dh : "";
+    const authKey = typeof subscription?.keys?.auth === "string" ? subscription.keys.auth : "";
+    if (!isAllowedWebPushEndpoint(endpoint)) return json({ error: "unsupported_push_provider" }, 400, origin);
+    if (!p256dh || !authKey || p256dh.length > 256 || authKey.length > 256) return json({ error: "invalid_subscription" }, 400, origin);
+    const label = typeof body.device_label === "string" ? body.device_label.slice(0, 80) : "Appareil";
+    const { error } = await admin.from("message_push_subscriptions").upsert({
+      user_id: authData.user.id, endpoint, p256dh, auth_key: authKey,
+      device_label: label || "Appareil", last_seen_at: new Date().toISOString()
+    }, { onConflict: "endpoint" });
+    if (error) {
+      console.error("Member message push subscription save failed", error.message);
+      return json({ error: "subscription_save_failed" }, 503, origin);
+    }
+    return json({ ok: true, registered: true }, 200, origin);
+  }
+
   const supplied = req.headers.get("x-malachite-hook") || "";
   const { data: secrets, error: secretError } = await admin.rpc("get_malachite_push_secrets");
   const expected = String(secrets?.malachite_push_hook || "");
@@ -98,7 +135,7 @@ Deno.serve(async (req: Request) => {
       await complete();
       return json({ ok: true, sent: 0, skipped: true, reason: "message_push_disabled" }, 200, origin);
     }
-    const { data: subscriptions, error: subscriptionsError } = await admin.from("call_push_subscriptions")
+    const { data: subscriptions, error: subscriptionsError } = await admin.from("message_push_subscriptions")
       .select("id,endpoint,p256dh,auth_key").eq("user_id", message.a);
     if (subscriptionsError) throw new Error("subscriptions_lookup_failed");
     if (!subscriptions?.length) {
