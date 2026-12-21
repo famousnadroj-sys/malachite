@@ -16,6 +16,7 @@
   var toastSeen = Object.create(null);
   var soundEnabled = safeLocalStorage.getItem('mal-notif-sound') !== 'off';
   var vibrationEnabled = safeLocalStorage.getItem('mal-notif-vibration') !== 'off';
+  var messagePushEnabled = false;
   var reducedEffects = safeLocalStorage.getItem('mal-reduced-effects') === 'on';
   var dataSaverEnabled = safeLocalStorage.getItem('mal-data-saver') === 'on';
   window.MAL_DATA_SAVER = dataSaverEnabled;
@@ -36,6 +37,7 @@
       density_scale: displaySettings.density,
       theme_index: Math.max(0, Math.min(9, Number(safeLocalStorage.getItem('cth')) || 0)),
       notif_sound: soundEnabled, notif_vibration: vibrationEnabled,
+      message_push_enabled: messagePushEnabled,
       reduced_effects: reducedEffects, data_saver: dataSaverEnabled
     };
   }
@@ -94,6 +96,7 @@
       if (Number.isFinite(Number(settings.density_scale))) displaySettings.density = Number(settings.density_scale);
       if (typeof settings.notif_sound === 'boolean') soundEnabled = settings.notif_sound;
       if (typeof settings.notif_vibration === 'boolean') vibrationEnabled = settings.notif_vibration;
+      messagePushEnabled = settings.message_push_enabled === true;
       if (typeof settings.reduced_effects === 'boolean') reducedEffects = settings.reduced_effects;
       if (typeof settings.data_saver === 'boolean') dataSaverEnabled = settings.data_saver;
       if (Number.isInteger(Number(settings.theme_index))) {
@@ -105,6 +108,7 @@
       safeLocalStorage.setItem('mal-display-density', String(displaySettings.density));
       safeLocalStorage.setItem('mal-notif-sound', soundEnabled ? 'on' : 'off');
       safeLocalStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
+      safeLocalStorage.setItem('mal-message-push', messagePushEnabled ? 'on' : 'off');
       safeLocalStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
       safeLocalStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
       applyDisplaySettings();
@@ -553,6 +557,9 @@ if (!currentUser() || typeof window.go !== 'function') {
       '<section class="mal-notification-settings mal-settings-group"><h3>Notifications</h3>' +
       '<label><input id="malNotifSound" type="checkbox"' + (soundEnabled ? ' checked' : '') + '> Son des notifications</label>' +
       '<label><input id="malNotifVibration" type="checkbox"' + (vibrationEnabled ? ' checked' : '') + '> Vibration sur cet appareil</label>' +
+      '<label class="mal-message-push-toggle"><input id="malMessagePushEnabled" type="checkbox"' + (messagePushEnabled ? ' checked' : '') + '> Notifications push des nouveaux messages</label>' +
+      '<p class="note">Reçois une alerte sur ton téléphone même lorsque Malachite est fermé. Autorisation du navigateur requise.</p>' +
+      '<p id="malMessagePushStatus" class="note" role="status" aria-live="polite"></p>' +
       '<p class="note">Les notifications restent dans ton historique jusqu’à ce que tu les consultes.</p></section>' +
       '<section class="mal-display-settings mal-settings-group"><h3>Apparence et accessibilité</h3>' +
       '<label for="malDisplayText">Taille des textes et messages <b id="malDisplayTextValue">' + displaySettings.text + '%</b></label>' +
@@ -696,6 +703,40 @@ if (!currentUser() || typeof window.go !== 'function') {
           vibrationEnabled = !!event.target.checked;
           safeLocalStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
           persistAppSettings();
+          return;
+        }
+        if (event.target.id === 'malMessagePushEnabled') {
+          var requested = !!event.target.checked;
+          var pushUser = currentUser();
+          var toggle = event.target;
+          var status = document.getElementById('malMessagePushStatus');
+          if (!pushUser) { toggle.checked = false; return; }
+          if (!requested) {
+            messagePushEnabled = false;
+            safeLocalStorage.setItem('mal-message-push', 'off');
+            if (status) status.textContent = 'Notifications push des messages désactivées sur ce compte.';
+            persistAppSettings();
+            return;
+          }
+          toggle.disabled = true;
+          if (status) status.textContent = 'Activation des notifications sur cet appareil…';
+          Promise.resolve(typeof window.malEnableMessagePush === 'function' ? window.malEnableMessagePush() : false).then(function (enabled) {
+            if (!currentUser() || currentUser().id !== pushUser.id) return;
+            messagePushEnabled = enabled === true;
+            toggle.checked = messagePushEnabled;
+            safeLocalStorage.setItem('mal-message-push', messagePushEnabled ? 'on' : 'off');
+            if (status) status.textContent = messagePushEnabled ? 'Notifications push activées sur cet appareil.' : 'Activation non terminée. Vérifie les autorisations puis réessaie.';
+            if (messagePushEnabled) persistAppSettings();
+          }).catch(function (error) {
+            if (!currentUser() || currentUser().id !== pushUser.id) return;
+            messagePushEnabled = false;
+            toggle.checked = false;
+            safeLocalStorage.setItem('mal-message-push', 'off');
+            if (status) status.textContent = 'Activation impossible : ' + (error && error.message ? error.message : 'réessaie.');
+          }).finally(function () {
+            if (currentUser() && currentUser().id === pushUser.id) toggle.disabled = false;
+          });
+          return;
         }
       });
       backdrop.addEventListener('input', function (event) {
