@@ -26,6 +26,14 @@ test('chat media keeps full image visibility, inline video controls and usable a
 });
 
 test('visual refresh advances the installed shell cache', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v310";/);
+  assert.match(worker, /const CACHE = "malachite-static-v311";/);
+  assert.ok(app.includes("var mediaClass=m.media_type=='image'?'media-image'"), 'image messages must receive an explicit media class');
+  assert.ok(app.includes("m.media_type=='video'?'media-video'"), 'video messages must receive an explicit media class');
+  assert.ok(app.includes("m.media_type=='audio'?'media-audio'"), 'audio messages must receive an explicit media class');
+  assert.ok(app.includes("m.media_type=='document'?'media-document'"), 'document messages must receive an explicit media class');
+  assert.ok(app.includes("(mediaClass?' '+mediaClass:'')"), 'the message wrapper must carry its media class');
+  const explicitStyle = html.slice(html.lastIndexOf('<style id="mal-chat-media-explicit-classes-v1">'));
+  assert.ok(explicitStyle.includes('.m.media-image') && explicitStyle.includes('.m.media-video'));
+  assert.ok(!explicitStyle.includes(':has('), 'new media layout must not depend on :has()');
   assert.ok(worker.includes('./app-core.js?v=20261220-whatsapp-media-viewer-v3'));
 });

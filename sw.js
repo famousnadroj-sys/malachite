@@ -1,7 +1,7 @@
 // v240: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
-const CACHE = "malachite-static-v310";
+const CACHE = "malachite-static-v311";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "./app-core.js?v=20261220-whatsapp-media-viewer-v3", "./malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"];
 async function notifyUpdateProgress(percent,label){
@@ -11,7 +11,7 @@ async function notifyUpdateProgress(percent,label){
  }catch(_){}
 }
 
-// v310: refresh the chat bubble and in-message photo/video/audio presentation.\n// v308: force clients to fetch the current shell and retry failed update checks.
+// v311: classify media message bubbles in the renderer; size them without :has().\n// v308: force clients to fetch the current shell and retry failed update checks.
 // v308 forces clients to fetch the current shell and retry failed update checks.
 // Includes the current chat photo/video presentation in the install-critical shell.
 // Only the critical app shell is downloaded during installation. Other modules are cached
