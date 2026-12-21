@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
   if (origin && origin !== ORIGIN) return json({ error: "origin_not_allowed" }, 403, origin);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: {
     "Access-Control-Allow-Origin": ORIGIN,
-    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-malachite-hook",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-malachite-hook",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400", "Vary": "Origin"
   }});
