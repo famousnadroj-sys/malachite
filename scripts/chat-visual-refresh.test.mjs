@@ -26,7 +26,7 @@ test('chat media keeps full image visibility, inline video controls and usable a
 });
 
 test('visual refresh advances the installed shell cache', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v317";/);
+  assert.match(worker, /const CACHE = "malachite-static-v318";/);
   assert.ok(app.includes("var mediaClass=m.media_type=='image'?'media-image'"), 'image messages must receive an explicit media class');
   assert.ok(app.includes("m.media_type=='video'?'media-video'"), 'video messages must receive an explicit media class');
   assert.ok(app.includes("m.media_type=='audio'?'media-audio'"), 'audio messages must receive an explicit media class');
@@ -39,7 +39,7 @@ test('visual refresh advances the installed shell cache', () => {
 });
 
 test('WhatsApp-inspired bubble refinement is the final chat skin and preserves reduced-motion/mobile rules', () => {
-  const style = html.slice(html.lastIndexOf('<style id="mal-chat-bubble-refinement-v1">'));
+  const style = html.slice(html.lastIndexOf('<style id="mal-chat-bubble-refinement-v3">'));
   assert.ok(style.includes('body.mal-chat-mode main#v #msgs>.m.in'));
   assert.ok(style.includes('body.mal-chat-mode main#v #msgs>.m.out'));
   assert.ok(style.includes('.mal-chat-profile'));
@@ -58,6 +58,6 @@ test('unread inbox indicators stay synchronized when opening and paging the conv
   assert.ok(html.includes('<style id="mal-chat-inbox-indicators-v1">'));
   assert.ok(html.includes('app-core.js?v=20261221-chat-unread-read-watermark-v2'));
   assert.ok(html.includes('nav#nav button .bd'));
-  assert.ok(worker.includes('malachite-static-v317'));
+  assert.ok(worker.includes('malachite-static-v318'));
   assert.ok(worker.includes('app-core.js?v=20261221-chat-unread-read-watermark-v2'));
 });
