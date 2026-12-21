@@ -23,6 +23,8 @@ test('push activation is explicit and account-scoped, using a dedicated message 
   assert.doesNotMatch(push, /malachite-call-push/);
   assert.match(push, /pushManager\.subscribe/);
   assert.match(push, /function \(silent\)/);
+  assert.match(push, /malSyncMessagePushForCurrentUser/);
+  assert.match(app, /malSyncMessagePushForCurrentUser/);
   assert.match(ux, /malMessagePushEnabled/);
   assert.match(ux, /message_push_enabled/);
 });
