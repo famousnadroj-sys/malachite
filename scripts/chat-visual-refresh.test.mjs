@@ -49,3 +49,14 @@ test('WhatsApp-inspired bubble refinement is the final chat skin and preserves r
   assert.ok(!style.includes(':has('), 'the final bubble skin must not rely on :has()');
   assert.ok(style.indexOf('</style>') > style.indexOf('mal-chat-bubble-refinement-v1'));
 });
+
+test('unread inbox indicators stay synchronized when opening and paging the conversation list', () => {
+  assert.ok(app.includes('function malMergeInboxMessages(rows,uid)'));
+  assert.ok(app.includes('malMergeInboxMessages(messageRows,uid);updNav();'));
+  assert.ok(app.includes('malMergeInboxMessages(incoming,uid);updNav();'));
+  assert.ok(app.includes('class="mal-unread-dot"'));
+  assert.ok(html.includes('<style id="mal-chat-inbox-indicators-v1">'));
+  assert.ok(html.includes('nav#nav button .bd'));
+  assert.ok(worker.includes('malachite-static-v313'));
+  assert.ok(worker.includes('app-core.js?v=20261221-chat-unread-inbox-v1'));
+});
