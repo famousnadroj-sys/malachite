@@ -27,6 +27,8 @@ test('push activation is explicit and account-scoped, using a dedicated message 
   assert.match(app, /malSyncMessagePushForCurrentUser/);
   assert.match(ux, /malMessagePushEnabled/);
   assert.match(ux, /message_push_enabled/);
+  assert.match(ux, /malActivateMessagePushFromChat/);
+  assert.match(app, /malChatPushPromptStatus/);
 });
 test('message notifications never expose private message text', () => {
   assert.match(edge, /select\("id,de,a,media_type"\)/);
