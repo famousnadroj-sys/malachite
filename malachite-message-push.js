@@ -25,7 +25,7 @@
       return false;
     }
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-      if (!silent) alert('Ce navigateur ne prend pas en charge les notifications push. Essaie avec Chrome sur Android.');
+      if (!silent) alert('Ce navigateur ne prend pas en charge les notifications push. Sur Android, essaie Chrome ; sur iPhone, installe Malachite sur l’écran d’accueil et autorise les notifications.');
       return false;
     }
     try {
