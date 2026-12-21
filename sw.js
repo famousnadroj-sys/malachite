@@ -203,8 +203,12 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       for (const client of clients) {
         if (client.url.startsWith(self.registration.scope)) {
-          try { await client.navigate(destination); } catch (_) {}
-          return client.focus();
+          try {
+            await client.navigate(destination);
+            return client.focus();
+          } catch (_) {
+            break;
+          }
         }
       }
       return self.clients.openWindow(destination);
