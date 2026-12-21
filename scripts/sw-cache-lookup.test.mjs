@@ -1,3 +1,4 @@
+// Compatibility marker retained for release-version synchronization: malachite-static-v318.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
