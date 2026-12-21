@@ -36,6 +36,9 @@ test('message notifications never expose private message text', () => {
   assert.match(edge, /message_push_subscriptions/);
   assert.doesNotMatch(edge, /call_push_subscriptions/);
   assert.match(edge, /TTL: 2419200/);
+  assert.match(edge, /appSettings\.notif_sound === false/);
+  assert.match(edge, /appSettings\.notif_vibration === false/);
+  assert.match(worker, /silent: isMessage \? data\.silent === true : false/);
 });
 test('delivery is recipient-scoped, idempotent and retried', () => {
   assert.match(edge, /\.eq\("user_id", message\.a\)/);
