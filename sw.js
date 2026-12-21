@@ -1,9 +1,9 @@
 // v240: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
-const CACHE = "malachite-static-v315";
+const CACHE = "malachite-static-v316";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
-const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "./app-core.js?v=20261221-chat-unread-read-watermark-v2", "./malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"];
+const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-message-push.js?v=20261221-message-push-v1", "./malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "./app-core.js?v=20261221-chat-unread-read-watermark-v2", "./malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"];
 async function notifyUpdateProgress(percent,label){
  try{
   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
@@ -216,11 +216,12 @@ self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data.json(); } catch (_) {}
   const isCall = data.type === "incoming_call";
+  const isMessage = data.type === "message";
   if (isCall) console.info("[Malachite SW] incoming-call push event", {hasCallSessionId: !!data.call_session_id, hasCallerTitle: !!data.title});
   event.waitUntil(
     self.registration.showNotification(data.title || "Malachite", {
       timestamp: Date.now(),
-      body: data.body || (isCall ? "Tu reçois un appel. Appuie pour répondre." : "Un nouveau paiement attend ta vérification."),
+      body: data.body || (isCall ? "Tu reçois un appel. Appuie pour répondre." : isMessage ? "Tu as reçu un nouveau message." : "Un nouveau paiement attend ta vérification."),
       icon: "./icons/malachite.svg",
       image: data.image || undefined,
       badge: "./icons/malachite.svg",
@@ -228,10 +229,12 @@ self.addEventListener("push", (event) => {
       renotify: true,
       silent: false,
       requireInteraction: isCall,
-      data: { url: data.url || "./", payment_id: data.payment_id || null, type: data.type || "general", call_session_id: data.call_session_id || null },
+      data: { url: data.url || "./", payment_id: data.payment_id || null, type: data.type || "general", call_session_id: data.call_session_id || null, sender_id: data.sender_id || null, message_id: data.message_id || null },
       actions: isCall
         ? [{ action: "answer", title: "Répondre" }, { action: "reject", title: "Refuser" }]
-        : [{ action: "open", title: "Voir les paiements" }, { action: "dismiss", title: "Plus tard" }],
+        : isMessage
+          ? [{ action: "open", title: "Ouvrir la conversation" }]
+          : [{ action: "open", title: "Voir les paiements" }, { action: "dismiss", title: "Plus tard" }],
       vibrate: isCall ? [500, 200, 500, 200, 500] : [100, 50, 100]
     })
   );
