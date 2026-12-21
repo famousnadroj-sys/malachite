@@ -124,9 +124,7 @@
       // If this account already opted in, reclaim this browser subscription after an account switch.
       if (messagePushEnabled && window.Notification && Notification.permission === 'granted' &&
           typeof window.malEnableMessagePush === 'function') {
-        window.malEnableMessagePush(true).catch(function (error) {
-          console.warn('Synchronisation de l’abonnement push de messages différée', error);
-        });
+        window.malSyncMessagePushForCurrentUser();
       }
       setSettingsSyncStatus('Réglages synchronisés avec ton compte.');
     } catch (error) {
