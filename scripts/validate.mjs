@@ -960,7 +960,8 @@ if (appCoreSource.includes('malNavigationRenderHold') ||
     !navigationGo.includes("var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;") ||
     !navigationGo.includes('if(coalesceRender)draw(true);') ||
     !navigationGo.includes('if(tab===t&&generation===malNavigationGeneration)draw(true);') ||
-    !appCoreSource.includes('Use the server timestamp of messages actually rendered in this conversation.') ||
+    !appCoreSource.includes('Opening a conversation marks every currently synchronized incoming message as read,') ||
+    !appCoreSource.includes('includeLatest(allMsgs);') ||
     !appCoreSource.includes('m.a===me.id&&m.de!==me.id') ||
     !appCoreSource.includes('m.a===me.id&&m.de==o') ||
     !appCoreSource.includes('var failedTab=tab;') ||
