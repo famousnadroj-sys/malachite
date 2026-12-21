@@ -56,6 +56,7 @@ test('unread inbox indicators stay synchronized when opening and paging the conv
   assert.ok(app.includes('malMergeInboxMessages(incoming,uid);updNav();'));
   assert.ok(app.includes('class="mal-unread-dot"'));
   assert.ok(html.includes('<style id="mal-chat-inbox-indicators-v1">'));
+  assert.ok(html.includes('app-core.js?v=20261221-chat-unread-inbox-v1'));
   assert.ok(html.includes('nav#nav button .bd'));
   assert.ok(worker.includes('malachite-static-v313'));
   assert.ok(worker.includes('app-core.js?v=20261221-chat-unread-inbox-v1'));
