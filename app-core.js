@@ -1459,15 +1459,20 @@ function malMergeInboxMessages(rows,uid){
  pollInit=true;
 }
 function markSeen(id){
- // Use the server timestamp of messages actually rendered in this conversation.
- // Device clocks can drift; Date.now() made already-read messages look unread again.
+ // Opening a conversation marks every currently synchronized incoming message as read,
+ // not only the 60 rows rendered in the thread. The inbox cache can contain older
+ // unread rows that are outside the visible message window.
  var latest=0;
- (msgs||[]).forEach(function(m){
-  if(m&&m.de==id&&m.a===me.id&&m.created_at){
-   var stamp=new Date(m.created_at).getTime();
-   if(Number.isFinite(stamp)&&stamp>latest)latest=stamp;
-  }
- });
+ function includeLatest(rows){
+  (rows||[]).forEach(function(m){
+   if(m&&m.de==id&&m.a===me.id&&m.created_at){
+    var stamp=new Date(m.created_at).getTime();
+    if(Number.isFinite(stamp)&&stamp>latest)latest=stamp;
+   }
+  });
+ }
+ includeLatest(msgs);
+ includeLatest(allMsgs);
  if(latest>(Number(seen[id])||0))seen[id]=latest;
  try{localStorage.setItem('seen',JSON.stringify(seen))}catch(e){}
 }
