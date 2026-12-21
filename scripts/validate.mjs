@@ -1337,8 +1337,9 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
     updateServiceWorker.includes('client.navigate(client.url)')) {
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
-if (!updateServiceWorker.includes('malachite-static-v318')) {
-  throw new Error('Static cache version must change when a new release is prepared.');
+if (!/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker) ||
+    !/const CACHE = ["']malachite-static-v319["']/.test(updateServiceWorker)) {
+  throw new Error('Service worker must declare the current static cache version for this release.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
 for (const marker of ['malSwUpdateNotice','reg.waiting.postMessage({type:\'SKIP_WAITING\'})','navigator.serviceWorker.addEventListener(\'controllerchange\'','function schedulePeriodicUpdateCheck()','data.type!==\'MAL_UPDATE_PROGRESS\'','Mise à jour terminée · redémarrage…']) {
