@@ -40,8 +40,9 @@ test('visual refresh advances the installed shell cache', () => {
 
 test('WhatsApp-inspired bubble refinement is the final chat skin and preserves reduced-motion/mobile rules', () => {
   const style = html.slice(html.lastIndexOf('<style id="mal-chat-bubble-refinement-v3">'));
-  assert.ok(style.includes('body.mal-chat-mode #v #msgs .m.in'));
-  assert.ok(style.includes('body.mal-chat-mode #v #msgs .m.out'));
+  assert.ok(style.includes('body.mal-chat-mode #v #msgs>.m.in'));
+  assert.ok(style.includes('body.mal-chat-mode #v #msgs>.m.out'));
+  assert.ok(!/#msgs\s+\.m/.test(style), 'bubble skin must target only direct message children');
   assert.ok(style.includes('.mal-chat-push-prompt'));
   assert.ok(style.includes('media-image') && style.includes('media-video'));
   assert.ok(style.includes('@media(max-width:380px)'));
