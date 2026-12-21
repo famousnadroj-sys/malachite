@@ -59,6 +59,10 @@ jobs:
           node --check malachite-user-experience.js
           node --check malachite-ai.js
           node --check scripts/smoke-deployed-site.mjs
+          node --check calls.js
+          node --check malachite-chat-ui.js
+          node --test scripts/*.test.mjs
+          GITHUB_EVENT_NAME=pull_request node scripts/smoke-live-pages.mjs
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x

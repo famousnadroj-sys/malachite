@@ -1463,6 +1463,8 @@ function updNav(){document.querySelectorAll('nav button').forEach(function(el){v
 function beep(){try{var a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.04;o.start();o.stop(a.currentTime+.12)}catch(e){}}
 function toast(t,b,dest,id){var d=document.createElement('div');d.className='toast';d.innerHTML='<b>'+esc(t)+'</b><span>'+esc(b)+'</span>';d.onclick=function(){d.remove();if(dest=='chat'){open=id||null;go('chat')}else go(dest)};document.body.appendChild(d);setTimeout(function(){d.remove()},5500)}
 function notify(t,b,dest,id){toast(t,b,dest,id);try{if(navigator.vibrate)navigator.vibrate([100,50,100])}catch(e){}if(document.hidden&&'Notification' in window&&Notification.permission=='granted'&&swr)swr.showNotification(t,{body:b,tag:t+b,vibrate:[100,50,100]});beep()}
+// Update progress is meaningful only when an installed app is being replaced, not on first install.
+function malShouldShowUpdateProgress(){return !!(navigator.serviceWorker&&navigator.serviceWorker.controller)}
 var malUpdateState=null;
 function malUpdateProgressUI(percent,label,complete){
  var node=document.getElementById('malUpdateProgressNotice');
@@ -1535,7 +1537,7 @@ function initSW(){
  navigator.serviceWorker.addEventListener('message',function(event){
   var data=event.data||{};
   if(data.type==='MAL_UPDATE_FAILED'){malUpdateState=null;var failedNotice=document.getElementById('malUpdateProgressNotice');if(failedNotice)failedNotice.remove();return;}
-  if(data.type!=='MAL_UPDATE_PROGRESS')return;
+  if(data.type!=='MAL_UPDATE_PROGRESS'||!malShouldShowUpdateProgress())return;
   if(!malUpdateState)malUpdateProgressBegin();
   malUpdateProgressStep(data.percent,data.label);
  });

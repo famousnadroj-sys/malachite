@@ -64,7 +64,7 @@ test("the load event is a safe fallback if DOMContentLoaded was missed", () => {
 test("CDN timeout callbacks cannot bypass the deferred-module ordering gate", () => {
   const ctx = runLoader();
   ctx.cdnScripts[0].onload();
-  ctx.timers.forEach(timer => timer.fn());
+  ctx.timers.filter(timer => timer.ms !== 6000).forEach(timer => timer.fn());
   assert.equal(coreScripts(ctx.appended).length, 0);
 });
 
@@ -73,5 +73,13 @@ test("DOMContentLoaded and load cannot start app-core more than once", () => {
   ctx.cdnScripts[0].onload();
   ctx.domListeners.forEach(fn => fn());
   ctx.loadListeners.forEach(fn => fn());
+  assert.equal(coreScripts(ctx.appended).length, 1);
+});
+
+test("the six-second DOM readiness failsafe starts app-core once the SDK is ready", () => {
+  const ctx = runLoader();
+  ctx.cdnScripts[0].onload();
+  assert.equal(coreScripts(ctx.appended).length, 0);
+  ctx.timers.filter(timer => timer.ms === 6000).forEach(timer => timer.fn());
   assert.equal(coreScripts(ctx.appended).length, 1);
 });
