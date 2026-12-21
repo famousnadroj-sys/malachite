@@ -2298,6 +2298,17 @@ function persistMalView(){
 }
 function restoreMalView(){
  var allowed=['home','match','search','chat','calls','rdv','offres','me','adm'];
+ // Restore a conversation opened from a system push notification after authentication.
+ try{
+  var params=new URLSearchParams(window.location.search||'');
+  var requestedChat=params.get('open_chat');
+  if(me&&requestedChat&&requestedChat!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedChat)){
+   tab='chat';open=requestedChat;
+   try{sessionStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify({uid:me.id,tab:'chat',open:requestedChat}))}catch(e){}
+   try{params.delete('open_chat');var cleanUrl=window.location.pathname+(params.toString()?'?'+params.toString():'')+window.location.hash;window.history.replaceState(window.history.state,'',cleanUrl)}catch(e){}
+   return true;
+  }
+ }catch(e){}
  try{
   var raw=sessionStorage.getItem(MAL_VIEW_STATE_KEY),saved=raw?JSON.parse(raw):null;
   if(saved&&me&&saved.uid===me.id&&allowed.indexOf(saved.tab)>=0){
