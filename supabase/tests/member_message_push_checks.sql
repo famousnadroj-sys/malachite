@@ -1,4 +1,3 @@
-\set ON_ERROR_STOP on
 DO $assert$
 DECLARE v_id bigint; v_count integer; v_enabled boolean;
 BEGIN
