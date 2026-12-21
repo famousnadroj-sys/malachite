@@ -16,6 +16,9 @@
   var toastSeen = Object.create(null);
   var soundEnabled = safeLocalStorage.getItem('mal-notif-sound') !== 'off';
   var vibrationEnabled = safeLocalStorage.getItem('mal-notif-vibration') !== 'off';
+  var messagePushEnabled = false;
+  var messagePushOwnerId = null;
+  var messagePushRevision = 0;
   var reducedEffects = safeLocalStorage.getItem('mal-reduced-effects') === 'on';
   var dataSaverEnabled = safeLocalStorage.getItem('mal-data-saver') === 'on';
   window.MAL_DATA_SAVER = dataSaverEnabled;
@@ -36,6 +39,7 @@
       density_scale: displaySettings.density,
       theme_index: Math.max(0, Math.min(9, Number(safeLocalStorage.getItem('cth')) || 0)),
       notif_sound: soundEnabled, notif_vibration: vibrationEnabled,
+      message_push_enabled: messagePushEnabled,
       reduced_effects: reducedEffects, data_saver: dataSaverEnabled
     };
   }
@@ -81,14 +85,21 @@
     appSettingsLoading = true;
     appSettingsLoadingUserId = user.id;
     var revisionAtStart = appSettingsRevision;
+    var messagePushRevisionAtStart = messagePushRevision;
     setSettingsSyncStatus('Chargement des réglages du compte…');
     try {
       var result = await malBoundedRequest(window.sb.rpc('get_my_app_settings'),10000,'Chargement des réglages');
       if (result && result.error) throw result.error;
       if (!currentUser() || currentUser().id !== user.id) return;
-      // Never overwrite a slider/toggle change made after this request began.
-      if (appSettingsRevision !== revisionAtStart) return;
       var settings = result && result.data && typeof result.data === 'object' ? result.data : {};
+      // Keep the push preference account-scoped, even if another setting changed during this read.
+      if (messagePushRevision === messagePushRevisionAtStart) {
+        messagePushOwnerId = user.id;
+        messagePushEnabled = settings.message_push_enabled === true;
+        safeLocalStorage.setItem('mal-message-push:' + user.id, messagePushEnabled ? 'on' : 'off');
+      }
+      // Never overwrite other slider/toggle changes made after this request began.
+      if (appSettingsRevision !== revisionAtStart) return;
       if (Number.isFinite(Number(settings.text_scale))) displaySettings.text = Number(settings.text_scale);
       if (Number.isFinite(Number(settings.photo_scale))) displaySettings.photos = Number(settings.photo_scale);
       if (Number.isFinite(Number(settings.density_scale))) displaySettings.density = Number(settings.density_scale);
@@ -105,10 +116,16 @@
       safeLocalStorage.setItem('mal-display-density', String(displaySettings.density));
       safeLocalStorage.setItem('mal-notif-sound', soundEnabled ? 'on' : 'off');
       safeLocalStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
+      safeLocalStorage.setItem('mal-message-push:' + user.id, messagePushEnabled ? 'on' : 'off');
       safeLocalStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
       safeLocalStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
       applyDisplaySettings();
       if (inbox.drawer && inbox.tab === 'settings') renderInbox();
+      // If this account already opted in, reclaim this browser subscription after an account switch.
+      if (messagePushEnabled && window.Notification && Notification.permission === 'granted' &&
+          typeof window.malEnableMessagePush === 'function') {
+        window.malSyncMessagePushForCurrentUser();
+      }
       setSettingsSyncStatus('Réglages synchronisés avec ton compte.');
     } catch (error) {
       console.warn('Chargement des réglages synchronisés', error);
@@ -540,6 +557,11 @@ if (!currentUser() || typeof window.go !== 'function') {
   }
 
   function renderSettings() {
+    var activeSettingsUser = currentUser();
+    if (!activeSettingsUser || messagePushOwnerId !== activeSettingsUser.id) {
+      messagePushOwnerId = activeSettingsUser ? activeSettingsUser.id : null;
+      messagePushEnabled = activeSettingsUser ? safeLocalStorage.getItem('mal-message-push:' + activeSettingsUser.id) === 'on' : false;
+    }
     var themes = Array.isArray(window.TH) ? window.TH : [];
     var selectedTheme = Number(window.cth) || 0;
     var themeOptions = themes.map(function (theme, index) {
@@ -553,6 +575,9 @@ if (!currentUser() || typeof window.go !== 'function') {
       '<section class="mal-notification-settings mal-settings-group"><h3>Notifications</h3>' +
       '<label><input id="malNotifSound" type="checkbox"' + (soundEnabled ? ' checked' : '') + '> Son des notifications</label>' +
       '<label><input id="malNotifVibration" type="checkbox"' + (vibrationEnabled ? ' checked' : '') + '> Vibration sur cet appareil</label>' +
+      '<label class="mal-message-push-toggle"><input id="malMessagePushEnabled" type="checkbox"' + (messagePushEnabled ? ' checked' : '') + '> Notifications push des nouveaux messages</label>' +
+      '<p class="note">Reçois une alerte même lorsque Malachite est fermé. Autorisation du navigateur requise ; sur iPhone, Malachite doit être ajouté à l’écran d’accueil.</p>' +
+      '<p id="malMessagePushStatus" class="note" role="status" aria-live="polite"></p>' +
       '<p class="note">Les notifications restent dans ton historique jusqu’à ce que tu les consultes.</p></section>' +
       '<section class="mal-display-settings mal-settings-group"><h3>Apparence et accessibilité</h3>' +
       '<label for="malDisplayText">Taille des textes et messages <b id="malDisplayTextValue">' + displaySettings.text + '%</b></label>' +
@@ -696,6 +721,42 @@ if (!currentUser() || typeof window.go !== 'function') {
           vibrationEnabled = !!event.target.checked;
           safeLocalStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
           persistAppSettings();
+          return;
+        }
+        if (event.target.id === 'malMessagePushEnabled') {
+          var requested = !!event.target.checked;
+          var pushUser = currentUser();
+          var toggle = event.target;
+          var status = document.getElementById('malMessagePushStatus');
+          if (!pushUser) { toggle.checked = false; return; }
+          messagePushOwnerId = pushUser.id;
+          messagePushRevision++;
+          if (!requested) {
+            messagePushEnabled = false;
+            safeLocalStorage.setItem('mal-message-push:' + pushUser.id, 'off');
+            if (status) status.textContent = 'Notifications push des messages désactivées sur ce compte.';
+            persistAppSettings();
+            return;
+          }
+          toggle.disabled = true;
+          if (status) status.textContent = 'Activation des notifications sur cet appareil…';
+          Promise.resolve(typeof window.malEnableMessagePush === 'function' ? window.malEnableMessagePush() : false).then(function (enabled) {
+            if (!currentUser() || currentUser().id !== pushUser.id) return;
+            messagePushEnabled = enabled === true;
+            toggle.checked = messagePushEnabled;
+            safeLocalStorage.setItem('mal-message-push:' + pushUser.id, messagePushEnabled ? 'on' : 'off');
+            if (status) status.textContent = messagePushEnabled ? 'Notifications push activées sur cet appareil.' : 'Activation non terminée. Vérifie les autorisations puis réessaie.';
+            if (messagePushEnabled) persistAppSettings();
+          }).catch(function (error) {
+            if (!currentUser() || currentUser().id !== pushUser.id) return;
+            messagePushEnabled = false;
+            toggle.checked = false;
+            safeLocalStorage.setItem('mal-message-push:' + pushUser.id, 'off');
+            if (status) status.textContent = 'Activation impossible : ' + (error && error.message ? error.message : 'réessaie.');
+          }).finally(function () {
+            if (currentUser() && currentUser().id === pushUser.id) toggle.disabled = false;
+          });
+          return;
         }
       });
       backdrop.addEventListener('input', function (event) {

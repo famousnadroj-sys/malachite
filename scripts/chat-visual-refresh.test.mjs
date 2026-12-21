@@ -26,7 +26,7 @@ test('chat media keeps full image visibility, inline video controls and usable a
 });
 
 test('visual refresh advances the installed shell cache', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v313";/);
+  assert.match(worker, /const CACHE = "malachite-static-v316";/);
   assert.ok(app.includes("var mediaClass=m.media_type=='image'?'media-image'"), 'image messages must receive an explicit media class');
   assert.ok(app.includes("m.media_type=='video'?'media-video'"), 'video messages must receive an explicit media class');
   assert.ok(app.includes("m.media_type=='audio'?'media-audio'"), 'audio messages must receive an explicit media class');
@@ -35,7 +35,7 @@ test('visual refresh advances the installed shell cache', () => {
   const explicitStyle = html.slice(html.lastIndexOf('<style id="mal-chat-media-explicit-classes-v1">'));
   assert.ok(explicitStyle.includes('.m.media-image') && explicitStyle.includes('.m.media-video'));
   assert.ok(!explicitStyle.includes(':has('), 'new media layout must not depend on :has()');
-  assert.ok(worker.includes('./app-core.js?v=20261221-chat-unread-inbox-v1'));
+  assert.ok(worker.includes('./app-core.js?v=20261221-chat-unread-read-watermark-v2'));
 });
 
 test('WhatsApp-inspired bubble refinement is the final chat skin and preserves reduced-motion/mobile rules', () => {
@@ -56,8 +56,8 @@ test('unread inbox indicators stay synchronized when opening and paging the conv
   assert.ok(app.includes('malMergeInboxMessages(incoming,uid);updNav();'));
   assert.ok(app.includes('class="mal-unread-dot"'));
   assert.ok(html.includes('<style id="mal-chat-inbox-indicators-v1">'));
-  assert.ok(html.includes('app-core.js?v=20261221-chat-unread-inbox-v1'));
+  assert.ok(html.includes('app-core.js?v=20261221-chat-unread-read-watermark-v2'));
   assert.ok(html.includes('nav#nav button .bd'));
-  assert.ok(worker.includes('malachite-static-v313'));
-  assert.ok(worker.includes('app-core.js?v=20261221-chat-unread-inbox-v1'));
+  assert.ok(worker.includes('malachite-static-v316'));
+  assert.ok(worker.includes('app-core.js?v=20261221-chat-unread-read-watermark-v2'));
 });

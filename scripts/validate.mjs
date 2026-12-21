@@ -13,6 +13,22 @@ for (const required of ['coalesce(p.profile_private, false) = false', 'not priva
   if (!referralPreviewDefinition.includes(required)) throw new Error('Referral preview must remain limited to public, non-suspended, non-blocked identity fields: ' + required);
 }
 if (/email|telephone|phone|date_naissance|avatar|photo_url/i.test(referralPreviewDefinition)) throw new Error('Referral preview must not expose contact details or private profile fields.');
+const messagePushMigration = fs.readFileSync('supabase/migrations/20261221130000_member_message_push.sql', 'utf8');
+const messagePushFunction = fs.readFileSync('supabase/functions/malachite-message-push/index.ts', 'utf8');
+const messagePushClient = fs.readFileSync('malachite-message-push.js', 'utf8');
+if (!messagePushMigration.includes('trg_enqueue_member_message_push') ||
+    !messagePushMigration.includes('claim_message_push') ||
+    !messagePushMigration.includes('message_push_enabled') ||
+    !messagePushMigration.includes('message_push_subscriptions') ||
+    messagePushMigration.includes('call_push_subscriptions') ||
+    !messagePushFunction.includes('x-malachite-hook') ||
+    !messagePushFunction.includes('message_push_enabled !== true') ||
+    !messagePushFunction.includes('auth.getUser(token)') ||
+    messagePushFunction.includes('call_push_subscriptions') ||
+    messagePushFunction.includes('message.texte') ||
+    !messagePushClient.includes('malachite-message-push')) {
+  throw new Error('Member message push must use isolated authenticated subscriptions, honor account opt-in, avoid message-content leakage, and use an idempotent queue.');
+}
 const html = fs.readFileSync('index.html', 'utf8');
 if (!html.includes('id="mal-public-first-paint"') ||
     !html.includes('Présentation publique de MALACHITE') ||
@@ -1168,7 +1184,7 @@ if (!memberExperience.includes('button.parentNode !== header') ||
 
 if (!html.includes('malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1') ||
     !sw.includes('./malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1') ||
-    !sw.includes('malachite-static-v315')) {
+    !sw.includes('malachite-static-v316')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1321,7 +1337,7 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
     updateServiceWorker.includes('client.navigate(client.url)')) {
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
-if (!updateServiceWorker.includes('malachite-static-v315')) {
+if (!updateServiceWorker.includes('malachite-static-v316')) {
   throw new Error('Static cache version must change when a new release is prepared.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
@@ -1350,7 +1366,7 @@ if (!headMarkup.includes('rel="stylesheet" href="https://fonts.googleapis.com/cs
     headMarkup.includes('rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces')) {
   throw new Error('Optional Google Fonts must remain non-render-blocking with the system-font fallback.');
 }
-if (!serviceWorker.includes('malachite-static-v315')) {
+if (!serviceWorker.includes('malachite-static-v316')) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
@@ -1415,7 +1431,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.120.1/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v315') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes('malachite-static-v316') || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
@@ -1582,7 +1598,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1') ||
-    !sw.includes('malachite-static-v315')) {
+    !sw.includes('malachite-static-v316')) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 

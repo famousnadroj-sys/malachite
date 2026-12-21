@@ -72,6 +72,8 @@ jobs:
           deno check supabase/functions/malachite-ai-manager/index.ts
           deno check supabase/functions/malachite-ai-worker/index.ts
           deno check supabase/functions/malachite-jaas-token/index.ts
+          deno check supabase/functions/malachite-call-push/index.ts
+          deno check supabase/functions/malachite-message-push/index.ts
           deno check supabase/functions/username-login/index.ts
       - name: Test JaaS RSA key diagnostics
         working-directory: production-source
