@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
   if (body.action === "public-key" || body.action === "subscribe") {
     const anon = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
     const authorization = req.headers.get("authorization") || "";
-    if (!anon || !/^Bearer\\s+\\S+$/i.test(authorization)) return json({ error: "unauthorized" }, 401, origin);
+    if (!anon || !/^Bearer\s+\S+$/i.test(authorization)) return json({ error: "unauthorized" }, 401, origin);
     const userClient = createClient(url, anon, {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false }
