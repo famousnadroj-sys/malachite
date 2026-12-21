@@ -61,7 +61,7 @@ RETURNING id AS first_message_id \gset
 DO $queue$
 DECLARE v_claim boolean; v_second_claim boolean; v_requests integer;
 BEGIN
-  IF (SELECT count(*) FROM public.message_push_queue WHERE message_id = :first_message_id) <> 1 THEN
+  IF (SELECT count(*) FROM public.message_push_queue WHERE message_id = 1) <> 1 THEN
     RAISE EXCEPTION 'message insert did not create exactly one queue row';
   END IF;
   IF (SELECT count(*) FROM net.requests) <> 1 THEN
