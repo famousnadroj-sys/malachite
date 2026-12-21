@@ -57,6 +57,7 @@ jobs:
           node --check app-core.js
           node --check sw.js
           node --check malachite-user-experience.js
+          node --check malachite-message-push.js
           node --check malachite-ai.js
           node --check scripts/smoke-deployed-site.mjs
           node --check calls.js
@@ -78,6 +79,7 @@ jobs:
           deno check supabase/functions/malachite-admin-push/index.ts
           deno check supabase/functions/malachite-jaas-token/index.ts
           deno check supabase/functions/malachite-call-push/index.ts
+          deno check supabase/functions/malachite-message-push/index.ts
           deno check supabase/functions/malachite-ad-creative/index.ts
       - name: Smoke-test production and staging Supabase Edge Function security
         env:
