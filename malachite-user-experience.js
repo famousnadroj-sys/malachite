@@ -47,6 +47,33 @@
     var node = document.getElementById('malSettingsSyncStatus');
     if (node) node.textContent = message;
   }
+  window.malMessagePushEnabledForCurrentUser = function () {
+    var user = currentUser();
+    return !!(user && messagePushOwnerId === user.id && messagePushEnabled);
+  };
+  window.malActivateMessagePushFromChat = async function (button) {
+    var user = currentUser();
+    if (!user || typeof window.malEnableMessagePush !== 'function') return false;
+    var status = document.getElementById('malChatPushPromptStatus');
+    if (button) { button.disabled = true; button.textContent = 'Activation…'; }
+    if (status) status.textContent = 'Autorisation du navigateur en cours…';
+    var enabled = false;
+    try { enabled = await window.malEnableMessagePush(false); }
+    catch (error) { if (status) status.textContent = error && error.message ? error.message : 'Activation impossible.'; }
+    if (!currentUser() || currentUser().id !== user.id) return false;
+    messagePushOwnerId = user.id;
+    messagePushEnabled = enabled === true;
+    safeLocalStorage.setItem('mal-message-push:' + user.id, messagePushEnabled ? 'on' : 'off');
+    if (messagePushEnabled) {
+      persistAppSettings();
+      if (status) status.textContent = 'Alertes activées sur cet appareil. Tu seras prévenu des nouveaux messages.';
+      if (button) { button.textContent = '✓ Alertes activées'; button.disabled = true; }
+    } else {
+      if (status && !status.textContent) status.textContent = 'Activation non terminée. Vérifie les autorisations du navigateur puis réessaie.';
+      if (button) { button.textContent = 'Réessayer'; button.disabled = false; }
+    }
+    return messagePushEnabled;
+  };
   function persistAppSettings() {
     var user = currentUser();
     appSettingsRevision++;
