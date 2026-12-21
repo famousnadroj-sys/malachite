@@ -38,7 +38,7 @@ test('visual refresh advances the installed shell cache', () => {
   assert.ok(worker.includes('./app-core.js?v=20261220-whatsapp-media-viewer-v3'));
 });
 
-\ntest('WhatsApp-inspired bubble refinement is the final chat skin and preserves reduced-motion/mobile rules', () => {
+test('WhatsApp-inspired bubble refinement is the final chat skin and preserves reduced-motion/mobile rules', () => {
   const style = html.slice(html.lastIndexOf('<style id="mal-chat-bubble-refinement-v1">'));
   assert.ok(style.includes('body.mal-chat-mode main#v #msgs>.m.in'));
   assert.ok(style.includes('body.mal-chat-mode main#v #msgs>.m.out'));
