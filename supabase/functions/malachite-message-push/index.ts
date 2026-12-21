@@ -159,6 +159,8 @@ Deno.serve(async (req: Request) => {
       type: "message", title: "Malachite · " + senderName, body: bodyText,
       tag: "malachite-message-" + message.de,
       url: "./?open_chat=" + encodeURIComponent(message.de),
+      silent: appSettings.notif_sound === false,
+      vibrate: appSettings.notif_vibration === false ? [] : [100, 50, 100],
       sender_id: message.de, message_id: message.id
     });
     let sent = 0, removed = 0, failed = 0;
