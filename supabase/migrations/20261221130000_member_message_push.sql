@@ -15,7 +15,7 @@ create index if not exists message_push_queue_pending_idx on public.message_push
 create or replace function public.update_my_app_settings(p_settings jsonb)
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $function$
 declare
@@ -47,8 +47,8 @@ begin
   return v_settings;
 end;
 $function$;
-revoke all on function public.update_my_app_settings(jsonb) from public, anon;
-grant execute on function public.update_my_app_settings(jsonb) to authenticated;
+revoke all on function public.update_my_app_settings(jsonb) from public, anon, authenticated;
+grant execute on function public.update_my_app_settings(jsonb) to authenticated, service_role;
 
 create or replace function public.claim_message_push(p_message_id bigint)
 returns boolean language plpgsql security definer set search_path = ''
