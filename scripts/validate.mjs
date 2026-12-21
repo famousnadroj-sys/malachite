@@ -22,7 +22,7 @@ if (!messagePushMigration.includes('trg_enqueue_member_message_push') ||
     !messagePushFunction.includes('x-malachite-hook') ||
     !messagePushFunction.includes('message_push_enabled !== true') ||
     messagePushFunction.includes('message.texte') ||
-    !messagePushClient.includes('malachite-call-push')) {
+    !messagePushClient.includes('malachite-message-push')) {
   throw new Error('Member message push must reuse secured subscriptions, honor account opt-in, avoid message-content leakage, and use an idempotent queue.');
 }
 const html = fs.readFileSync('index.html', 'utf8');
