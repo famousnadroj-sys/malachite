@@ -11,7 +11,7 @@ const migration = readFileSync('supabase/migrations/20261221130000_member_messag
 test('message push notifications extend the existing worker without replacing call notifications', () => {
   assert.match(worker, /const isMessage = data\.type === "message"/);
   assert.match(worker, /Ouvrir la conversation/);
-  assert.match(worker, /malachite-static-v316/);
+  assert.match(worker, /malachite-static-v317/);
   assert.match(worker, /malachite-message-push\.js/);
   assert.match(worker, /incoming_call/);
   assert.match(worker, /catch \(_\) \{\s*break;/);
