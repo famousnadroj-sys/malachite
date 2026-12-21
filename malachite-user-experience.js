@@ -49,7 +49,7 @@
   }
   window.malMessagePushEnabledForCurrentUser = function () {
     var user = currentUser();
-    return !!(user && messagePushOwnerId === user.id && messagePushEnabled);
+    return !!(user && messagePushOwnerId === user.id && messagePushEnabled && window.__malMessagePushReadyUserId === user.id);
   };
   window.malActivateMessagePushFromChat = async function (button) {
     var user = currentUser();
