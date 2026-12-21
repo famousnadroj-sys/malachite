@@ -95,7 +95,7 @@
       // Keep the push preference account-scoped, even if another setting changed during this read.
       if (messagePushRevision === messagePushRevisionAtStart) {
         messagePushOwnerId = user.id;
-        // messagePushEnabled is applied above with its own account-scoped revision guard.
+        messagePushEnabled = settings.message_push_enabled === true;
         safeLocalStorage.setItem('mal-message-push:' + user.id, messagePushEnabled ? 'on' : 'off');
       }
       // Never overwrite other slider/toggle changes made after this request began.
@@ -105,7 +105,6 @@
       if (Number.isFinite(Number(settings.density_scale))) displaySettings.density = Number(settings.density_scale);
       if (typeof settings.notif_sound === 'boolean') soundEnabled = settings.notif_sound;
       if (typeof settings.notif_vibration === 'boolean') vibrationEnabled = settings.notif_vibration;
-      messagePushEnabled = settings.message_push_enabled === true;
       if (typeof settings.reduced_effects === 'boolean') reducedEffects = settings.reduced_effects;
       if (typeof settings.data_saver === 'boolean') dataSaverEnabled = settings.data_saver;
       if (Number.isInteger(Number(settings.theme_index))) {
