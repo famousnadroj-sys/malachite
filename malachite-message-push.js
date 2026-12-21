@@ -18,14 +18,14 @@
     for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
     return bytes;
   }
-  window.malEnableMessagePush = async function () {
+  window.malEnableMessagePush = async function (silent) {
     var userId = currentUserId();
     if (!userId || !window.sb || !window.sb.functions) {
-      alert('Connecte-toi à Malachite avant d’activer les notifications.');
+      if (!silent) alert('Connecte-toi à Malachite avant d’activer les notifications.');
       return false;
     }
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-      alert('Ce navigateur ne prend pas en charge les notifications push. Essaie avec Chrome sur Android.');
+      if (!silent) alert('Ce navigateur ne prend pas en charge les notifications push. Essaie avec Chrome sur Android.');
       return false;
     }
     try {
@@ -33,7 +33,7 @@
       if (permission !== 'granted') permission = await bounded(Notification.requestPermission(), 12000, 'Autorisation des notifications');
       if (!sameUser(userId)) return false;
       if (permission !== 'granted') {
-        alert('Autorise les notifications Malachite dans les paramètres de ton navigateur.');
+        if (!silent) alert('Autorise les notifications Malachite dans les paramètres de ton navigateur.');
         return false;
       }
       var registration = await bounded(navigator.serviceWorker.register('./sw.js'), 12000, 'Enregistrement du Service Worker');
@@ -58,7 +58,7 @@
     } catch (error) {
       if (!sameUser(userId)) return false;
       console.error('Activation des notifications de messages Malachite', error);
-      alert('Activation impossible : ' + (error && error.message ? error.message : 'erreur temporaire') + '. Réessaie après avoir vérifié les autorisations.');
+      if (!silent) alert('Activation impossible : ' + (error && error.message ? error.message : 'erreur temporaire') + '. Réessaie après avoir vérifié les autorisations.');
       return false;
     }
   };
