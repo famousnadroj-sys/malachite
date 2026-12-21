@@ -18,6 +18,24 @@
     for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
     return bytes;
   }
+  var syncPromises = Object.create(null);
+  window.malSyncMessagePushForCurrentUser = async function () {
+    var userId = currentUserId();
+    if (!userId || !window.sb || !window.Notification || Notification.permission !== 'granted') return false;
+    if (syncPromises[userId]) return syncPromises[userId];
+    syncPromises[userId] = (async function () {
+      try {
+        var result = await bounded(window.sb.rpc('get_my_app_settings'), 10000, 'Lecture des réglages push');
+        if (!sameUser(userId) || result.error || !result.data || result.data.message_push_enabled !== true) return false;
+        return await window.malEnableMessagePush(true);
+      } catch (error) {
+        if (sameUser(userId)) console.warn('Synchronisation silencieuse des notifications push différée', error);
+        return false;
+      }
+    })();
+    try { return await syncPromises[userId]; }
+    finally { delete syncPromises[userId]; }
+  };
   window.malEnableMessagePush = async function (silent) {
     var userId = currentUserId();
     if (!userId || !window.sb || !window.sb.functions) {
