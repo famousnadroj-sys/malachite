@@ -17,6 +17,8 @@
   var soundEnabled = safeLocalStorage.getItem('mal-notif-sound') !== 'off';
   var vibrationEnabled = safeLocalStorage.getItem('mal-notif-vibration') !== 'off';
   var messagePushEnabled = false;
+  var messagePushOwnerId = null;
+  var messagePushRevision = 0;
   var reducedEffects = safeLocalStorage.getItem('mal-reduced-effects') === 'on';
   var dataSaverEnabled = safeLocalStorage.getItem('mal-data-saver') === 'on';
   window.MAL_DATA_SAVER = dataSaverEnabled;
@@ -83,14 +85,21 @@
     appSettingsLoading = true;
     appSettingsLoadingUserId = user.id;
     var revisionAtStart = appSettingsRevision;
+    var messagePushRevisionAtStart = messagePushRevision;
     setSettingsSyncStatus('Chargement des réglages du compte…');
     try {
       var result = await malBoundedRequest(window.sb.rpc('get_my_app_settings'),10000,'Chargement des réglages');
       if (result && result.error) throw result.error;
       if (!currentUser() || currentUser().id !== user.id) return;
-      // Never overwrite a slider/toggle change made after this request began.
-      if (appSettingsRevision !== revisionAtStart) return;
       var settings = result && result.data && typeof result.data === 'object' ? result.data : {};
+      // Keep the push preference account-scoped, even if another setting changed during this read.
+      if (messagePushRevision === messagePushRevisionAtStart) {
+        messagePushOwnerId = user.id;
+        // messagePushEnabled is applied above with its own account-scoped revision guard.
+        safeLocalStorage.setItem('mal-message-push:' + user.id, messagePushEnabled ? 'on' : 'off');
+      }
+      // Never overwrite other slider/toggle changes made after this request began.
+      if (appSettingsRevision !== revisionAtStart) return;
       if (Number.isFinite(Number(settings.text_scale))) displaySettings.text = Number(settings.text_scale);
       if (Number.isFinite(Number(settings.photo_scale))) displaySettings.photos = Number(settings.photo_scale);
       if (Number.isFinite(Number(settings.density_scale))) displaySettings.density = Number(settings.density_scale);
@@ -108,7 +117,7 @@
       safeLocalStorage.setItem('mal-display-density', String(displaySettings.density));
       safeLocalStorage.setItem('mal-notif-sound', soundEnabled ? 'on' : 'off');
       safeLocalStorage.setItem('mal-notif-vibration', vibrationEnabled ? 'on' : 'off');
-      safeLocalStorage.setItem('mal-message-push', messagePushEnabled ? 'on' : 'off');
+      safeLocalStorage.setItem('mal-message-push:' + user.id, messagePushEnabled ? 'on' : 'off');
       safeLocalStorage.setItem('mal-reduced-effects', reducedEffects ? 'on' : 'off');
       safeLocalStorage.setItem('mal-data-saver', dataSaverEnabled ? 'on' : 'off');
       applyDisplaySettings();
@@ -544,6 +553,11 @@ if (!currentUser() || typeof window.go !== 'function') {
   }
 
   function renderSettings() {
+    var activeSettingsUser = currentUser();
+    if (!activeSettingsUser || messagePushOwnerId !== activeSettingsUser.id) {
+      messagePushOwnerId = activeSettingsUser ? activeSettingsUser.id : null;
+      messagePushEnabled = activeSettingsUser ? safeLocalStorage.getItem('mal-message-push:' + activeSettingsUser.id) === 'on' : false;
+    }
     var themes = Array.isArray(window.TH) ? window.TH : [];
     var selectedTheme = Number(window.cth) || 0;
     var themeOptions = themes.map(function (theme, index) {
@@ -711,9 +725,11 @@ if (!currentUser() || typeof window.go !== 'function') {
           var toggle = event.target;
           var status = document.getElementById('malMessagePushStatus');
           if (!pushUser) { toggle.checked = false; return; }
+          messagePushOwnerId = pushUser.id;
+          messagePushRevision++;
           if (!requested) {
             messagePushEnabled = false;
-            safeLocalStorage.setItem('mal-message-push', 'off');
+            safeLocalStorage.setItem('mal-message-push:' + pushUser.id, 'off');
             if (status) status.textContent = 'Notifications push des messages désactivées sur ce compte.';
             persistAppSettings();
             return;
@@ -724,7 +740,7 @@ if (!currentUser() || typeof window.go !== 'function') {
             if (!currentUser() || currentUser().id !== pushUser.id) return;
             messagePushEnabled = enabled === true;
             toggle.checked = messagePushEnabled;
-            safeLocalStorage.setItem('mal-message-push', messagePushEnabled ? 'on' : 'off');
+            safeLocalStorage.setItem('mal-message-push:' + pushUser.id, messagePushEnabled ? 'on' : 'off');
             if (status) status.textContent = messagePushEnabled ? 'Notifications push activées sur cet appareil.' : 'Activation non terminée. Vérifie les autorisations puis réessaie.';
             if (messagePushEnabled) persistAppSettings();
           }).catch(function (error) {
