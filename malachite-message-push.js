@@ -40,7 +40,7 @@
       if (!sameUser(userId)) return false;
       await bounded(navigator.serviceWorker.ready, 12000, 'Initialisation du Service Worker');
       if (!sameUser(userId)) return false;
-      var keyResult = await bounded(window.sb.functions.invoke('malachite-call-push', { body: { action: 'public-key' } }), 10000, 'Lecture de la clé push');
+      var keyResult = await bounded(window.sb.functions.invoke('malachite-message-push', { body: { action: 'public-key' } }), 10000, 'Lecture de la clé push');
       if (!sameUser(userId)) return false;
       if (keyResult.error || !keyResult.data || !keyResult.data.publicKey) throw new Error('Clé de notification indisponible.');
       var subscription = await bounded(registration.pushManager.getSubscription(), 8000, 'Lecture de l’abonnement push');
@@ -49,7 +49,7 @@
         userVisibleOnly: true, applicationServerKey: decodeVapid(keyResult.data.publicKey)
       }), 15000, 'Activation des notifications push');
       if (!sameUser(userId)) return false;
-      var saved = await bounded(window.sb.functions.invoke('malachite-call-push', {
+      var saved = await bounded(window.sb.functions.invoke('malachite-message-push', {
         body: { action: 'subscribe', subscription: subscription.toJSON(), device_label: (navigator.userAgent || 'Appareil').slice(0, 80) }
       }), 12000, 'Enregistrement de cet appareil');
       if (!sameUser(userId)) return false;
