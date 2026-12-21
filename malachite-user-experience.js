@@ -753,7 +753,7 @@ if (!currentUser() || typeof window.go !== 'function') {
             if (!currentUser() || currentUser().id !== pushUser.id) return;
             messagePushEnabled = false;
             toggle.checked = false;
-            safeLocalStorage.setItem('mal-message-push', 'off');
+            safeLocalStorage.setItem('mal-message-push:' + pushUser.id, 'off');
             if (status) status.textContent = 'Activation impossible : ' + (error && error.message ? error.message : 'réessaie.');
           }).finally(function () {
             if (currentUser() && currentUser().id === pushUser.id) toggle.disabled = false;
