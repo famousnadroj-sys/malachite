@@ -1,4 +1,20 @@
 -- Secure, durable and idempotent member message push delivery. Reuses existing VAPID secrets and device subscriptions.
+-- Keep message subscriptions separate from call subscriptions so opting into messages never enables call alerts.
+create table if not exists public.message_push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth_key text not null,
+  device_label text not null default 'Appareil',
+  created_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+alter table public.message_push_subscriptions enable row level security;
+revoke all on table public.message_push_subscriptions from public, anon, authenticated;
+grant all on table public.message_push_subscriptions to service_role;
+create index if not exists message_push_subscriptions_user_idx on public.message_push_subscriptions(user_id);
+
 create table if not exists public.message_push_queue (
   message_id bigint primary key references public.messages(id) on delete cascade,
   created_at timestamptz not null default now(),
