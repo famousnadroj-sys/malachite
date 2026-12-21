@@ -32,6 +32,7 @@ test('message notifications never expose private message text', () => {
   assert.doesNotMatch(edge, /message\.texte/);
   assert.match(edge, /message_push_enabled !== true/);
   assert.match(edge, /authData\.user\.id/);
+  assert.match(edge, /auth\.getUser\(token\)/);
   assert.match(edge, /message_push_subscriptions/);
   assert.doesNotMatch(edge, /call_push_subscriptions/);
   assert.match(edge, /TTL: 2419200/);
