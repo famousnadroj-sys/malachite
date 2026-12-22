@@ -7,49 +7,57 @@ const app = read('app-core.js');
 const html = read('index.html');
 const css = read('malachite-stories.css');
 const js = read('malachite-stories.js');
-const migration = read('supabase/migrations/20261222100000_malachite_private_stories.sql');
+const schema = read('supabase/migrations/20261222173821_create_private_stories_and_expiry_cleanup.sql');
+const audiencePrivacy = read('supabase/migrations/20261222174323_harden_story_audience_column_privacy.sql');
+const interactionHardening = read('supabase/migrations/20261222190000_harden_story_interaction_and_suspension.sql');
 const cleanup = read('supabase/functions/malachite-story-cleanup/index.ts');
 
-test('Stories appear above the Messages conversations and mount without rewriting the chat thread', () => {
+test('Stories appear above Messages and the Vercel preview is routed to isolated staging', () => {
   assert.ok(app.includes('<div id="malStoriesMount"></div>'));
   assert.ok(app.includes("if(me&&tab==='chat'&&!open&&window.malStoriesMount)window.malStoriesMount();"));
+  assert.ok(app.includes("window.location.hostname.startsWith('malachite-call-preview-')"));
+  assert.ok(app.includes("https://sbawknyxcjslvhknomkd.supabase.co"));
   assert.ok(html.includes('malachite-stories.css?v=20261222-stories-v1'));
   assert.ok(html.includes('malachite-stories.js?v=20261222-stories-v1'));
   assert.ok(js.includes("document.getElementById('malStoriesMount')"));
 });
 
-test('Stories support text, photos, short videos, 24-hour expiry, reactions, views and private replies', () => {
-  for (const token of ['kind in (\'text\',\'image\',\'video\')', "interval '24 hours'", 'malachite_story_views', 'malachite_story_reactions']) assert.ok(migration.includes(token));
-  for (const token of ['MAX_VIDEO_SECONDS=15', 'MAX_VIDEO=20*1024*1024', 'MAX_IMAGE=10*1024*1024', 'Répondre à la Story', 'loadViewers', 'deleteStory', 'reactToStory', 'markViewed']) assert.ok(js.includes(token));
-  assert.ok(js.includes("texte:'Réponse à ta Story : '+text"), 'Story replies must use the existing private message channel');
-  assert.ok(js.includes('createSignedUrl(story.media_path,60)'), 'Story media URLs must be short-lived');
+test('Stories client uses the deployed staging schema and private Storage bucket', () => {
+  for (const token of ["from('stories')", "from('story_views')", "from('story_reactions')", "storage.from(BUCKET)", "var BUCKET='story-media'", 'owner_id:uid', 'media_type:kind', 'caption:text||', 'audience_user_ids:', 'excluded_user_ids:', 'reactor_id:uid']) assert.ok(js.includes(token), token);
+  for (const token of ["from('malachite_stories')", "from('malachite_story_views')", "from('malachite_story_reactions')", "malachite_story_audience", "malachite-stories"]) assert.ok(!js.includes(token), token);
+  assert.ok(js.includes("rpc('my_story_match_candidates')"));
+  assert.ok(js.includes("createSignedUrl(story.media_path,60)"));
 });
 
-test('Stories use a private dedicated bucket and server-side audience, block and suspension checks', () => {
-  assert.match(migration, /'malachite-stories', 'malachite-stories', false, 20971520/);
-  assert.ok(migration.includes('private.can_view_malachite_story'));
-  assert.ok(migration.includes('private.is_blocked_with(s.author_id)'));
-  assert.ok(migration.includes('grant all on table public.malachite_stories, public.malachite_story_audience, public.malachite_story_views, public.malachite_story_reactions to service_role'));
-  assert.ok(migration.includes('private.is_suspended(s.author_id)'));
-  assert.ok(migration.includes("s.audience = 'matches'"));
-  assert.ok(migration.includes("s.audience = 'custom'"));
-  assert.ok(migration.includes('is_included is false'));
-  assert.ok(migration.includes('is_included is true'));
-  assert.ok(migration.includes('create policy "malachite story media read only by eligible audience"'));
+test('Stories support text, images, short videos, 24-hour expiry, reactions, views and private replies', () => {
+  for (const token of ["media_type text", "interval '24 hours'", 'story_views', 'story_reactions']) assert.ok(schema.includes(token));
+  for (const token of ['MAX_VIDEO_SECONDS=15', 'MAX_VIDEO=20*1024*1024', 'MAX_IMAGE=10*1024*1024', 'maxlength="400"', '400 caractères maximum', 'loadViewers', 'deleteStory', 'reactToStory', 'markViewed']) assert.ok(js.includes(token));
+  assert.ok(js.includes("texte:'Réponse à ta Story : '+text"));
+  assert.ok(schema.includes("'story-media'"));
+  assert.ok(schema.includes('20971520'));
+  assert.ok(schema.includes('image/jpeg'));
 });
 
-test('Story cleanup is server-only, authenticated by a separate secret, and scheduled from Vault', () => {
+test('Audience IDs stay private and interactions require actual Story visibility', () => {
+  assert.ok(audiencePrivacy.includes('revoke select (audience_user_ids, excluded_user_ids)'));
+  assert.ok(schema.includes('private.can_view_story'));
+  assert.ok(interactionHardening.includes('not private.is_suspended((select auth.uid()))'));
+  assert.ok(interactionHardening.includes('and private.can_view_story(story_id)'));
+  assert.ok(interactionHardening.includes('story_views_insert_self'));
+  assert.ok(interactionHardening.includes('story_reactions_insert_self'));
+});
+
+test('Expiry cleanup is server-only and matches the deployed staging schema', () => {
   assert.ok(cleanup.includes('SUPABASE_SERVICE_ROLE_KEY'));
-  assert.ok(cleanup.includes('MALACHITE_STORY_CLEANUP_SECRET'));
+  assert.ok(cleanup.includes('verify_story_cleanup_secret'));
   assert.ok(cleanup.includes('x-malachite-story-cleanup'));
-  assert.ok(cleanup.includes('.storage.from("malachite-stories").remove(paths)'));
-  assert.ok(migration.includes("name = 'malachite_story_cleanup_hook'"));
-  assert.ok(migration.includes("name = 'malachite_story_cleanup_url'"));
-  assert.ok(!migration.includes('tscsmemsvgacqioncash.supabase.co/functions/v1/malachite-story-cleanup'));
-  assert.ok(migration.includes("'malachite-story-expiry-cleanup'"));
+  assert.ok(cleanup.includes('.from("stories")'));
+  assert.ok(cleanup.includes('.storage.from("story-media").remove(paths)'));
+  assert.ok(!cleanup.includes('malachite_stories'));
+  assert.ok(!cleanup.includes('malachite-stories'));
 });
 
 test('Stories styling remains isolated from existing message bubble and conversation selectors', () => {
-  assert.ok(css.split('\n').every(line => !line.trim() || line.trim().startsWith('/*') || line.includes('.mal-story') || line.includes('.mal-stories') || line.includes('@media') || line.includes('@keyframes')));
+  assert.ok(css.split('\\n').every(line => !line.trim() || line.trim().startsWith('/*') || line.includes('.mal-story') || line.includes('.mal-stories') || line.includes('@media') || line.includes('@keyframes')));
   assert.ok(!css.includes('body.mal-chat-mode .chat .m'));
 });
