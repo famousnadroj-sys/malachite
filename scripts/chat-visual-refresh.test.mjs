@@ -55,5 +55,5 @@ test('unread inbox indicators stay synchronized when opening and paging conversa
 
 test('service worker cache is advanced so mobile clients receive the consolidated skin', () => {
   assert.match(worker, /const CACHE = "malachite-static-v322";/);
-  assert.ok(worker.includes('./app-core.js?v=20261222-private-stories-v3'));
+  assert.ok(worker.includes('./app-core.js?v=20261222-inbox-flow-v4'));
 });
