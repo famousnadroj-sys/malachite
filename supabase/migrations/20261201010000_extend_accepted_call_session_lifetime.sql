@@ -55,5 +55,5 @@ begin
   where id=p_id
   returning * into v_session;
   return v_session;
-end
+end;
 $function$;
