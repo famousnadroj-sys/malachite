@@ -1,62 +1,80 @@
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
-function json(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), {
+const json = (body: Record<string, unknown>, status = 200) =>
+  new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
-}
-
-function safeEqual(a: string, b: string) {
-  if (!a || !b || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+
+  const supplied = req.headers.get("x-malachite-story-cleanup") || "";
+  if (supplied.length < 48 || supplied.length > 256) {
+    return json({ error: "unauthorized" }, 401);
+  }
+
   const url = Deno.env.get("SUPABASE_URL") || "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  const expected = Deno.env.get("MALACHITE_STORY_CLEANUP_SECRET") || "";
-  const supplied = req.headers.get("x-malachite-story-cleanup") || "";
-  if (!url || !serviceKey || !expected) return json({ error: "server_configuration_missing" }, 503);
-  if (!safeEqual(supplied, expected)) return json({ error: "invalid_internal_hook" }, 401);
+  if (!url || !serviceKey) return json({ error: "server_configuration_missing" }, 503);
 
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const admin = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data: authorized, error: authError } = await admin.rpc(
+    "verify_story_cleanup_secret",
+    { p_secret: supplied },
+  );
+  if (authError || authorized !== true) return json({ error: "unauthorized" }, 401);
+
   const cutoff = new Date().toISOString();
-  const { data: expired, error: readError } = await admin.from("malachite_stories")
-    .select("id,media_path").lte("expires_at", cutoff).order("expires_at", { ascending: true }).limit(200);
-  if (readError) {
-    console.error("Story expiry query failed", readError.message);
-    return json({ error: "expired_story_lookup_failed" }, 503);
-  }
-  if (!expired?.length) return json({ ok: true, expired: 0, removed_media: 0 });
+  const { data: expired, error: readError } = await admin
+    .from("stories")
+    .select("id,media_path")
+    .lte("expires_at", cutoff)
+    .order("expires_at", { ascending: true })
+    .limit(200);
 
-  const paths = expired.map((row: any) => row.media_path).filter((path: unknown): path is string => typeof path === "string" && path.length > 0);
-  let removedPaths = new Set<string>();
+  if (readError) return json({ error: "expired_story_lookup_failed" }, 503);
+  if (!expired?.length) return json({ ok: true, records_removed: 0, media_objects_removed: 0, remaining_batch: false });
+
+  const paths = expired
+    .filter((row: { media_path: string | null }) => typeof row.media_path === "string" && row.media_path.length > 0)
+    .map((row: { media_path: string }) => row.media_path);
+
+  let storageRemoved = 0;
+  let storageError: string | null = null;
   if (paths.length) {
-    const batch = await admin.storage.from("malachite-stories").remove(paths);
-    if (!batch.error) {
-      // A successful Storage remove response confirms the batch was accepted.
-      for (const path of paths) removedPaths.add(path);
-    } else {
-      console.warn("Story media batch cleanup failed; retrying paths individually", batch.error.message);
-      for (const path of paths) {
-        const single = await admin.storage.from("malachite-stories").remove([path]);
-        if (!single.error) removedPaths.add(path);
-        else console.warn("Story media cleanup deferred", path, single.error.message);
-      }
-    }
+    const { data, error } = await admin.storage.from("story-media").remove(paths);
+    if (error) storageError = error.message;
+    else storageRemoved = Array.isArray(data) ? data.length : paths.length;
   }
 
-  const removable = expired.filter((row: any) => !row.media_path || removedPaths.has(String(row.media_path))).map((row: any) => row.id);
-  if (removable.length) {
-    const { error: deleteError } = await admin.from("malachite_stories").delete().in("id", removable);
-    if (deleteError) {
-      console.error("Expired story row cleanup failed", deleteError.message);
-      return json({ error: "expired_story_delete_failed", media_removed: removedPaths.size }, 503);
-    }
+  const deletableIds = expired
+    .filter((row: { id: string; media_path: string | null }) => !row.media_path || !storageError)
+    .map((row: { id: string }) => row.id);
+
+  let recordsRemoved = 0;
+  if (deletableIds.length) {
+    const { data, error } = await admin
+      .from("stories")
+      .delete()
+      .in("id", deletableIds)
+      .select("id");
+    if (error) return json({
+      error: "expired_story_record_cleanup_failed",
+      storage_removed: storageRemoved,
+    }, 503);
+    recordsRemoved = data?.length || 0;
   }
-  return json({ ok: true, expired: removable.length, removed_media: removedPaths.size, deferred: expired.length - removable.length });
+
+  if (storageError) console.error("Expired Story media cleanup failed", storageError);
+
+  return json({
+    ok: !storageError,
+    records_removed: recordsRemoved,
+    media_objects_removed: storageRemoved,
+    remaining_batch: expired.length === 200,
+  }, storageError ? 503 : 200);
 });
