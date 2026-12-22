@@ -50,7 +50,7 @@ Use at least two real, separate staging accounts for the initial browser test, t
 ## Known validation boundaries
 
 - The 15-second video duration is currently checked in the browser before upload. Storage enforces MIME type and the 20 MB size ceiling but does not inspect media duration. A trusted server-side media probe/transcode step is still required before treating 15 seconds as an unbypassable limit.
-- The cleanup cron successfully deleted a synthetic expired text Story. Actual expired media-object deletion still needs an end-to-end test.
+- The cleanup cron successfully deleted a synthetic expired image Story and its Storage object. Both rows/objects were confirmed absent afterward, and the synthetic Auth user was removed.
 - Staging had no real Auth users at the last audit. Real multi-account browser tests remain outstanding.
 - Automated contract tests are not a substitute for the owner's physical Android and desktop tests.
 
