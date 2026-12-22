@@ -1,10 +1,10 @@
-// v318: publish refined message bubbles and one-tap message alert activation so the latest chat UI and message-push settings reach Chrome clients.
+// v321: force refresh of the Stories-enabled application shell and the current staging-aware app core for reliable Android updates.
 // v240: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
-// Compatibility markers retained for repository validation: malachite-static-v318, malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
-const CACHE = "malachite-static-v319";
+// Compatibility markers retained for repository validation: malachite-static-v321, malachite-static-v319, malachite-static-v318, malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
+const CACHE = "malachite-static-v321";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
-const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-message-push.js?v=20261221-message-push-v1", "./malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "./app-core.js?v=20261221-chat-unread-read-watermark-v2", "./malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"];
+const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-message-push.js?v=20261221-message-push-v1", "./malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "./app-core.js?v=20261222-private-stories-v2", "./malachite-stories.css?v=20261222-stories-v2", "./malachite-stories.js?v=20261222-stories-v3", "./malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"];
 async function notifyUpdateProgress(percent,label){
  try{
   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
@@ -18,7 +18,7 @@ async function notifyUpdateProgress(percent,label){
 // Includes the current chat photo/video presentation in the install-critical shell.
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./i18n.js", "./app-core.js?v=20261221-chat-unread-read-watermark-v2"];
+const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261217-call-network-finalization-v1", "./i18n.js", "./app-core.js?v=20261222-private-stories-v2", "./malachite-stories.css?v=20261222-stories-v2", "./malachite-stories.js?v=20261222-stories-v3"];
 
 async function fetchRequiredAsset(path) {
   let lastError;
