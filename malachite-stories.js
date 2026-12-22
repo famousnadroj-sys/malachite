@@ -3,7 +3,7 @@
  'use strict';
  var BUCKET='story-media', MAX_IMAGE=10*1024*1024, MAX_VIDEO=20*1024*1024, MAX_VIDEO_SECONDS=15;
  var state={uid:null,stories:[],groups:[],seen:{},profiles:{},loading:false,lastLoaded:0,modal:null,viewer:null,refreshTimer:null,timer:null,timerStarted:0,timerDuration:5000,objectUrl:null};
- var reactions=['❤️','😍','😂','🔥','👏','😮'];
+ var reactions=['❤️','😍','😂','🔥','👏','🥰'];
  function currentUser(){return window.me&&window.me.id?window.me:null}
  function client(){return window.sb||null}
  function esc(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
