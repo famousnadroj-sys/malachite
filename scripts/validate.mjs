@@ -1338,10 +1338,10 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
 if (!/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker) ||
-    !/const CACHE = ["']malachite-static-v322["']/.test(updateServiceWorker)) {
+    !/const CACHE = ["']malachite-static-v323["']/.test(updateServiceWorker)) {
   throw new Error('Service worker must declare the current static cache version for this release.');
 }
-if (!updateServiceWorker.includes('malachite-stories.css?v=20261222-stories-creator-v4') || !updateServiceWorker.includes('malachite-stories.js?v=20261222-stories-creator-v4')) {
+if (!updateServiceWorker.includes('malachite-stories.css?v=20261222-editorial-v5') || !updateServiceWorker.includes('malachite-stories.js?v=20261222-stories-creator-v4')) {
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
