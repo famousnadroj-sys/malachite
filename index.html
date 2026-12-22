@@ -841,7 +841,7 @@ nav#nav button .bd{top:-5px!important;right:calc(50% - 22px)!important;min-width
     return !!(root&&root.querySelector(".mal-startup, .mal-startup-screen"));
   }
   function showRecovery(message,force){
-    if(recovered||(!force&&!startupIsStuck()))return;
+    if(recovered||(!force&&!startupIsStuck()&&!document.getElementById("mal-public-first-paint")))return;
     recovered=true;
     var root=document.getElementById("v");
     if(!root)return;
