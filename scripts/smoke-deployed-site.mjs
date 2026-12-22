@@ -61,7 +61,7 @@ const productionAssets = [
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "action: 'checkForUpdates'"],
+  ["malachite-user-experience.js?v=20261222-push-prompt-v2", "action: 'checkForUpdates'"],
   ["sw.js", "malachite-static-v322"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
@@ -70,7 +70,7 @@ const productionAssets = [
   ["malachite-performance.js", "mal-low-power"],
   ["malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()"],
   ["malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "function malAvatarSvg"],
-  ["malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "installFinanceDashboard"],
+  ["malachite-founder-finance.js?v=20261222-push-prompt-v2", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
 const deployedPremiumProfiles = await get("malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)");
@@ -129,7 +129,7 @@ const offerUi = await get("malachite-user-experience.js");
 if (avatarUi.includes("malAiAnalyzePayment") || avatarUi.includes("malAiAutoAnalyzePayments")) {
   throw new Error("The deployed administration UI must not analyze or automatically transfer payment receipt images to external AI.");
 }
-if (!productionHtml.includes("malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1") ||
+if (!productionHtml.includes("malachite-user-experience.js?v=20261222-push-prompt-v2") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("Souscription suspendue") ||
