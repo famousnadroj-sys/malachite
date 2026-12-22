@@ -17,6 +17,7 @@
 - Vercel preview project: `malachite-call-preview`.
 - Vercel preview hosts are explicitly routed to the staging Supabase project. The production GitHub Pages host continues to use production.
 - Vercel Authentication protection is enabled for preview deployments. Visitors must sign in with an account that has access to the Vercel team.
+- PWA static cache is bumped to `malachite-static-v320`; the current app core and Stories CSS/JS are included in both the app and install shells.
 - Vercel password protection is not enabled because it requires a Pro plan.
 - The staging schema, private bucket, RLS, cleanup Edge Function, Vault secrets and five-minute cleanup cron are already installed in the staging project.
 - No production tables, buckets, Edge Functions, secrets, Auth settings or payments were changed.
