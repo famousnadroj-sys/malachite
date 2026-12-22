@@ -51,7 +51,7 @@ begin
     raise exception 'paused_call_rpc_must_not_be_executable_by_client_roles';
   end if;
 end;
-$;
+$$;
 
 begin;
 set local role authenticated;
@@ -68,6 +68,6 @@ begin
     null;
   end;
 end;
-$;
+$$;
 reset role;
 rollback;
