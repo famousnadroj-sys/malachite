@@ -141,3 +141,76 @@
 .mal-story-creator .mal-story-primary{width:100%;min-height:52px;border-radius:16px;background:linear-gradient(110deg,#ec6d9e,#a93b73);color:#fff;font-size:14px;box-shadow:0 9px 24px #a93b7340}
 .mal-story-creator .mal-story-primary span{float:right}
 @media(min-width:681px){.mal-story-creator.mal-story-modal{display:grid;place-items:center;padding:18px}.mal-story-creator .mal-story-dialog{min-height:min(94dvh,900px);height:auto;max-height:94dvh;border:1px solid #ffffff20;border-radius:24px;padding:20px;overflow-y:auto}.mal-story-creator-stage{height:min(42dvh,370px)}}
+
+
+/* MALACHITE 2027 — quiet editorial design system.
+   Visual-only overrides: no application logic, data, or navigation changes. */
+:root{
+ --mal-ink:#2b1c26;--mal-muted:#81717b;--mal-rose:#c83c75;
+ --mal-rose-soft:#fff3f7;--mal-line:#efe3e9;
+ --mal-elevation:0 12px 34px rgba(54,27,42,.055);
+}
+body{color:var(--mal-ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.012em}
+main#v{width:min(100%,760px);margin-inline:auto}
+main#v h1,main#v h2,main#v h3{letter-spacing:-.035em}
+main#v h2{font-size:clamp(20px,4.6vw,25px);line-height:1.2;font-weight:750}
+main#v .card,main#v .box,main#v .plan,main#v .dcard,main#v .wall{
+ border:1px solid var(--mal-line)!important;border-radius:20px!important;
+ box-shadow:var(--mal-elevation)!important
+}
+main#v .card,main#v .box,main#v .plan{padding:16px!important}
+main#v .sub,main#v .note,main#v .rs{line-height:1.55}
+main#v button,main#v .btn{min-height:40px;border-radius:13px;font-weight:650}
+main#v .b1,main#v button.b1{box-shadow:0 6px 16px rgba(191,42,102,.14)!important}
+main#v input,main#v select,main#v textarea{
+ min-height:44px;border-radius:13px!important;background:#fff;
+}
+main#v textarea{line-height:1.55}
+main#v .list{gap:14px}
+main#v .top{gap:13px}
+main#v .nm{letter-spacing:-.025em}
+main#v .chip,main#v .pill{font-weight:600}
+nav#nav{padding:8px 7px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid #eee4e9;background:rgba(255,255,255,.94);box-shadow:0 -8px 28px rgba(45,24,36,.06)}
+nav#nav button{min-height:48px;border-radius:14px;font-weight:650}
+nav#nav button.on{background:#fff0f5;color:#b72e65}
+.mal-chat-list-page{max-width:720px!important;padding:22px 20px 32px!important;gap:17px!important}
+.mal-chat-list-head{padding-bottom:5px!important}
+.mal-chat-list-head h1{font-size:clamp(27px,6vw,34px)!important;font-weight:800!important;letter-spacing:-.055em!important}
+.mal-chat-search{min-height:48px!important;border-radius:16px!important;background:#faf7f9!important}
+.mal-chat-list-filter{min-height:36px!important;padding:8px 15px!important}
+.mal-chat-conversations{gap:2px!important}
+.mal-conversation-row{min-height:88px!important;padding:14px 7px!important;border-radius:16px!important;border-bottom:1px solid #f1e9ed!important}
+.mal-conversation-row .conv-avatar{width:56px!important;height:56px!important;flex-basis:56px!important}
+.mal-conversation-row .cn>b{font-size:15px!important;font-weight:750!important}
+.mal-conversation-row .cm{font-size:12px!important;line-height:1.5!important}
+body.mal-chat-inbox-mode main#v{max-width:none!important}
+body.mal-chat-mode .chtop{padding:10px 8px!important;box-shadow:0 5px 18px rgba(50,24,39,.045)}
+body.mal-chat-mode .chat{gap:10px!important;padding:12px 0 100px!important}
+body.mal-chat-mode .m{max-width:min(82%,520px);padding:10px 14px;border-radius:17px;line-height:1.48}
+body.mal-chat-mode .sendbar{padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.96);backdrop-filter:blur(16px)}
+.mal-stories{border-radius:22px!important;padding:15px 14px 12px!important;background:linear-gradient(145deg,#fff,#fff9fc)!important}
+.mal-story-item{flex-basis:72px!important;width:72px!important}
+.mal-story-ring{width:66px!important;height:66px!important}
+.mal-story-item strong{font-size:11px!important}
+.mal-story-viewer{padding:0!important;background:#09080a!important}
+.mal-story-viewer-card{width:min(100%,520px)!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;border-radius:0!important}
+.mal-story-stage{touch-action:pan-y}
+.mal-story-stage img{user-select:none;-webkit-user-drag:none}
+.mal-story-viewer-nav{pointer-events:none}
+.mal-story-viewer-nav button{pointer-events:auto}
+.mal-story-viewer-footer{padding-inline:14px!important}
+.mal-story-owner-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.mal-story-owner-actions button{min-height:42px;border-radius:999px!important;padding:9px 14px!important}
+.mal-story-viewers-list{max-height:34dvh;overflow:auto;border-radius:18px 18px 0 0}
+@media(min-width:700px){
+ .mal-story-viewer{padding:18px!important}
+ .mal-story-viewer-card{height:min(94dvh,900px)!important;max-height:94dvh!important;border-radius:24px!important}
+}
+@media(max-width:600px){
+ .mal-chat-list-page{padding:18px 17px 30px!important}
+ .mal-conversation-row{min-height:92px!important;padding:15px 5px!important}
+ main#v .card,main#v .box,main#v .plan{padding:14px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ main#v *,nav#nav *,button{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
