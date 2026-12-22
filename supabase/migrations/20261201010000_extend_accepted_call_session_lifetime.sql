@@ -3,7 +3,7 @@ returns public.call_sessions
 language plpgsql
 security definer
 set search_path to ''
-as $
+as $$
 declare
   v_uid uuid := auth.uid();
   v_session public.call_sessions;
@@ -56,4 +56,4 @@ begin
   returning * into v_session;
   return v_session;
 end;
-$;
+$$;
