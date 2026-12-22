@@ -50,8 +50,8 @@ begin
      or has_function_privilege('anon','public.start_call_session(uuid,uuid,text,text,timestamptz)','EXECUTE') then
     raise exception 'paused_call_rpc_must_not_be_executable_by_client_roles';
   end if;
-end
-$$;
+end;
+$;
 
 begin;
 set local role authenticated;
@@ -67,7 +67,7 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end
-$$;
+end;
+$;
 reset role;
 rollback;
