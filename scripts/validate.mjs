@@ -1338,8 +1338,11 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
 if (!/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker) ||
-    !/const CACHE = ["']malachite-static-v319["']/.test(updateServiceWorker)) {
+    !/const CACHE = ["']malachite-static-v320["']/.test(updateServiceWorker)) {
   throw new Error('Service worker must declare the current static cache version for this release.');
+}
+if (!updateServiceWorker.includes('malachite-stories.css?v=20261222-stories-v1') || !updateServiceWorker.includes('malachite-stories.js?v=20261222-stories-v1')) {
+  throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
 for (const marker of ['malSwUpdateNotice','reg.waiting.postMessage({type:\'SKIP_WAITING\'})','navigator.serviceWorker.addEventListener(\'controllerchange\'','function schedulePeriodicUpdateCheck()','data.type!==\'MAL_UPDATE_PROGRESS\'','Mise à jour terminée · redémarrage…']) {
