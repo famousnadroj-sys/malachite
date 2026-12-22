@@ -9,6 +9,6 @@ reset role;
 do $verify$
 begin
  if not exists(select 1 from public.call_sessions where id='f3000000-0000-4000-8000-000000000003' and status='accepted' and expires_at>now()+interval '59 minutes') then raise exception 'accepted_call_window_not_extended'; end if;
-end
+end;
 $verify$;
 rollback;
