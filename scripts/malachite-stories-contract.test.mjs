@@ -9,7 +9,8 @@ const css = read('malachite-stories.css');
 const js = read('malachite-stories.js');
 const schema = read('supabase/migrations/20261222173821_create_private_stories_and_expiry_cleanup.sql');
 const audiencePrivacy = read('supabase/migrations/20261222174323_harden_story_audience_column_privacy.sql');
-const interactionHardening = read('supabase/migrations/20261222190000_harden_story_interaction_and_suspension.sql');
+const interactionHardening = read('supabase/migrations/20261222181509_harden_story_interaction_and_suspension.sql');
+const mediaPathHardening = read('supabase/migrations/20261222181748_harden_story_media_owner_path.sql');
 const cleanup = read('supabase/functions/malachite-story-cleanup/index.ts');
 
 test('Stories appear above Messages and the Vercel preview is routed to isolated staging', () => {
@@ -45,6 +46,8 @@ test('Audience IDs stay private and interactions require actual Story visibility
   assert.ok(interactionHardening.includes('and private.can_view_story(story_id)'));
   assert.ok(interactionHardening.includes('story_views_insert_self'));
   assert.ok(interactionHardening.includes('story_reactions_insert_self'));
+  assert.ok(mediaPathHardening.includes('storage.foldername(objects.name))[1] = s.owner_id::text'));
+  assert.ok(mediaPathHardening.includes('media_path is null'));
 });
 
 test('Expiry cleanup is server-only and matches the deployed staging schema', () => {
