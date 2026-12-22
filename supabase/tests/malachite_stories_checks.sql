@@ -53,6 +53,26 @@ end;
 $blocked$;
 reset role;
 
+-- A suspended mutual match cannot read or interact with a Story.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
+set local role authenticated;
+do $suspended$
+begin
+  if exists(select 1 from public.stories where id='20000000-0000-4000-8000-000000000001') then raise exception 'suspended_member_read_default_story'; end if;
+  begin
+    insert into public.story_views(story_id,viewer_id) values ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000005');
+    raise exception 'suspended_member_recorded_view';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.story_reactions(story_id,reactor_id,emoji) values ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000005','👏');
+    raise exception 'suspended_member_recorded_reaction';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$suspended$;
+reset role;
+
 -- The author can exclude a mutual match from the default audience.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set local role authenticated;
