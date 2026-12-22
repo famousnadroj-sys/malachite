@@ -1,54 +1,62 @@
 # MALACHITE Stories — staging rollout and owner approval
 
-## Scope implemented in this branch
+## Current implementation
 
-- Stories strip appears at the top of the Messages list, above conversations.
-- Own Story tile with a plus action; horizontal member Story row; unseen ring.
-- Text, JPEG, PNG, WebP, MP4 and WebM publishing; 500-character text limit; 10 MB image limit; 15-second video check in the browser and 20 MB video limit.
+- Stories strip is mounted at the top of Messages, above conversations.
+- The owner's Story tile is first and includes the add action; member Stories are arranged horizontally with unseen indicators.
+- Text, JPEG, PNG, WebP, MP4 and WebM publishing; 400-character caption limit; 10 MB image limit; 15-second browser-side video check and 20 MB video limit.
 - Full-screen viewer, progress, previous/next navigation, reactions, private replies through the existing `messages` table, author view list and deletion.
-- Stories expire after 24 hours. A dedicated private bucket and RLS enforce the author/match/custom-audience boundary, mutual blocks and suspension checks.
-- Match audience is the default. Custom audience rows support explicit recipients and exclusions without equating a match with a permanent friendship.
+- Stories expire after 24 hours.
+- The client uses the staging schema: `stories`, `story_views`, `story_reactions`, and the private `story-media` bucket.
+- Audience defaults to mutual Matches. Custom recipients and exclusions are stored in private UUID arrays; ordinary members cannot read those arrays.
+- The custom audience picker obtains only mutual-match IDs through `my_story_match_candidates()`.
 
-## Important rollout boundary
+## Staging environment
 
-This branch prepares the schema and frontend but does not apply any database migration, deploy an Edge Function, configure secrets, publish to GitHub Pages, or change payment configuration. Do not run the migration against production without explicit owner approval.
+- Supabase staging project: `sbawknyxcjslvhknomkd` (`malachite-match-test`).
+- Vercel preview project: `malachite-call-preview`.
+- Vercel preview hosts are explicitly routed to the staging Supabase project. The production GitHub Pages host continues to use production.
+- Vercel Authentication protection is enabled for preview deployments. Visitors must sign in with an account that has access to the Vercel team.
+- Vercel password protection is not enabled because it requires a Pro plan.
+- The staging schema, private bucket, RLS, cleanup Edge Function, Vault secrets and five-minute cleanup cron are already installed in the staging project.
+- No production tables, buckets, Edge Functions, secrets, Auth settings or payments were changed.
 
-## Staging setup required before end-to-end tests
+## Database source files
 
-1. Create/confirm a genuinely isolated staging Supabase project with separate data, storage, secrets and auth users. Do not point the feature preview at production data.
-2. Deploy `supabase/functions/malachite-story-cleanup/index.ts` to that staging project.
-3. Generate a long random secret and configure it as the Edge Function secret `MALACHITE_STORY_CLEANUP_SECRET`.
-4. Store the same value in the staging Vault under `malachite_story_cleanup_hook`, and store the staging project base URL (for example, `https://<staging-project-ref>.supabase.co`) under `malachite_story_cleanup_url`. The migration schedules cleanup only when both Vault values exist; it does not hard-code the production project URL.
-5. Apply `supabase/migrations/20261222100000_malachite_private_stories.sql` to staging only.
-6. Verify that the `malachite-stories` bucket is private, that its MIME/size limits are correct, and that the `malachite-story-expiry-cleanup` cron job is scheduled.
-7. Deploy the feature branch to a private preview that uses only the staging Supabase URL and publishable key.
+- `supabase/migrations/20261222173821_create_private_stories_and_expiry_cleanup.sql`
+- `supabase/migrations/20261222174323_harden_story_audience_column_privacy.sql`
+- `supabase/migrations/20261222190000_harden_story_interaction_and_suspension.sql`
 
-## Acceptance tests
+These migrations describe the isolated staging schema. Do not apply them to production without a separate review, backup/restore readiness check and explicit owner approval.
 
-Use at least four test accounts: author, mutual match, one-sided like and blocked member.
+## Acceptance tests still required
 
-- Confirm the mutual match can view the default Story; one-sided and blocked accounts cannot.
-- Confirm an excluded mutual match cannot view a default Story.
+Use at least two real, separate staging accounts for the initial browser test, then add further accounts for all audience cases.
+
+- Confirm the owner can create a text-only Story.
+- Confirm image and video uploads, preview, signed media access and deletion.
+- Confirm a mutual match can view the default Story.
+- Confirm a one-sided like, blocked account and suspended account cannot view or record a view/reaction.
+- Confirm exclusions prevent a mutual match from viewing.
 - Confirm a custom recipient can view and an unselected account cannot.
-- Confirm an expired Story and its media are not readable, including by its author after expiry.
-- Confirm an unrelated authenticated account cannot read or sign private media URLs.
-- Confirm view records are visible to the author and the individual viewer only.
-- Confirm reactions and Story replies work; replies arrive as private messages in the existing conversation.
-- Confirm photo upload, text-only Story, 15-second video boundary, 20 MB video limit, 24-hour expiry, deletion and reconnect/error handling.
-- Confirm block/unblock, sign-out/account switching and multiple simultaneous accounts do not leak state.
-- Re-run all existing messaging, notification, media and call regression tests on Android Chrome and desktop.
+- Confirm the author can see view records and unrelated members cannot.
+- Confirm reactions and replies work; replies arrive as private messages.
+- Confirm expired Stories disappear and the cleanup job deletes both database records and actual Storage objects.
+- Confirm account switching, sign-out, reconnect/error handling and mobile/desktop layout.
+- Re-run existing messaging, notification, media and call regression tests on Android Chrome and desktop.
 
-## Known validation boundary
+## Known validation boundaries
 
-The 15-second video duration is checked by the browser before upload. Supabase Storage enforces the MIME type and 20 MB file-size ceiling, but does not inspect media duration. A server-side media probe/transcode step is still required if the 15-second duration must be treated as a hard anti-tampering security boundary.
-
-The cleanup job runs every five minutes once the Edge Function and both secrets are configured. Until that configuration is completed, expired Stories are hidden by RLS but their storage objects are not automatically purged.
+- The 15-second video duration is currently checked in the browser before upload. Storage enforces MIME type and the 20 MB size ceiling but does not inspect media duration. A trusted server-side media probe/transcode step is still required before treating 15 seconds as an unbypassable limit.
+- The cleanup cron successfully deleted a synthetic expired text Story. Actual expired media-object deletion still needs an end-to-end test.
+- Staging had no real Auth users at the last audit. Real multi-account browser tests remain outstanding.
+- Automated contract tests are not a substitute for the owner's physical Android and desktop tests.
 
 ## Release process
 
-1. Review and merge the feature PR only after CI passes.
-2. Apply the migration and deploy the Edge Function to staging only.
-3. Test with real separate staging accounts on the owner's Android phone and desktop.
-4. Owner explicitly approves the exact release.
-5. Only then prepare a separate production migration/deployment request and obtain explicit approval before applying it.
-6. Keep a rollback plan; do not drop Story tables or delete stored objects as a rollback shortcut.
+1. Keep this PR in draft until automated checks, source/migration consistency and end-to-end staging tests pass.
+2. Test the preview on the owner's Android phone and desktop using separate staging accounts.
+3. Record and fix any defects, then rerun regression tests.
+4. Obtain the owner's explicit approval for the exact release candidate.
+5. Only then prepare a separate production migration/deployment request. Do not merge or deploy to production as part of staging validation.
+6. Keep a rollback plan; never use dropping tables or deleting media as a rollback shortcut.
