@@ -210,3 +210,19 @@ Les tests CI PostgreSQL 17 du nouveau flux de notifications, les validations Jav
 La livraison réelle sur appareils n'a pas été simulée avec les appareils des membres : chaque membre doit autoriser les notifications et activer l'option de notification des messages sur son appareil. La vérification de l'inscription et de la réception sur plusieurs appareils reste donc un test terrain à effectuer. Aucun compte membre ni abonnement privé n'a été modifié pendant l'audit.
 
 Cette vérification technique ne lève pas les blocages de lancement général déjà listés plus haut. **Verdict reste NO-GO pour le lancement public général.**
+
+
+## Revalidation after private Stories rollout — read-only, 2026-12-22 20:41 UTC
+
+Production project `tscsmemsvgacqioncash` was inspected read-only after the four Stories migrations appeared in the production migration ledger. No SQL was changed, no migration was applied, and no member data was modified.
+
+- The production migration ledger contains all four Stories migrations: `create_private_stories_and_expiry_cleanup`, `harden_story_audience_column_privacy`, `harden_story_interaction_and_suspension`, and `harden_story_media_owner_path`.
+- The three Stories tables have RLS enabled. Live policies restrict Story reads to the audience, creation/deletion to the owner, and view/reaction writes to the signed-in viewer/reactor when the Story is viewable. Suspended users are rejected by the live policy/function path.
+- `private.can_view_story(uuid)` is SECURITY DEFINER with an empty search_path; EXECUTE is denied to anon and allowed to authenticated. `public.my_story_match_candidates()` is denied to anon and allowed to authenticated; `public.verify_story_cleanup_secret(text)` is denied to anon/authenticated and allowed only to service_role.
+- The `story-media` bucket is private. Live storage policies scope uploads/deletes to the owner's folder, block suspended uploads, and authorize reads through the matching Story record. The three Story tables currently contain zero rows; no member Story content was inspected.
+- All 35 public tables have RLS enabled. There are zero anon SELECT table grants and zero anon/authenticated INSERT grants on `public.paiements`. Payment records were not read or changed.
+- Storage now has one public bucket, `malachite-campaign-media`, in addition to private buckets. Its live upload/update/read-metadata policies are admin-only. This is an existing public-media exception and supersedes the earlier 14 December statement that there were zero public buckets; it was not changed during this verification.
+- Security Advisor reports no critical finding and health Advisor reports no findings. Existing targeted warnings remain: leaked-password protection is disabled; one anon-callable referral-preview SECURITY DEFINER function and authenticated-callable application SECURITY DEFINER RPCs remain for their documented per-function behavior. No blanket ACL changes were made.
+- Performance Advisor identifies two informational unindexed foreign keys on the new Story interaction tables (`story_views.viewer_id`, `story_reactions.reactor_id`) and unused indexes. These are recorded for targeted optimization; no schema/index change was made during this read-only release check.
+
+This revalidation is limited to live database exposure, Story RLS/storage/function ACLs, and Advisor checks. It does not clear the previously documented legal, backup-restore, account-deletion, Auth, or full-launch owner signoffs. **Verdict remains NO-GO for general public launch.**
