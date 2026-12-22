@@ -12,8 +12,12 @@ const audiencePrivacy = read('supabase/migrations/20261222174323_harden_story_au
 const interactionHardening = read('supabase/migrations/20261222181509_harden_story_interaction_and_suspension.sql');
 const mediaPathHardening = read('supabase/migrations/20261222181748_harden_story_media_owner_path.sql');
 const cleanup = read('supabase/functions/malachite-story-cleanup/index.ts');
+const sw = read('sw.js');
 
 test('Stories appear above Messages and the Vercel preview is routed to isolated staging', () => {
+  assert.ok(sw.includes('malachite-static-v320'));
+  assert.ok(sw.includes('malachite-stories.css?v=20261222-stories-v1'));
+  assert.ok(sw.includes('malachite-stories.js?v=20261222-stories-v1'));
   assert.ok(app.includes('<div id="malStoriesMount"></div>'));
   assert.ok(app.includes("if(me&&tab==='chat'&&!open&&window.malStoriesMount)window.malStoriesMount();"));
   assert.ok(app.includes("window.location.hostname.startsWith('malachite-call-preview-')"));
