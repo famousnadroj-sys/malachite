@@ -29,6 +29,6 @@ begin
  values(p_id,v_uid,p_callee_id,p_room,p_mode,'pending',p_expires_at)
  returning *;
 end;
-$;
+$$;
 revoke all on function public.start_call_session(uuid,uuid,text,text,timestamptz) from public,anon;
 grant execute on function public.start_call_session(uuid,uuid,text,text,timestamptz) to authenticated;
