@@ -69,4 +69,9 @@
  document.addEventListener('visibilitychange',function(){if(!document.hidden&&currentUser()&&document.getElementById('malStoriesMount')){state.lastLoaded=0;loadStories(true)}});
  document.addEventListener('keydown',function(e){if(!state.viewer)return;if(e.key==='Escape')closeViewer();else if(e.key==='ArrowRight')navigate(1);else if(e.key==='ArrowLeft')navigate(-1)});
  window.addEventListener('malachite:stories-refresh',function(){state.lastLoaded=0;loadStories(true)});
+  // Late-load safety: if the Messages list was rendered before this module finished loading,
+  // mount Stories once its container is already present. Normal renders still use app-core.js.
+  window.setTimeout(function(){
+    if(currentUser()&&document.getElementById('malStoriesMount'))window.malStoriesMount();
+  },0);
 })();
