@@ -803,6 +803,41 @@ nav#nav button .bd{top:-5px!important;right:calc(50% - 22px)!important;min-width
 
 
 
+
+<style id="malachite-inbox-experience-v2">
+/* Messages inbox: compact layout with natural full-page scrolling. */
+body.mal-chat-inbox-mode{height:auto!important;min-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:auto!important}
+body.mal-chat-inbox-mode main#v{position:relative!important;display:block!important;width:100%!important;max-width:none!important;height:auto!important;min-height:100dvh!important;max-height:none!important;margin:0!important;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(76px + env(safe-area-inset-bottom,0px))!important;overflow:visible!important}
+body.mal-chat-inbox-mode>header{display:none!important}
+body.mal-chat-inbox-mode>nav{display:grid!important}
+.mal-chat-list-page{min-height:0!important;height:auto!important;max-width:690px!important;padding:14px 16px 26px!important;gap:12px!important;background:linear-gradient(180deg,#fff 0%,#fffafd 100%)!important}
+.mal-chat-list-head{gap:10px!important;padding:0 0 2px!important}
+.mal-chat-list-head h1{font-size:clamp(23px,5vw,29px)!important;letter-spacing:-.045em!important}
+.mal-chat-list-head p{font-size:12px!important}
+.mal-chat-list-head .ml-auth-kicker{font-size:9px!important}
+.mal-chat-search{min-height:43px!important;border-radius:15px!important;background:#f7f5f7!important}
+.mal-chat-list-filters{padding:1px 0 3px!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+.mal-chat-list-filters::-webkit-scrollbar{display:none}
+.mal-chat-list-filter{padding:7px 13px!important;font-size:11px!important}
+.mal-chat-push-prompt{margin:0!important;padding:10px 12px!important;border-radius:14px!important}
+.mal-chat-conversations{overflow:visible!important;min-height:0!important;gap:0!important}
+.mal-conversation-row{min-height:72px!important;padding:9px 2px!important;gap:11px!important;border-bottom-color:#f3edf1!important;transition:background .18s ease,transform .18s ease}
+.mal-conversation-row:active{background:#fff4f8!important;transform:scale(.992)}
+.mal-conversation-row .conv-avatar{width:48px!important;height:48px!important}
+.mal-conversation-row .cn>b{font-size:14px!important}
+.mal-conversation-row .cm{font-size:11px!important}
+.mal-chat-empty.mal-chat-welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:250px;margin:12px 0 18px;padding:24px 18px;border:1px solid #f2e2e9;border-radius:22px;background:radial-gradient(circle at 50% 0%,#fff0f6,transparent 60%),linear-gradient(145deg,#fff,#fff9fc);box-shadow:0 12px 34px #5a26400b}
+.mal-chat-welcome-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#fbe2ed,#f5efff);color:#c54c80;font-size:27px;margin-bottom:10px}
+.mal-chat-welcome>small{font-size:9px;letter-spacing:.16em;font-weight:800;color:#c04b7b}
+.mal-chat-welcome>b{margin-top:7px;font-size:18px;letter-spacing:-.035em;color:#30232b}
+.mal-chat-welcome>p{max-width:260px;margin:7px 0 14px;font-size:12px;line-height:1.6;color:#877681}
+.mal-chat-welcome>.b1{min-height:42px;padding:0 18px;border-radius:99px;background:linear-gradient(110deg,#d94d87,#a43b70);color:#fff}
+.mal-chat-welcome>.b1 span{margin-left:10px}
+.mal-chat-welcome>em{margin-top:13px;font-size:10px;color:#a18e99}
+.mal-chat-list-more{text-align:center;padding:10px 0 18px}
+.mal-chat-list-more button{border-radius:99px!important;background:#f8edf2!important;color:#a13b6b!important}
+@media(max-width:760px){body.mal-chat-inbox-mode main#v{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}.mal-chat-list-page{padding-left:14px!important;padding-right:14px!important}}
+</style>
 </head>
 <body>
 <script>
@@ -2297,18 +2332,4 @@ body.mal-chat-mode #v #msgs>.dsep{justify-self:center!important;margin:7px auto!
 
 
 
-<style id="mal-messages-scroll-and-layout-v1">
-/* Inbox scrolling: the page itself owns vertical movement; stories and nav own horizontal movement. */
-@media(max-width:760px){
- body:has(.mal-chat-list-page){height:auto!important;min-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain}
- body:has(.mal-chat-list-page) main#v{position:relative!important;height:auto!important;min-height:calc(100dvh - 72px)!important;max-height:none!important;overflow:visible!important;display:block!important;padding:0 0 calc(92px + env(safe-area-inset-bottom,0px))!important}
- body:has(.mal-chat-list-page) .mal-chat-list-page{height:auto!important;min-height:calc(100dvh - 72px)!important;max-height:none!important;overflow:visible!important;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important;touch-action:pan-y}
- body:has(.mal-chat-list-page) .mal-chat-conversations{overflow:visible!important;min-height:0!important}
- body:has(.mal-chat-list-page) .mal-chat-list-filters{overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x!important;-webkit-overflow-scrolling:touch!important}
- body:has(.mal-chat-list-page) .mal-stories-row{overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x!important;-webkit-overflow-scrolling:touch!important}
-}
-@media(min-width:761px){
- body:has(.mal-chat-list-page){overflow-y:auto!important}
- body:has(.mal-chat-list-page) main#v{height:auto!important;min-height:100vh!important;overflow:visible!important}
-}
-</style>
+
