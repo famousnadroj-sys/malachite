@@ -66,8 +66,8 @@
     safeLocalStorage.setItem('mal-message-push:' + user.id, messagePushEnabled ? 'on' : 'off');
     if (messagePushEnabled) {
       persistAppSettings();
-      if (status) status.textContent = 'Alertes activées sur cet appareil. Tu seras prévenu des nouveaux messages.';
-      if (button) { button.textContent = '✓ Alertes activées'; button.disabled = true; }
+      var prompt = button && button.closest ? button.closest('.mal-chat-push-prompt') : document.querySelector('.mal-chat-push-prompt');
+      if (prompt) prompt.remove();
     } else {
       if (status) status.textContent = 'Activation non terminée. Vérifie les autorisations du navigateur puis réessaie.';
       if (button) { button.textContent = 'Réessayer'; button.disabled = false; }
