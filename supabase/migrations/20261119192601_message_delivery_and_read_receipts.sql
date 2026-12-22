@@ -49,4 +49,4 @@ begin
     alter publication supabase_realtime add table public.message_receipts;
   end if;
 end;
-$;
+$$;
