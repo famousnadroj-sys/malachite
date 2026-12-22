@@ -10,5 +10,6 @@ for folder in (Path("supabase/migrations"), Path("supabase/tests")):
             line for line in source.splitlines()
             if not line.lstrip().startswith("\\")
         )
+        print(f"Parsing PostgreSQL SQL: {path}", flush=True)
         parse_sql(sql)
-        print(f"PostgreSQL syntax parsed: {path}")
+        print(f"PostgreSQL syntax parsed: {path}", flush=True)
