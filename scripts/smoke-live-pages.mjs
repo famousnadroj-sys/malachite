@@ -83,7 +83,7 @@ if (isPullRequest) {
       !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
     throw new Error("PR candidate navigation must use one persistent delegated listener and preserve restored-tab behavior.");
   }
-  if (!html.includes("malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1") ||
+  if (!html.includes("malachite-user-experience.js?v=20261222-push-prompt-v2") ||
       !ux.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
       ux.includes("padding-right:112px!important") ||
       !html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
@@ -143,7 +143,7 @@ async function get(path, expected, cacheBust = false) {
 
 const appCoreAsset = "app-core.js?v=20261222-inbox-flow-v4";
 const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
-const financeAsset = "malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1";
+const financeAsset = "malachite-founder-finance.js?v=20261222-push-prompt-v2";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes("./" + premiumProfilesAsset)) throw new Error("Live homepage is not referencing the current premium profile viewer asset.");
 const premiumProfiles = await get(premiumProfilesAsset, "img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}");
@@ -227,7 +227,7 @@ if (!worker.includes('const INSTALL_SHELL = ["./", "./decouvrir.html"') ||
 }
 if (!isPullRequest && (!worker.includes("client.postMessage({") || !worker.includes("malachite-call-notification-action"))) throw new Error("Live service worker is not preserving active call pages for notification actions.");
 if (!isPullRequest) {
-  const ux = await get("malachite-user-experience.js?v=20261217-ai-notification-finance-timeouts-v1", "display:flex!important;align-items:center!important;justify-content:space-between!important");
+  const ux = await get("malachite-user-experience.js?v=20261222-push-prompt-v2", "display:flex!important;align-items:center!important;justify-content:space-between!important");
   if (!ux.includes("action: 'checkForUpdates'") || !ux.includes("window.MalachiteAudio.postMessage") || !ux.includes("malCheckForServiceWorkerUpdate")) {
     throw new Error("Live manual refresh must invoke the native Android update checker when available.");
   }
