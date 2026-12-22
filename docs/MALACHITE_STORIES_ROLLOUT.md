@@ -25,7 +25,8 @@
 
 - `supabase/migrations/20261222173821_create_private_stories_and_expiry_cleanup.sql`
 - `supabase/migrations/20261222174323_harden_story_audience_column_privacy.sql`
-- `supabase/migrations/20261222190000_harden_story_interaction_and_suspension.sql`
+- `supabase/migrations/20261222181509_harden_story_interaction_and_suspension.sql`
+- `supabase/migrations/20261222181748_harden_story_media_owner_path.sql`
 
 These migrations describe the isolated staging schema. Do not apply them to production without a separate review, backup/restore readiness check and explicit owner approval.
 
