@@ -145,7 +145,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           app = Path("_site/app-core.js").read_text(encoding="utf-8")
-          guard = "var malCallPreviewHost=window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/');"
+          guard = "var malCallPreviewHost=(window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/'))||(window.location.hostname==='malachite-call-preview.vercel.app'||(window.location.hostname.startsWith('malachite-call-preview-')&&window.location.hostname.endsWith('.vercel.app')));"
           client = "var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0'"
           if guard not in app or client not in app:
               raise SystemExit("Production app must keep staging credentials exclusively behind the dedicated call-preview hostname.")
