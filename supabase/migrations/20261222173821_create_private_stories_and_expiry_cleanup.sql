@@ -238,4 +238,40 @@ using (
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
 
+
+-- Schedule cleanup only after the three staging/production-specific Vault values exist.
+do $schedule$
+declare
+  v_url text;
+  v_apikey text;
+  v_hook text;
+  v_job_id bigint;
+begin
+  select decrypted_secret into v_url from vault.decrypted_secrets where name='malachite_story_cleanup_url';
+  select decrypted_secret into v_apikey from vault.decrypted_secrets where name='malachite_story_cleanup_apikey';
+  select decrypted_secret into v_hook from vault.decrypted_secrets where name='malachite_story_cleanup_hook';
+  if v_url is not null and v_apikey is not null and v_hook is not null then
+    select jobid into v_job_id from cron.job where jobname='malachite-story-expiry-cleanup';
+    if v_job_id is not null then perform cron.unschedule(v_job_id); end if;
+    perform cron.schedule(
+      'malachite-story-expiry-cleanup',
+      '*/5 * * * *',
+      $job$
+        select net.http_post(
+          url := (select decrypted_secret from vault.decrypted_secrets where name='malachite_story_cleanup_url'),
+          body := jsonb_build_object('scheduled_at', now()),
+          headers := jsonb_build_object(
+            'Content-Type', 'application/json',
+            'apikey', (select decrypted_secret from vault.decrypted_secrets where name='malachite_story_cleanup_apikey'),
+            'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name='malachite_story_cleanup_apikey'),
+            'x-malachite-story-cleanup', (select decrypted_secret from vault.decrypted_secrets where name='malachite_story_cleanup_hook')
+          ),
+          timeout_milliseconds := 20000
+        );
+      $job$
+    );
+  end if;
+end;
+$schedule$;
+
 commit;
