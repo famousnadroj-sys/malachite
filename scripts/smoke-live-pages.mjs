@@ -184,7 +184,7 @@ if (!app.includes("profileListStatus") || !app.includes("membres visibles") || !
 if (!app.includes("var coverRecovery=avatarCover?") || !app.includes("malRefreshAvatar(this,this.dataset.profileId)") || !app.includes("malRefreshProfilePhoto(this,this.dataset.profileId,0)")) throw new Error("Live Découvrir cards must recover expired avatar and profile-photo URLs.");
 const stagingProjectRef = "sbawknyxcjslvhknomkd";
 const stagingPublishableKey = "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5";
-const previewHostGuard = "var malCallPreviewHost=window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/');";
+const previewHostGuard = "var malCallPreviewHost=(window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/'))||(window.location.hostname==='malachite-call-preview.vercel.app'||(window.location.hostname.startsWith('malachite-call-preview-')&&window.location.hostname.endsWith('.vercel.app')));";
 const isolatedPreviewClient = "var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0'";
 if (app.includes(stagingProjectRef) || app.includes(stagingPublishableKey)) {
   if (!app.includes(previewHostGuard) || !app.includes(isolatedPreviewClient) ||
