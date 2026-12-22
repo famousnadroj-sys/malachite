@@ -41,14 +41,14 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $$ SELECT EXISTS (SELECT 1 FROM public.blocages b WHERE (b.user_id = auth.uid() AND b.cible = target) OR (b.user_id = target AND b.cible = auth.uid())) $$;
 CREATE OR REPLACE FUNCTION private.is_suspended(target uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
-AS $ SELECT EXISTS (SELECT 1 FROM public.suspensions s WHERE s.user_id=target) $;
+AS $$ SELECT EXISTS (SELECT 1 FROM public.suspensions s WHERE s.user_id=target) $$;
 
 CREATE OR REPLACE FUNCTION public.is_blocked_with(target uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
-AS $ SELECT private.is_blocked_with(target) $;
+AS $$ SELECT private.is_blocked_with(target) $$;
 CREATE OR REPLACE FUNCTION private.est_match(target uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.avis_match a
     WHERE a.user_id=auth.uid() AND a.autre=target AND a.ok
@@ -57,13 +57,13 @@ AS $
         WHERE b.user_id=target AND b.autre=auth.uid() AND b.ok
       )
   )
-$;
+$$;
 CREATE OR REPLACE FUNCTION public.est_match(target uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
-AS $ SELECT private.est_match(target) $;
+AS $$ SELECT private.est_match(target) $$;
 CREATE OR REPLACE FUNCTION storage.foldername(object_name text)
 RETURNS text[] LANGUAGE sql IMMUTABLE
-AS $ SELECT regexp_split_to_array(object_name, '/') $;
+AS $$ SELECT regexp_split_to_array(object_name, '/') $$;
 
 CREATE TABLE storage.buckets (
   id text PRIMARY KEY,
