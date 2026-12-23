@@ -10,7 +10,7 @@ const liveSmoke = read('scripts/smoke-live-pages.mjs');
 const artifactSmoke = read('scripts/smoke-deployed-site.mjs');
 
 test('editorial stylesheet is applied after all legacy inline styles and cached as the active shell asset', () => {
-  const cssKey = './malachite-stories.css?v=20261223-navigation-v1';
+  const cssKey = './malachite-stories.css?v=20261223-messages-final-v1';
   assert.ok(html.includes(cssKey), 'HTML missing current editorial stylesheet URL');
   assert.ok(worker.includes(cssKey), 'service worker missing current editorial stylesheet URL');
   assert.ok(html.includes('id="malachite-editorial-cascade-v2"'), 'editorial cascade layer is missing');
@@ -19,12 +19,12 @@ test('editorial stylesheet is applied after all legacy inline styles and cached 
 });
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261223-navigation-v1';
+  const appCoreKey = './app-core.js?v=20261223-messages-final-v1';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261223-navigation-v1'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261223-messages-final-v1'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261223-navigation-v1'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261223-messages-final-v1'), 'artifact smoke missing current app-core URL');
   for (const file of [
     './malachite-user-experience.js?v=20261222-push-prompt-v2',
     './malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1'
