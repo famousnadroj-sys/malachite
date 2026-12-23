@@ -34,7 +34,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!productionHtml.includes('app-core.js?v=20261223-navigation-v1') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!productionHtml.includes('malachite-stories.css?v=20261223-inbox-v328') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261223-navigation-v1') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the verified v203 app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -57,6 +57,7 @@ for (const url of [
 if (productionHtml.includes("supabase.min.js")) throw new Error("Production page still references the nonexistent Supabase minified UMD path.");
 
 const productionAssets = [
+  ["malachite-stories.css?v=20261223-inbox-v328", "v328 — inbox fixes"],
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
@@ -199,6 +200,7 @@ if (localSmoke) {
       previewHtml.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
     throw new Error("Production Supabase configuration leaked into the Match preview HTML.");
   }
+  await get("match-preview/malachite-stories.css?v=20261223-inbox-v328", "v328 — inbox fixes");
   const previewCore = await get("match-preview/app-core.js", "sbawknyxcjslvhknomkd.supabase.co");
   if (!previewCore.includes("function matchExperience") ||
       previewCore.includes("tscsmemsvgacqioncash") ||
