@@ -2396,6 +2396,62 @@ body.mal-chat-mode #v #msgs>.dsep{justify-self:center!important;margin:7px auto!
 .mal-chat-push-prompt b{font-size:13px}.mal-chat-push-prompt span,.mal-chat-push-prompt small{font-size:11px;color:#785565;line-height:1.4}
 .mal-chat-push-prompt button{flex:none;min-height:40px;padding:9px 12px;border-radius:999px;background:#d81b60;color:#fff;font-size:12px;font-weight:800}
 @media(max-width:380px){.mal-chat-push-prompt{align-items:flex-start;flex-direction:column}.mal-chat-push-prompt button{width:100%}}
+
+/* FINAL OVERRIDE: keep inbox layout rules after every legacy stylesheet. */
+html,body{height:auto!important;min-height:100%!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important}
+body.mal-chat-inbox-mode{
+ position:static!important;display:block!important;height:auto!important;min-height:100dvh!important;
+ max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
+ touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important;
+}
+body.mal-chat-inbox-mode main#v{
+ position:relative!important;display:block!important;height:auto!important;min-height:0!important;
+ max-height:none!important;overflow:visible!important;touch-action:pan-y!important;
+ padding:8px 0 calc(100px + env(safe-area-inset-bottom,0px))!important;
+}
+body.mal-chat-inbox-mode .mal-chat-list-page,
+body.mal-chat-inbox-mode .mal-chat-conversations{
+ display:flex!important;flex-direction:column!important;width:100%!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
+ overflow:visible!important;touch-action:pan-y!important;overscroll-behavior: auto!important;
+}
+body.mal-chat-inbox-mode .mal-chat-list-page{gap:12px!important;padding:12px 14px 24px!important}
+body.mal-chat-inbox-mode .mal-chat-list-filters{
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:9px!important;
+ width:100%!important;height:auto!important;min-height:42px!important;overflow:visible!important;
+}
+body.mal-chat-inbox-mode .mal-chat-list-filter{
+ display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
+ width:auto!important;min-width:82px!important;height:40px!important;min-height:40px!important;
+ padding:0 16px!important;border:1px solid #d9c2ce!important;border-radius:999px!important;
+ background:#f7edf2!important;color:#563044!important;font-size:13px!important;
+ font-weight:800!important;line-height:1!important;opacity:1!important;visibility:visible!important;
+}
+body.mal-chat-inbox-mode .mal-chat-list-filter.active{
+ background:#c83c75!important;border-color:#c83c75!important;color:#fff!important;
+ box-shadow:0 4px 12px rgba(200,60,117,.2)!important;
+}
+body.mal-chat-inbox-mode .mal-chat-push-prompt{
+ display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;
+ gap:8px 10px!important;width:100%!important;box-sizing:border-box!important;
+ margin:0!important;padding:9px 11px!important;border:1px solid #ead5df!important;
+ border-radius:13px!important;background:#fff8fb!important;box-shadow:none!important;
+}
+body.mal-chat-inbox-mode .mal-chat-push-prompt>div{display:grid!important;gap:2px!important;min-width:0!important}
+body.mal-chat-inbox-mode .mal-chat-push-prompt b{font-size:12px!important;line-height:1.25!important}
+body.mal-chat-inbox-mode .mal-chat-push-prompt span,
+body.mal-chat-inbox-mode .mal-chat-push-prompt small{font-size:10px!important;line-height:1.3!important}
+body.mal-chat-inbox-mode .mal-chat-push-prompt button{
+ display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
+ width:auto!important;max-width:124px!important;min-width:0!important;height:32px!important;min-height:32px!important;
+ padding:0 10px!important;border-radius:999px!important;font-size:10px!important;line-height:1!important;
+ white-space:nowrap!important;box-shadow:none!important;
+}
+@media(max-width:420px){
+ body.mal-chat-inbox-mode .mal-chat-list-page{padding-left:12px!important;padding-right:12px!important}
+ body.mal-chat-inbox-mode .mal-chat-push-prompt{gap:7px!important;padding:8px 9px!important}
+ body.mal-chat-inbox-mode .mal-chat-push-prompt button{max-width:112px!important;font-size:9px!important;padding-inline:8px!important}
+}
 </style>
 
 </body>
