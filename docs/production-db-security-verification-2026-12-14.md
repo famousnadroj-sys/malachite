@@ -243,3 +243,23 @@ A fresh read-only inspection was completed after the Stories RPC migration was a
 This is a read-only schema, privilege, Storage, migration-ledger and advisor verification. It is not legal, recovery, Auth-configuration, or physical-device signoff. The full-launch verdict remains **NO-GO** until the outstanding owner actions listed above are completed.
 
 Audit baseline: commit `6278ec62917551ee076ff9b9cb3a4581072580e2`. No production SQL migration has changed since this fresh audit.
+
+
+## Live database re-verification — 23 December 2026
+
+A fresh read-only verification was performed against production project `tscsmemsvgacqioncash` after migration `20261223210704_add_story_actor_foreign_key_indexes` was applied.
+
+- 35 public tables were found; all 35 have RLS enabled.
+- No public table grants direct SELECT to `anon`.
+- Neither `anon` nor `authenticated` has INSERT on `public.paiements`; payment intake remains closed.
+- The only public Storage bucket is `malachite-campaign-media`, which is the intentionally public bucket for public campaign creative. The other six buckets, including profile photos, chat media, payment receipts and Stories media, are private.
+- All 17 tables flagged by the no-policy informational lint are deny-by-default: RLS is enabled, there are no policies, and neither `anon` nor `authenticated` has direct SELECT. They are private/internal queues, audit, worker, referral or provider-configuration tables; do not add broad policies.
+- All 16 authenticated-executable `SECURITY DEFINER` RPCs inspected have an empty `search_path`; direct EXECUTE is denied to `anon`. They are member/admin application entry points with per-function identity, ownership, match, suspension or admin checks. The advisor warning is not a reason to revoke their authenticated grants.
+- `get_malachite_referrer_preview(uuid)` remains intentionally callable by `anon` for the public referral preview. It returns only `prenom` and `username` for non-private, non-suspended profiles; signed-in callers are additionally checked for suspension and blocks. Do not revoke without replacing the public referral preview flow.
+- The two new Story actor indexes are present in the live catalog.
+
+The Security Advisor still reports leaked-password protection disabled. The connected Supabase project tools available for this maintenance session do not expose the Auth password-security configuration control. An authorized project owner must enable leaked-password protection in Supabase Dashboard → Authentication → Settings → Password Security. This setting remains an owner action; no password or authentication policy was changed here.
+
+The two Story actor indexes are new and currently appear as unused in the short-term index-usage report. This is expected before traffic exercises the new viewer/reactor lookups; do not remove them based on a zero-usage snapshot.
+
+**Verdict: routine maintenance remains technically gated until the Auth leaked-password protection setting is enabled and the updated verification is reviewed. This does not approve a general public launch.**
