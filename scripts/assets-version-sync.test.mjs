@@ -10,7 +10,7 @@ const liveSmoke = read('scripts/smoke-live-pages.mjs');
 const artifactSmoke = read('scripts/smoke-deployed-site.mjs');
 
 test('editorial stylesheet is applied after all legacy inline styles and cached as the active shell asset', () => {
-  const cssKey = './malachite-stories.css?v=20261223-navigation-v1';
+  const cssKey = './malachite-stories.css?v=20261223-inbox-v328';
   assert.ok(html.includes(cssKey), 'HTML missing current editorial stylesheet URL');
   assert.ok(worker.includes(cssKey), 'service worker missing current editorial stylesheet URL');
   assert.ok(html.includes('id="malachite-editorial-cascade-v2"'), 'editorial cascade layer is missing');
@@ -77,7 +77,7 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v327'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v329'), file + ' has a stale release cache marker');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
