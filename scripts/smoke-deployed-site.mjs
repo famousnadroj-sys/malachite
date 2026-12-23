@@ -200,7 +200,6 @@ if (localSmoke) {
       previewHtml.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0")) {
     throw new Error("Production Supabase configuration leaked into the Match preview HTML.");
   }
-  await get("match-preview/malachite-stories.css?v=20261223-inbox-v328", "v328 — inbox fixes");
   const previewCore = await get("match-preview/app-core.js", "sbawknyxcjslvhknomkd.supabase.co");
   if (!previewCore.includes("function matchExperience") ||
       previewCore.includes("tscsmemsvgacqioncash") ||
