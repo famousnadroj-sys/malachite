@@ -9,6 +9,15 @@ const validation = read('scripts/validate.mjs');
 const liveSmoke = read('scripts/smoke-live-pages.mjs');
 const artifactSmoke = read('scripts/smoke-deployed-site.mjs');
 
+test('editorial stylesheet is applied after all legacy inline styles and cached as the active shell asset', () => {
+  const cssKey = './malachite-stories.css?v=20261223-cascade-v1';
+  assert.ok(html.includes(cssKey), 'HTML missing current editorial stylesheet URL');
+  assert.ok(worker.includes(cssKey), 'service worker missing current editorial stylesheet URL');
+  assert.ok(html.includes('id="malachite-editorial-cascade-v2"'), 'editorial cascade layer is missing');
+  assert.ok(html.indexOf('id="malachite-editorial-cascade-v2"') > html.indexOf('id="malachite-quiet-romantic-polish-v1"'), 'editorial layer must follow legacy visual styles');
+  assert.ok(html.indexOf('id="malachite-editorial-cascade-v2"') < html.indexOf('id="mal-chat-unified-v1"'), 'authoritative chat skin must remain last');
+});
+
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
   const appCoreKey = './app-core.js?v=20261222-inbox-flow-v4';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
@@ -68,7 +77,7 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v323'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v324'), file + ' has a stale release cache marker');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
