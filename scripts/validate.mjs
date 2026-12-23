@@ -1338,7 +1338,7 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
 if (!/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker) ||
-    !/const CACHE = ["']malachite-static-v326["']/.test(updateServiceWorker)) {
+    !/const CACHE = ["']malachite-static-v327["']/.test(updateServiceWorker)) {
   throw new Error('Service worker must declare the current static cache version for this release.');
 }
 if (!updateServiceWorker.includes('malachite-stories.css?v=20261223-navigation-v1') || !updateServiceWorker.includes('malachite-stories.js?v=20261222-stories-creator-v4')) {
