@@ -31,7 +31,7 @@ test('Stories client uses the deployed staging schema and private Storage bucket
   for (const token of ["from('stories')", "from('story_views')", "from('story_reactions')", "storage.from(BUCKET)", "var BUCKET='story-media'", 'owner_id:uid', 'media_type:kind', 'caption:text||', 'audience_user_ids:', 'excluded_user_ids:', 'reactor_id:uid']) assert.ok(js.includes(token), token);
   for (const token of ["from('malachite_stories')", "from('malachite_story_views')", "from('malachite_story_reactions')", "malachite_story_audience", "malachite-stories"]) assert.ok(!js.includes(token), token);
   assert.ok(js.includes("rpc('my_story_match_candidates')"));
-  assert.ok(js.includes("createSignedUrl(story.media_path,60)"));
+  assert.ok(js.includes("createSignedUrl(story.media_path,3600)"), 'Story media links must remain valid for a full hour while a viewer is open.');
 });
 
 test('Stories support text, images, short videos, 24-hour expiry, reactions, views and private replies', () => {
