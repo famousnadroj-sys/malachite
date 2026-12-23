@@ -2398,10 +2398,7 @@ body.mal-chat-mode #v #msgs>.dsep{justify-self:center!important;margin:7px auto!
 @media(max-width:380px){.mal-chat-push-prompt{align-items:flex-start;flex-direction:column}.mal-chat-push-prompt button{width:100%}}
 
 /* FINAL OVERRIDE: keep inbox layout rules after every legacy stylesheet. */
-html:has(body.mal-chat-inbox-mode),html:has(body.mal-chat-inbox-mode) body{
- height:auto!important;min-height:100%!important;max-height:none!important;
- overflow-x:hidden!important;overflow-y:auto!important;
-}
+html,body{height:auto!important;min-height:100%!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important}
 body.mal-chat-inbox-mode{
  position:static!important;display:block!important;height:auto!important;min-height:100dvh!important;
  max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
