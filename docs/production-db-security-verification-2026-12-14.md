@@ -226,3 +226,20 @@ Production project `tscsmemsvgacqioncash` was inspected read-only after the four
 - Performance Advisor identifies two informational unindexed foreign keys on the new Story interaction tables (`story_views.viewer_id`, `story_reactions.reactor_id`) and unused indexes. These are recorded for targeted optimization; no schema/index change was made during this read-only release check.
 
 This revalidation is limited to live database exposure, Story RLS/storage/function ACLs, and Advisor checks. It does not clear the previously documented legal, backup-restore, account-deletion, Auth, or full-launch owner signoffs. **Verdict remains NO-GO for general public launch.**
+
+
+## Follow-up read-only production security verification — 2026-12-23
+
+A fresh read-only inspection was completed after the Stories RPC migration was applied to production (migration ledger version `20261223090301`, name `create_story_authenticated_rpc`).
+
+- All 35 tables in the exposed `public` schema have Row Level Security enabled.
+- No `SELECT` table grants on `public` are assigned to `anon`.
+- No `INSERT` grant on `public.paiements` is assigned to `anon` or `authenticated`.
+- The seven Storage buckets consist of six private buckets and one intentionally public campaign-media bucket (`malachite-campaign-media)); the story-media bucket is private.
+- The deployed `public.create_story` RPC is `SECURITY DEFINER`, has a fixed empty search path, checks `auth.uid()` and suspension, validates audience membership and media ownership, and is executable by `authenticated` but not `anon`. The live function signature and grants were read back directly.
+- Supabase security checks completed. Existing warnings remain: leaked-password protection is disabled; one public anonymous referrer-preview SECURITY DEFINER function remains under its previously reviewed narrow behavior; authenticated SECURITY DEFINER RPCs remain subject to per-function review (16 flagged, including the new authenticated-only Stories RPC). These warnings are not treated as a blanket reason to revoke application RPCs.
+- Payment intake remains closed. No payment activation or public product launch was performed.
+
+This is a read-only schema, privilege, Storage, migration-ledger and advisor verification. It is not legal, recovery, Auth-configuration, or physical-device signoff. The full-launch verdict remains **NO-GO** until the outstanding owner actions listed above are completed.
+
+Audit baseline: commit `6278ec62917551ee076ff9b9cb3a4581072580e2`. No production SQL migration has changed since this fresh audit.
