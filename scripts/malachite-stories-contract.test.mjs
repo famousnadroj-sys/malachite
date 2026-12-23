@@ -16,13 +16,13 @@ const sw = read('sw.js');
 
 test('Stories appear above Messages and the Vercel preview is routed to isolated staging', () => {
   assert.ok(sw.includes('malachite-static-v324'));
-  assert.ok(sw.includes('malachite-stories.css?v=20261223-cascade-v1'));
+  assert.ok(sw.includes('malachite-stories.css?v=20261223-navigation-v1'));
   assert.ok(sw.includes('malachite-stories.js?v=20261222-stories-creator-v4'));
   assert.ok(app.includes('<div id="malStoriesMount"><section class="mal-stories"'));
   assert.ok(app.includes("if(me&&tab==='chat'&&!open&&window.malStoriesMount)window.malStoriesMount();"));
   assert.ok(app.includes("window.location.hostname.startsWith('malachite-call-preview-')"));
   assert.ok(app.includes("https://sbawknyxcjslvhknomkd.supabase.co"));
-  assert.ok(html.includes('malachite-stories.css?v=20261223-cascade-v1'));
+  assert.ok(html.includes('malachite-stories.css?v=20261223-navigation-v1'));
   assert.ok(html.includes('malachite-stories.js?v=20261222-stories-creator-v4'));
   assert.ok(js.includes("document.getElementById('malStoriesMount')"));
 });
