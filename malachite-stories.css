@@ -315,3 +315,51 @@ body.mal-chat-inbox-mode .mal-chat-conversations{min-width:0!important;overflow:
  body.mal-chat-inbox-mode .mal-chat-push-prompt>button{max-width:116px!important;padding:6px 8px!important;font-size:9px!important}
  body.mal-chat-inbox-mode .mal-chat-list-filter{min-height:36px!important;padding:7px 14px!important;font-size:12px!important}
 }
+
+
+/* v329 — refined mobile inbox and Story composer */
+@media(max-width:600px){
+ body.mal-chat-inbox-mode main#v{padding-inline:12px!important}
+ body.mal-chat-inbox-mode .mal-chat-list-page{gap:9px!important;padding:10px 10px 24px!important}
+ body.mal-chat-inbox-mode .mal-chat-list-head h1{font-size:25px!important;line-height:1.12!important}
+ body.mal-chat-inbox-mode .mal-chat-list-head{gap:9px!important}
+ body.mal-chat-inbox-mode .mal-chat-search{min-height:44px!important}
+ body.mal-chat-inbox-mode .mal-chat-list-filter{min-height:34px!important;padding:6px 13px!important;font-size:12px!important}
+ body.mal-chat-inbox-mode .mal-conversation-row{min-height:76px!important;padding:10px 5px!important;border-radius:14px!important}
+ body.mal-chat-inbox-mode .mal-conversation-row .conv-avatar{width:48px!important;height:48px!important;flex-basis:48px!important}
+ body.mal-chat-inbox-mode .mal-conversation-row .cn>b{font-size:14px!important}
+ body.mal-chat-inbox-mode .mal-conversation-row .cm{font-size:11px!important}
+ .mal-stories{padding:11px 12px!important;border-radius:17px!important}
+ .mal-stories-head{margin-bottom:8px!important}
+ .mal-stories-head b{font-size:13px!important}
+ .mal-stories-head small{font-size:10px!important}
+ .mal-story-item{flex-basis:64px!important;width:64px!important;min-width:64px!important}
+ .mal-story-own-wrap{flex-basis:68px!important;width:68px!important}
+ .mal-story-own-wrap .mal-story-item{width:68px!important}
+ .mal-story-ring{width:58px!important;height:58px!important}
+ .mal-story-own-wrap .mal-story-add-button{top:37px!important;right:2px!important;width:23px!important;height:23px!important}
+ .mal-story-item strong{font-size:10px!important}
+ .mal-story-view-count{font-size:9px!important}
+ .mal-story-creator .mal-story-dialog{padding:calc(12px + env(safe-area-inset-top,0px)) 15px calc(18px + env(safe-area-inset-bottom,0px))!important}
+ .mal-story-creator-head h2{font-size:21px!important}
+ .mal-story-creator-intro{font-size:11px!important;line-height:1.45!important;margin:8px 0 12px!important}
+ .mal-story-creator-stage{height: min(42dvh,340px)!important;min-height:205px!important;border-radius:17px!important}
+ .mal-story-creator-tools{gap:7px!important;margin:11px 0 8px!important}
+ .mal-story-creator-tools button{min-height:43px!important;border-radius:12px!important}
+ .mal-story-creator #malStoryText{
+   display:block!important;width:100%!important;min-height:66px!important;
+   background:#29212b!important;color:#fff!important;border:1px solid #594451!important;
+   border-radius:13px!important;padding:12px 13px!important;font-size:14px!important;
+   caret-color:#f28ab5!important;box-shadow:none!important
+ }
+ .mal-story-creator #malStoryText::placeholder{color:#c9b8c4!important;opacity:1!important}
+ .mal-story-creator .mal-story-audience{margin-top:10px!important;padding:11px 12px!important}
+ .mal-story-creator .mal-story-actions{margin-top:11px!important;padding-top:8px!important}
+ .mal-story-creator .mal-story-primary{min-height:47px!important;border-radius:14px!important}
+ .mal-story-creator .mal-story-status{font-size:11px!important}
+}
+.mal-story-viewer-head b{font-size:13px!important}
+.mal-story-viewer-head small{font-size:10px!important}
+.mal-story-owner-actions button{font-size:11px!important}
+.mal-story-viewers-list{padding:14px!important}
+.mal-story-viewers-list div{font-size:12px!important}
