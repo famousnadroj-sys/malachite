@@ -145,8 +145,8 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>p{
 body.mal-chat-mode .mal-section-intro,
 body.mal-chat-inbox-mode .mal-section-intro{display:none}
 @media(min-width:700px){
- .mal-section-intro{margin-bottom:22px;padding-bottom:16px}
- .mal-section-intro>p{font-size:14px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro{margin-bottom:22px;padding-bottom:16px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>p{font-size:14px}
 }
 
 
@@ -437,13 +437,13 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav{
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button{
  border-radius:12px;
 }
-.mal-section-intro{
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro{
  gap:6px;margin-bottom:17px;padding:3px 1px 13px;
 }
-.mal-section-intro>span{
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>span{
  font-size:10px;letter-spacing:.16em;font-weight:760;
 }
-.mal-section-intro>p{
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>p{
  max-width:44rem;font-size:13px;line-height:1.62!important;
 }
 @media(max-width:600px){
