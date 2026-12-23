@@ -54,6 +54,18 @@ test('unread inbox indicators stay synchronized when opening and paging conversa
 });
 
 test('service worker cache is advanced so mobile clients receive the consolidated skin', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v324";/);
-  assert.ok(worker.includes('./app-core.js?v=20261222-inbox-flow-v4'));
+  assert.match(worker, /const CACHE = "malachite-static-v325";/);
+  assert.ok(worker.includes('./app-core.js?v=20261223-navigation-v1'));
+});
+
+test('navigation fits narrow mobile screens and each main tab has a short guide', () => {
+  const css = readFileSync('malachite-stories.css', 'utf8');
+  assert.ok(css.includes('nav#nav{'));
+  assert.ok(css.includes('overflow-x:hidden!important'));
+  assert.ok(css.includes('flex:1 1 0!important'));
+  assert.ok(css.includes('.mal-section-intro'));
+  assert.ok(app.includes('function malSectionIntro(key)'));
+  for (const key of ['home','match','search','chat','calls','rdv','offres','me','adm']) {
+    assert.ok(app.includes(key+':['), 'missing section guide: '+key);
+  }
 });
