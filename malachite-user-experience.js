@@ -1061,15 +1061,15 @@ if (!currentUser() || typeof window.go !== 'function') {
       '</h2><p>' + (offerPage === 1 ? 'Des avantages simples, sans texte inutile.' : offerPage === 2 ? 'Les différences essentielles entre les offres.' : 'Envoie ton paiement et conserve ta référence.') + '</p></div></div>';
     var body = '';
     if (offerPage === 1) {
-      var premiumPriceLabel = premiumActive ? 'Déjà actif' : paymentsEnabled ? '2 USD / 30 jours' : '2 USD / 30 jours · suspendu';
-      var premiumCopy = paymentsEnabled ? 'Tout inclus pendant 30 jours : messages sans quota, rendez-vous illimités, appels audio et vidéo illimités, Boost, Malachite Rencontre et Spotlight, sans achat supplémentaire.' : 'Tout inclus pendant 30 jours : messages sans quota, rendez-vous illimités, appels audio et vidéo illimités, Boost, Malachite Rencontre et Spotlight, sans achat supplémentaire. Les nouvelles souscriptions restent suspendues. Ne transfère aucun argent.';
-      var boostPriceLabel = '0,40 USD / 30 jours';
+      var premiumPriceLabel = premiumActive ? 'Déjà actif' : paymentsEnabled ? '2 USD / 30 jours' : 'Souscription suspendue';
+      var premiumCopy = paymentsEnabled ? 'Tout inclus pendant 30 jours : messages sans quota, rendez-vous illimités, appels audio et vidéo illimités, Boost, Malachite Rencontre et Spotlight, sans achat supplémentaire.' : 'Les nouvelles souscriptions et les renouvellements sont temporairement fermés. Les avantages déjà actifs restent valables jusqu’à leur expiration. Ne transfère aucun argent.';
+      var boostPriceLabel = paymentsEnabled ? '0,40 USD / 30 jours' : 'Indisponible temporairement';
       var boostCopy = paymentsEnabled ? 'Ton profil remonte en priorité dans Découvrir.' : 'Option temporairement suspendue. Incluse avec Premium actif. Ne transfère aucun argent.';
       var callPassCard = premiumActive
         ? '<article class="mal-offer-card"><h3>Appels audio et vidéo</h3><p>Déjà inclus dans ton Premium actif.</p></article>'
         : paymentsEnabled
           ? '<article class="mal-offer-card"><h3>Pass Appels <span class="price">1 USD / 7 jours</span></h3><p>Appels audio et vidéo avec tes matchs pendant 7 jours.</p></article>'
-          : '<article class="mal-offer-card"><h3>Pass Appels · 1 USD / 7 jours</h3><p>Option temporairement suspendue. Les appels sont inclus sans limite avec Premium actif. Ne transfère aucun argent.</p></article>';
+          : '<article class="mal-offer-card"><h3>Pass Appels indisponible</h3><p>Les appels sont inclus sans limite avec Premium actif. Aucun Pass Appels ne peut être acheté pour le moment.</p></article>';
       body = '<div class="mal-offer-grid">' +
         '<article class="mal-offer-card"><h3>Gratuit <span class="price">0 USD</span></h3><p>Découvrir, aimer et discuter avec tes matchs.</p></article>' +
         '<article class="mal-offer-card featured"><h3>Premium <span class="price">' + premiumPriceLabel + '</span></h3><p>' + premiumCopy + '</p></article>' +
@@ -1085,7 +1085,7 @@ if (!currentUser() || typeof window.go !== 'function') {
         '<tr><td>Boost de visibilité</td><td>Option payante</td><td class="yes">Inclus</td></tr>' +
         '<tr><td>Malachite Rencontre</td><td>Option payante</td><td class="yes">Inclus</td></tr>' +
         '<tr><td>Spotlight</td><td>Non inclus</td><td class="yes">Inclus</td></tr>' +
-        '</tbody></table></div><div class="mal-offer-card"><h3>Options à la carte</h3><p>' + (paymentsEnabled ? 'Boost : 0,40 USD / 30 jours · Malachite Rencontre : 0,75 USD / 7 jours, 2 USD / 30 jours ou 5 USD / 90 jours · Spotlight inclus dans Premium · Pass Appels : 1 USD / 7 jours.' : 'Tarifs indicatifs : Boost 0,40 USD / 30 jours · Malachite Rencontre 0,75 USD / 7 jours, 2 USD / 30 jours ou 5 USD / 90 jours · Spotlight inclus dans Premium · Pass Appels 1 USD / 7 jours. Achats suspendus : ne transfère aucun argent.') + '</p></div>' +
+        '</tbody></table></div><div class="mal-offer-card"><h3>Options à la carte</h3><p>' + (paymentsEnabled ? 'Boost : 0,40 USD / 30 jours · Malachite Rencontre : 0,75 USD / 7 jours, 2 USD / 30 jours ou 5 USD / 90 jours · Spotlight inclus dans Premium · Pass Appels : 1 USD / 7 jours.' : 'Les options payantes sont temporairement indisponibles. Les coordonnées des matchs restent incluses avec un Premium déjà actif. Ne transfère aucun argent.') + '</p></div>' +
         (paymentsEnabled ? '<button type="button" class="mal-offer-next" onclick="malSetOfferPage(3)">Choisir et payer →</button>' : '<button type="button" class="mal-offer-next" disabled>Paiements temporairement suspendus</button>');
     } else if (window.MAL_PAYMENTS_ENABLED !== true) {
       body = '<div class="mal-offer-card"><h3>Paiements temporairement désactivés</h3><p>Ne transfère aucun argent. Les numéros de réception et les modalités seront confirmés avant l’ouverture.</p></div>';

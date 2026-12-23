@@ -191,13 +191,13 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261223-navigation-v1', './calls.js?v=20261217-call-network-finalization-v1']) {
+for (const asset of ['./app-core.js?v=20261223-navigation-v1', './calls.js?v=20261223-approved-offers-v1']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
 if (!html.includes('href="./app-core.js?v=20261223-navigation-v1" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261217-call-network-finalization-v1" fetchpriority="low"')) {
+    !html.includes('href="./calls.js?v=20261223-approved-offers-v1" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const updateAppCore = fs.readFileSync('app-core.js', 'utf8');
@@ -678,7 +678,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261217-call-network-finalization-v1"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261223-approved-offers-v1"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes('malNativeAudio(') ||
     calls.includes('malPrepareNativeCallAudio(') ||
     calls.includes('setAudioInputDevice(') ||
@@ -1342,7 +1342,7 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
 if (!/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker) ||
-    !/const CACHE = ["']malachite-static-v347["']/.test(updateServiceWorker)) {
+    !/const CACHE = ["']malachite-static-v348["']/.test(updateServiceWorker)) {
   throw new Error('Service worker must declare the current static cache version for this release.');
 }
 if (!updateServiceWorker.includes('malachite-stories.css?v=20261223-story-composer-v334') || !updateServiceWorker.includes('malachite-stories.js?v=20261223-story-composer-v6')) {
@@ -1562,7 +1562,7 @@ const offersEnd = callsSource.indexOf("\n };", offersStart);
 const offersSource = offersStart >= 0 && offersEnd > offersStart ? callsSource.slice(offersStart, offersEnd) : '';
 if (!offersSource.includes('var paymentsEnabled=window.MAL_PAYMENTS_ENABLED===true;') ||
     !offersSource.includes("paymentsEnabled?'2 $ / 30 jours':'Souscription suspendue'") ||
-    !offersSource.includes("paymentsEnabled?'0,50 $ / 24 h':'Indisponible temporairement'") ||
+    !offersSource.includes("paymentsEnabled?'0,40 $ / 30 jours':'Indisponible temporairement'") ||
     !offersSource.includes('Les nouvelles souscriptions et les renouvellements sont temporairement fermés.') ||
     !offersSource.includes('Ne transfère aucun argent.')) {
   throw new Error('Paid offer prices and purchase language must remain hidden while payment intake is disabled.');
@@ -1583,7 +1583,7 @@ if (!offerUxSource.includes('var appSettingsRevision = 0;') ||
 const globalPriceSource = fs.readFileSync('app-core.js', 'utf8');
 if (!offerUxSource.includes('var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;') ||
     !offerUxSource.includes("paymentsEnabled ? '2 USD / 30 jours' : 'Souscription suspendue'") ||
-    !offerUxSource.includes("paymentsEnabled ? '0,50 USD / 24 h' : 'Indisponible temporairement'") ||
+    !offerUxSource.includes("paymentsEnabled ? '0,40 USD / 30 jours' : 'Indisponible temporairement'") ||
     !offerUxSource.includes("if (Number(page) === 3 && window.MAL_PAYMENTS_ENABLED !== true) page = 2;") ||
     !offerUxSource.includes('Paiements temporairement suspendus') ||
     !globalPriceSource.includes("var PRIX={'Premium':'Indisponible temporairement','Boost':'Indisponible temporairement'};") ||
