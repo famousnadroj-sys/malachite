@@ -2423,6 +2423,22 @@ function founderDashboard(){
 }
 window.dispatchEvent(new Event("malachite:founder-dashboard-ready"));
 var malLastRenderedHTML=null,malLastRenderedTab=null;
+function malSectionIntro(key){
+ var content={
+  home:['DÉCOUVRIR','Fais de nouvelles rencontres à ton rythme, près de toi.'],
+  match:['MATCH','Découvre les affinités réciproques et les personnes qui te correspondent.'],
+  search:['RECHERCHE','Affines tes critères pour trouver des profils qui te ressemblent.'],
+  chat:['MESSAGES','Retrouve tes conversations et partage tes moments en toute simplicité.'],
+  calls:['APPELS','Échange de vive voix lorsque vous êtes tous les deux disponibles.'],
+  rdv:['RENDEZ-VOUS','Organise une rencontre avec clarté et en toute sécurité.'],
+  offres:['OFFRES','Découvre les services et avantages disponibles sur MALACHITE.'],
+  me:['MON ESPACE','Gère ton profil, tes préférences et la façon dont tu apparais.'],
+  adm:['ADMINISTRATION','Outils de suivi réservés aux personnes autorisées.'],
+  founder:['ESPACE FONDATEUR','Vue privée de suivi et de pilotage du projet.']
+ }[key];
+ if(!content)return '';
+ return '<section class="mal-section-intro" aria-label="'+content[0]+'"><span>'+content[0]+'</span><p>'+content[1]+'</p></section>';
+}
 function draw(keep){if(!me){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){if(malAdminLastConfirmedFor!==me.id)malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v');if(root)root.innerHTML=malStartupView();malRenderNavigation();return}malRenderNavigation();var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'));document.body.classList.toggle('mal-chat-inbox-mode',!!(me&&tab==='chat'&&!open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
 var malPageHTML;
 if(!me)malPageHTML=authView();
@@ -2436,7 +2452,7 @@ else{
   var failedLabel=({home:'Découvrir',match:'Match',search:'Recherche',chat:'Messages',calls:'Appels',rdv:'Rendez-vous',offres:'Offres',me:'Mon espace',adm:'Administration'})[failedTab]||'Cette rubrique';
   malPageContent='<section class="card" role="alert"><h2>'+esc(failedLabel)+'</h2><p>Cette interface a rencontré une erreur pendant son affichage. Les autres rubriques restent accessibles.</p><button class="b1" type="button" onclick="go(\''+esc(failedTab)+'\',true)">Réessayer</button></section>';
  }
- malPageHTML=((tab==='chat'&&open)?'':banner())+malPageContent;
+ malPageHTML=((tab==='chat'&&open)?'':banner()+malSectionIntro(tab))+malPageContent;
  if(tab==='home')malSaveFastHome(malPageContent);
 }
 var pageRoot=$('v'),pageChanged=!!(pageRoot&&(malLastRenderedTab!==tab||malLastRenderedHTML!==malPageHTML));if(pageChanged){pageRoot.innerHTML=malPageHTML;malLastRenderedHTML=malPageHTML;malLastRenderedTab=tab}if(me&&tab==='chat'&&!open&&window.malStoriesMount)window.malStoriesMount();if(me&&tab=='search'){if(pageChanged)fqr();res()}if(me&&tab==='chat'&&!open)updateChatListVisibility();if(tv&&$('mi'))$('mi').value=tv;if(me&&tab=='home')bindDrag();if(tab=='chat'&&open&&$('msgs'))$('msgs').scrollTop=nearBottom?$('msgs').scrollHeight:oldTop;if(pageChanged&&!(tab=='chat'&&open))scrollTo(0,keep?y:0)}
