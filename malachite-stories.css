@@ -407,3 +407,31 @@ body.mal-chat-inbox-mode .mal-stories{min-height:0!important;height:auto!importa
 body.mal-chat-inbox-mode .mal-stories-row{min-height:76px!important;align-items:flex-start!important;gap:10px!important}
 body.mal-chat-inbox-mode .mal-story-own-wrap{min-height:0!important;align-self:flex-start!important}
 body.mal-chat-inbox-mode .mal-stories-head{margin-bottom:7px!important}
+
+
+/* v332 — polish the actual Messages first viewport from the supplied mobile capture */
+body.mal-chat-inbox-mode .mal-section-intro{
+ box-sizing:border-box!important;display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;
+ align-items:center!important;gap:8px!important;width:calc(100% - 28px)!important;
+ max-width:660px!important;min-height:0!important;height:auto!important;
+ margin:2px auto 9px!important;padding:8px 11px!important;
+ border:1px solid #eee3e9!important;border-radius:14px!important;
+ background:#fffafb!important;box-shadow:none!important;
+}
+body.mal-chat-inbox-mode .mal-section-intro>span{font-size:9px!important;line-height:1.2!important;letter-spacing:.1em!important}
+body.mal-chat-inbox-mode .mal-section-intro p{font-size:12px!important;line-height:1.35!important;font-weight:400!important;color:#776a73!important;margin:0!important}
+body.mal-chat-inbox-mode .mal-share-row,
+body.mal-chat-inbox-mode #malachite-share-header{display:none!important}
+body.mal-chat-inbox-mode main#v{padding-top:8px!important}
+body.mal-chat-inbox-mode .mal-chat-list-page{padding-top:7px!important;gap:9px!important}
+body.mal-chat-inbox-mode .mal-chat-list-head h1{font-size:24px!important;line-height:1.12!important}
+body.mal-chat-inbox-mode .mal-chat-list-head p{font-size:11px!important;line-height:1.35!important}
+body.mal-chat-inbox-mode .mal-chat-new{width:42px!important;height:42px!important;font-size:24px!important;box-shadow:none!important}
+body.mal-chat-inbox-mode .mal-stories{padding:11px 12px!important;border-radius:16px!important}
+body.mal-chat-inbox-mode .mal-stories-head b{font-size:13px!important}
+body.mal-chat-inbox-mode .mal-stories-head small{font-size:10px!important}
+body.mal-chat-inbox-mode .mal-story-ring{width:54px!important;height:54px!important}
+body.mal-chat-inbox-mode .mal-story-item{flex-basis:60px!important;width:60px!important;min-width:60px!important}
+body.mal-chat-inbox-mode .mal-story-own-wrap{flex-basis:62px!important;width:62px!important}
+body.mal-chat-inbox-mode .mal-story-own-wrap .mal-story-item{width:62px!important}
+body.mal-chat-inbox-mode .mal-story-own-wrap .mal-story-add-button{top:34px!important;right:1px!important;width:22px!important;height:22px!important}
