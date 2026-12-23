@@ -1,0 +1,96 @@
+/* MALACHITE — quiet editorial refinement. Visual-only layer; preserves app structure and identity. */
+:root{
+ --mal-ref-ink:#30202a;--mal-ref-muted:#786873;--mal-ref-line:#eee2e8;
+ --mal-ref-rose:#c82d68;--mal-ref-rose-soft:#fff4f8;
+ --mal-ref-shadow:0 5px 18px rgba(54,27,42,.045);
+ --mal-ref-shadow-hover:0 10px 28px rgba(54,27,42,.075);
+}
+html{ text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased }
+body:not(.mal-chat-mode){color:var(--mal-ref-ink)}
+body:not(.mal-chat-mode) main#v{padding-top:clamp(16px,3vw,28px)}
+body:not(.mal-chat-mode) main#v h1,
+body:not(.mal-chat-mode) main#v h2,
+body:not(.mal-chat-mode) main#v h3{color:#35232d;letter-spacing:-.028em;text-wrap:balance}
+body:not(.mal-chat-mode) main#v h2{font-size:clamp(19px,4.5vw,23px);line-height:1.22;margin:24px 0 12px}
+body:not(.mal-chat-mode) main#v p{line-height:1.62}
+body:not(.mal-chat-mode) main#v .sub,
+body:not(.mal-chat-mode) main#v .note{color:var(--mal-ref-muted)}
+/* Quiet surfaces: less glass, less glow, more breathing room. */
+body:not(.mal-chat-mode) main#v .card,
+body:not(.mal-chat-mode) main#v .box,
+body:not(.mal-chat-mode) main#v .plan,
+body:not(.mal-chat-mode) main#v .row,
+body:not(.mal-chat-mode) main#v .conv,
+body:not(.mal-chat-mode) main#v .wall{
+ border:1px solid var(--mal-ref-line)!important;
+ border-radius:17px!important;
+ background:#fff!important;
+ box-shadow:var(--mal-ref-shadow)!important;
+}
+body:not(.mal-chat-mode) main#v .card{padding:15px!important}
+body:not(.mal-chat-mode) main#v .card:hover,
+body:not(.mal-chat-mode) main#v .plan:hover,
+body:not(.mal-chat-mode) main#v .row:hover{
+ border-color:#e8cbd8!important;box-shadow:var(--mal-ref-shadow-hover)!important;
+}
+body:not(.mal-chat-mode) main#v .hero,
+body:not(.mal-chat-mode) main#v .ml-home-hero,
+body:not(.mal-chat-mode) main#v .ml-search-intro{
+ border:1px solid #f0e0e7!important;border-radius:21px!important;
+ background:linear-gradient(125deg,#fff8fb 0%,#fff 66%,#fbf8fd 100%)!important;
+ box-shadow:0 8px 24px rgba(54,27,42,.04)!important;
+}
+body:not(.mal-chat-mode) main#v .av{
+ box-shadow:0 0 0 2px #fff,0 0 0 3px #f0dce5!important;
+}
+/* A consistent, calm button hierarchy. */
+body:not(.mal-chat-mode) main#v button:not(nav#nav button),
+body:not(.mal-chat-mode) main#v .btn{
+ min-height:39px;border-radius:11px;font-weight:650;letter-spacing:-.01em;
+ box-shadow:none;
+}
+body:not(.mal-chat-mode) main#v .b1,
+body:not(.mal-chat-mode) main#v button.b1{
+ background:var(--mal-ref-rose)!important;box-shadow:0 3px 9px rgba(200,45,104,.13)!important;
+}
+body:not(.mal-chat-mode) main#v input,
+body:not(.mal-chat-mode) main#v select,
+body:not(.mal-chat-mode) main#v textarea{
+ border:1px solid #e9dce3!important;border-radius:11px!important;
+ background:#fff!important;color:#34232c!important;
+}
+body:not(.mal-chat-mode) main#v input:focus,
+body:not(.mal-chat-mode) main#v select:focus,
+body:not(.mal-chat-mode) main#v textarea:focus{
+ border-color:#d58aa8!important;box-shadow:0 0 0 3px rgba(200,45,104,.08)!important;
+}
+body:not(.mal-chat-mode) main#v img{border-radius:12px}
+body:not(.mal-chat-mode) main#v .chip,
+body:not(.mal-chat-mode) main#v .pill{
+ border:1px solid #f0e2e8;background:#fff7fa;color:#8d3b5b;
+}
+body:not(.mal-chat-mode) header{
+ background:rgba(255,255,255,.96)!important;color:#382430!important;
+ border-bottom:1px solid #f0e5ea!important;border-radius:0!important;
+ box-shadow:0 2px 12px rgba(54,27,42,.035)!important;
+}
+body:not(.mal-chat-mode) header .brand{color:#bd285f!important}
+body:not(.mal-chat-mode) nav#nav{
+ background:rgba(255,255,255,.98)!important;border-top:1px solid #eee4e9!important;
+ box-shadow:0 -3px 14px rgba(54,27,42,.045)!important;
+}
+body:not(.mal-chat-mode) nav#nav button.on{
+ background:#fff4f8!important;color:#bd285f!important;
+ box-shadow:inset 0 2px 0 #c82d68!important;
+}
+/* Keep chat's carefully tested geometry and media presentation untouched. */
+body.mal-chat-mode #v,body.mal-chat-inbox-mode #v{padding-top:8px!important}
+@media(max-width:600px){
+ body:not(.mal-chat-mode) main#v{padding-left:14px!important;padding-right:14px!important}
+ body:not(.mal-chat-mode) main#v .card{padding:13px!important}
+ body:not(.mal-chat-mode) main#v h2{margin-top:21px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto!important}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
