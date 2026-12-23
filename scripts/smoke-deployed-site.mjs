@@ -63,7 +63,7 @@ const productionAssets = [
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261222-push-prompt-v2", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v334"],
+  ["sw.js", "malachite-static-v335"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
