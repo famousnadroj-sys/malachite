@@ -1335,7 +1335,7 @@ const installHandler = installHandlerStart >= 0 && installHandlerEnd > installHa
 if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
     !updateServiceWorker.includes('Required app-shell asset failed') ||
     !installHandler.includes('await Promise.all(downloaded.map') ||
-    !installHandler.includes('await self.skipWaiting();') ||
+    installHandler.includes('skipWaiting') ||
     !updateServiceWorker.includes('event.data.type === "SKIP_WAITING"') ||
     !updateServiceWorker.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting()') ||
     updateServiceWorker.includes('client.navigate(client.url)')) {
