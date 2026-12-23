@@ -450,3 +450,7 @@ body.mal-chat-inbox-mode .mal-story-own-wrap .mal-story-add-button{top:34px!impo
 #malStoryModal .mal-story-audience{margin-top:10px!important}
 #malStoryModal .mal-story-actions{position:sticky!important;bottom:-18px!important;padding:10px 0 2px!important;background:linear-gradient(180deg,#17131a00,#17131a 22%)!important}
 @media(max-width:520px){#malStoryModal{padding:10px!important;align-items:flex-start!important}#malStoryModal .mal-story-dialog{max-height:calc(100dvh - 20px)!important;padding:15px!important;border-radius:18px!important}#malStoryModal .mal-story-creator-stage{height:min(35dvh,285px)!important;min-height:165px!important}#malStoryModal .mal-story-dialog textarea#malStoryText{min-height:70px!important;font-size:13px!important}}
+
+
+/* Keep Story navigation hit-zones clear of native video controls and the reply bar. */
+.mal-story-viewer-nav{bottom:calc(clamp(78px,16vh,112px) + env(safe-area-inset-bottom,0px))!important}
