@@ -155,7 +155,7 @@ jobs:
                   raise SystemExit(f"Unexpected staging configuration occurrence in production app: {marker}")
           print("Production backend is the default; staging backend is restricted to the dedicated call-preview hostname.")
           PY
-          cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/*.css preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/match-preview/
+          cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/match-preview/
           cp preview-source/icons/malachite.svg _site/match-preview/icons/
           python3 - <<'PY'
           import os, re
@@ -210,7 +210,6 @@ jobs:
           PY
           test -f _site/match-preview/index.html
           test -f _site/match-preview/app-core.js
-          test -f _site/match-preview/malachite-stories.css
           test -f _site/match-preview/icons/malachite.svg
           grep -Fq 'function matchExperience' _site/match-preview/app-core.js
           grep -Fq 'MALACHITE · ENVIRONNEMENT DE TEST' _site/match-preview/index.html
