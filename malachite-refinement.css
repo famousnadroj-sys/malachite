@@ -148,3 +148,48 @@ body.mal-chat-inbox-mode .mal-section-intro{display:none}
  .mal-section-intro{margin-bottom:22px;padding-bottom:16px}
  .mal-section-intro>p{font-size:14px}
 }
+
+
+/* v4 — visible refinement of the public welcome and feature surfaces. */
+#mal-public-first-paint.ml-public-entry{max-width:1120px;padding:clamp(14px,3vw,30px) 16px 34px}
+#mal-public-first-paint .ml-public-hero{
+ min-height:0;gap:clamp(18px,3vw,34px);padding:clamp(20px,3.2vw,34px);
+ border-radius:23px;border-color:#f1e5ea;
+ background:linear-gradient(118deg,#fff 0%,#fff9fb 72%,#fcf6f9 100%);
+ box-shadow:0 8px 26px rgba(67,31,48,.045)
+}
+#mal-public-first-paint .ml-public-copy h1{
+ margin:12px 0;font-size:clamp(31px,4.7vw,49px);line-height:1.08;letter-spacing:-.04em
+}
+#mal-public-first-paint .ml-public-copy>p{font-size:14px;line-height:1.68;color:#75636c}
+#mal-public-first-paint .ml-public-actions{gap:9px;margin:19px 0 10px}
+#mal-public-first-paint .ml-public-primary,
+#mal-public-first-paint .ml-public-secondary{
+ min-height:42px;padding:0 15px;border-radius:11px;font-size:12px;font-weight:680
+}
+#mal-public-first-paint .ml-public-primary{
+ background:#c7356c;box-shadow:0 3px 10px rgba(199,53,108,.12)
+}
+#mal-public-first-paint .ml-public-secondary{border-color:#eadde3;background:#fff;color:#704c5d}
+#mal-public-first-paint .ml-public-art{min-height:270px;border-radius:20px;background:radial-gradient(circle at 50% 50%,#fce9f0 0,#f8e4eb 45%,#faf6f8 75%,transparent 76%)}
+#mal-public-first-paint .ml-public-glass{border-radius:19px;box-shadow:0 10px 25px rgba(105,34,65,.12)}
+#mal-public-first-paint .ml-public-features{padding:34px 4px 20px}
+#mal-public-first-paint .ml-public-section-head{margin-bottom:18px}
+#mal-public-first-paint .ml-public-feature-grid{gap:10px}
+#mal-public-first-paint .ml-public-feature-grid article{
+ padding:16px;border-radius:15px;border-color:#eee3e8;box-shadow:0 3px 12px rgba(54,27,42,.035)
+}
+#mal-public-first-paint .ml-public-feature-grid article b{font-size:17px}
+#mal-public-first-paint .ml-public-bottom{
+ margin:16px 0 8px;padding:19px 20px;border-radius:17px;
+ background:#fff9fb;border-color:#eee2e8
+}
+@media(max-width:680px){
+ #mal-public-first-paint.ml-public-entry{padding:12px 12px 28px}
+ #mal-public-first-paint .ml-public-hero{grid-template-columns:1fr;gap:12px;padding:20px 17px;border-radius:19px}
+ #mal-public-first-paint .ml-public-copy h1{font-size:clamp(30px,8vw,39px)}
+ #mal-public-first-paint .ml-public-art{min-height:215px;max-height:235px}
+ #mal-public-first-paint .ml-public-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #mal-public-first-paint .ml-public-feature-grid article{padding:14px}
+ #mal-public-first-paint .ml-public-bottom{align-items:flex-start;flex-direction:column}
+}
