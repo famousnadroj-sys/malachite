@@ -15,7 +15,7 @@ const cleanup = read('supabase/functions/malachite-story-cleanup/index.ts');
 const sw = read('sw.js');
 
 test('Stories appear above Messages and the Vercel preview is routed to isolated staging', () => {
-  assert.ok(sw.includes('malachite-static-v325'));
+  assert.ok(sw.includes('malachite-static-v326'));
   assert.ok(sw.includes('malachite-stories.css?v=20261223-navigation-v1'));
   assert.ok(sw.includes('malachite-stories.js?v=20261222-stories-creator-v4'));
   assert.ok(app.includes('<div id="malStoriesMount"><section class="mal-stories"'));
