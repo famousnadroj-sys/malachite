@@ -19,6 +19,7 @@ as $function$
 declare
   v_owner uuid := auth.uid();
   v_audience uuid[] := coalesce(p_audience_user_ids, '{}'::uuid[]);
+  v_story_id uuid := coalesce(p_story_id, gen_random_uuid());
   v_excluded uuid[] := coalesce(p_excluded_user_ids, '{}'::uuid[]);
 begin
   if v_owner is null then
@@ -82,11 +83,11 @@ begin
     id, owner_id, media_type, caption, media_path,
     audience_mode, audience_user_ids, excluded_user_ids
   ) values (
-    coalesce(p_story_id, gen_random_uuid()), v_owner, p_media_type,
+    v_story_id, v_owner, p_media_type,
     coalesce(p_caption,''), p_media_path, p_audience_mode, v_audience, v_excluded
   );
 
-  return coalesce(p_story_id, (select s.id from public.stories s where s.owner_id = v_owner order by s.created_at desc limit 1));
+  return v_story_id;
 end;
 $function$;
 
