@@ -74,7 +74,7 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) header{
  border-bottom:1px solid #f0e5ea!important;border-radius:0!important;
  box-shadow:0 2px 12px rgba(54,27,42,.035)!important;
 }
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) header .brand{color:#bd285f!important}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) header .brand{color:#bd285f!important;-webkit-text-fill-color:#bd285f!important;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;visibility:visible!important;opacity:1!important}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav{
  background:rgba(255,255,255,.98)!important;border-top:1px solid #eee4e9!important;
  box-shadow:0 -3px 14px rgba(54,27,42,.045)!important;
