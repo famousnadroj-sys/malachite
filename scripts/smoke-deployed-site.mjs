@@ -62,7 +62,7 @@ const productionAssets = [
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261222-push-prompt-v2", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v326"],
+  ["sw.js", "malachite-static-v327"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -79,7 +79,7 @@ if (!deployedPremiumProfiles.includes("img.onerror=function(){if(typeof malRefre
 }
 const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()");
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
-const deployedWorker = await get("sw.js", "malachite-static-v326");
+const deployedWorker = await get("sw.js", "malachite-static-v327");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
