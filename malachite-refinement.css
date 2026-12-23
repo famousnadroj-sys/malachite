@@ -129,3 +129,22 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .app .toolbar button.active{
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .hero{padding-top:48px;padding-bottom:54px}
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap{padding-left:16px;padding-right:16px}
 }
+
+
+/* Clear, editorial section introductions: give every main destination a calm visual opening. */
+.mal-section-intro{
+  display:grid;gap:5px;margin:0 0 18px;padding:2px 2px 13px;
+  border-bottom:1px solid #f0e5ea;
+}
+.mal-section-intro>span{
+  color:#bd3b6c;font-size:10px;font-weight:750;letter-spacing:.14em;
+}
+.mal-section-intro>p{
+  max-width:42rem;margin:0!important;color:#786873;font-size:13px;line-height:1.55!important;
+}
+body.mal-chat-mode .mal-section-intro,
+body.mal-chat-inbox-mode .mal-section-intro{display:none}
+@media(min-width:700px){
+ .mal-section-intro{margin-bottom:22px;padding-bottom:16px}
+ .mal-section-intro>p{font-size:14px}
+}
