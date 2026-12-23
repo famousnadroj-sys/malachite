@@ -188,5 +188,5 @@ function receive(e){if(e.origin!==location.origin||e.source!==parent||!e.data||e
 class AvatarErrorBoundary extends React.Component{constructor(props){super(props);this.state={error:null}}static getDerivedStateFromError(error){return{error}}componentDidCatch(error){try{parent.postMessage({source:'malachite-avatar-builder',type:'error',message:error&&error.message||'Erreur pendant le rendu du créateur 3D'},location.origin)}catch(_){}}render(){return this.state.error?h('div',{className:'error'},'Le créateur 3D a rencontré une erreur : '+String(this.state.error.message||this.state.error)):this.props.children}}
 createRoot(document.getElementById('root')).render(h(AvatarErrorBoundary,null,h(App)));
 </script><!-- MALACHITE REFINEMENT LAYER -->
-<style>@import url("./malachite-refinement.css?v=20261223-editorial-v1");</style>
+<style>@import url("./malachite-refinement.css?v=20261223-editorial-v2");</style>
 </body></html>
