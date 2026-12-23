@@ -120,12 +120,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site/icons _site/android _site/match-preview/icons
-          cp production-source/index.html production-source/*.js production-source/*.html production-source/manifest.webmanifest production-source/sw.js production-source/.nojekyll _site/
+          cp production-source/index.html production-source/*.js production-source/*.html production-source/*.css production-source/manifest.webmanifest production-source/sw.js production-source/.nojekyll _site/
           cp production-source/icons/malachite.svg _site/icons/
           cp production-source/android/latest.json _site/android/latest.json
           cp production-source/robots.txt production-source/sitemap.xml _site/
           test -f _site/index.html
           test -f _site/app-core.js
+          test -f _site/malachite-stories.css
           test -f _site/malachite-founder-finance.js
           test -f _site/icons/malachite.svg
           test -f _site/android/latest.json
@@ -154,7 +155,7 @@ jobs:
                   raise SystemExit(f"Unexpected staging configuration occurrence in production app: {marker}")
           print("Production backend is the default; staging backend is restricted to the dedicated call-preview hostname.")
           PY
-          cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/match-preview/
+          cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/*.css preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/match-preview/
           cp preview-source/icons/malachite.svg _site/match-preview/icons/
           python3 - <<'PY'
           import os, re
@@ -209,6 +210,7 @@ jobs:
           PY
           test -f _site/match-preview/index.html
           test -f _site/match-preview/app-core.js
+          test -f _site/match-preview/malachite-stories.css
           test -f _site/match-preview/icons/malachite.svg
           grep -Fq 'function matchExperience' _site/match-preview/app-core.js
           grep -Fq 'MALACHITE · ENVIRONNEMENT DE TEST' _site/match-preview/index.html
