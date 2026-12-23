@@ -1019,7 +1019,7 @@ console.log('Malachite frontend, PWA, private media, SQL policy and Admin securi
 // Malachite launch/payment guardrails (static checks; not a live payment test).
 for (const item of [
   "Premium — 2 USD / 30 jours",
-  "Boost — 0,50 USD / 24 heures",
+  "Boost — 0,40 USD / 30 jours",
   "operateur:data.operator",
   "Paiements temporairement désactivés",
   "Ne transfère aucun argent.",
