@@ -1062,7 +1062,7 @@ if (!currentUser() || typeof window.go !== 'function') {
     var body = '';
     if (offerPage === 1) {
       var premiumPriceLabel = premiumActive ? 'Déjà actif' : paymentsEnabled ? '2 USD / 30 jours' : '2 USD / 30 jours · suspendu';
-      var premiumCopy = paymentsEnabled ? 'Tout inclus pendant 30 jours : appels audio et vidéo illimités, Boost, Malachite Rencontre et Spotlight, sans achat supplémentaire.' : 'Tout inclus pendant 30 jours : appels audio et vidéo illimités, Boost, Malachite Rencontre et Spotlight, sans achat supplémentaire. Les nouvelles souscriptions restent suspendues. Ne transfère aucun argent.';
+      var premiumCopy = paymentsEnabled ? 'Tout inclus pendant 30 jours : messages sans quota, rendez-vous illimités, appels audio et vidéo illimités, Boost, Malachite Rencontre et Spotlight, sans achat supplémentaire.' : 'Tout inclus pendant 30 jours : messages sans quota, rendez-vous illimités, appels audio et vidéo illimités, Boost, Malachite Rencontre et Spotlight, sans achat supplémentaire. Les nouvelles souscriptions restent suspendues. Ne transfère aucun argent.';
       var boostPriceLabel = '0,40 USD / 30 jours';
       var boostCopy = paymentsEnabled ? 'Ton profil remonte en priorité dans Découvrir.' : 'Option temporairement suspendue. Incluse avec Premium actif. Ne transfère aucun argent.';
       var callPassCard = premiumActive
