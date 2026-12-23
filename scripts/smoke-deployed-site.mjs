@@ -63,8 +63,8 @@ const productionAssets = [
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["malachite-user-experience.js?v=20261223-approved-offers-v3", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v345"],
+  ["malachite-user-experience.js?v=20261223-approved-offers-v4", "action: 'checkForUpdates'"],
+  ["sw.js", "malachite-static-v346"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -81,7 +81,7 @@ if (!deployedPremiumProfiles.includes("img.onerror=function(){if(typeof malRefre
 }
 const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()");
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
-const deployedWorker = await get("sw.js", "malachite-static-v345");
+const deployedWorker = await get("sw.js", "malachite-static-v346");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -134,7 +134,7 @@ if (avatarUi.includes("malAiAnalyzePayment") || avatarUi.includes("malAiAutoAnal
 for (const approvedPrice of ["2 USD / 30 jours", "1 USD / 7 jours", "0,40 USD / 30 jours", "0,75 USD / 7 jours", "5 USD / 90 jours", "Spotlight"]) {
   if (!offerUi.includes(approvedPrice)) throw new Error(`Une offre approuvée manque dans l’interface membre : ${approvedPrice}`);
 }
-if (!productionHtml.includes("malachite-user-experience.js?v=20261223-approved-offers-v3") ||
+if (!productionHtml.includes("malachite-user-experience.js?v=20261223-approved-offers-v4") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261223-approved-offers-v2") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("2 USD / 30 jours · suspendu") ||
