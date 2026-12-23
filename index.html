@@ -2313,6 +2313,10 @@ body.mal-chat-mode #msgs .chat-video-card.media-playback-error .chat-media-error
 
 <!-- MALACHITE chat bubble refinement v1: WhatsApp-inspired rhythm, hierarchy and mobile polish. -->
 
+<style id="malachite-editorial-cascade-v2">
+/* Load the editorial layer after the legacy visual styles, before the authoritative chat skin. */
+@import url("./malachite-stories.css?v=20261223-cascade-v1");
+</style>
 <style id="mal-chat-unified-v1">
 /* One authoritative mobile conversation skin. Media layout is class-based. */
 body.mal-chat-mode #v #msgs.chat{
@@ -2367,10 +2371,6 @@ body.mal-chat-mode #v #msgs>.dsep{justify-self:center!important;margin:7px auto!
 @media(max-width:380px){.mal-chat-push-prompt{align-items:flex-start;flex-direction:column}.mal-chat-push-prompt button{width:100%}}
 </style>
 
-<style id="malachite-editorial-cascade-v2">
-/* Load the editorial layer after the legacy inline styles so it can actually win the cascade. */
-@import url("./malachite-stories.css?v=20261223-cascade-v1");
-</style>
 </body>
 </html>
 
