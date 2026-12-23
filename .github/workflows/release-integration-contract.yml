@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site/icons _site/match-preview/icons
-          cp app-source/index.html app-source/*.js app-source/*.html app-source/manifest.webmanifest app-source/sw.js app-source/.nojekyll _site/
+          cp app-source/*.js app-source/*.html app-source/*.css app-source/manifest.webmanifest app-source/.nojekyll _site/
           cp app-source/icons/malachite.svg _site/icons/
           python3 - <<'PY'
           from pathlib import Path
@@ -72,7 +72,8 @@ jobs:
           cp app-source/decouvrir.html app-source/404.html _site/
           cp app-source/robots.txt app-source/sitemap.xml _site/
           rm -f _site/partenaires.html
-          cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/match-preview/
+          cp preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/.nojekyll _site/match-preview/
+          if compgen -G "preview-source/*.css" > /dev/null; then cp preview-source/*.css _site/match-preview/; fi
           cp preview-source/icons/malachite.svg _site/match-preview/icons/
           python3 - <<'PY'
           import os
