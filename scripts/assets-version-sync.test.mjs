@@ -35,15 +35,15 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
   assert.ok(artifactSmoke.includes('app-core.js?v=20261223-navigation-v1'), 'artifact smoke missing current app-core URL');
   for (const file of [
-    './malachite-user-experience.js?v=20261222-push-prompt-v2',
-    './malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1'
+    './malachite-user-experience.js?v=20261223-approved-offers-v3',
+    './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
   ]) {
     assert.ok(html.includes(file), 'HTML missing ' + file);
     assert.ok(worker.includes(file), 'service worker missing ' + file);
     assert.ok(validation.includes(file), 'validation missing ' + file);
     assert.ok(artifactSmoke.includes(file.replace('./', '')), 'artifact smoke test missing ' + file);
   }
-  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261222-push-prompt-v2'));
+  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261223-approved-offers-v3'));
   const financeKey = './malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1';
   assert.ok(html.includes(financeKey), 'HTML missing current founder finance URL');
   assert.ok(worker.includes(financeKey), 'service worker missing current founder finance URL');
@@ -86,7 +86,7 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v344'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v345'), file + ' has a stale release cache marker');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
