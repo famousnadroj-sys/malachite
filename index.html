@@ -2396,10 +2396,9 @@ body.mal-chat-mode #v #msgs>.dsep{justify-self:center!important;margin:7px auto!
 .mal-chat-push-prompt b{font-size:13px}.mal-chat-push-prompt span,.mal-chat-push-prompt small{font-size:11px;color:#785565;line-height:1.4}
 .mal-chat-push-prompt button{flex:none;min-height:40px;padding:9px 12px;border-radius:999px;background:#d81b60;color:#fff;font-size:12px;font-weight:800}
 @media(max-width:380px){.mal-chat-push-prompt{align-items:flex-start;flex-direction:column}.mal-chat-push-prompt button{width:100%}}
-</style>
 
+/* Final mobile inbox geometry and compact controls */
 
-<style id="mal-chat-mobile-layout-final-v1">
 /* The inbox is a page, not a fixed-height chat conversation. */
 html:has(body.mal-chat-inbox-mode),html:has(body.mal-chat-inbox-mode) body{
  height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
@@ -2458,7 +2457,11 @@ body.mal-chat-inbox-mode .mal-chat-conversations{display:flex!important;flex-dir
  body.mal-chat-inbox-mode .mal-chat-push-prompt{flex-direction:row!important;align-items:center!important}
  body.mal-chat-inbox-mode .mal-chat-push-prompt button{width:auto!important;max-width:112px!important;padding:6px 8px!important}
 }
+
 </style>
+
+
+
 
 </body>
 </html>
