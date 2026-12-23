@@ -131,6 +131,9 @@ const offerUi = await get("malachite-user-experience.js");
 if (avatarUi.includes("malAiAnalyzePayment") || avatarUi.includes("malAiAutoAnalyzePayments")) {
   throw new Error("The deployed administration UI must not analyze or automatically transfer payment receipt images to external AI.");
 }
+for (const approvedPrice of ["2 USD / 30 jours", "1 USD / 7 jours", "0,40 USD / 30 jours", "0,75 USD / 7 jours", "5 USD / 90 jours", "Spotlight"]) {
+  if (!offerUi.includes(approvedPrice)) throw new Error(`Une offre approuvée manque dans l’interface membre : ${approvedPrice}`);
+}
 if (!productionHtml.includes("malachite-user-experience.js?v=20261222-push-prompt-v2") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
@@ -141,7 +144,7 @@ if (!productionHtml.includes("malachite-user-experience.js?v=20261222-push-promp
 }
 for (const retiredValue of [
   "Premium — 2 USD / mois",
-  "Boost — 0,50 USD / 24 h</option>",
+  "Boost — 0,50 USD / 24 heures</option>",
   "+243 993 315 532",
   "+243 848 775 992",
 ]) {
