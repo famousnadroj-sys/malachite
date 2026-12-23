@@ -137,7 +137,7 @@ for (const approvedPrice of ["2 USD / 30 jours", "1 USD / 7 jours", "0,40 USD / 
 if (!productionHtml.includes("malachite-user-experience.js?v=20261223-approved-offers-v3") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261223-approved-offers-v2") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
-    !offerUi.includes("Souscription suspendue") ||
+    !offerUi.includes("2 USD / 30 jours · suspendu") ||
     !offerUi.includes("Paiements temporairement suspendus") ||
     !offerUi.includes("Ne transfère aucun argent.")) {
   throw new Error("The live offer wizard must suppress unapproved prices and checkout while payments are disabled.");
