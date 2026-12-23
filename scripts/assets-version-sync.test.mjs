@@ -50,7 +50,12 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(validation.includes(financeKey), 'validation missing current founder finance URL');
 });
 
-test('message notification prompt disappears only after activation succeeds', () => {\n  const app = read('app-core.js');\n  assert.ok(app.includes('if(ok){var prompt=button.closest(\".mal-chat-push-prompt\");if(prompt)prompt.remove()}'), 'notification prompt must disappear after successful activation');\n});\n\ntest('Découvrir profile photo recovery is shipped with the current app-core and cache versions', () => {
+test('message notification prompt disappears only after activation succeeds', () => {
+  const app = read('app-core.js');
+  assert.ok(app.includes('if(ok){var prompt=button.closest(\".mal-chat-push-prompt\");if(prompt)prompt.remove()}'), 'notification prompt must disappear after successful activation');
+});
+
+test('Découvrir profile photo recovery is shipped with the current app-core and cache versions', () => {
   const app = read('app-core.js');
   assert.ok(app.includes('var coverRecovery=avatarCover?'));
   assert.ok(app.includes('malRefreshAvatar(this,this.dataset.profileId)'));
