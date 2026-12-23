@@ -23,6 +23,7 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
   assert.ok(html.includes(storyKey), 'HTML missing current Story module URL');
   assert.ok(worker.includes(storyKey), 'service worker missing current Story module URL');
   assert.ok(read('malachite-stories.js').includes('MAX_VIDEO_SECONDS=60'), 'Story videos must allow up to 60 seconds');
+  assert.ok(read('malachite-stories.js').includes("rpc('create_story'"), 'Story publishing must use the authenticated secure RPC');
   assert.ok(read('malachite-stories.js').includes('La vidéo ne doit pas dépasser 1 minute.'), 'Story duration message must match the 60-second limit');
 });
 
