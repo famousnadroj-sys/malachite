@@ -290,3 +290,48 @@ body.mal-chat-inbox-mode .mal-chat-conversations{
  body.mal-chat-inbox-mode .mal-chat-push-prompt{gap:7px!important;padding:9px 10px!important}
  body.mal-chat-inbox-mode .mal-chat-push-prompt button{max-width:116px!important;padding:7px 9px!important;font-size:9px!important}
 }
+
+
+/* v7 — ensure the editorial layout reaches every public .wrap section, including Découvrir. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .hero-grid{
+ align-items:center;gap:clamp(22px,3.5vw,38px)
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .visual,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .promo-video-frame{
+ border:1px solid #eee2e8;border-radius:22px;
+ box-shadow:0 7px 22px rgba(54,27,42,.045)
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .grid,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .pricing{gap:12px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .grid>.card,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .pricing>.price{
+ padding:18px;border:1px solid #eee3e8;border-radius:16px;background:#fff;
+ box-shadow:0 3px 13px rgba(54,27,42,.035);
+ transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .grid>.card:hover,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .pricing>.price:hover{
+ border-color:#e6cbd7;box-shadow:0 8px 22px rgba(54,27,42,.065);transform:translateY(-2px)
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .cta{
+ border-radius:20px;background:linear-gradient(115deg,#34232d,#49303d);
+ box-shadow:0 8px 22px rgba(54,27,42,.08)
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .hero .lead{max-width:570px;line-height:1.72}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .actions{gap:9px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .actions .btn{
+ min-height:42px;padding-inline:16px;border-radius:11px;font-weight:680
+}
+@media(max-width:760px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .grid,
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .pricing{
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:9px
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .grid>.card,
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .pricing>.price{padding:14px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .cta{padding:21px}
+}
+@media(max-width:420px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .grid,
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .pricing{grid-template-columns:1fr}
+}
