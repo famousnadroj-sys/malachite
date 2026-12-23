@@ -15,15 +15,15 @@ const cleanup = read('supabase/functions/malachite-story-cleanup/index.ts');
 const sw = read('sw.js');
 
 test('Stories appear above Messages and the Vercel preview is routed to isolated staging', () => {
-  assert.ok(sw.includes('malachite-static-v327'));
-  assert.ok(sw.includes('malachite-stories.css?v=20261223-navigation-v1'));
-  assert.ok(sw.includes('malachite-stories.js?v=20261222-stories-creator-v4'));
+  assert.ok(sw.includes('malachite-static-v337'));
+  assert.ok(sw.includes('malachite-stories.css?v=20261223-story-composer-v333'));
+  assert.ok(sw.includes('malachite-stories.js?v=20261223-story-composer-v5'));
   assert.ok(app.includes('<div id="malStoriesMount"><section class="mal-stories"'));
   assert.ok(app.includes("if(me&&tab==='chat'&&!open&&window.malStoriesMount)window.malStoriesMount();"));
   assert.ok(app.includes("window.location.hostname.startsWith('malachite-call-preview-')"));
   assert.ok(app.includes("https://sbawknyxcjslvhknomkd.supabase.co"));
-  assert.ok(html.includes('malachite-stories.css?v=20261223-navigation-v1'));
-  assert.ok(html.includes('malachite-stories.js?v=20261222-stories-creator-v4'));
+  assert.ok(html.includes('malachite-stories.css?v=20261223-story-composer-v333'));
+  assert.ok(html.includes('malachite-stories.js?v=20261223-story-composer-v5'));
   assert.ok(js.includes("document.getElementById('malStoriesMount')"));
 });
 
@@ -36,7 +36,7 @@ test('Stories client uses the deployed staging schema and private Storage bucket
 
 test('Stories support text, images, short videos, 24-hour expiry, reactions, views and private replies', () => {
   for (const token of ["media_type text", "interval '24 hours'", 'story_views', 'story_reactions']) assert.ok(schema.includes(token));
-  for (const token of ['MAX_VIDEO_SECONDS=15', 'MAX_VIDEO=20*1024*1024', 'MAX_IMAGE=10*1024*1024', 'maxlength="400"', '400 caractères maximum', 'loadViewers', 'deleteStory', 'reactToStory', 'markViewed']) assert.ok(js.includes(token));
+  for (const token of ['MAX_VIDEO_SECONDS=60', 'MAX_VIDEO=20*1024*1024', 'MAX_IMAGE=10*1024*1024', 'maxlength="400"', '400 caractères maximum', 'loadViewers', 'deleteStory', 'reactToStory', 'markViewed']) assert.ok(js.includes(token));
   assert.ok(js.includes("texte:'Réponse à ta Story : '+text"));
   assert.ok(schema.includes("'story-media'"));
   assert.ok(schema.includes('20971520'));
