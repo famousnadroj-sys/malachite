@@ -34,7 +34,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!productionHtml.includes('malachite-stories.css?v=20261223-stories-v329') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261223-navigation-v1') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!productionHtml.includes('malachite-stories.css?v=20261223-editorial-v330') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261223-navigation-v1') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the verified v203 app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -57,13 +57,13 @@ for (const url of [
 if (productionHtml.includes("supabase.min.js")) throw new Error("Production page still references the nonexistent Supabase minified UMD path.");
 
 const productionAssets = [
-  ["malachite-stories.css?v=20261223-stories-v329", "v329 — refined mobile Messages and Story composer"],
+  ["malachite-stories.css?v=20261223-editorial-v330", "v330 — refined mobile Messages and Story composer and quiet editorial system"],
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261222-push-prompt-v2", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v330"],
+  ["sw.js", "malachite-static-v332"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
