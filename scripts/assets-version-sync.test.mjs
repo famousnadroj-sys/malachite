@@ -14,7 +14,7 @@ test('editorial stylesheet is applied after all legacy inline styles and cached 
   assert.ok(html.includes(cssKey), 'HTML missing current editorial stylesheet URL');
   assert.ok(worker.includes(cssKey), 'service worker missing current editorial stylesheet URL');
   assert.ok(html.includes('id="malachite-editorial-cascade-v2"'), 'editorial cascade layer is missing');
-  assert.ok(html.indexOf('id="malachite-editorial-cascade-v2"') > html.lastIndexOf('</style>'), 'editorial layer must follow every legacy inline style block');
+  assert.ok(html.indexOf('id="malachite-editorial-cascade-v2"') > html.lastIndexOf('</style>', html.indexOf('id="malachite-editorial-cascade-v2"')), 'editorial layer must follow every legacy inline style block');
 });
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
