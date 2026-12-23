@@ -18,7 +18,15 @@ test('editorial stylesheet is applied after all legacy inline styles and cached 
   assert.ok(html.indexOf('id="malachite-editorial-cascade-v2"') < html.indexOf('id="mal-chat-unified-v1"'), 'authoritative chat skin must remain last');
 });
 
-test('active refinement stylesheet is cached for installed clients and keeps the brand readable on its white header', () => {\n  const refinementKey = './malachite-refinement.css?v=20261224-airtel-editorial-v12';\n  const refinement = read('malachite-refinement.css');\n  for (const page of ['index.html', 'avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) assert.ok(read(page).includes(refinementKey), page + ' missing active refinement stylesheet');\n  assert.equal(worker.split(refinementKey).length - 1, 2, 'service worker must precache the active refinement stylesheet in both shells');\n  assert.ok(refinement.includes('header .brand{color:#bd285f!important;-webkit-text-fill-color:#bd285f!important;'), 'brand text fill must contrast with the white header');\n});\n\ntest('Story creator JavaScript is cache-busted in both service-worker shells and the production page', () => {
+test('active refinement stylesheet is cached for installed clients and keeps the brand readable on its white header', () => {
+  const refinementKey = './malachite-refinement.css?v=20261224-airtel-editorial-v12';
+  const refinement = read('malachite-refinement.css');
+  for (const page of ['index.html', 'avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) assert.ok(read(page).includes(refinementKey), page + ' missing active refinement stylesheet');
+  assert.equal(worker.split(refinementKey).length - 1, 2, 'service worker must precache the active refinement stylesheet in both shells');
+  assert.ok(refinement.includes('header .brand{color:#bd285f!important;-webkit-text-fill-color:#bd285f!important;'), 'brand text fill must contrast with the white header');
+});
+
+test('Story creator JavaScript is cache-busted in both service-worker shells and the production page', () => {
   const storyKey = 'malachite-stories.js?v=20261223-story-composer-v6';
   assert.ok(html.includes(storyKey), 'HTML missing current Story module URL');
   assert.ok(worker.includes(storyKey), 'service worker missing current Story module URL');
