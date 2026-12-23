@@ -58,13 +58,13 @@ if (productionHtml.includes("supabase.min.js")) throw new Error("Production page
 
 const productionAssets = [
   ["malachite-stories.css?v=20261223-inbox-polish-v332", "v332 — polish the actual Messages first viewport from the supplied mobile capture"],
-  ["malachite-stories.js?v=20261223-story-secure-rpc-v3", "MAX_VIDEO_SECONDS=60"],
+  ["malachite-stories.js?v=20261223-story-instant-view-v4", "MAX_VIDEO_SECONDS=60"],
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261222-push-prompt-v2", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v335"],
+  ["sw.js", "malachite-static-v336"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
