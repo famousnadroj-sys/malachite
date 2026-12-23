@@ -1341,7 +1341,7 @@ if (!/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServi
     !/const CACHE = ["']malachite-static-v330["']/.test(updateServiceWorker)) {
   throw new Error('Service worker must declare the current static cache version for this release.');
 }
-if (!updateServiceWorker.includes('malachite-stories.css?v=20261223-stories-v329') || !updateServiceWorker.includes('malachite-stories.js?v=20261222-stories-creator-v4')) {
+if (!updateServiceWorker.includes('malachite-stories.css?v=20261223-editorial-v330') || !updateServiceWorker.includes('malachite-stories.js?v=20261222-stories-creator-v4')) {
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
