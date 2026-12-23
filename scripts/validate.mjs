@@ -605,7 +605,6 @@ if (!installSource || installSource.includes('skipWaiting') ||
     !staticLookupSource.includes('const response = await fetch(request, { cache: "no-cache" })') ||
     !staticLookupSource.includes('Serve cached files immediately') ||
     !serviceWorker.includes('AbortSignal.timeout(30000)') ||
-    !serviceWorker.includes('attempt < 2') ||
     !serviceWorker.includes('attempt < 2')) {
   throw new Error('Static assets must be served from the verified release cache immediately and fetched only on cache misses; critical shell installation remains bounded and verified.');
 }
