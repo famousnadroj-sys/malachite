@@ -335,3 +335,10 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .actions .btn{
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .grid,
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .pricing{grid-template-columns:1fr}
 }
+
+
+/* v9 — keep the private video uploader deliberately narrow on every screen. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap:has(#uploadBtn){max-width:660px!important}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap:has(#uploadBtn) .card{padding:clamp(16px,3vw,22px);border:1px solid #eee2e8;border-radius:19px;box-shadow:0 7px 22px rgba(54,27,42,.045)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap:has(#uploadBtn) .btn{min-height:44px;border-radius:12px;box-shadow:0 4px 12px rgba(200,45,104,.12)}
+@media(max-width:480px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap:has(#uploadBtn){padding:20px 14px 42px}}
