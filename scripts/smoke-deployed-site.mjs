@@ -181,10 +181,18 @@ if (!calls.includes("Promise.resolve().then(query).catch(function(){return undef
 }
 const discoveryHtml = await get("decouvrir.html", "Pass Appels");
 if (!discoveryHtml.includes('href="./icons/malachite.svg"')) throw new Error("The presentation page must declare its local Malachite SVG favicon.");
-for (const retiredValue of ["2 $", "0,50 $", "Pour 30 jours", "Pour 24 heures"]) {
+for (const retiredValue of ["0,50 $", "Premium — 2 USD / mois", "Boost — 0,50 USD / 24 h", "Pour 30 jours", "Pour 24 heures"]) {
   if (discoveryHtml.includes(retiredValue)) {
-    throw new Error(`Un tarif ou une durée non approuvés sont encore publiés : ${retiredValue}`);
+    throw new Error(`Un ancien tarif ou une durée non approuvée est encore publié : ${retiredValue}`);
   }
+}
+for (const approvedPrice of ["2 $ / 30 jours", "1 $ / 7 jours", "0,40 $ / 30 jours", "0,75 $ / 7 jours", "5 $ / 90 jours", "Spotlight est inclus dans Premium"]) {
+  if (!discoveryHtml.includes(approvedPrice)) {
+    throw new Error(`Une offre approuvée est absente de la page publique : ${approvedPrice}`);
+  }
+}
+if (!discoveryHtml.includes("Aucun paiement n'est demandé sur cette page.")) {
+  throw new Error("Les paiements doivent rester désactivés tant que leur ouverture n'a pas été annoncée.");
 }
 await get("404.html", "Retour à Malachite");
 const sitemap = await get("sitemap.xml", "<urlset");
