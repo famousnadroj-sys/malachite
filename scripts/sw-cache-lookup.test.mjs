@@ -9,7 +9,7 @@ const ux = fs.readFileSync('malachite-user-experience.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
 test('published releases advance the cache key so installed clients fetch the new shell', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v346";/);
+  assert.match(worker, /const CACHE = "malachite-static-v347";/);
   assert.match(worker, /const APP_SHELL = \[/);
   assert.match(worker, /const INSTALL_SHELL = \[/);
 });
@@ -65,9 +65,12 @@ test('critical shell installation retries once with a bounded timeout', () => {
   assert.match(worker, /await caches\.delete\(CACHE\)/);
 });
 
-test('new service worker activates cached releases and refreshes existing PWA clients safely', () => {
-  assert.match(worker, /await self\.skipWaiting\(\);/);
-  assert.match(worker, /event\.data\.type === "SKIP_WAITING"/);
+test('new service worker waits for the member before activating and refreshing the PWA', () => {
+  const installStart = worker.indexOf('self.addEventListener("install"');
+  const messageStart = worker.indexOf('self.addEventListener("message"', installStart);
+  const installSource = worker.slice(installStart, messageStart);
+  assert.doesNotMatch(installSource, /skipWaiting/);
+  assert.match(worker, /event\.data\.type === "SKIP_WAITING"\) self\.skipWaiting\(\);/);
   assert.match(app, /var hadController=!!navigator\.serviceWorker\.controller/);
   assert.match(app, /window\.location\.reload\(\)/);
   assert.match(app, /Termine ton appel avant d’actualiser Malachite/);

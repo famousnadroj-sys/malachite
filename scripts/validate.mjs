@@ -592,16 +592,21 @@ if (!navigationSource.includes('const cached = await cache.match("./")') ||
     navigationSource.includes('AbortSignal.timeout(12000)')) {
   throw new Error('Navigation must serve the verified release shell from cache immediately without a network wait on every launch.');
 }
+const installStart = serviceWorker.indexOf('self.addEventListener("install"');
+const messageStart = serviceWorker.indexOf('self.addEventListener("message"', installStart);
+const installSource = installStart >= 0 && messageStart > installStart ? serviceWorker.slice(installStart, messageStart) : '';
 const staticLookupStart = serviceWorker.indexOf('const staticPaths');
 const staticLookupSource = staticLookupStart >= 0 ? serviceWorker.slice(staticLookupStart) : '';
-if (!staticLookupSource.includes('const cached = await cache.match(request)') ||
+if (!installSource || installSource.includes('skipWaiting') ||
+    !serviceWorker.includes('event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();') ||
+    !staticLookupSource.includes('const cached = await cache.match(request)') ||
     !staticLookupSource.includes('if (cached) return cached;') ||
     !staticLookupSource.includes('await cache.put(request, response.clone())') ||
     !staticLookupSource.includes('const response = await fetch(request, { cache: "no-cache" })') ||
     !staticLookupSource.includes('Serve cached files immediately') ||
     !serviceWorker.includes('AbortSignal.timeout(30000)') ||
     !serviceWorker.includes('attempt < 2') ||
-    !serviceWorker.includes('await self.skipWaiting();')) {
+    !serviceWorker.includes('attempt < 2')) {
   throw new Error('Static assets must be served from the verified release cache immediately and fetched only on cache misses; critical shell installation remains bounded and verified.');
 }
 if (!serviceWorker.includes('(auth|rest|storage|functions)') || !serviceWorker.includes('url.pathname')) {
@@ -1338,7 +1343,7 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
 if (!/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker) ||
-    !/const CACHE = ["']malachite-static-v346["']/.test(updateServiceWorker)) {
+    !/const CACHE = ["']malachite-static-v347["']/.test(updateServiceWorker)) {
   throw new Error('Service worker must declare the current static cache version for this release.');
 }
 if (!updateServiceWorker.includes('malachite-stories.css?v=20261223-story-composer-v334') || !updateServiceWorker.includes('malachite-stories.js?v=20261223-story-composer-v6')) {
