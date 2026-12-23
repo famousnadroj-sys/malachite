@@ -18,6 +18,14 @@ test('editorial stylesheet is applied after all legacy inline styles and cached 
   assert.ok(html.indexOf('id="malachite-editorial-cascade-v2"') < html.indexOf('id="mal-chat-unified-v1"'), 'authoritative chat skin must remain last');
 });
 
+test('Story creator JavaScript is cache-busted in both service-worker shells and the production page', () => {
+  const storyKey = 'malachite-stories.js?v=20261223-story-publish-60s-v2';
+  assert.ok(html.includes(storyKey), 'HTML missing current Story module URL');
+  assert.ok(worker.includes(storyKey), 'service worker missing current Story module URL');
+  assert.ok(read('malachite-stories.js').includes('MAX_VIDEO_SECONDS=60'), 'Story videos must allow up to 60 seconds');
+  assert.ok(read('malachite-stories.js').includes('La vidéo ne doit pas dépasser 1 minute.'), 'Story duration message must match the 60-second limit');
+});
+
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
   const appCoreKey = './app-core.js?v=20261223-navigation-v1';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
