@@ -63,15 +63,15 @@ const productionAssets = [
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["malachite-user-experience.js?v=20261222-push-prompt-v2", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v344"],
+  ["malachite-user-experience.js?v=20261223-approved-offers-v3", "action: 'checkForUpdates'"],
+  ["sw.js", "malachite-static-v345"],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
   ["malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "malAiLoadDashboard"],
   ["malachite-performance.js", "mal-low-power"],
   ["malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()"],
-  ["malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1", "function malAvatarSvg"],
+  ["malachite-avatar-ui.js?v=20261223-approved-offers-v2", "function malAvatarSvg"],
   ["malachite-founder-finance.js?v=20261222-push-prompt-v2", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
@@ -81,7 +81,7 @@ if (!deployedPremiumProfiles.includes("img.onerror=function(){if(typeof malRefre
 }
 const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()");
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
-const deployedWorker = await get("sw.js", "malachite-static-v344");
+const deployedWorker = await get("sw.js", "malachite-static-v345");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -134,8 +134,8 @@ if (avatarUi.includes("malAiAnalyzePayment") || avatarUi.includes("malAiAutoAnal
 for (const approvedPrice of ["2 USD / 30 jours", "1 USD / 7 jours", "0,40 USD / 30 jours", "0,75 USD / 7 jours", "5 USD / 90 jours", "Spotlight"]) {
   if (!offerUi.includes(approvedPrice)) throw new Error(`Une offre approuvée manque dans l’interface membre : ${approvedPrice}`);
 }
-if (!productionHtml.includes("malachite-user-experience.js?v=20261222-push-prompt-v2") ||
-    !productionHtml.includes("malachite-avatar-ui.js?v=20261217-auth-chat-match-admin-timeouts-v1") ||
+if (!productionHtml.includes("malachite-user-experience.js?v=20261223-approved-offers-v3") ||
+    !productionHtml.includes("malachite-avatar-ui.js?v=20261223-approved-offers-v2") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("Souscription suspendue") ||
     !offerUi.includes("Paiements temporairement suspendus") ||
