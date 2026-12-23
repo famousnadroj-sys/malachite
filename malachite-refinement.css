@@ -94,3 +94,38 @@ body.mal-chat-mode #v,body.mal-chat-inbox-mode #v{padding-top:8px!important}
  html{scroll-behavior:auto!important}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Standalone pages share the same quiet editorial finish. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap{max-width:1060px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .hero h1,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap h1{letter-spacing:-.035em;text-wrap:balance}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .hero .lead{line-height:1.72}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .btn,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) a.btn{
+ transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .btn:focus-visible,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) a:focus-visible{outline:3px solid #d98eaa;outline-offset:3px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap .card{
+ border:1px solid #f0e2e8;border-radius:18px;box-shadow:0 6px 22px rgba(54,27,42,.045)
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .app{background:#fff;color:#35232d;gap:10px;padding:12px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .app .title{letter-spacing:-.025em;font-weight:680}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .app .editor{
+ border:1px solid #eee1e7;border-radius:18px;box-shadow:0 5px 18px rgba(54,27,42,.04)
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .app .panel{border-top:1px solid #eee1e7}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .app .tabs button{
+ border:1px solid transparent;border-radius:10px;background:#f8f3f6;color:#66545e
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .app .tabs button.active{
+ background:#fff1f6;color:#b72e63;border-color:#efd4df
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .app .gender button.active,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .app .toolbar button.active{
+ background:#b72e63;color:#fff;border-color:#b72e63
+}
+@media(max-width:600px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .hero{padding-top:48px;padding-bottom:54px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap{padding-left:16px;padding-right:16px}
+}
