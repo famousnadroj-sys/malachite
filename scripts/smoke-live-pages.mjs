@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261217-call-network-finalization-v1";
+const callCacheKey = "20261223-approved-offers-v1";
 const publicCallCacheKey = callCacheKey;
 const staticCacheMarker = "malachite-static-v348";
 
