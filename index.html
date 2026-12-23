@@ -19,7 +19,7 @@
 <meta name="twitter:description" content="Découvre des profils, fais de belles rencontres et échange en toute simplicité sur MALACHITE.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="google" content="notranslate">
-<title>Malachite – Rencontres à Lubumbashi</title><link rel="stylesheet" href="./malachite-stories.css?v=20261223-navigation-v1"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23D81B60' d='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://tscsmemsvgacqioncash.supabase.co" crossorigin><link rel="preconnect" href="https://8x8.vc" crossorigin><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" crossorigin="anonymous" fetchpriority="high"><link rel="preload" as="script" href="./app-core.js?v=20261223-navigation-v1" fetchpriority="high"><link rel="preload" as="script" href="./calls.js?v=20261217-call-network-finalization-v1" fetchpriority="low"><!-- Optional display fonts load after the first render; system fonts keep startup independent of Google Fonts. --><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap"></noscript>
+<title>Malachite – Rencontres à Lubumbashi</title><link rel="stylesheet" href="./malachite-stories.css?v=20261223-messages-final-v1"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23D81B60' d='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://tscsmemsvgacqioncash.supabase.co" crossorigin><link rel="preconnect" href="https://8x8.vc" crossorigin><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" crossorigin="anonymous" fetchpriority="high"><link rel="preload" as="script" href="./app-core.js?v=20261223-messages-final-v1" fetchpriority="high"><link rel="preload" as="script" href="./calls.js?v=20261217-call-network-finalization-v1" fetchpriority="low"><!-- Optional display fonts load after the first render; system fonts keep startup independent of Google Fonts. --><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap"></noscript>
 
 
 <style>
@@ -989,7 +989,7 @@ body.mal-chat-inbox-mode .mal-chat-push-prompt button{display:inline-flex!import
     if(coreStarted)return;
     if(!domReady){coreWanted=true;return;}
     coreStarted=true;
-    var core=document.createElement("script");core.src="./app-core.js?v=20261223-navigation-v1";
+    var core=document.createElement("script");core.src="./app-core.js?v=20261223-messages-final-v1";
     core.onload=function(){
       var runtime=document.createElement("script");runtime.src="./call-runtime.js?v=20261210-call-runtime-v8";runtime.async=false;
       runtime.onerror=function(){console.error("Le module de diagnostic des appels MALACHITE n’a pas pu être chargé.");};
@@ -2342,7 +2342,7 @@ body.mal-chat-mode #msgs .chat-video-card.media-playback-error .chat-media-error
 
 <style id="malachite-editorial-cascade-v2">
 /* Load the editorial layer after the legacy visual styles, before the authoritative chat skin. */
-@import url("./malachite-stories.css?v=20261223-navigation-v1");
+@import url("./malachite-stories.css?v=20261223-messages-final-v1");
 </style>
 <style id="mal-chat-unified-v1">
 /* One authoritative mobile conversation skin. Media layout is class-based. */
@@ -2396,6 +2396,68 @@ body.mal-chat-mode #v #msgs>.dsep{justify-self:center!important;margin:7px auto!
 .mal-chat-push-prompt b{font-size:13px}.mal-chat-push-prompt span,.mal-chat-push-prompt small{font-size:11px;color:#785565;line-height:1.4}
 .mal-chat-push-prompt button{flex:none;min-height:40px;padding:9px 12px;border-radius:999px;background:#d81b60;color:#fff;font-size:12px;font-weight:800}
 @media(max-width:380px){.mal-chat-push-prompt{align-items:flex-start;flex-direction:column}.mal-chat-push-prompt button{width:100%}}
+</style>
+
+
+<style id="mal-chat-mobile-layout-final-v1">
+/* The inbox is a page, not a fixed-height chat conversation. */
+html:has(body.mal-chat-inbox-mode),html:has(body.mal-chat-inbox-mode) body{
+ height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+}
+body.mal-chat-inbox-mode,body.mal-chat-inbox-mode.mal-chat-mode{
+ position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+ width:100%!important;height:auto!important;min-height:100dvh!important;max-height:none!important;
+ overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;
+ touch-action:pan-y!important;
+}
+body.mal-chat-inbox-mode main#v,body.mal-chat-inbox-mode.mal-chat-mode main#v{
+ position:relative!important;inset:auto!important;display:block!important;
+ width:100%!important;height:auto!important;min-height:100dvh!important;max-height:none!important;
+ margin:0!important;overflow:visible!important;overflow-y:visible!important;
+ padding:12px 0 calc(92px + env(safe-area-inset-bottom,0px))!important;
+ touch-action:pan-y!important;
+}
+body.mal-chat-inbox-mode .mal-chat-list-page{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ overflow:visible!important;gap:12px!important;padding:12px 14px 28px!important;
+}
+body.mal-chat-inbox-mode .mal-chat-list-filters{
+ display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;
+ justify-content:flex-start!important;gap:8px!important;width:100%!important;height:auto!important;
+ min-height:42px!important;max-height:none!important;overflow:visible!important;padding:3px 0 5px!important;
+}
+body.mal-chat-inbox-mode .mal-chat-list-filter{
+ display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
+ min-width:100px!important;width:auto!important;height:38px!important;min-height:38px!important;
+ padding:8px 16px!important;border:1px solid #e6d6de!important;border-radius:999px!important;
+ background:#f5f1f3!important;color:#59434f!important;font-size:13px!important;font-weight:750!important;
+ line-height:1.2!important;opacity:1!important;visibility:visible!important;
+}
+body.mal-chat-inbox-mode .mal-chat-list-filter[aria-pressed="true"],
+body.mal-chat-inbox-mode .mal-chat-list-filter.active{
+ background:#e3f5e9!important;border-color:#9ed9b3!important;color:#08783e!important;
+}
+body.mal-chat-inbox-mode .mal-chat-push-prompt{
+ display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px!important;
+ width:100%!important;min-height:0!important;height:auto!important;margin:0!important;padding:10px 12px!important;
+ border:1px solid #f0dce5!important;border-radius:13px!important;background:#fff7fa!important;box-shadow:none!important;
+}
+body.mal-chat-inbox-mode .mal-chat-push-prompt>div{display:grid!important;gap:2px!important;flex:1 1 auto!important;min-width:0!important}
+body.mal-chat-inbox-mode .mal-chat-push-prompt b{font-size:12px!important;line-height:1.25!important}
+body.mal-chat-inbox-mode .mal-chat-push-prompt span,
+body.mal-chat-inbox-mode .mal-chat-push-prompt small{font-size:10px!important;line-height:1.3!important}
+body.mal-chat-inbox-mode .mal-chat-push-prompt button{
+ display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
+ width:auto!important;min-width:0!important;max-width:130px!important;height:34px!important;min-height:34px!important;
+ padding:6px 10px!important;border:0!important;border-radius:9px!important;font-size:10px!important;
+ line-height:1.1!important;white-space:nowrap!important;box-shadow:none!important;
+}
+body.mal-chat-inbox-mode .mal-chat-conversations{display:flex!important;flex-direction:column!important;overflow:visible!important;min-height:0!important;height:auto!important}
+@media(max-width:380px){
+ body.mal-chat-inbox-mode .mal-chat-push-prompt{flex-direction:row!important;align-items:center!important}
+ body.mal-chat-inbox-mode .mal-chat-push-prompt button{width:auto!important;max-width:112px!important;padding:6px 8px!important}
+}
 </style>
 
 </body>
