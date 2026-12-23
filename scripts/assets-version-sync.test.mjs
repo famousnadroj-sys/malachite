@@ -19,7 +19,7 @@ test('editorial stylesheet is applied after all legacy inline styles and cached 
 });
 
 test('Story creator JavaScript is cache-busted in both service-worker shells and the production page', () => {
-  const storyKey = 'malachite-stories.js?v=20261223-story-composer-v5';
+  const storyKey = 'malachite-stories.js?v=20261223-story-composer-v6';
   assert.ok(html.includes(storyKey), 'HTML missing current Story module URL');
   assert.ok(worker.includes(storyKey), 'service worker missing current Story module URL');
   assert.ok(read('malachite-stories.js').includes('MAX_VIDEO_SECONDS=60'), 'Story videos must allow up to 60 seconds');
@@ -86,7 +86,7 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v343'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v344'), file + ' has a stale release cache marker');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
