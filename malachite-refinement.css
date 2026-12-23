@@ -132,21 +132,21 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .app .toolbar button.active{
 
 
 /* Clear, editorial section introductions: give every main destination a calm visual opening. */
-.mal-section-intro{
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro{
   display:grid;gap:5px;margin:0 0 18px;padding:2px 2px 13px;
   border-bottom:1px solid #f0e5ea;
 }
-.mal-section-intro>span{
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>span{
   color:#bd3b6c;font-size:10px;font-weight:750;letter-spacing:.14em;
 }
-.mal-section-intro>p{
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>p{
   max-width:42rem;margin:0!important;color:#786873;font-size:13px;line-height:1.55!important;
 }
 body.mal-chat-mode .mal-section-intro,
 body.mal-chat-inbox-mode .mal-section-intro{display:none}
 @media(min-width:700px){
- .mal-section-intro{margin-bottom:22px;padding-bottom:16px}
- .mal-section-intro>p{font-size:14px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro{margin-bottom:22px;padding-bottom:16px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>p{font-size:14px}
 }
 
 
@@ -342,3 +342,134 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap:has(#uploadBtn){max-wid
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap:has(#uploadBtn) .card{padding:clamp(16px,3vw,22px);border:1px solid #eee2e8;border-radius:19px;box-shadow:0 7px 22px rgba(54,27,42,.045)}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap:has(#uploadBtn) .btn{min-height:44px;border-radius:12px;box-shadow:0 4px 12px rgba(200,45,104,.12)}
 @media(max-width:480px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap:has(#uploadBtn){padding:20px 14px 42px}}
+
+
+/* v10 — Airtel-inspired editorial finish for Malachite.
+   Visual-only layer: preserve app flows, data, controls and chat geometry. */
+:root{
+ --mal-ref-paper:#fffdfd;
+ --mal-ref-ink:#30232b;
+ --mal-ref-muted:#786a72;
+ --mal-ref-line:#eee5e9;
+ --mal-ref-accent:#bf3768;
+ --mal-ref-accent-soft:#fff3f7;
+ --mal-ref-radius:18px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode){scroll-behavior:smooth}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap{
+ color:var(--mal-ref-ink);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v h1,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap h1{
+ font-size:clamp(25px,4vw,36px);
+ line-height:1.14;letter-spacing:-.04em;font-weight:700;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v h2,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap h2{
+ font-size:clamp(19px,3vw,24px);line-height:1.24;
+ letter-spacing:-.028em;font-weight:680;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v h3,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap h3{
+ font-size:16px;line-height:1.35;letter-spacing:-.018em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v p,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap p{
+ line-height:1.68;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .sub,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .note,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap .sub,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap .note{
+ color:var(--mal-ref-muted);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .card,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .plan,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .row,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap .card,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap .price{
+ border-color:var(--mal-ref-line)!important;
+ border-radius:var(--mal-ref-radius)!important;
+ box-shadow:0 4px 16px rgba(54,27,42,.035)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .card:hover,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .plan:hover,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap .card:hover{
+ box-shadow:0 9px 24px rgba(54,27,42,.065)!important;
+ border-color:#e6cbd7!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v button:not(nav#nav button),
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap .btn,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap button{
+ min-height:39px;border-radius:11px;font-size:13px;
+ font-weight:650;letter-spacing:-.01em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v button.b1,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap .btn.primary{
+ box-shadow:0 3px 10px rgba(191,55,104,.12)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v input,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v select,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v textarea,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap input,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap select,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap textarea{
+ font-size:14px;line-height:1.45;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v img,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap img{
+ max-width:100%;height:auto;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .hero,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-home-hero,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-intro,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap .hero{
+ overflow:hidden;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) header{
+ min-height:56px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav{
+ padding:5px max(8px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button{
+ border-radius:12px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro{
+ gap:6px;margin-bottom:17px;padding:3px 1px 13px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>span{
+ font-size:10px;letter-spacing:.16em;font-weight:760;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>p{
+ max-width:44rem;font-size:13px;line-height:1.62!important;
+}
+@media(max-width:600px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v{
+  padding-left:13px!important;padding-right:13px!important;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v h1{
+  font-size:clamp(24px,7vw,31px);
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v h2{
+  font-size:19px;margin:20px 0 10px;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .card{
+  padding:13px!important;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v button:not(nav#nav button){
+  min-height:38px;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button{
+  min-width:0!important;
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .card,
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main.wrap .card,
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v button{
+  transition:box-shadow .18s ease,border-color .18s ease,background-color .18s ease;
+ }
+}
