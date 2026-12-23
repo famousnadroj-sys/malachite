@@ -64,6 +64,13 @@ test('Expiry cleanup is server-only and matches the deployed staging schema', ()
   assert.ok(!cleanup.includes('malachite-stories'));
 });
 
+test('Public offers display the approved prices without enabling payments', () => {
+  const publicPage = read('decouvrir.html');
+  for (const price of ['2 $ / 30 jours', '1 $ / 7 jours', '0,40 $ / 30 jours', '0,75 $ / 7 jours', '2 $ / 30 jours', '5 $ / 90 jours']) assert.ok(publicPage.includes(price), price);
+  assert.ok(publicPage.includes('Spotlight est inclus dans Premium'));
+  assert.ok(publicPage.includes('Aucun paiement n\'est demandé sur cette page.'));
+});
+
 test('Stories styling remains isolated from existing message bubble and conversation selectors', () => {
   assert.ok(css.split('\\n').every(line => !line.trim() || line.trim().startsWith('/*') || line.includes('.mal-story') || line.includes('.mal-stories') || line.includes('@media') || line.includes('@keyframes')));
   assert.ok(!css.includes('body.mal-chat-mode .chat .m'));
