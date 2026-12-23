@@ -57,7 +57,7 @@ for (const url of [
 if (productionHtml.includes("supabase.min.js")) throw new Error("Production page still references the nonexistent Supabase minified UMD path.");
 
 const productionAssets = [
-  ["malachite-stories.css?v=20261223-inbox-polish-v332", "v331 — refined mobile Story creator and compact inbox Stories"],
+  ["malachite-stories.css?v=20261223-inbox-polish-v332", "v332 — polish the actual Messages first viewport from the supplied mobile capture"],
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261217-call-network-finalization-v1", "JitsiMeetExternalAPI"],
@@ -80,7 +80,7 @@ if (!deployedPremiumProfiles.includes("img.onerror=function(){if(typeof malRefre
 }
 const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()");
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
-const deployedWorker = await get("sw.js", "malachite-static-v330");
+const deployedWorker = await get("sw.js", "malachite-static-v335");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
