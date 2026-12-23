@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync('index.html', 'utf8');
 const worker = readFileSync('sw.js', 'utf8');
 const app = readFileSync('app-core.js', 'utf8');
+const refinement = readFileSync('malachite-refinement.css', 'utf8');
 
 test('chat UI has one authoritative mobile style and no conflicting legacy skins', () => {
   const marker = '<style id="mal-chat-unified-v1">';
@@ -56,6 +57,16 @@ test('unread inbox indicators stay synchronized when opening and paging conversa
 test('service worker cache is advanced so mobile clients receive the consolidated skin', () => {
   assert.match(worker, /const CACHE = "malachite-static-v341";/);
   assert.ok(worker.includes('./app-core.js?v=20261223-navigation-v1'));
+});
+
+test('mobile inbox remains vertically scrollable with visible filters and a compact alert action', () => {
+  assert.ok(refinement.includes('html:has(body.mal-chat-inbox-mode)'));
+  assert.ok(refinement.includes('body.mal-chat-inbox-mode main#v'));
+  assert.ok(refinement.includes('overflow-y:auto!important'));
+  assert.ok(refinement.includes('body.mal-chat-inbox-mode .mal-chat-list-filters'));
+  assert.ok(refinement.includes('color:#674052!important'));
+  assert.ok(refinement.includes('body.mal-chat-inbox-mode .mal-chat-push-prompt button'));
+  assert.ok(refinement.includes('max-width:132px!important'));
 });
 
 test('navigation fits narrow mobile screens and each main tab has a short guide', () => {
