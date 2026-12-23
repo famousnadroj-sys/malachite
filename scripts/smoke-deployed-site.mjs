@@ -141,7 +141,7 @@ if (!calls.includes("paymentsEnabled?'0,40 $ / 30 jours':'Indisponible temporair
 if (!productionHtml.includes("malachite-user-experience.js?v=20261223-approved-offers-v4") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261223-approved-offers-v2") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
-    !offerUi.includes("2 USD / 30 jours · suspendu") ||
+    !offerUi.includes("Souscription suspendue") ||
     !offerUi.includes("Paiements temporairement suspendus") ||
     !offerUi.includes("Ne transfère aucun argent.")) {
   throw new Error("The live offer wizard must suppress unapproved prices and checkout while payments are disabled.");
