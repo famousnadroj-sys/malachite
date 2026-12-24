@@ -27,5 +27,5 @@ test('v19 refines the existing member pages with CSS only and preserves Malachit
 test('active refinement stylesheet and static cache are aligned across page and service-worker shells', () => {
   assert.ok(read('index.html').includes(stylesheet), 'index.html must load the current refinement stylesheet');
   assert.equal(worker.split(stylesheet).length-1, 2, 'both service-worker shells must precache v19');
-  assert.ok(worker.includes('const CACHE = "malachite-static-v\\d+";'), 'static cache must advance to v358');
+  assert.match(worker, /const CACHE = "malachite-static-v\d+";/, 'static cache must be versioned');
 });
