@@ -1182,3 +1182,30 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-admin .plan p,bod
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-admin-tabs button:focus-visible,body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-notif-panel button:focus-visible,body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-offer-wizard button:focus-visible{outline:3px solid rgba(190,55,105,.17);outline-offset:2px}
 @media(max-width:520px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-offer-intro{display:grid;align-items:start}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-offer-steps button{min-height:37px;padding:8px 4px;font-size:10px}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-offer-card{padding:14px}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-group{padding:13px}}
 @media(prefers-reduced-motion:reduce){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-notification-item,body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-offer-wizard *,body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-admin-tabs button{transition:none!important;animation:none!important}}
+
+/* v18 — site-wide editorial finish: generous rhythm, clear hierarchy, calm surfaces.
+   Visual-only rules. No DOM, data, navigation, messaging, auth, or feature behavior changes. */
+:root{--mal-v18-ink:#352631;--mal-v18-muted:#806d78;--mal-v18-line:#eee1e8;--mal-v18-rose:#c83c75;--mal-v18-rose-soft:#fff5f9;--mal-v18-shadow:0 8px 24px rgba(55,31,45,.055);--mal-v18-shadow-hover:0 12px 30px rgba(55,31,45,.085)}
+html{scroll-behavior:smooth}body{color:var(--mal-v18-ink)}main#v{isolation:isolate}
+main#v h1,main#v h2,main#v h3,main#v h4{color:var(--mal-v18-ink);letter-spacing:-.025em;text-wrap:balance}
+main#v h1{line-height:1.16}main#v h2{line-height:1.24}main#v p{line-height:1.62}
+main#v .note,main#v .sub,main#v small{color:var(--mal-v18-muted)}
+main#v .card,main#v .box,main#v .plan,main#v .wall,main#v .mal-offer-card,main#v .mal-settings-group,main#v .mal-notification-item,main#v .mal-admin .box{border-color:var(--mal-v18-line);box-shadow:var(--mal-v18-shadow)}
+main#v .card,main#v .box,main#v .plan{border-radius:18px}
+main#v img:not(.av img):not(.mal-story-avatar img){border-radius:14px}
+main#v input,main#v select,main#v textarea{border-color:#e8d8e0;border-radius:12px;min-height:44px}
+main#v input:focus,main#v select:focus,main#v textarea:focus{border-color:#d77da2;box-shadow:0 0 0 3px rgba(200,60,117,.11);outline:none}
+main#v button,main#v .btn{transition:box-shadow .18s ease,background-color .18s ease,border-color .18s ease,transform .18s ease}
+main#v button:focus-visible,main#v a:focus-visible{outline:3px solid rgba(200,60,117,.28);outline-offset:3px}
+main#v .b1,main#v button.primary,main#v .mal-primary-action{box-shadow:0 5px 14px rgba(200,60,117,.16)}
+main#v .list{row-gap:14px}main#v .g2{column-gap:12px;row-gap:12px}main#v .chip,main#v .tag{letter-spacing:.01em}
+main#v .mal-stories{border-color:var(--mal-v18-line);border-radius:20px;box-shadow:var(--mal-v18-shadow)}
+/* Messages gets the same visual care; scroll, flex, fixed and grid geometry remain untouched. */
+body.mal-chat-inbox-mode main#v .conv{border:1px solid var(--mal-v18-line)!important;border-radius:18px!important;box-shadow:0 5px 18px rgba(55,31,45,.045)!important}
+body.mal-chat-inbox-mode main#v .conv.un{border-color:#e8bfd0!important;background:linear-gradient(110deg,#fff8fb,#fff)!important}
+body.mal-chat-mode main#v .chtop{border-bottom-color:var(--mal-v18-line)!important}
+body.mal-chat-mode main#v .m.in{border-color:var(--mal-v18-line)!important;box-shadow:0 3px 10px rgba(55,31,45,.055)!important}
+body.mal-chat-mode main#v .m.out{box-shadow:0 4px 12px rgba(200,60,117,.13)!important}
+body.mal-chat-mode main#v .sendbar{border-top-color:var(--mal-v18-line)!important;box-shadow:0 -5px 18px rgba(55,31,45,.035)!important}
+@media(max-width:520px){main#v .card,main#v .box,main#v .plan{border-radius:16px}main#v .list{row-gap:12px}main#v .g2{gap:10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}main#v button,main#v .btn{transition:none!important}}
