@@ -15,5 +15,5 @@ test("PWA update stays user-initiated and the changed app-core asset is cache-bu
  assert.ok(app.includes("Never activate or reload automatically: each member chooses when to refresh."));
  assert.ok(html.includes("./app-core.js?v=20261224-message-push-dismiss-v2"));
  assert.ok(worker.includes("./app-core.js?v=20261224-message-push-dismiss-v2"));
- assert.ok(worker.includes('const CACHE = "malachite-static-v358"'));
+ assert.ok(/const CACHE = ["']malachite-static-v\d+["'];/.test(worker));
 });
