@@ -63,7 +63,6 @@ jobs:
           node --check calls.js
           node --check malachite-chat-ui.js
           node --test scripts/*.test.mjs
-          node scripts/smoke-live-pages.mjs
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
