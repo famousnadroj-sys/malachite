@@ -1318,7 +1318,8 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-group{
   body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-card .mal-discover-photo img{transition:none!important;transform:none!important}
 }
 
-/* v20 — editorial design foundation, scoped away from live chat geometry. */
+
+/* v20 — visual polish only; preserves existing page structure and layout. */
 :root{
  --mal-ent-ink:#34232d;
  --mal-ent-muted:#786873;
@@ -1329,28 +1330,6 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-group{
  --mal-ent-surface-soft:#fbf8fa;
  --mal-ent-radius:14px;
  --mal-ent-shadow:0 4px 16px rgba(54,27,42,.045);
-}
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v{
- width:min(100%,1160px);
- margin-inline:auto;
-}
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro{
- gap:8px;
- border-bottom:1px solid var(--mal-ent-line);
-}
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>span{
- display:grid;
- justify-items:start;
- gap:8px;
- color:var(--mal-ent-rose);
-}
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>span::before{
- content:"";
- display:block;
- width:30px;
- height:3px;
- border-radius:3px;
- background:var(--mal-ent-rose);
 }
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .card,
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .plan,
@@ -1365,24 +1344,6 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v h2{
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .sub,
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .note{
  color:var(--mal-ent-muted);
-}
-#mal-public-first-paint .ml-public-feature-grid{
- grid-template-columns:repeat(3,minmax(0,1fr));
-}
-#mal-public-first-paint .ml-public-feature-grid article{
- min-width:0;
- background:var(--mal-ent-surface);
- border:1px solid var(--mal-ent-line);
- border-radius:var(--mal-ent-radius);
- box-shadow:var(--mal-ent-shadow);
-}
-@media(max-width:680px){
- #mal-public-first-paint .ml-public-feature-grid{
-  grid-template-columns:repeat(2,minmax(0,1fr));
- }
- body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v{
-  width:100%;
- }
 }
 @media(prefers-reduced-motion:reduce){
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v *,
