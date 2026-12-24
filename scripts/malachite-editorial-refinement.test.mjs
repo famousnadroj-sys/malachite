@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(path, 'utf8');
+const css = read('malachite-refinement.css');
+const html = read('index.html');
+const worker = read('sw.js');
+const app = read('app-core.js');
+
+test('editorial v14 refines real member surfaces without touching Messages geometry or behavior', () => {
+  const marker = '/* v14 — editorial refinement of the real member surfaces.';
+  const layer = css.slice(css.indexOf(marker));
+  assert.ok(layer.length > 0, 'v14 refinement layer is missing');
+  for (const selector of [
+    '.mal-discover-top',
+    '.mal-discover-photo-strip',
+    '.mal-invite-row',
+    '.mal-discover-card',
+    '.ml-search-intro',
+    '.ml-search-box',
+    '.mal-match-experience',
+    '.mal-own-profile'
+  ]) {
+    assert.ok(layer.includes(selector), 'missing editorial treatment for ' + selector);
+  }
+  assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'), 'all new app selectors must exclude Messages modes');
+  assert.equal(layer.includes('body.mal-chat-mode #v'), false, 'v14 must not override active conversation layout');
+  assert.equal(layer.includes('body.mal-chat-inbox-mode #v'), false, 'v14 must not override the Messages inbox layout');
+  assert.ok(layer.includes('prefers-reduced-motion:reduce'), 'reduced-motion preference must be respected');
+  assert.ok(app.includes('function home(){') && app.includes('function search(){') && app.includes('function moi(){'), 'the refined surfaces must remain backed by the existing app views');
+});
+
+test('editorial v14 stylesheet URL is aligned in page shell and both service-worker caches', () => {
+  const key = './malachite-refinement.css?v=20261224-airtel-editorial-v14';
+  assert.ok(html.includes(key), 'homepage must request the v14 stylesheet');
+  assert.equal(worker.split(key).length - 1, 2, 'both service-worker shells must cache the same v14 stylesheet');
+  for (const path of ['avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) {
+    assert.ok(read(path).includes(key), path + ' must use the same editorial layer');
+  }
+});
