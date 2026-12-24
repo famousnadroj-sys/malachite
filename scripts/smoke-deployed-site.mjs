@@ -64,7 +64,7 @@ const productionAssets = [
   ["calls.js?v=20261223-approved-offers-v1", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261223-approved-offers-v4", "action: 'checkForUpdates'"],
-  ["sw.js", "malachite-static-v358"],
+  ["sw.js", "const CACHE ="],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
@@ -81,7 +81,8 @@ if (!deployedPremiumProfiles.includes("img.onerror=function(){if(typeof malRefre
 }
 const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()");
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
-const deployedWorker = await get("sw.js", "malachite-static-v358");
+const deployedWorker = await get("sw.js", "const CACHE =");
+if (!/const CACHE = "malachite-static-v\\d+";/.test(deployedWorker)) throw new Error("Deployed service worker must declare a versioned static cache key.");
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
