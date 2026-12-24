@@ -19,7 +19,7 @@ test('editorial stylesheet is applied after all legacy inline styles and cached 
 });
 
 test('active refinement stylesheet is cached for installed clients and keeps the brand readable on its white header', () => {
-  const refinementMatch = html.match(/(?:\\.\\/)?malachite-refinement\\.css\\?v=([^"' ]+)/);
+  const refinementMatch = html.match(/malachite-refinement[.]css[?]v=([^"' ]+)/);
   assert.ok(refinementMatch, 'index.html missing active refinement stylesheet');
   const refinementKey = 'malachite-refinement.css?v=' + refinementMatch[1];
   const refinement = read('malachite-refinement.css');
