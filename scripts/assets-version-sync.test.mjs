@@ -19,11 +19,13 @@ test('editorial stylesheet is applied after all legacy inline styles and cached 
 });
 
 test('active refinement stylesheet is cached for installed clients and keeps the brand readable on its white header', () => {
-  const refinementKey = './malachite-refinement.css?v=20261224-airtel-editorial-v12';
+  const refinementKey = './malachite-refinement.css?v=20261224-airtel-editorial-v13';
   const refinement = read('malachite-refinement.css');
   for (const page of ['index.html', 'avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) assert.ok(read(page).includes(refinementKey), page + ' missing active refinement stylesheet');
   assert.equal(worker.split(refinementKey).length - 1, 2, 'service worker must precache the active refinement stylesheet in both shells');
-  assert.ok(refinement.includes('header .brand{color:#bd285f!important;-webkit-text-fill-color:#bd285f!important;'), 'brand text fill must contrast with the white header');
+  assert.ok(refinement.includes('header .brand{color:#bd285f!important;-webkit-text-fill-color:#bd285f!important;'), 'base brand contrast must match the white header');
+  assert.ok(refinement.includes('html body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header .lg0>.brand{'), 'final high-specificity brand guard must override legacy white/transparent fills');
+  assert.ok(refinement.includes('-webkit-text-fill-color:#bd285f!important;'), 'brand must never inherit a transparent or white text fill on the white header');
 });
 
 test('Story creator JavaScript is cache-busted in both service-worker shells and the production page', () => {
@@ -99,7 +101,7 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v350'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v351'), file + ' has a stale release cache marker');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
