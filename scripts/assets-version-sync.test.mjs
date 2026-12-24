@@ -19,7 +19,7 @@ test('editorial stylesheet is applied after all legacy inline styles and cached 
 });
 
 test('active refinement stylesheet is cached for installed clients and keeps the brand readable on its white header', () => {
-  const refinementKey = './malachite-refinement.css?v=20261224-airtel-editorial-v17';
+  const refinementKey = './malachite-refinement.css?v=20261224-editorial-v18';
   const refinement = read('malachite-refinement.css');
   for (const page of ['index.html', 'avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) assert.ok(read(page).includes(refinementKey), page + ' missing active refinement stylesheet');
   assert.equal(worker.split(refinementKey).length - 1, 2, 'service worker must precache the active refinement stylesheet in both shells');
@@ -101,7 +101,7 @@ test('release cache marker is aligned across worker, validation and deployment s
     ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
     ['scripts/smoke-live-pages.mjs', liveSmoke],
     ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v356'), file + ' has a stale release cache marker');
+  ]) assert.ok(source.includes('malachite-static-v357'), file + ' has a stale release cache marker');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
