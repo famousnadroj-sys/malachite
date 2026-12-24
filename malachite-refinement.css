@@ -473,3 +473,13 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>p{
   transition:box-shadow .18s ease,border-color .18s ease,background-color .18s ease;
  }
 }
+
+
+/* v13 — final, high-specificity brand contrast guard. The editorial header is white. */
+html body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header .lg0>.brand{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ color:#bd285f!important;-webkit-text-fill-color:#bd285f!important;
+ background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;
+ text-shadow:none!important;white-space:nowrap!important;line-height:1.08!important;
+}
+html body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header .lg0{display:flex!important;align-items:center!important;min-width:0!important;visibility:visible!important;opacity:1!important}

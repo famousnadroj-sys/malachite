@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261223-approved-offers-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v350";
+const staticCacheMarker = "malachite-static-v351";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -145,7 +145,7 @@ const appCoreAsset = "app-core.js?v=20261224-message-push-dismiss-v1";
 const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
 const financeAsset = "malachite-founder-finance.js?v=20261222-push-prompt-v2";
 const html = await get("", "./" + appCoreAsset, true);
-if (!html.includes("./malachite-refinement.css?v=20261224-airtel-editorial-v12")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
+if (!html.includes("./malachite-refinement.css?v=20261224-airtel-editorial-v13")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
 if (!html.includes("./" + premiumProfilesAsset)) throw new Error("Live homepage is not referencing the current premium profile viewer asset.");
 const premiumProfiles = await get(premiumProfilesAsset, "img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}");
 if (!premiumProfiles.includes("function malMakeUnavailableProfile(id,profiles)") || !premiumProfiles.includes("p=malMakeUnavailableProfile(id,profs)")) {
