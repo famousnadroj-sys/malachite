@@ -101,7 +101,7 @@ test('release cache marker is aligned across worker, validation and deployment s
   assert.ok(cacheMatch, 'service worker must declare a versioned static cache key');
   const cacheMarker = cacheMatch[1];
   assert.ok(validation.includes('currentCacheMarker'), 'validation must derive the active cache marker dynamically');
-  assert.ok(/assert\\.match\\(worker,.*malachite-static-v.*d\\+/.test(read('scripts/sw-cache-lookup.test.mjs')), 'cache lookup test must accept versioned cache keys');
+  assert.ok(/assert\.match\(worker,.*malachite-static-v.*d\+/.test(read('scripts/sw-cache-lookup.test.mjs')), 'cache lookup test must accept versioned cache keys');
   assert.ok(liveSmoke.includes('const CACHE ='), 'live smoke must inspect the current cache declaration');
   assert.ok(artifactSmoke.includes('const CACHE ='), 'deployed smoke must inspect the current cache declaration');
   assert.ok(cacheMarker === 'malachite-static-v360', 'release cache must be advanced for the current candidate');
