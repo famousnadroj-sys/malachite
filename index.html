@@ -658,7 +658,7 @@ body.mal-chat-mode>header,body.mal-chat-mode>nav{display:none!important}
 body.mal-chat-mode main#v{position:fixed!important;inset:0!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;width:100%!important;max-width:none!important;margin:0!important;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
 body.mal-chat-mode .chtop{position:relative!important;top:auto!important;z-index:3!important;display:block!important;flex:0 0 auto!important;min-height:54px!important;visibility:visible!important;opacity:1!important;background:#fff!important;border-bottom:1px solid var(--line)!important}
 body.mal-chat-mode #chatTyping{position:relative!important;flex:0 0 auto!important}
-body.mal-chat-mode #msgs.chat{display:grid!important;flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important;visibility:visible!important;opacity:1!important;padding:12px 12px 18px!important;margin:0!important}
+body.mal-chat-mode #msgs.chat{display:grid!important;grid-auto-rows:max-content!important;flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important;visibility:visible!important;opacity:1!important;padding:12px 12px 18px!important;margin:0!important}
 body.mal-chat-mode .sendbar{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;z-index:4!important;display:block!important;flex:0 0 auto!important;width:100%!important;max-height:38dvh!important;overflow-y:auto!important;visibility:visible!important;opacity:1!important;transform:none!important;background:#fff!important;border-top:1px solid var(--line)!important;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))!important;box-shadow:0 -5px 18px rgba(20,40,35,.1)!important}
 body.mal-chat-mode .sendbar .chat-composer{display:flex!important;position:relative!important;visibility:visible!important;opacity:1!important;align-items:center!important;gap:6px!important;width:100%!important;max-width:900px!important;margin:0 auto!important}
 body.mal-chat-mode .sendbar .chat-composer #mi{display:block!important;visibility:visible!important;opacity:1!important;min-width:0!important;flex:1 1 auto!important;height:42px!important;pointer-events:auto!important}
@@ -2348,7 +2348,7 @@ body.mal-chat-mode #msgs .chat-video-card.media-playback-error .chat-media-error
 <style id="mal-chat-unified-v1">
 /* One authoritative mobile conversation skin. Media layout is class-based. */
 body.mal-chat-mode #v #msgs.chat{
- display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-content:start!important;
+ display:grid!important;grid-auto-rows:max-content!important;grid-template-columns:minmax(0,1fr)!important;align-content:start!important;
  gap:9px!important;padding:14px 11px 22px!important;background:#f8f4f6!important;
 }
 body.mal-chat-mode #v #msgs>.m{
