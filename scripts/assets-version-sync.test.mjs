@@ -19,12 +19,15 @@ test('editorial stylesheet is applied after all legacy inline styles and cached 
 });
 
 test('active refinement stylesheet is cached for installed clients and keeps the brand readable on its white header', () => {
-  const refinementKey = './malachite-refinement.css?v=20261224-airtel-editorial-v13';
+  const refinementKey = './malachite-refinement.css?v=20261224-airtel-editorial-v14';
   const refinement = read('malachite-refinement.css');
   for (const page of ['index.html', 'avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) assert.ok(read(page).includes(refinementKey), page + ' missing active refinement stylesheet');
   assert.equal(worker.split(refinementKey).length - 1, 2, 'service worker must precache the active refinement stylesheet in both shells');
   assert.ok(refinement.includes('header .brand{color:#bd285f!important;-webkit-text-fill-color:#bd285f!important;'), 'base brand contrast must match the white header');
   assert.ok(refinement.includes('html body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header .lg0>.brand{'), 'final high-specificity brand guard must override legacy white/transparent fills');
+  assert.ok(refinement.includes('/* v14 — Airtel-inspired finish'), 'Airtel-inspired refinement v14 must be present');
+  assert.ok(refinement.includes('height:clamp(230px,54vw,350px)!important'), 'member profile imagery must stay proportionate');
+  assert.ok(refinement.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'), 'visual refinement must remain outside the active chat and inbox modes');
   assert.ok(refinement.includes('-webkit-text-fill-color:#bd285f!important;'), 'brand must never inherit a transparent or white text fill on the white header');
 });
 
