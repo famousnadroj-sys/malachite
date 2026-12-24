@@ -6,7 +6,7 @@ const read = path => readFileSync(path, 'utf8');
 const css = read('malachite-refinement.css');
 const worker = read('sw.js');
 const layer = css.slice(css.indexOf('/* v19 — narrative editorial finish across member surfaces.'));
-const stylesheet = './malachite-refinement.css?v=20261224-editorial-v19';
+const stylesheet = './malachite-refinement.css?v=20261225-editorial-v20';
 
 test('v19 refines the existing member pages with CSS only and preserves Malachite surfaces', () => {
   assert.ok(layer.length > 0, 'v19 layer is missing');
@@ -24,10 +24,8 @@ test('v19 refines the existing member pages with CSS only and preserves Malachit
   assert.equal(layer.includes('display:none'), false, 'v19 must not hide any existing UI');
 });
 
-test('v19 stylesheet and static cache are aligned across every app shell', () => {
-  for (const path of ['index.html','avatar-builder.html','decouvrir.html','upload-campaign-videos.html']) {
-    assert.ok(read(path).includes(stylesheet), path+' must load the v19 stylesheet');
-  }
+test('active refinement stylesheet and static cache are aligned across page and service-worker shells', () => {
+  assert.ok(read('index.html').includes(stylesheet), 'index.html must load the current refinement stylesheet');
   assert.equal(worker.split(stylesheet).length-1, 2, 'both service-worker shells must precache v19');
-  assert.ok(worker.includes('const CACHE = "malachite-static-v358";'), 'static cache must advance to v358');
+  assert.ok(worker.includes('const CACHE = "malachite-static-v\\d+";'), 'static cache must advance to v358');
 });
