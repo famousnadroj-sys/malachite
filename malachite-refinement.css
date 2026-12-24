@@ -483,3 +483,204 @@ html body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header .lg0>.brand{
  text-shadow:none!important;white-space:nowrap!important;line-height:1.08!important;
 }
 html body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header .lg0{display:flex!important;align-items:center!important;min-width:0!important;visibility:visible!important;opacity:1!important}
+
+
+/* v14 — editorial refinement of the real member surfaces.
+   CSS-only: no event handlers, markup replacement, data or navigation changes.
+   Messages and the conversation inbox are intentionally excluded. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-top{
+  align-items:center;gap:18px;padding:clamp(19px,3vw,27px);
+  border:1px solid #eee0e7;border-radius:22px;
+  background:linear-gradient(118deg,#fff 0%,#fff7fa 72%,#fbf7fc 100%);
+  box-shadow:0 8px 24px rgba(53,31,43,.045);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-top h1{
+  max-width:14ch;margin:7px 0 9px;font-size:clamp(29px,5.8vw,42px);
+  line-height:1.08;letter-spacing:-.045em;font-weight:650;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-top h1 i{
+  color:#bd356c;font-style:italic;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-top p{
+  max-width:38rem;margin:0;color:#786873;font-size:13px;line-height:1.65;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count{
+  width:70px;height:70px;background:linear-gradient(145deg,#c83c75,#df7da2);
+  box-shadow:0 6px 18px rgba(190,55,105,.16);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip{
+  gap:10px;padding:15px 1px 9px;scroll-padding-inline:2px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img{
+  flex:0 0 27%;height:clamp(100px,17vw,142px);border-radius:15px;
+  box-shadow:0 5px 15px rgba(53,31,43,.08);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:first-child{
+  flex-basis:38%;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-invite-row{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  margin:9px 0 19px;padding:15px 16px;border:1px solid #eee2e8;
+  border-radius:17px;background:#fffdfd;box-shadow:0 4px 14px rgba(53,31,43,.035);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-invite-row>div{
+  display:grid;gap:4px;min-width:0;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-invite-row b{
+  color:#392a33;font-size:13px;font-weight:700;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-invite-row small{
+  color:#81717b;font-size:11px;line-height:1.5;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-invite-row button{
+  flex:0 0 auto;min-height:38px;padding:8px 13px;border-radius:11px;
+  background:#c43b72;color:#fff;font-size:11px;font-weight:700;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-section-head{
+  align-items:end;margin:22px 1px 11px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-section-head h2{
+  margin:3px 0 4px;font-size:clamp(22px,4vw,27px);font-weight:650;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-section-head p{
+  color:#81717b;font-size:11px;line-height:1.5;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-carousel{
+  gap:14px;padding:4px 2px 18px;scroll-padding-inline:2px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-card{
+  flex-basis:min(76vw,286px);border:1px solid #eee2e8;border-radius:19px;
+  box-shadow:0 5px 18px rgba(53,31,43,.055);animation:none;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-card:focus-within{
+  outline:3px solid rgba(190,55,105,.16);outline-offset:2px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo{
+  height:clamp(205px,62vw,238px);background-color:#f6e8ee;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-info{
+  gap:7px;padding:14px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-info>b{
+  color:#392a33;font-size:17px;font-weight:700;letter-spacing:-.025em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-info small{
+  color:#81717b;font-size:11px;line-height:1.5;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-info>div{
+  gap:8px;margin-top:5px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-info button{
+  min-height:39px;border-radius:11px;font-size:11px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-footer{
+  padding-top:7px;color:#8b7c84;font-size:10px;line-height:1.5;
+}
+
+/* Search: calmer filter panel, clearer fields and result count. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-intro{
+  margin:0 0 15px;padding:21px 20px;border-radius:20px;
+  background:linear-gradient(120deg,#fff9fb,#fff 72%);
+  box-shadow:0 5px 17px rgba(53,31,43,.035);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-intro h2{
+  margin:7px 0;font-size:clamp(25px,5vw,33px);font-weight:650;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-intro p{
+  max-width:44rem;font-size:12px;line-height:1.65;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-box{
+  border:1px solid #eee2e8;border-radius:17px;background:#fff;
+  box-shadow:0 4px 15px rgba(53,31,43,.035);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-box .sbar{
+  border-radius:13px;background:#faf7f9;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-hint{
+  color:#81717b;font-size:11px;line-height:1.5;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v #fq .fx2{
+  gap:8px;margin:9px 0;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v #fq .fx2 select{
+  min-height:39px;font-size:12px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v #rc>.note{
+  color:#786873!important;font-size:12px;font-weight:650;
+}
+
+/* Match and appointment panels use the same restrained editorial surfaces. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience{
+  border:1px solid #eee2e8!important;border-radius:21px!important;
+  background:linear-gradient(145deg,#fff9fb,#fff 70%)!important;
+  box-shadow:0 7px 22px rgba(53,31,43,.045)!important;
+  padding:clamp(16px,3vw,23px)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience h2{
+  font-size:clamp(21px,4.5vw,27px);font-weight:650;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience>button{
+  min-height:43px;border-radius:12px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .box{
+  border-radius:14px!important;box-shadow:none!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-profile{
+  border:1px solid #eee2e8;border-radius:22px;
+  box-shadow:0 8px 25px rgba(53,31,43,.06);animation:none;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-cover{
+  height:clamp(220px,38vh,340px);padding:18px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-main{
+  padding:clamp(15px,3vw,22px);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-heading h2{
+  font-size:clamp(22px,5vw,29px);font-weight:680;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-bio{
+  max-width:62ch;font-size:14px;line-height:1.75;color:#51424a;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-gallery img{
+  border:1px solid #eee2e8;box-shadow:0 3px 12px rgba(53,31,43,.055);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-section{
+  padding-top:13px;border-top:1px solid #f1e8ec;
+}
+@media(max-width:600px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-top{
+  align-items:flex-start;padding:17px 15px;border-radius:18px;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-top h1{
+  font-size:clamp(27px,7.5vw,34px);
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count{
+  width:58px;height:58px;margin-top:5px;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img{
+  flex-basis:31%;height:102px;border-radius:12px;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:first-child{flex-basis:42%}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-invite-row{
+  align-items:flex-start;padding:12px 13px;border-radius:15px;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-invite-row button{
+  min-height:36px;padding:7px 10px;font-size:10px;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-section-head{
+  align-items:flex-start;flex-wrap:wrap;margin-top:19px;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-carousel{gap:11px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-card{flex-basis:min(78vw,280px)}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-cover{height:clamp(205px,34vh,290px)}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-heading{flex-wrap:wrap}
+}
+@media(max-width:380px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-top{gap:9px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count{width:52px;height:52px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-invite-row{flex-direction:column}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-invite-row button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-card{animation:none!important;transition:none!important}
+}
