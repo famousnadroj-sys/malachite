@@ -32,7 +32,7 @@ test('editorial v14 refines real member surfaces without touching Messages geome
 });
 
 test('editorial v14 stylesheet URL is aligned in page shell and both service-worker caches', () => {
-  const key = './malachite-refinement.css?v=20261224-airtel-editorial-v16';
+  const key = './malachite-refinement.css?v=20261224-airtel-editorial-v17';
   assert.ok(html.includes(key), 'homepage must request the v14 stylesheet');
   assert.equal(worker.split(key).length - 1, 2, 'both service-worker shells must cache the same v14 stylesheet');
   for (const path of ['avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) {
@@ -61,13 +61,13 @@ test('editorial v15 refines account identity, privacy, preferences and profile e
 });
 
 test('editorial v15 asset URL and release cache marker are aligned', () => {
-  const key = './malachite-refinement.css?v=20261224-airtel-editorial-v16';
+  const key = './malachite-refinement.css?v=20261224-airtel-editorial-v17';
   assert.ok(html.includes(key), 'homepage must request the v15 stylesheet');
   assert.equal(worker.split(key).length - 1, 2, 'both service-worker shells must cache v15');
   for (const path of ['avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) {
     assert.ok(read(path).includes(key), path + ' must use v15');
   }
-  assert.ok(worker.includes('malachite-static-v355'), 'service worker cache marker must be v354');
+  assert.ok(worker.includes('malachite-static-v356'), 'service worker cache marker must be v354');
 });
 
 
@@ -80,4 +80,25 @@ test('editorial v16 refines appointment and admin settings surfaces without chan
   }
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'), 'v16 must exclude Messages modes');
   assert.ok(layer.includes('prefers-reduced-motion:reduce'), 'v16 must respect reduced motion');
+});
+
+test('editorial v17 refines offers, notifications, settings and admin while preserving Messages', () => {
+  const marker = '/* v17 — Airtel-inspired editorial finish for offers, notifications and member tools.';
+  const layer = css.slice(css.indexOf(marker));
+  assert.ok(layer.length > 0, 'v17 refinement layer is missing');
+  for (const selector of ['.mal-offer-card', '.mal-notif-panel-head', '.mal-notification-item', '.mal-settings-intro', '.mal-settings-group', '.mal-admin-tabs']) {
+    assert.ok(layer.includes(selector), 'missing v17 treatment for ' + selector);
+  }
+  assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'), 'v17 must exclude Messages modes');
+  assert.ok(layer.includes('prefers-reduced-motion:reduce'), 'v17 must respect reduced motion');
+  assert.equal(layer.includes('body.mal-chat-mode #v'), false, 'v17 must not override chat layout');
+  assert.equal(layer.includes('body.mal-chat-inbox-mode #v'), false, 'v17 must not override inbox layout');
+});
+
+test('editorial v17 stylesheet URL and cache marker are aligned across all shells', () => {
+  const key = './malachite-refinement.css?v=20261224-airtel-editorial-v17';
+  assert.ok(html.includes(key), 'homepage must request v17');
+  assert.equal(worker.split(key).length - 1, 2, 'both service-worker shells must cache v17');
+  for (const path of ['avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) assert.ok(read(path).includes(key), path + ' must use v17');
+  assert.ok(worker.includes('malachite-static-v356'), 'service worker cache marker must be v356');
 });
