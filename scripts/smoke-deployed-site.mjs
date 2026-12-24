@@ -34,7 +34,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!productionHtml.includes('malachite-refinement.css?v=20261224-airtel-editorial-v16') || !productionHtml.includes('malachite-stories.css?v=20261223-story-composer-v334') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261224-message-push-dismiss-v2') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!productionHtml.includes('malachite-refinement.css?v=20261224-airtel-editorial-v17') || !productionHtml.includes('malachite-stories.css?v=20261223-story-composer-v334') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261224-message-push-dismiss-v2') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the verified v203 app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
