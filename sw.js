@@ -3,7 +3,7 @@
 // v240: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v321, malachite-static-v319, malachite-static-v318, malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
-const CACHE = "malachite-static-v358";
+const CACHE = "malachite-static-v359";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261223-approved-offers-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-message-push.js?v=20261221-message-push-v1", "./malachite-user-experience.js?v=20261223-approved-offers-v4", "./app-core.js?v=20261224-message-push-dismiss-v2", "./malachite-stories.css?v=20261223-story-composer-v334", "./malachite-refinement.css?v=20261224-editorial-v19", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-avatar-ui.js?v=20261223-approved-offers-v2", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"];
 async function notifyUpdateProgress(percent,label){
@@ -132,15 +132,24 @@ self.addEventListener("fetch", (event) => {
       }));
       return;
     }
-    // The verified application shell is served immediately for the home route.
+    // Keep Chrome and the installed PWA on the same published app shell.
+    // Prefer the current network document while online, but retain the verified
+    // shell as an offline fallback. Installing a new worker still requires the
+    // member to accept the existing in-app update notice.
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match("./");
-      if (cached) return cached;
-      const response = await fetch(request, { cache: "no-cache" });
-      if (response && response.ok) await cache.put("./", response.clone());
-      return response;
-    })().catch(() => Response.error()));
+      try {
+        const response = await fetch(request, { cache: "no-cache" });
+        if (response && response.ok) {
+          await cache.put("./", response.clone());
+          return response;
+        }
+        throw new Error("App shell network response was not successful");
+      } catch (_) {
+        const cached = await cache.match("./");
+        return cached || Response.error();
+      }
+    })());
     return;
   }
   const staticPaths = APP_SHELL.map((path) => new URL(path, self.registration.scope).pathname);
