@@ -55,7 +55,7 @@ test('unread inbox indicators stay synchronized when opening and paging conversa
 });
 
 test('service worker cache is advanced so mobile clients receive the consolidated skin', () => {
-  assert.match(worker, /const CACHE = "malachite-static-v350";/);
+  assert.match(worker, /const CACHE = "malachite-static-v351";/);
   assert.ok(worker.includes('./app-core.js?v=20261224-message-push-dismiss-v1'));
 });
 
