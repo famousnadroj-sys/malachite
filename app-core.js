@@ -1602,7 +1602,7 @@ function initSW(){
    if(document.hidden)return;
    updateCheckTimer=window.setTimeout(function(){updateCheckTimer=null;runPeriodicUpdateCheck()},900000);
   }
-  window.addEventListener('visibilitychange',function(){
+  document.addEventListener('visibilitychange',function(){
    if(document.hidden){if(updateCheckTimer){clearTimeout(updateCheckTimer);updateCheckTimer=null}return}
    // Checking for updates is automatic; installing one always requires an explicit tap.
    runPeriodicUpdateCheck();
