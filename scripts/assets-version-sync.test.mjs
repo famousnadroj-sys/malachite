@@ -19,7 +19,7 @@ test('editorial stylesheet is applied after all legacy inline styles and cached 
 });
 
 test('active refinement stylesheet is cached for installed clients and keeps the brand readable on its white header', () => {
-  const refinementKey = './malachite-refinement.css?v=20261224-airtel-editorial-v14';
+  const refinementKey = './malachite-refinement.css?v=20261224-airtel-editorial-v15';
   const refinement = read('malachite-refinement.css');
   for (const page of ['index.html', 'avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) assert.ok(read(page).includes(refinementKey), page + ' missing active refinement stylesheet');
   assert.equal(worker.split(refinementKey).length - 1, 2, 'service worker must precache the active refinement stylesheet in both shells');
