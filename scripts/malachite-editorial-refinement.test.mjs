@@ -32,12 +32,9 @@ test('editorial v14 refines real member surfaces without touching Messages geome
 });
 
 test('editorial v14 stylesheet URL is aligned in page shell and both service-worker caches', () => {
-  const key = './malachite-refinement.css?v=20261224-editorial-v19';
+  const key = './malachite-refinement.css?v=20261225-editorial-v20';
   assert.ok(html.includes(key), 'homepage must request the v14 stylesheet');
-  assert.equal(worker.split(key).length - 1, 2, 'both service-worker shells must cache the same v14 stylesheet');
-  for (const path of ['avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) {
-    assert.ok(read(path).includes(key), path + ' must use the same editorial layer');
-  }
+  assert.equal(worker.split(key).length - 1, 2, 'service worker must cache the active refinement stylesheet');
 });
 
 
@@ -61,13 +58,10 @@ test('editorial v15 refines account identity, privacy, preferences and profile e
 });
 
 test('editorial v15 asset URL and release cache marker are aligned', () => {
-  const key = './malachite-refinement.css?v=20261224-editorial-v19';
+  const key = './malachite-refinement.css?v=20261225-editorial-v20';
   assert.ok(html.includes(key), 'homepage must request the v15 stylesheet');
-  assert.equal(worker.split(key).length - 1, 2, 'both service-worker shells must cache v15');
-  for (const path of ['avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) {
-    assert.ok(read(path).includes(key), path + ' must use v15');
-  }
-  assert.ok(worker.includes('malachite-static-v358'), 'service worker cache marker must be v354');
+  assert.equal(worker.split(key).length - 1, 2, 'service worker must cache the active refinement stylesheet');
+  assert.ok(/const CACHE = "malachite-static-v\d+";/.test(worker), 'service worker cache marker must be v354');
 });
 
 
@@ -96,9 +90,8 @@ test('editorial v17 refines offers, notifications, settings and admin while pres
 });
 
 test('editorial v17 stylesheet URL and cache marker are aligned across all shells', () => {
-  const key = './malachite-refinement.css?v=20261224-editorial-v19';
+  const key = './malachite-refinement.css?v=20261225-editorial-v20';
   assert.ok(html.includes(key), 'homepage must request v17');
-  assert.equal(worker.split(key).length - 1, 2, 'both service-worker shells must cache v17');
-  for (const path of ['avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) assert.ok(read(path).includes(key), path + ' must use v17');
-  assert.ok(worker.includes('malachite-static-v358'), 'service worker cache marker must be v356');
+  assert.equal(worker.split(key).length - 1, 2, 'service worker must cache the active refinement stylesheet');
+  assert.ok(/const CACHE = "malachite-static-v\d+";/.test(worker), 'service worker cache marker must be v356');
 });

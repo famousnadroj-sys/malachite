@@ -1317,3 +1317,37 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-group{
   body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-card,
   body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-card .mal-discover-photo img{transition:none!important;transform:none!important}
 }
+
+
+/* v20 — visual polish only; preserves existing page structure and layout. */
+:root{
+ --mal-ent-ink:#34232d;
+ --mal-ent-muted:#786873;
+ --mal-ent-line:#eee3e8;
+ --mal-ent-rose:#c82d68;
+ --mal-ent-rose-soft:#fff4f8;
+ --mal-ent-surface:#fff;
+ --mal-ent-surface-soft:#fbf8fa;
+ --mal-ent-radius:14px;
+ --mal-ent-shadow:0 4px 16px rgba(54,27,42,.045);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .card,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .plan,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .wall{
+ border-radius:var(--mal-ent-radius)!important;
+ border-color:var(--mal-ent-line)!important;
+ box-shadow:var(--mal-ent-shadow)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v h2{
+ text-wrap:balance;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .sub,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .note{
+ color:var(--mal-ent-muted);
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v *,
+ #mal-public-first-paint *{
+  scroll-behavior:auto!important;
+ }
+}

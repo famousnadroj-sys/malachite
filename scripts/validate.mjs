@@ -1341,9 +1341,11 @@ if (!installHandler || !installHandler.includes('fetchRequiredAsset(path)') ||
     updateServiceWorker.includes('client.navigate(client.url)')) {
   throw new Error('PWA update must retry and cache the complete critical shell, activate only after the critical shell is cached, and avoid forced navigation.');
 }
-if (!/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker) ||
-    !/const CACHE = ["']malachite-static-v358["']/.test(updateServiceWorker)) {
-  throw new Error('Service worker must declare the current static cache version for this release.');
+const currentCacheMatch = updateServiceWorker.match(/const CACHE = ["']malachite-static-v(\d+)["']/);
+const currentCacheMarker = currentCacheMatch ? `malachite-static-v${currentCacheMatch[1]}` : '';
+if (!currentCacheMatch || Number(currentCacheMatch[1]) < 359 ||
+    !/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker)) {
+  throw new Error('Service worker must declare an advanced static cache version for this release.');
 }
 if (!updateServiceWorker.includes('malachite-stories.css?v=20261223-story-composer-v334') || !updateServiceWorker.includes('malachite-stories.js?v=20261223-story-composer-v6')) {
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
@@ -1374,7 +1376,7 @@ if (!headMarkup.includes('rel="stylesheet" href="https://fonts.googleapis.com/cs
     headMarkup.includes('rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces')) {
   throw new Error('Optional Google Fonts must remain non-render-blocking with the system-font fallback.');
 }
-if (!serviceWorker.includes('malachite-static-v358')) {
+if (!currentCacheMarker || !serviceWorker.includes(currentCacheMarker)) {
   throw new Error('App-shell cache version must advance when its contents change.');
 }
 
@@ -1439,7 +1441,7 @@ if (!fastRefreshSource.includes('malachite:fast-home:v2') ||
 }
 if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
     !fastRefreshWorker.includes('supabase-js@2.120.1/dist/umd/supabase.js') ||
-    !fastRefreshWorker.includes('malachite-static-v358') || !fastRefreshWorker.includes('image: data.image || undefined')) {
+    !fastRefreshWorker.includes(currentCacheMarker) || !fastRefreshWorker.includes('image: data.image || undefined')) {
   throw new Error('PWA must cache the Supabase SDK and use a new static cache version.');
 }
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
@@ -1606,7 +1608,7 @@ if (!receiptOcrSource.includes('receipt_ocr_disabled_pending_privacy_review') ||
 
 if (!html.includes('malachite-avatar-ui.js?v=20261223-approved-offers-v2') ||
     !sw.includes('./malachite-avatar-ui.js?v=20261223-approved-offers-v2') ||
-    !sw.includes('malachite-static-v358')) {
+    !sw.includes(currentCacheMarker)) {
   throw new Error('Receipt OCR privacy UI and service worker cache versions must stay aligned.');
 }
 

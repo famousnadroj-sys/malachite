@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261223-approved-offers-v1";
 const publicCallCacheKey = callCacheKey;
-const staticCacheMarker = "malachite-static-v358";
 
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
@@ -18,6 +17,8 @@ if (isPullRequest) {
     throw new Error("PR candidate must not expose a public link to the Match staging preview.");
   }
   const worker = readFileSync("sw.js", "utf8");
+  const staticCacheMatch = worker.match(/const CACHE = "malachite-static-v([0-9]+)"/);
+  const staticCacheMarker = staticCacheMatch ? "malachite-static-v" + staticCacheMatch[1] : "";
   const calls = readFileSync("calls.js", "utf8");
   const callRuntime = readFileSync("call-runtime.js", "utf8");
   if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261210-call-runtime-v8")) {

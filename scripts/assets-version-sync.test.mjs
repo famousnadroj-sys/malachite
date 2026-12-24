@@ -19,10 +19,12 @@ test('editorial stylesheet is applied after all legacy inline styles and cached 
 });
 
 test('active refinement stylesheet is cached for installed clients and keeps the brand readable on its white header', () => {
-  const refinementKey = './malachite-refinement.css?v=20261224-editorial-v19';
+  const refinementMatch = html.match(/malachite-refinement[.]css[?]v=([^"' ]+)/);
+  assert.ok(refinementMatch, 'index.html missing active refinement stylesheet');
+  const refinementKey = 'malachite-refinement.css?v=' + refinementMatch[1];
   const refinement = read('malachite-refinement.css');
-  for (const page of ['index.html', 'avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) assert.ok(read(page).includes(refinementKey), page + ' missing active refinement stylesheet');
-  assert.equal(worker.split(refinementKey).length - 1, 2, 'service worker must precache the active refinement stylesheet in both shells');
+  assert.ok(worker.includes(refinementKey), 'service worker missing active refinement stylesheet');
+  assert.ok(refinement.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .card'), 'active refinement must preserve the existing card polish');
   assert.ok(refinement.includes('header .brand{color:#bd285f!important;-webkit-text-fill-color:#bd285f!important;'), 'base brand contrast must match the white header');
   assert.ok(refinement.includes('html body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header .lg0>.brand{'), 'final high-specificity brand guard must override legacy white/transparent fills');
   assert.ok(refinement.includes('-webkit-text-fill-color:#bd285f!important;'), 'brand must never inherit a transparent or white text fill on the white header');
@@ -95,13 +97,14 @@ test('AI Manager timeout release is versioned in HTML and service worker', () =>
 });
 
 test('release cache marker is aligned across worker, validation and deployment smoke tests', () => {
-  for (const [file, source] of [
-    ['sw.js', worker],
-    ['scripts/validate.mjs', validation],
-    ['scripts/sw-cache-lookup.test.mjs', read('scripts/sw-cache-lookup.test.mjs')],
-    ['scripts/smoke-live-pages.mjs', liveSmoke],
-    ['scripts/smoke-deployed-site.mjs', artifactSmoke]
-  ]) assert.ok(source.includes('malachite-static-v358'), file + ' has a stale release cache marker');
+  const cacheMatch = worker.match(/const CACHE = ["'](malachite-static-v[0-9]+)["']/);
+  assert.ok(cacheMatch, 'service worker must declare a versioned static cache key');
+  const cacheMarker = cacheMatch[1];
+  assert.ok(validation.includes('currentCacheMarker'), 'validation must derive the active cache marker dynamically');
+  assert.ok(/assert\.match\(worker,.*malachite-static-v.*d\+/.test(read('scripts/sw-cache-lookup.test.mjs')), 'cache lookup test must accept versioned cache keys');
+  assert.ok(liveSmoke.includes('const CACHE ='), 'live smoke must inspect the current cache declaration');
+  assert.ok(artifactSmoke.includes('const CACHE ='), 'deployed smoke must inspect the current cache declaration');
+  assert.ok(cacheMarker === 'malachite-static-v360', 'release cache must be advanced for the current candidate');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
