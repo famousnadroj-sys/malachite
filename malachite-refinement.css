@@ -684,3 +684,111 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-section{
 @media(prefers-reduced-motion:reduce){
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-card{animation:none!important;transition:none!important}
 }
+
+
+/* v15 — account, privacy and preference screens share the same calm editorial language.
+   Presentation only; keep account, security, admin and chat behavior untouched. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-privacy-box,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-blocked-panel{
+  margin:0 0 15px;padding:16px 17px;border:1px solid #eee2e8;border-radius:17px;
+  background:linear-gradient(145deg,#fff 0%,#fff9fb 100%);
+  box-shadow:0 5px 17px rgba(53,31,43,.035);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity>div{
+  display:grid;gap:5px;min-width:0;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity small{
+  color:#987d8a;font-size:9px;font-weight:750;letter-spacing:.11em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity b{
+  overflow-wrap:anywhere;color:#3e3038;font-size:13px;font-weight:680;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity span{
+  color:#bd356c;font-size:12px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity>p{
+  grid-column:1/-1;margin:0;padding-top:10px;border-top:1px solid #f0e7eb;
+  color:#81717b;font-size:11px;line-height:1.6;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-privacy-box>b,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-blocked-panel h2{
+  display:block;margin:0 0 8px;color:#44333d;font-size:15px;font-weight:700;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-privacy-box>p{
+  margin:0 0 12px;color:#796a73;font-size:12px;line-height:1.7;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-blocked-panel .row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 0;border-top:1px solid #f1e8ec;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-blocked-panel .row button{
+  flex:0 0 auto;min-height:35px;padding:7px 11px;border:1px solid #ead7e0;
+  border-radius:10px;background:#fff;color:#a92f61;font-size:11px;font-weight:650;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-actions{
+  display:flex;flex-wrap:wrap;gap:9px;margin-top:15px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-actions>button,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-actions>.btn{
+  min-height:40px;padding:9px 13px;border-radius:11px;font-size:11px;font-weight:650;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-section>b{
+  display:block;margin-bottom:9px;color:#51404a;font-size:13px;font-weight:700;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-chips{
+  display:flex;flex-wrap:wrap;gap:7px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-chips>span{
+  padding:7px 10px;border:1px solid #f0e1e8;border-radius:999px;
+  background:#fff8fb;color:#9d3b65;font-size:11px;font-weight:600;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-prompt{
+  margin:9px 0;padding:12px 13px;border-left:3px solid #d77b9e;
+  border-radius:0 12px 12px 0;background:#fff8fb;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-prompt small{
+  color:#a34b70;font-size:10px;font-weight:700;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-prompt p{
+  margin:5px 0 0;color:#51424a;font-size:13px;line-height:1.65;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list{
+  border:1px solid #eee2e8;border-radius:18px;background:#fff;
+  box-shadow:0 5px 17px rgba(53,31,43,.035);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list>label:not(.btn),
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list label:not(.btn){
+  color:#51424a;font-size:12px;font-weight:650;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list input:not([type=checkbox]):not([type=radio]):not([type=file]),
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list select,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list textarea,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-privacy-box select{
+  min-height:42px;padding:10px 12px;border:1px solid #eadfe5;border-radius:11px;
+  background:#fffdfd;color:#44333d;font-size:13px;box-shadow:none;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list textarea{
+  min-height:92px;line-height:1.6;resize:vertical;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list input:focus,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list select:focus,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list textarea:focus,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-privacy-box select:focus{
+  outline:3px solid rgba(190,55,105,.13);outline-offset:1px;border-color:#d78aa8;
+}
+@media(max-width:600px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity{gap:10px;padding:13px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity small{font-size:8px;letter-spacing:.08em}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity b{font-size:12px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-privacy-box,
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-blocked-panel{padding:14px;border-radius:15px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-own-actions>*{flex:1 1 145px}
+}
+@media(max-width:350px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity{grid-template-columns:1fr}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity>p{grid-column:1}
+}
