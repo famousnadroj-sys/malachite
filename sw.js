@@ -19,7 +19,7 @@ async function notifyUpdateProgress(percent,label){
 // Includes the current chat photo/video presentation in the install-critical shell.
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261223-approved-offers-v1", "./i18n.js", "./app-core.js?v=20261224-message-push-dismiss-v2", "./malachite-stories.css?v=20261223-story-composer-v334", "./malachite-refinement.css?v=20261224-editorial-v19", "./malachite-stories.js?v=20261223-story-composer-v6"];
+const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261223-approved-offers-v1", "./i18n.js", "./app-core.js?v=20261224-message-push-dismiss-v2", "./malachite-stories.css?v=20261223-story-composer-v334", "./malachite-refinement.css?v=20261225-editorial-v20", "./malachite-stories.js?v=20261223-story-composer-v6"];
 
 async function fetchRequiredAsset(path) {
   let lastError;
