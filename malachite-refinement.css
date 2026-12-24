@@ -792,3 +792,67 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-privacy-box selec
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity{grid-template-columns:1fr}
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity>p{grid-column:1}
 }
+
+
+/* v16 — appointments and admin settings editorial polish.
+   Deliberately scoped away from both messaging layouts. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs{
+  display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 18px;padding:6px;
+  border:1px solid #f0e4e9;border-radius:15px;background:#fff9fc;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs button{
+  flex:1 1 112px;min-height:40px;padding:9px 12px;border:1px solid transparent;
+  border-radius:11px;background:transparent;color:#755563;font-size:12px;
+  font-weight:650;line-height:1.25;box-shadow:none;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs button.sel{
+  border-color:#efd5e0;background:#fff;color:#a52e60;
+  box-shadow:0 3px 10px rgba(106,44,72,.07);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs button:focus-visible,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list button:focus-visible{
+  outline:3px solid rgba(190,55,105,.18);outline-offset:2px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs+h2,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs+.card h2{
+  margin:10px 2px 12px;color:#493640;font-size:19px;letter-spacing:-.025em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs+.card,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs~.card{
+  border:1px solid #eee2e8;border-radius:17px;background:#fff;
+  box-shadow:0 5px 18px rgba(53,31,43,.035);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs~.list .card,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .list>.card{
+  margin:9px 0;padding:14px;border:1px solid #eee4e9;border-radius:15px;
+  background:#fff;box-shadow:0 3px 12px rgba(53,31,43,.025);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs~.card .acts,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs~.list .acts{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs~.card .acts button,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs~.list .acts button{
+  flex:1 1 120px;min-height:40px;border-radius:11px;font-size:12px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .list>.card .top{
+  align-items:center;gap:12px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .list>.card .sub{
+  margin-top:3px;color:#947d88;font-size:11px;line-height:1.45;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .list>.card .note{
+  color:#786671;font-size:12px;line-height:1.6;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box.list>p.note{
+  padding:11px 12px;border-radius:11px;background:#fff7fa;
+  color:#806b76;font-size:12px;line-height:1.6;
+}
+@media(max-width:480px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs{gap:5px;padding:5px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs button{flex:1 1 calc(50% - 5px);min-width:0;min-height:38px;padding:8px 7px;font-size:11px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .list>.card{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-tabs button{transition:none!important}
+}
