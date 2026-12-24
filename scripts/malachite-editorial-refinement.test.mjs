@@ -32,7 +32,7 @@ test('editorial v14 refines real member surfaces without touching Messages geome
 });
 
 test('editorial v14 stylesheet URL is aligned in page shell and both service-worker caches', () => {
-  const key = './malachite-refinement.css?v=20261224-airtel-editorial-v14';
+  const key = './malachite-refinement.css?v=20261224-airtel-editorial-v15';
   assert.ok(html.includes(key), 'homepage must request the v14 stylesheet');
   assert.equal(worker.split(key).length - 1, 2, 'both service-worker shells must cache the same v14 stylesheet');
   for (const path of ['avatar-builder.html', 'decouvrir.html', 'upload-campaign-videos.html']) {
