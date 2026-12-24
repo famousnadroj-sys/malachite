@@ -17,7 +17,7 @@ if (isPullRequest) {
     throw new Error("PR candidate must not expose a public link to the Match staging preview.");
   }
   const worker = readFileSync("sw.js", "utf8");
-  const staticCacheMatch = worker.match(/const CACHE = ["\x27]malachite-static-v(\\d+)["\x27]/);
+  const staticCacheMatch = worker.match(/const CACHE = "malachite-static-v([0-9]+)"/);
   const staticCacheMarker = staticCacheMatch ? "malachite-static-v" + staticCacheMatch[1] : "";
   const calls = readFileSync("calls.js", "utf8");
   const callRuntime = readFileSync("call-runtime.js", "utf8");
