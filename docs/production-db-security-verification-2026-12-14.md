@@ -263,3 +263,17 @@ The Security Advisor still reports leaked-password protection disabled. The conn
 The two Story actor indexes are new and currently appear as unused in the short-term index-usage report. This is expected before traffic exercises the new viewer/reactor lookups; do not remove them based on a zero-usage snapshot.
 
 **Verdict: routine maintenance remains technically gated until the Auth leaked-password protection setting is enabled and the updated verification is reviewed. This does not approve a general public launch.**
+
+
+## Revalidation ciblée après la séparation ville/commune — 25 décembre 2026
+
+Une vérification en lecture seule du projet de production `tscsmemsvgacqioncash` a été effectuée après l'intégration de la migration de découverte `20261225120000_discover_city_commune_and_locality_index.sql`. Aucun enregistrement, droit, paramètre Auth ou objet n'a été modifié pendant cette vérification.
+
+- La colonne `public.profiles.ville` existe et le RPC `public.save_my_profile(jsonb,jsonb)` enregistre `ville` tout en conservant les validations d'identité et d'âge (18–100 ans), avec `search_path` vide et `SECURITY DEFINER`.
+- L'index partiel `profiles_ville_commune_created_at_idx` existe exactement sur `(ville, commune, created_at DESC, id DESC)` pour les profils publics.
+- Le contrôle agrégé des profils confirme 7 profils publics avec la ville Lubumbashi, 0 valeur historique « Lubumbashi » encore stockée dans `commune`, et aucune ligne de profil privé dans l'échantillon de production à cette date.
+- RLS est activé sur `public.profiles`. La politique de lecture autorise le compte propriétaire ou les profils publics qui ne sont ni bloqués ni suspendus. Les politiques d'écriture restent limitées à l'identifiant Auth courant.
+- Le RPC de sauvegarde refuse l'exécution à `anon` et l'autorise à `authenticated`; `public_status_badges()` refuse aussi `anon` et reste réservé aux utilisateurs authentifiés.
+- Le registre `supabase_migrations.schema_migrations` ne contient pas de version `20261225120000` dans l'état relu. Le schéma et le code du RPC sont présents et correspondent aux effets attendus, mais ne pas rejouer cette migration automatiquement avant réconciliation de l'historique de migrations.
+
+Cette revalidation couvre les changements SQL de découverte introduits après la base auditée précédente. Elle ne modifie pas le verdict de lancement général du 14 décembre : les validations légales, récupération/restauration, suppression de compte, Auth propriétaire et tests physiques d'appels restent des prérequis distincts. Aucun lancement commercial complet ni activation des paiements n'est autorisé par cette note.

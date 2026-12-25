@@ -51,14 +51,44 @@ test('private profiles skip signed-photo resolution before the private viewer re
   assert.match(premium.slice(photoResolve, privateBranch), /!p\.profile_private/);
 });
 
-test('private profiles cannot be inferred through online, verified or photo search filters', () => {
-  const start = core.indexOf('function res(){');
-  const end = core.indexOf('\nfunction row(p)', start);
-  assert.ok(start >= 0 && end > start, 'profile search renderer must exist');
-  const search = core.slice(start, end);
-  assert.match(search, /Q\.on&&\(p\.profile_private\|\|!online\(p\)\)/);
-  assert.match(search, /Q\.ver&&\(p\.profile_private\|\|!\(\(st\[p\.id\]\|\|\{\}\)\.verified_active\)\)/);
-  assert.match(search, /Q\.ph&&\(p\.profile_private\|\|!\(p\.photos&&p\.photos\.length\)\)/);
-  assert.match(search, /!b\.profile_private&&online\(b\)/);
-  assert.match(search, /!a\.profile_private&&online\(a\)/);
+test('profile search filters and paginates on Supabase instead of scanning only the loaded profile cache', () => {
+  const start = core.indexOf('function malSearchBuildQuery(cursor){');
+  const end = core.indexOf('\nfunction malRenderSearchResults', start);
+  assert.ok(start >= 0 && end > start, 'server-side search query builder must exist');
+  const query = core.slice(start, end);
+  for (const marker of [
+    "sb.from('profiles').select(",
+    ".neq('id',uid)",
+    "query.ilike('profession'",
+    "query.ilike('ville'",
+    "query.contains('interets',Q.ints)",
+    "query.not('photos','eq','{}')",
+    "query.in('id',liveIds)",
+    "query.in('id',verifiedIds)",
+    "query.order('created_at'",
+    ".order('id'",
+    ".limit(60)"
+  ]) assert.ok(query.includes(marker), 'server-side search must include ' + marker);
+  assert.match(query, /query\.or\('username\.ilike\.%'/);
+  assert.match(query, /query\.or\('bio\.ilike\.%'/);
+  const loaderStart = core.indexOf('async function loadMoreSearchProfiles(reset){');
+  const loaderEnd = core.indexOf('\nfunction row(p)', loaderStart);
+  assert.ok(loaderStart >= 0 && loaderEnd > loaderStart, 'server search pagination must exist');
+  const loader = core.slice(loaderStart, loaderEnd);
+  assert.match(loader, /malSearchBuildQuery\(malSearchCursor\)/);
+  assert.match(loader, /malRequestResult\(query,10000,'Recherche des profils'\)/);
+  assert.match(loader, /navGeneration!==malNavigationGeneration/);
+  assert.match(loader, /seq!==malSearchSeq/);
+  assert.match(loader, /resolveProfilePhotosBatch\(fresh\)/);
+});
+
+test('private, blocked and suspended profiles remain excluded from server search results', () => {
+  const start = core.indexOf('function malRenderSearchResults(showLoading){');
+  const end = core.indexOf('\nfunction res(){', start);
+  assert.ok(start >= 0 && end > start, 'search results renderer must exist');
+  const renderer = core.slice(start, end);
+  assert.match(renderer, /!p\.profile_private/);
+  assert.match(renderer, /blocked\.indexOf\(p\.id\)<0/);
+  const policy = core.indexOf("sb.from('profiles').select(");
+  assert.ok(policy >= 0, 'search must query profiles through the authenticated Supabase client and existing RLS');
 });
