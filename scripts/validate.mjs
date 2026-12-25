@@ -1352,19 +1352,15 @@ if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-discover-pho
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8');
-if (!coreSource.includes('function malInitDiscoverPhotoAuto()') ||
-    !coreSource.includes('requestAnimationFrame(step)') ||
-    !coreSource.includes('strip.scrollLeft+=delta*0.032') ||
-    !coreSource.includes('if(strip.scrollLeft>=loopWidth)strip.scrollLeft-=loopWidth') ||
-    !refinementStylesheet.includes('flex:0 0 27%') ||
-    !refinementStylesheet.includes('flex-basis:38%') ||
-    !refinementStylesheet.includes('scroll-snap-type:x proximity;overscroll-behavior-x:contain;') ||
-    !refinementStylesheet.includes('object-fit:cover;scroll-snap-align:start;') ||
-    refinementStylesheet.includes('grid-template-columns:1.2fr 1fr 1fr')) {
-  throw new Error('Discover illustrations must retain the original horizontal ribbon, responsive photo framing and automatic seamless scrolling, not a fixed mosaic.');
+if (!refinementStylesheet.includes('flex-flow:row nowrap') ||
+    !refinementStylesheet.includes('overflow-x:auto;overflow-y:hidden;') ||
+    !refinementStylesheet.includes('scroll-snap-type:x proximity;') ||
+    !refinementStylesheet.includes('flex:0 0 calc((100% - 11px)/2)') ||
+    !refinementStylesheet.includes('height:clamp(112px,34vw,170px)')) {
+  throw new Error('Discover profile cards must scroll horizontally while preserving their current card and photo dimensions.');
 }
 
-const refinementUrl = './malachite-refinement.css?v=20261225-sitewide-visual-v25';
+const refinementUrl = './malachite-refinement.css?v=20261226-discover-horizontal-v30';
 const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
 if (!html.includes(refinementUrl) ||
     !updateServiceWorker.includes(refinementUrl) ||
@@ -1372,7 +1368,7 @@ if (!html.includes(refinementUrl) ||
     !refinementLayer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header') ||
     !refinementLayer.includes('main#v .card') ||
     refinementLayer.includes('body.mal-chat-mode main#v .card') || refinementLayer.includes('body.mal-chat-inbox-mode main#v .card') ||
-    Number(currentCacheMatch?.[1] || 0) < 364) {
+    Number(currentCacheMatch?.[1] || 0) < 365) {
   throw new Error('Professional v25 styling must be versioned across both PWA shells, refine the complete product surfaces, and advance the static cache.');
 }
 
