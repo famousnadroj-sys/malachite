@@ -1,0 +1,159 @@
+name: MALACHITE site-wide visual staging artifact
+
+on:
+  push:
+    branches:
+      - preview/malachite-sitewide-harmony-v3
+
+permissions:
+  contents: read
+
+jobs:
+  build-staging-artifact:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout unchanged public baseline
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: public-source
+
+      - name: Checkout visual candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: candidate-source
+
+      - name: Validate candidate
+        working-directory: candidate-source
+        run: |
+          set -euo pipefail
+          node scripts/validate.mjs
+
+      - name: Build isolated preview using staging Supabase only
+        env:
+          PROD_SUPABASE_REF: tscsmemsvgacqioncash
+          STAGING_SUPABASE_REF: sbawknyxcjslvhknomkd
+          PROD_PUBLISHABLE_KEY: sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0
+          STAGING_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
+        run: |
+          set -euo pipefail
+          mkdir -p _site/sitewide-preview/icons
+          cp candidate-source/index.html candidate-source/*.js candidate-source/*.html candidate-source/*.css candidate-source/manifest.webmanifest candidate-source/sw.js candidate-source/.nojekyll _site/sitewide-preview/
+          cp candidate-source/icons/malachite.svg _site/sitewide-preview/icons/
+          if [ -d candidate-source/assets ]; then cp -R candidate-source/assets _site/sitewide-preview/; fi
+          if [ -d candidate-source/android ]; then cp -R candidate-source/android _site/sitewide-preview/; fi
+
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          root = Path("_site/sitewide-preview")
+          replacements = {
+              os.environ["PROD_SUPABASE_REF"]: os.environ["STAGING_SUPABASE_REF"],
+              os.environ["PROD_PUBLISHABLE_KEY"]: os.environ["STAGING_PUBLISHABLE_KEY"],
+          }
+          counts = {old: 0 for old in replacements}
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for old, new in replacements.items():
+                  counts[old] += content.count(old)
+                  content = content.replace(old, new)
+              path.write_text(content, encoding="utf-8")
+          if not all(counts.values()):
+              raise SystemExit("Staging artifact build failed: production Supabase configuration was not fully replaced.")
+          for path in root.rglob("*"):
+              if path.is_file():
+                  try:
+                      content = path.read_text(encoding="utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  if any(old in content for old in replacements):
+                      raise SystemExit(f"Production Supabase configuration remains in preview: {path}")
+          html_path = root / "index.html"
+          html = html_path.read_text(encoding="utf-8")
+          robots = '<meta name="robots" content="noindex,nofollow">'
+          pattern = r"""<meta\s+name=['"]robots['"][^>]*>"""
+          if re.search(pattern, html, flags=re.I):
+              html = re.sub(pattern, robots, html, count=1, flags=re.I)
+          else:
+              html = html.replace("</head>", robots + "</head>", 1)
+          banner = '<div id="mal-sitewide-staging-banner" role="status">MALACHITE · PRÉVISUALISATION PRIVÉE · DONNÉES DE TEST UNIQUEMENT</div>'
+          style = '<style>#mal-sitewide-staging-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:9px 12px;font:700 12px system-ui;letter-spacing:.035em}</style>'
+          if 'id="mal-sitewide-staging-banner"' not in html:
+              html = html.replace("</head>", style + "</head>", 1)
+              html, count = re.subn(r"""(<body\b[^>]*>)""", lambda match: match.group(1) + banner, html, count=1, flags=re.I)
+              if count != 1:
+                  raise SystemExit("Staging artifact build failed: body element not found.")
+          if 'name="robots" content="noindex,nofollow"' not in html:
+              raise SystemExit("Staging artifact must remain noindex.")
+          html_path.write_text(html, encoding="utf-8")
+          PY
+
+          test -f _site/sitewide-preview/index.html
+          test -f _site/sitewide-preview/malachite-refinement.css
+          grep -Fq 'MALACHITE · PRÉVISUALISATION PRIVÉE' _site/sitewide-preview/index.html
+          grep -Fq 'noindex,nofollow' _site/sitewide-preview/index.html
+          grep -Fq 'sbawknyxcjslvhknomkd.supabase.co' _site/sitewide-preview/app-core.js
+          grep -Fq 'malachite-refinement.css?v=20261225-sitewide-harmony-v1' _site/sitewide-preview/index.html
+          if grep -R -E 'tscsmemsvgacqioncash|sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0' _site/sitewide-preview; then
+            echo "Production Supabase configuration found in staging artifact."
+            exit 1
+          fi
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          root = Path("_site/sitewide-preview")
+          class LocalRefs(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs = []
+              def handle_starttag(self, tag, attrs):
+                  for key, value in attrs:
+                      if key in ("src", "href", "poster") and value and not value.startswith(("http:", "https:", "data:", "blob:", "//", "#", "mailto:", "tel:", "javascript:")):
+                          self.refs.append(value)
+          pages = ["index.html", "decouvrir.html", "avatar-builder.html", "upload-campaign-videos.html", "404.html"]
+          missing = []
+          for page in pages:
+              parser = LocalRefs()
+              parser.feed((root / page).read_text(encoding="utf-8"))
+              for ref in parser.refs:
+                  target = root / ref.split("?", 1)[0].split("#", 1)[0].lstrip("/")
+                  if not target.exists():
+                      missing.append(f"{page} -> {ref}")
+          if missing:
+              raise SystemExit("Missing local preview resources:\\n" + "\\n".join(missing))
+          print(f"Verified all local HTML resources across {len(pages)} pages.")
+          PY
+          cat > _site/sitewide-preview/PREVIEW-README.txt <<'EOF'
+          MALACHITE — VISUAL REVIEW PACKAGE
+
+          This package contains the site-wide visual candidate from PR #615.
+          It is isolated from the production Supabase project and configured
+          to use the separate malachite-match-test project.
+
+          IMPORTANT LIMITATION
+          The staging project is not a complete mirror of production. Its
+          schema currently lacks production push-subscription tables, so
+          push notifications and some call/message notification workflows
+          must not be considered integration-tested in this package.
+
+          Use this package for visual inspection only. Do not enter real
+          member information, real credentials, or payment information.
+          No production data or production configuration is included.
+          The production website remains unchanged until the owner approves
+          the candidate after review.
+          EOF
+          echo "Isolated staging package built. Production configuration is absent."
+
+      - name: Upload the review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: malachite-sitewide-visual-preview
+          path: _site/sitewide-preview/
+          if-no-files-found: error
+          retention-days: 7
