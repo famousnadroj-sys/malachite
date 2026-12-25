@@ -1,0 +1,107 @@
+/* MALACHITE — site-wide visual system v27.
+   Presentation-only cascade: preserve all application behavior and existing brand identity. */
+:root{
+  --mal27-ink:#30212a;--mal27-muted:#796b74;--mal27-line:#eadde4;
+  --mal27-rose:#bd3569;--mal27-rose-dark:#92264f;--mal27-soft:#fff3f7;
+  --mal27-paper:#fff;--mal27-shadow:0 10px 28px rgba(48,25,39,.055);
+  --mal27-shadow-hover:0 14px 32px rgba(48,25,39,.085);
+}
+html{scroll-behavior:smooth}
+body{
+ color:var(--mal27-ink);
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+ -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+body>header{
+ background:linear-gradient(118deg,#922047 0%,#bd3569 56%,#d85a85 100%)!important;
+ box-shadow:0 8px 24px rgba(116,28,65,.13);
+}
+body>header .brand{font-weight:800;letter-spacing:-.04em}
+body main#v{
+ width:100%;max-width:1080px;margin-inline:auto;
+ padding-left:clamp(12px,3vw,26px);padding-right:clamp(12px,3vw,26px);
+}
+body main#v :where(h1,h2,h3,h4){
+ color:var(--mal27-ink);font-family:Inter,system-ui,sans-serif;
+ font-weight:750;letter-spacing:-.035em;text-wrap:balance;
+}
+body main#v h1{font-size:clamp(25px,4.8vw,38px);line-height:1.14}
+body main#v h2{font-size:clamp(20px,3.6vw,27px);line-height:1.2}
+body main#v :where(p,.sub,.note,.muted,.hint,.description){
+ line-height:1.58;
+}
+body main#v :where(.card,.box,.panel,.plan,.wall,.settings-card,.offer-card,
+ .mal-profile-card,.mal-own-profile,.mal-account-identity,.mal-payment-card,
+ .mal-privacy-box,.mal-match-experience,.mal-connection-guide,
+ .mal-discover-group,.mal-offer-intro,.mal-offer-wizard,.mal-admin,
+ .mal-notif-panel,.mal-empty-state,.mal-section-intro,.ml-search-box){
+ border:1px solid var(--mal27-line);
+ border-radius:18px;
+ box-shadow:var(--mal27-shadow);
+}
+body main#v :where(.card,.box,.panel,.plan,.wall,.settings-card,.offer-card,
+ .mal-profile-card,.mal-own-profile,.mal-account-identity,.mal-payment-card,
+ .mal-privacy-box,.mal-match-experience,.mal-connection-guide,
+ .mal-discover-group,.mal-offer-intro,.mal-offer-wizard,.mal-admin,
+ .mal-notif-panel){background:var(--mal27-paper)}
+@media(hover:hover){
+ body main#v :where(.card,.box,.panel,.plan,.settings-card,.offer-card,
+ .mal-profile-card,.mal-own-profile,.mal-payment-card):hover{
+  border-color:#dfbdcc;box-shadow:var(--mal27-shadow-hover);
+ }
+}
+body main#v :where(button,.btn,a[role="button"]){
+ min-height:40px;border-radius:12px;font-weight:700;letter-spacing:-.01em;
+ -webkit-tap-highlight-color:transparent;
+ transition:background-color .18s,border-color .18s,box-shadow .18s,transform .18s;
+}
+body main#v :where(button,.btn):active:not(:disabled){transform:translateY(1px)}
+body main#v :where(input,select,textarea){
+ box-sizing:border-box;max-width:100%;min-width:0;min-height:43px;
+ border:1px solid #e5d5dd;border-radius:12px;background:#fff;color:var(--mal27-ink);
+}
+body main#v :where(input,select,textarea):focus{
+ outline:0;border-color:#c87595;box-shadow:0 0 0 3px rgba(189,53,105,.12);
+}
+body main#v :where(.chip,.tag,.tag2,.pill,.badge){border-radius:999px}
+body main#v :where(.section-head,.section-title,.block-title){margin-bottom:12px}
+body main#v :where(.mal-section-intro,.mal-discover-section-head,.mal-match-page-head,
+ .ml-search-intro,.mal-offer-intro,.mal-settings-intro){
+ margin-bottom:16px;
+}
+body main#v :where(.mal-empty-state){
+ padding:22px;border-style:dashed;
+ background:linear-gradient(140deg,#fff8fb,#fff);
+}
+body nav#nav{
+ background:rgba(255,255,255,.97);
+ border-top:1px solid var(--mal27-line);
+ box-shadow:0 -7px 23px rgba(48,25,39,.07);
+ -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+body nav#nav button{border-radius:12px;font-weight:650}
+body nav#nav button.on{color:var(--mal27-rose);font-weight:800}
+body :where(button,a,input,select,textarea):focus-visible{
+ outline:2px solid rgba(189,53,105,.48);outline-offset:2px;
+}
+body.mal-chat-inbox-mode main#v,
+body.mal-chat-mode main#v{max-width:none}
+body.mal-chat-inbox-mode main#v .mal-chat-conversations .conv{
+ border:1px solid var(--mal27-line);border-radius:16px;
+ box-shadow:0 4px 13px rgba(48,25,39,.04);
+}
+body.mal-chat-inbox-mode main#v .mal-stories{
+ border:1px solid var(--mal27-line);border-radius:18px;
+ background:linear-gradient(145deg,#fff8fb,#fff 75%);
+}
+body.mal-chat-mode main#v .chtop,
+body.mal-chat-mode main#v .sendbar{border-color:var(--mal27-line)}
+@media(max-width:600px){
+ body main#v{padding-bottom:110px}
+ body main#v :where(.card,.box,.panel,.plan,.settings-card,.offer-card,
+  .mal-profile-card,.mal-own-profile){border-radius:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ body *{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
