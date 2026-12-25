@@ -7,6 +7,12 @@ const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
 const callCacheKey = "20261223-approved-offers-v1";
 const publicCallCacheKey = callCacheKey;
 
+// Production smoke checks also need the cache version from the checked-out release.
+const workerSource = readFileSync("sw.js", "utf8");
+const staticCacheMatch = workerSource.match(/const CACHE = "malachite-static-v([0-9]+)"/);
+const staticCacheMarker = staticCacheMatch ? "malachite-static-v" + staticCacheMatch[1] : "";
+if (!staticCacheMarker) throw new Error("The checked-out service worker is missing its versioned static cache marker.");
+
 // Pull requests validate the exact candidate files checked out by Actions.
 // The public Pages site is tested only after a main-branch deployment, so a
 // PR cannot pass by observing an older production cache or script.
