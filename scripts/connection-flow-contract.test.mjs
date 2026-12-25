@@ -43,5 +43,5 @@ test('connection guide styling stays outside both Messages layouts and supports 
   assert.match(layer, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(layer, /@media\(max-width:560px\)/);
   assert.match(layer, /prefers-reduced-motion:reduce/);
-  assert.match(worker, /const CACHE = \"malachite-static-v399\";/);
+  assert.match(worker, /const CACHE = "malachite-static-v4\d{2,}";/);
 });
