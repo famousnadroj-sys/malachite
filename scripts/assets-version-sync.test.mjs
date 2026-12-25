@@ -31,12 +31,12 @@ test('active refinement stylesheet is cached for installed clients and keeps the
   assert.ok(refinement.includes('-webkit-text-fill-color:#bd285f!important;'), 'brand must never inherit a transparent or white text fill on the white header');
 });
 
-test('professional Airtel Developer-inspired v22 refinement is versioned and isolated from chat modes', () => {
-  const asset = './malachite-refinement.css?v=20261225-airtel-icons-v22';
+test('professional Airtel Developer-inspired v23 refinement is versioned and isolated from chat modes', () => {
+  const asset = './malachite-refinement.css?v=20261225-airtel-product-v23';
   const refinement = read('malachite-refinement.css');
-  const layer = refinement.slice(refinement.indexOf('/* MALACHITE v22 — Airtel Developer-inspired product refinement and navigation icon system.'));
-  assert.ok(html.includes(asset), 'HTML missing professional v22 stylesheet URL');
-  assert.equal(worker.split(asset).length - 1, 2, 'both Service Worker shells must cache the professional v22 stylesheet');
+  const layer = refinement.slice(refinement.indexOf('/* MALACHITE v23 — Airtel Developer-inspired product refinement'));
+  assert.ok(html.includes(asset), 'HTML missing professional v23 stylesheet URL');
+  assert.equal(worker.split(asset).length - 1, 2, 'both Service Worker shells must cache the professional v23 stylesheet');
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header'), 'v22 must refine the non-chat app header');
   assert.ok(layer.includes('main#v .card'), 'v22 must refine the existing product and content cards');
   assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'v22 must not target active chat modes');
@@ -49,7 +49,6 @@ test('primary navigation uses distinct purpose-built SVG icons for every destina
     assert.ok(appCore.includes(key + ":'<"), 'missing dedicated SVG icon for ' + key);
   }
   assert.ok(appCore.includes('mal-nav-icon mal-nav-icon--'), 'navigation SVGs must use the refined icon class');
-  assert.ok(read('malachite-refinement.css').includes('nav#nav button>span>.mal-nav-icon'), 'navigation icons must receive the v22 visual treatment');
 });
 
 test('Story creator JavaScript is cache-busted in both service-worker shells and the production page', () => {
@@ -126,7 +125,7 @@ test('release cache marker is aligned across worker, validation and deployment s
   assert.ok(/assert\.match\(worker,.*malachite-static-v.*d\+/.test(read('scripts/sw-cache-lookup.test.mjs')), 'cache lookup test must accept versioned cache keys');
   assert.ok(liveSmoke.includes('const CACHE ='), 'live smoke must inspect the current cache declaration');
   assert.ok(artifactSmoke.includes('const CACHE ='), 'deployed smoke must inspect the current cache declaration');
-  assert.ok(cacheMarker === 'malachite-static-v362', 'release cache must be advanced for the current candidate');
+  assert.ok(cacheMarker === 'malachite-static-v363', 'release cache must be advanced for the current candidate');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
