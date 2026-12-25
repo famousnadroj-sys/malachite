@@ -2578,3 +2578,45 @@ body nav#nav{border-top-color:var(--mal-finish-line);background:rgba(255,255,255
 body nav#nav button.on{color:var(--mal-finish-rose)}
 @media(max-width:600px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v{padding-bottom:max(18px,env(safe-area-inset-bottom))}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.panel){box-shadow:0 5px 18px rgba(48,25,38,.045)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v *,body nav#nav *{transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+
+/* v17 — final responsive consistency pass.
+   Deliberately excludes chat/inbox, Stories, discovery media frames and all feature logic. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card,.wall,.ml-search-advanced){
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.list,.g2,.grid,.pricing){
+  min-width:0;
+  align-items:stretch;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.list,.g2,.grid,.pricing)>*{
+  min-width:0;
+  max-width:100%;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(h1,h2,h3,h4){
+  line-height:1.24;
+  overflow-wrap:anywhere;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(p,.sub,.note,.muted,.hint){
+  text-wrap:pretty;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(button,.btn,a[role="button"]){
+  max-width:100%;
+  min-width:0;
+  line-height:1.35;
+  white-space:normal;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(button,.btn,a[role="button"]):focus-visible{
+  outline:3px solid var(--mal-finish-ring);
+  outline-offset:3px;
+}
+@media(max-width:600px){
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.list,.g2,.grid,.pricing){
+    row-gap:12px;
+  }
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.panel){
+    min-width:0;
+  }
+}
