@@ -104,6 +104,31 @@ jobs:
             echo "Production Supabase configuration found in staging artifact."
             exit 1
           fi
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          root = Path("_site/sitewide-preview")
+          class LocalRefs(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs = []
+              def handle_starttag(self, tag, attrs):
+                  for key, value in attrs:
+                      if key in ("src", "href", "poster") and value and not value.startswith(("http:", "https:", "data:", "blob:", "//", "#", "mailto:", "tel:", "javascript:")):
+                          self.refs.append(value)
+          pages = ["index.html", "decouvrir.html", "avatar-builder.html", "upload-campaign-videos.html", "404.html"]
+          missing = []
+          for page in pages:
+              parser = LocalRefs()
+              parser.feed((root / page).read_text(encoding="utf-8"))
+              for ref in parser.refs:
+                  target = root / ref.split("?", 1)[0].split("#", 1)[0].lstrip("/")
+                  if not target.exists():
+                      missing.append(f"{page} -> {ref}")
+          if missing:
+              raise SystemExit("Missing local preview resources:\\n" + "\\n".join(missing))
+          print(f"Verified all local HTML resources across {len(pages)} pages.")
+          PY
           echo "Isolated staging package built. Production configuration is absent."
 
       - name: Upload the review package
