@@ -1356,7 +1356,7 @@ if (!refinementStylesheet.includes('flex-flow:row nowrap') ||
     !refinementStylesheet.includes('overflow-x:auto;overflow-y:hidden;') ||
     !refinementStylesheet.includes('scroll-snap-type:x proximity;') ||
     !refinementStylesheet.includes('flex:0 0 calc((100% - 11px)/2)') ||
-    !refinementStylesheet.includes('height:clamp(112px,34vw,170px)')) {
+    !refinementStylesheet.includes('height:clamp(132px,42vw,190px)')) {
   throw new Error('Discover profile cards must scroll horizontally while preserving their current card and photo dimensions.');
 }
 
