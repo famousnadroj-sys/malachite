@@ -135,9 +135,14 @@ if (avatarUi.includes("malAiAnalyzePayment") || avatarUi.includes("malAiAutoAnal
 for (const approvedPrice of ["paymentsEnabled ? '2 USD / 30 jours' : 'Souscription suspendue'", "paymentsEnabled ? '0,40 USD / 30 jours' : 'Indisponible temporairement'"]) {
   if (!offerUi.includes(approvedPrice)) throw new Error(`Le prix membre doit rester conditionné à l’ouverture des paiements : ${approvedPrice}`);
 }
-if (!calls.includes("paymentsEnabled?'0,40 $ / 30 jours':'Indisponible temporairement'") ||
-    !calls.includes("Boost — 0,40 USD / 30 jours")) {
-  throw new Error("Le tarif Boost approuvé doit être utilisé dans le parcours de paiement, sans l’ouvrir avant activation.");
+if (!calls.includes("Boost — 0,40 USD / 30 jours") ||
+    !calls.includes("0,40 $ / 30 jours") ||
+    !calls.includes("Premium") || !calls.includes("2 $ / 30 jours") ||
+    !calls.includes("1 $ / 7 jours") ||
+    !calls.includes("Malachite Rencontre") || !calls.includes("0,75 $") || !calls.includes("90 jours") ||
+    !calls.includes("Spotlight") || !calls.includes("0,30 $") || !calls.includes("0,60 $") ||
+    !calls.includes("Paiements temporairement désactivés")) {
+  throw new Error("Les offres doivent afficher leurs tarifs, durées et avantages approuvés sans activer les paiements.");
 }
 if (!productionHtml.includes("malachite-user-experience.js?v=20261223-approved-offers-v4") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261223-approved-offers-v2") ||
