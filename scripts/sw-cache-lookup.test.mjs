@@ -90,7 +90,8 @@ test('profile refresh does not clear the last successful member list', () => {
   assert.match(app, /var cachedMine=mine,directMine=!self\.error&&self\.data\?self\.data:null/);
   assert.match(app, /if\(directMine\)mine=directMine;\s*else if\(cachedMine\)mine=cachedMine/);
   assert.match(app, /var privateDataPromise=Promise\.resolve\(\)/);
-  assert.match(app, /var selfProfilePromise=retryProfileQuery\(function\(\)\{return sb\.from\('profiles'\)\.select\(profileColumns\)\.eq\('id',uid\)\.maybeSingle\(\)\},5500\)/);\n  assert.match(app, /self=await selfProfilePromise/);
+  assert.match(app, /var selfProfilePromise=retryProfileQuery\(function\(\)\{return sb\.from\('profiles'\)\.select\(profileColumns\)\.eq\('id',uid\)\.maybeSingle\(\)\},5500\)/);
+  assert.match(app, /self=await selfProfilePromise/);
   assert.match(app, /var discoveryListPromise=Promise\.resolve\(selfProfilePromise\)/);
 });
 
