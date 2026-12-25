@@ -133,7 +133,7 @@ test('Découvrir loads its short preview from the member commune and city before
   assert.match(loader, /Autres profils de la communauté/);
   assert.match(loader, /\.limit\(12\)/);
   assert.match(loader, /\.limit\(18\)/);
-  assert.match(core, /ownCity=String\(\(mine&&mine\.ville\)\|\|meta\.ville\|\|''\)/);
+  assert.match(core, /ownCity=nz\(\(mine&&mine\.ville\)\|\|meta\.ville\|\|''\)/);
 });
 
 test('full profile search paginates locality lanes on the server before moving to wider locations', () => {
