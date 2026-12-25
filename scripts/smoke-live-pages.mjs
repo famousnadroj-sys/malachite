@@ -153,7 +153,7 @@ const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-v
 const financeAsset = "malachite-founder-finance.js?v=20261222-push-prompt-v2";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes("./malachite-refinement.css?v=20261225-airtel-product-v24")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
-await get("malachite-refinement.css?v=20261225-airtel-product-v23", "MALACHITE v24 — complete product-surface refinement");
+await get("malachite-refinement.css?v=20261225-airtel-product-v24", "MALACHITE v24 — complete product-surface refinement");
 if (!html.includes("./" + premiumProfilesAsset)) throw new Error("Live homepage is not referencing the current premium profile viewer asset.");
 const premiumProfiles = await get(premiumProfilesAsset, "img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}");
 if (!premiumProfiles.includes("function malMakeUnavailableProfile(id,profiles)") || !premiumProfiles.includes("p=malMakeUnavailableProfile(id,profs)")) {
