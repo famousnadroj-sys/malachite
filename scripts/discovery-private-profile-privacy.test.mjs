@@ -52,7 +52,7 @@ test('private profiles skip signed-photo resolution before the private viewer re
 });
 
 test('profile search filters and paginates on Supabase instead of scanning only the loaded profile cache', () => {
-  const start = core.indexOf('function malSearchBuildQuery(cursor,phase){');
+  const start = core.indexOf('function malSearchBuildQuery(cursor,phase,pageLimit){');
   const end = core.indexOf('\nfunction malRenderSearchResults', start);
   assert.ok(start >= 0 && end > start, 'server-side search query builder must exist');
   const query = core.slice(start, end);
@@ -67,7 +67,7 @@ test('profile search filters and paginates on Supabase instead of scanning only 
     "query.in('id',verifiedIds)",
     "query.order('created_at'",
     ".order('id'",
-    ".limit(60)"
+    ".limit(pageLimit||60)"
   ]) assert.ok(query.includes(marker), 'server-side search must include ' + marker);
   assert.match(query, /query\.or\('username\.ilike\.%'/);
   assert.match(query, /query\.or\('bio\.ilike\.%'/);
@@ -75,7 +75,7 @@ test('profile search filters and paginates on Supabase instead of scanning only 
   const loaderEnd = core.indexOf('\nfunction row(p)', loaderStart);
   assert.ok(loaderStart >= 0 && loaderEnd > loaderStart, 'server search pagination must exist');
   const loader = core.slice(loaderStart, loaderEnd);
-  assert.match(loader, /malSearchBuildQuery\(cursor,phase\)/);
+  assert.match(loader, /malSearchBuildQuery\(cursor,phase,pageLimit\)/);
   assert.match(loader, /malRequestResult\(query,10000,'Recherche des profils'\)/);
   assert.match(loader, /navGeneration!==malNavigationGeneration/);
   assert.match(loader, /seq!==malSearchSeq/);
@@ -118,7 +118,7 @@ test('profile search keeps a simple main field with optional advanced filters an
   assert.match(search, /aria-expanded=/);
   assert.match(core, /function malToggleSearchFilters\(\)/);
   assert.match(core, /function fqr\(\)[\s\S]*?ml-search-quick[\s\S]*?malSearchAdvanced/);
-  assert.match(core, /function malSearchBuildQuery\(cursor,phase\)/);
+  assert.match(core, /function malSearchBuildQuery\(cursor,phase,pageLimit\)/);
   assert.match(core, /async function loadMoreSearchProfiles\(reset\)/);
 });
 
@@ -147,7 +147,7 @@ test('full-community search paginates through commune, city, then other location
   const loaderStart = core.indexOf('async function loadMoreSearchProfiles(reset){');
   const loaderEnd = core.indexOf('\nfunction row(p)', loaderStart);
   const loader = core.slice(loaderStart, loaderEnd);
-  assert.match(loader, /while\(rounds<3&&fresh\.length<60&&malSearchPhase<=2\)/);
+  assert.match(loader, /while\(rounds<3&&fresh\.length<60&&malSearchPhase<=2\)/);\n  assert.match(loader, /pageLimit=60-fresh\.length/);\n  assert.match(loader, /incoming\.length<pageLimit/);
   assert.match(loader, /malSearchPhaseCursors\[phase\]/);
   assert.match(loader, /malSearchPhase\+\+/);
   assert.match(loader, /malSearchHasMore=false/);
