@@ -120,5 +120,5 @@ test('Match is clearer and warmer while preserving the existing matching actions
   for (const phrase of ['Et si une belle rencontre', 'Voir qui a aimé ton profil', 'Ou fais glisser le profil pour choisir.', 'swipe(1)', 'swipe(-1)', 'match_received_likes', 'match_like_quota', 'match_relation_compatible_ids']) {
     assert.ok(app.includes(phrase), 'missing Match copy or existing behavior: ' + phrase);
   }
-  assert.ok(worker.includes('malachite-static-v393'), 'installed clients must receive the updated Match shell');
+  assert.ok(worker.includes('malachite-static-v394'), 'installed clients must receive the updated Match shell');
 });
