@@ -2299,3 +2299,92 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo:af
   inset:64% 0 0!important;height:auto!important;
   background:linear-gradient(180deg,transparent,rgba(31,15,24,.18))!important;
 }
+
+
+/* v20 — Discover: compact grouped vertical feed; no sideways profile carousel. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-search-link{
+ width:100%;display:flex;align-items:center;gap:11px;margin:13px 0 12px;padding:12px 14px;
+ border:1px solid #eee0e7;border-radius:14px;background:#fff;color:#806b77;
+ text-align:left;box-shadow:0 3px 12px rgba(53,31,43,.035);font-size:12px;font-weight:550;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-search-link>span:first-child{
+ width:30px;height:30px;display:grid;place-items:center;border-radius:10px;
+ background:#fff1f6;color:#bd356c;font-size:22px;line-height:1;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-search-link>span:nth-child(2){flex:1;min-width:0}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-search-link>b{color:#bd356c;font-size:18px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-group{margin:16px 0 20px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-group-head{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 1px 9px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-group-head>div{display:grid;gap:2px;min-width:0}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-group-head span{
+ color:#b04b73;font-size:9px;font-weight:800;letter-spacing:.12em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-group-head b{
+ color:#382833;font-size:15px;font-weight:720;letter-spacing:-.02em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-group-head small{
+ color:#887681;font-size:10px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-group-head>i{
+ flex:none;padding:5px 8px;border:1px solid #f0e2e8;border-radius:99px;
+ background:#fff8fb;color:#93647a;font-size:10px;font-style:normal;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-card{
+ display:flex;flex-direction:column;min-width:0;flex:initial;width:auto;
+ scroll-snap-align:none;border:1px solid #eee2e8;border-radius:15px;
+ box-shadow:0 4px 14px rgba(53,31,43,.045);animation:none;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-photo{
+ width:100%;height:auto;aspect-ratio:1/1.08;min-height:0;max-height:190px;
+ background:linear-gradient(145deg,#f9e9ef,#f0dce5);font-size:34px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-photo:after{
+ inset:48% 0 0;background:linear-gradient(transparent,rgba(35,10,22,.16));
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-photo i{
+ top:8px;left:8px;padding:4px 7px;font-size:9px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-info{
+ display:grid;gap:5px;min-width:0;padding:9px 9px 10px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-info>b{
+ overflow:hidden;color:#382833;font-size:13px;font-weight:720;letter-spacing:-.02em;
+ text-overflow:ellipsis;white-space:nowrap;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-info small{
+ min-height:28px;display:-webkit-box;overflow:hidden;color:#887681;
+ font-size:10px;line-height:1.4;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-info>div{
+ display:flex;gap:6px;margin-top:2px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-info button{
+ min-width:0;min-height:33px;padding:6px 7px;border:1px solid #f0e2e8;
+ border-radius:9px;background:#fff8fb;color:#87546b;font-size:10px;font-weight:700;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-info button.b1{
+ border-color:#c43b72;background:#c43b72!important;color:#fff;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-more{
+ width:100%;display:flex;align-items:center;justify-content:center;gap:9px;
+ min-height:43px;margin:4px 0 16px;border:1px solid #ecd6e0;border-radius:13px;
+ background:#fff7fa;color:#a83b69;font-size:12px;font-weight:750;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-more span{font-size:16px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-footer{
+ padding:8px 2px 18px;color:#8b7c84;font-size:10px;line-height:1.5;
+}
+@media(min-width:520px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid{gap:13px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-photo{max-height:205px}
+}
+@media(max-width:360px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid{gap:8px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-info{padding:8px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-info button{font-size:9px;padding:5px}
+}
