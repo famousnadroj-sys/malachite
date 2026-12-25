@@ -181,6 +181,7 @@ test('site typography alignment layer is versioned and isolated from chat and in
 
 
 test('Découvrir member counter remains aligned and readable as the member count grows', () => {
+  const asset = './' + html.match(/malachite-refinement[.]css[?]v=([^\"' ]+)/)?.[0];
   const refinement = read('malachite-refinement.css');
   const layer = refinement.slice(refinement.lastIndexOf('/* Découvrir — compteur de communauté'));
   assert.ok(layer.includes('grid-template-columns:minmax(0,1fr) minmax(96px,max-content)'), 'discovery header must reserve a stable column for the count');
@@ -193,6 +194,7 @@ test('Découvrir member counter remains aligned and readable as the member count
 });
 
 test('Découvrir profile cards use a compact responsive editorial layout without changing profile actions', () => {
+  const asset = './' + html.match(/malachite-refinement[.]css[?]v=([^\"' ]+)/)?.[0];
   const refinement = read('malachite-refinement.css');
   const layer = refinement.slice(refinement.lastIndexOf('/* Découvrir — cartes de profils compactes'));
   assert.ok(layer.includes('flex:0 0 clamp(218px,68vw,252px)'), 'profile cards must be smaller than the previous 290px cards');
