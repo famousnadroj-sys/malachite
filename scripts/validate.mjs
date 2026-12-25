@@ -1373,7 +1373,7 @@ if (!html.includes(refinementUrl) ||
     !refinementLayer.includes('main#v .card') ||
     /body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(refinementLayer) ||
     Number(currentCacheMatch?.[1] || 0) < 364) {
-  throw new Error('Professional v24 styling must be versioned across both PWA shells, preserve chat isolation, and advance the static cache.');
+  throw new Error('Professional v24 styling must be versioned across both PWA shells, refine chat typography without changing its layout, and advance the static cache.');
 }
 
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
