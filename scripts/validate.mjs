@@ -1364,7 +1364,7 @@ if (!coreSource.includes('function malInitDiscoverPhotoAuto()') ||
   throw new Error('Discover illustrations must retain the original horizontal ribbon, responsive photo framing and automatic seamless scrolling, not a fixed mosaic.');
 }
 
-const refinementUrl = './malachite-refinement.css?v=20261225-professional-icons-v22';
+const refinementUrl = './malachite-refinement.css?v=20261225-sitewide-visual-v25';
 const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
 if (!html.includes(refinementUrl) ||
     !updateServiceWorker.includes(refinementUrl) ||
@@ -1373,7 +1373,7 @@ if (!html.includes(refinementUrl) ||
     !refinementLayer.includes('main#v .card') ||
     refinementLayer.includes('body.mal-chat-mode main#v .card') || refinementLayer.includes('body.mal-chat-inbox-mode main#v .card') ||
     Number(currentCacheMatch?.[1] || 0) < 364) {
-  throw new Error('Professional v24 styling must be versioned across both PWA shells, refine chat typography without changing its layout, and advance the static cache.');
+  throw new Error('Professional v25 styling must be versioned across both PWA shells, refine the complete product surfaces, and advance the static cache.');
 }
 
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
