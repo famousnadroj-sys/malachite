@@ -1352,6 +1352,14 @@ if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-discover-pho
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8');
+if (!coreSource.includes('function malInitDiscoverPhotoAuto()') ||
+    !coreSource.includes('requestAnimationFrame(step)') ||
+    !html.includes('overflow-x:auto!important') ||
+    !html.includes('flex-basis:38%!important') ||
+    refinementStylesheet.includes('grid-template-columns:1.2fr 1fr 1fr')) {
+  throw new Error('Discover illustrations must retain the original horizontal ribbon and automatic seamless scrolling, not a fixed mosaic.');
+}
+
 const refinementUrl = './malachite-refinement.css?v=20261225-discover-showcase-search-v1';
 const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
 if (!html.includes(refinementUrl) ||
