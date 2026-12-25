@@ -69,30 +69,38 @@ test('Match compatibility data renders without waiting for optional discovery ex
   assert.ok(matchNavigation.indexOf('var extrasTask=') < matchNavigation.indexOf('Promise.allSettled'), 'optional extras start independently before critical Match rendering');
 });
 
-test('Search paginates beyond the initial 60 profiles with a stable keyset cursor', () => {
-  assert.ok(source.includes(".order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(60)"));
-  assert.ok(source.includes("searchLoadedUid=uid;searchCursor=discoveryTail?{created_at:discoveryTail.created_at,id:discoveryTail.id}:null;searchHasMore=discoveryRows.length===60"));
-  const start = source.indexOf('async function loadMoreSearchProfiles()');
-  const end = source.indexOf('\nfunction row(p)', start);
-  assert.ok(start >= 0 && end > start);
-  const loader = source.slice(start, end);
+test('Search filters and paginates the full public profile set on Supabase', () => {
+  const queryStart = source.indexOf('function malSearchBuildQuery(cursor){');
+  const queryEnd = source.indexOf('\\nfunction malRenderSearchResults', queryStart);
+  assert.ok(queryStart >= 0 && queryEnd > queryStart);
+  const query = source.slice(queryStart, queryEnd);
   for (const marker of [
-    'var incoming=Array.isArray(result.data)?result.data:[]',
-    'created_at.lt.',
-    'created_at.is.null',
-    'if(last)searchCursor={created_at:last.created_at,id:last.id}',
-    "malRequestResult(query,10000,'Chargement des profils supplémentaires')",
-    'navGeneration!==malNavigationGeneration'
+    "sb.from('profiles').select(",
+    ".neq('id',uid)",
+    "query.ilike('profession'",
+    "query.ilike('ville'",
+    "query.order('created_at'",
+    "query.order('id'",
+    ".limit(60)"
+  ]) assert.ok(query.includes(marker), 'Server search must include ' + marker);
+  assert.match(query, /created_at\.lt\./);
+  assert.match(query, /created_at\.is\.null/);
+  const loaderStart = source.indexOf('async function loadMoreSearchProfiles(reset){');
+  const loaderEnd = source.indexOf('\\nfunction row(p)', loaderStart);
+  assert.ok(loaderStart >= 0 && loaderEnd > loaderStart);
+  const loader = source.slice(loaderStart, loaderEnd);
+  for (const marker of [
+    'malSearchBuildQuery(malSearchCursor)',
+    "malRequestResult(query,10000,'Recherche des profils')",
+    'malSearchCursor={created_at:last.created_at,id:last.id}',
+    'malSearchHasMore=incoming.length===60',
+    'navGeneration!==malNavigationGeneration',
+    'seq!==malSearchSeq'
   ]) assert.ok(loader.includes(marker), 'Search pagination must include ' + marker);
-  for (const marker of [
-    "searchHasMore?'<button type=\"button\" class=\"b1\"",
-    "var hay=nz([p.username,p.prenom,p.profile_private?'':p.profession,p.profile_private?'':p.quartier,p.profile_private?'':p.commune,p.profile_private?'':p.bio",
-    'if(Q.name&&!nz([p.prenom,p.username]',
-    'if(Q.area&&!nz([p.quartier,p.commune]',
-    'function go(t,forceRefresh){\n searchLoadBusy=false;'
-  ]) assert.ok(source.includes(marker), 'Search UI must include ' + marker);
+  assert.ok(source.includes('function malRenderSearchResults(showLoading){'));
+  assert.ok(source.includes('malSearchDebounce=window.setTimeout'));
+  assert.ok(source.includes('malSearchResults.filter(function(p){return p&&!p.profile_private'));
 });
-
 test('Messages paginates older conversations and hydrates counterpart profiles outside discovery cache', () => {
   assert.ok(source.includes(".or('de.eq.'+uid+',a.eq.'+uid).order('id',{ascending:false}).limit(200)"));
   const start = source.indexOf('async function loadMoreChatList()');
