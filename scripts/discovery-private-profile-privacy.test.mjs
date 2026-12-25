@@ -130,7 +130,7 @@ test('Découvrir feed is fetched from Supabase in locality-first buckets, not so
   assert.match(feed, /eq\('ville',city\)\.eq\('commune',commune\)/);
   assert.match(feed, /eq\('ville',city\)/);
   assert.match(feed, /ville\.neq\.'\+city\+',ville\.is\.null/);
-  assert.match(feed, /buckets\.forEach/);
+  assert.match(feed, /bucketIndex<jobs\.length&&rows\.length<60/);\n  assert.match(feed, /jobs\[bucketIndex\]\(60-rows\.length\)/);
   assert.match(feed, /seen\[profile\.id\]/);
   assert.match(feed, /slice\(0,60\)/);
   assert.match(feed, /fallback to the established global feed/);
