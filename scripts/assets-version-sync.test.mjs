@@ -116,6 +116,17 @@ test('AI Manager timeout release is versioned in HTML and service worker', () =>
   assert.ok(artifactSmoke.includes(aiKey), 'artifact smoke missing current AI Manager URL');
 });
 
+test('offer cards use compact integrated Malachite visuals with synchronized cache keys', () => {
+  const offerKey = '20261225-offer-mini-visuals-v1';
+  const calls = read('calls.js');
+  assert.ok(html.includes('./calls.js?v=' + offerKey), 'HTML missing compact offer visual URL');
+  assert.ok(worker.includes('./calls.js?v=' + offerKey), 'service worker missing compact offer visual URL');
+  assert.ok(validation.includes(offerKey), 'validation missing compact offer visual URL');
+  assert.ok(liveSmoke.includes(offerKey), 'live smoke missing compact offer visual URL');
+  assert.ok(calls.includes('.mal-offer-visual{') && calls.includes('height:94px') && calls.includes('height:84px'), 'offer illustrations must stay compact on desktop and mobile');
+  assert.ok(calls.includes('MALACHITE') && calls.includes('mal-offer-visual-symbol') && calls.includes('mal-offer-mark'), 'offer illustrations must integrate the Malachite brand and a service symbol');
+});
+
 test('release cache marker is aligned across worker, validation and deployment smoke tests', () => {
   const cacheMatch = worker.match(/const CACHE = ["'](malachite-static-v[0-9]+)["']/);
   assert.ok(cacheMatch, 'service worker must declare a versioned static cache key');
