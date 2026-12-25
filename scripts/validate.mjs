@@ -705,7 +705,7 @@ if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
 }
 for (const item of [
   "paymentsEnabled?'2 $ / 30 jours':'Souscription suspendue'",
-  "Premium — 2 USD / 30 jours (appels dès activation sécurisée)",
+  "Premium — 2 USD / 30 jours (tous les services payants inclus)",
   'id="malReceipt"',
   "malSubmitPayment({offer:offer.value,code:code,operator:network,file:proof.files[0]})",
 ]) {
@@ -1576,11 +1576,15 @@ const offersStart = callsSource.indexOf('window.offres=function(){');
 const offersEnd = callsSource.indexOf("\n };", offersStart);
 const offersSource = offersStart >= 0 && offersEnd > offersStart ? callsSource.slice(offersStart, offersEnd) : '';
 if (!offersSource.includes('var paymentsEnabled=window.MAL_PAYMENTS_ENABLED===true;') ||
-    !offersSource.includes("paymentsEnabled?'2 $ / 30 jours':'Souscription suspendue'") ||
-    !offersSource.includes("paymentsEnabled?'0,40 $ / 30 jours':'Indisponible temporairement'") ||
-    !offersSource.includes('Les nouvelles souscriptions et les renouvellements sont temporairement fermés.') ||
+    !offersSource.includes("2 $ / 30 jours") ||
+    !offersSource.includes("0,40 $ / 30 jours") ||
+    !offersSource.includes("1 $ / 7 jours") ||
+    !offersSource.includes("0,75 $") ||
+    !offersSource.includes("0,30 $") ||
+    !offersSource.includes("3 $") ||
+    !offersSource.includes('Les paiements et nouvelles souscriptions sont actuellement désactivés.') ||
     !offersSource.includes('Ne transfère aucun argent.')) {
-  throw new Error('Paid offer prices and purchase language must remain hidden while payment intake is disabled.');
+  throw new Error('Approved offer prices and durations must remain visible while payment intake stays disabled.');
 }
 
 
