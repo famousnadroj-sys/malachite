@@ -2633,7 +2633,7 @@ function malInitDiscoverPhotoAuto(){
    var originalCount=Number(strip.dataset.malOriginalCount)||0;
    var first=strip.children[0],firstClone=originalCount&&strip.children[originalCount];
    var loopWidth=first&&firstClone
-    ? firstClone.getBoundingClientRect().left-first.getBoundingClientRect().left+strip.scrollLeft
+    ? firstClone.getBoundingClientRect().left-first.getBoundingClientRect().left
     : strip.scrollWidth/2;
    if(loopWidth>strip.clientWidth+2){
     strip.scrollLeft+=delta*0.032;
