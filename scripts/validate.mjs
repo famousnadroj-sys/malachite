@@ -1355,10 +1355,10 @@ const refinementUrl = './malachite-refinement.css?v=20261225-professional-v21';
 const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v21 — professional developer-portal finish.'));
 if (!html.includes(refinementUrl) ||
     !updateServiceWorker.includes(refinementUrl) ||
-    (updateServiceWorker.match(/malachite-refinement\\.css\\?v=20261225-professional-v21/g) || []).length !== 2 ||
+    updateServiceWorker.split(refinementUrl).length - 1 !== 2 ||
     !refinementLayer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header') ||
     !refinementLayer.includes('main#v .card') ||
-    /body\\.mal-chat-mode|body\\.mal-chat-inbox-mode/.test(refinementLayer) ||
+    /body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(refinementLayer) ||
     Number(currentCacheMatch?.[1] || 0) < 361) {
   throw new Error('Professional v21 styling must be versioned across both PWA shells, preserve chat isolation, and advance the static cache.');
 }
