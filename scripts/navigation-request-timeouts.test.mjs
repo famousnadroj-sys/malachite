@@ -70,7 +70,7 @@ test('Match compatibility data renders without waiting for optional discovery ex
 });
 
 test('Search filters and paginates the full public profile set on Supabase', () => {
-  const queryStart = source.indexOf('function malSearchBuildQuery(cursor){');
+  const queryStart = source.indexOf('function malSearchBuildQuery(cursor,phase,pageLimit){');
   const queryEnd = source.indexOf('\nfunction malRenderSearchResults', queryStart);
   assert.ok(queryStart >= 0 && queryEnd > queryStart);
   const query = source.slice(queryStart, queryEnd);
@@ -81,7 +81,7 @@ test('Search filters and paginates the full public profile set on Supabase', () 
     "query.ilike('ville'",
     "query.order('created_at'",
     ".order('id'",
-    ".limit(60)"
+    ".limit(pageLimit||60)"
   ]) assert.ok(query.includes(marker), 'Server search must include ' + marker);
   assert.match(query, /created_at\.lt\./);
   assert.match(query, /created_at\.is\.null/);
@@ -90,10 +90,10 @@ test('Search filters and paginates the full public profile set on Supabase', () 
   assert.ok(loaderStart >= 0 && loaderEnd > loaderStart);
   const loader = source.slice(loaderStart, loaderEnd);
   for (const marker of [
-    'malSearchBuildQuery(malSearchCursor)',
+    'malSearchBuildQuery(cursor,phase,pageLimit)',
     "malRequestResult(query,10000,'Recherche des profils')",
-    'malSearchCursor={created_at:last.created_at,id:last.id}',
-    'malSearchHasMore=incoming.length===60',
+    'malSearchPhaseCursors[phase]={created_at:last.created_at,id:last.id}',
+    'incoming.length<pageLimit','malSearchPhase++','malSearchHasMore=true',
     'navGeneration!==malNavigationGeneration',
     'seq!==malSearchSeq'
   ]) assert.ok(loader.includes(marker), 'Search pagination must include ' + marker);
