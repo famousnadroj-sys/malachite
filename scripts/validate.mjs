@@ -1352,7 +1352,7 @@ if (!updateServiceWorker.includes('malachite-stories.css?v=20261223-story-compos
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8');
-const refinementUrl = './malachite-refinement.css?v=20261225-discover-profile-cards-refined-v1';
+const refinementUrl = './malachite-refinement.css?v=20261225-discover-photos-prominent-v1';
 const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
 if (!html.includes(refinementUrl) ||
     !updateServiceWorker.includes(refinementUrl) ||
