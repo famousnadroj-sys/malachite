@@ -1348,7 +1348,7 @@ if (!currentCacheMatch || Number(currentCacheMatch[1]) < 359 ||
     !/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker)) {
   throw new Error('Service worker must declare an advanced static cache version for this release.');
 }
-if (!updateServiceWorker.includes('malachite-stories.css?v=20261223-story-composer-v334') || !updateServiceWorker.includes('malachite-stories.js?v=20261223-story-composer-v6')) {
+if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-lubumbashi-elegance-v1') || !updateServiceWorker.includes('malachite-stories.js?v=20261223-story-composer-v6')) {
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8');
