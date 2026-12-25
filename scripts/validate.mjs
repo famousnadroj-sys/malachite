@@ -191,13 +191,13 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261224-message-push-dismiss-v2', './calls.js?v=20261225-offer-real-photos-v1']) {
+for (const asset of ['./app-core.js?v=20261224-message-push-dismiss-v2', './calls.js?v=20261225-offer-details-v1']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
 if (!html.includes('href="./app-core.js?v=20261224-message-push-dismiss-v2" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261225-offer-real-photos-v1" fetchpriority="low"')) {
+    !html.includes('href="./calls.js?v=20261225-offer-details-v1" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const updateAppCore = fs.readFileSync('app-core.js', 'utf8');
@@ -678,7 +678,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261225-offer-real-photos-v1"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261225-offer-details-v1"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes('malNativeAudio(') ||
     calls.includes('malPrepareNativeCallAudio(') ||
     calls.includes('setAudioInputDevice(') ||
@@ -704,8 +704,9 @@ if (!calls.includes('var CALL_PROVIDER_ENABLED=false') ||
   throw new Error('Private JaaS calls must remain fail-closed and expose Pass Appels only when the authenticated provider is active.');
 }
 for (const item of [
-  "paymentsEnabled?'2 $ / 30 jours':'Souscription suspendue'",
-  "Premium — 2 USD / 30 jours (appels dès activation sécurisée)",
+  "2 $ / 30 jours",
+  "0,40 $ / 30 jours",
+  "Premium — 2 USD / 30 jours (tous les services payants inclus)",
   'id="malReceipt"',
   "malSubmitPayment({offer:offer.value,code:code,operator:network,file:proof.files[0]})",
 ]) {
@@ -1576,11 +1577,15 @@ const offersStart = callsSource.indexOf('window.offres=function(){');
 const offersEnd = callsSource.indexOf("\n };", offersStart);
 const offersSource = offersStart >= 0 && offersEnd > offersStart ? callsSource.slice(offersStart, offersEnd) : '';
 if (!offersSource.includes('var paymentsEnabled=window.MAL_PAYMENTS_ENABLED===true;') ||
-    !offersSource.includes("paymentsEnabled?'2 $ / 30 jours':'Souscription suspendue'") ||
-    !offersSource.includes("paymentsEnabled?'0,40 $ / 30 jours':'Indisponible temporairement'") ||
-    !offersSource.includes('Les nouvelles souscriptions et les renouvellements sont temporairement fermés.') ||
+    !offersSource.includes("2 $ / 30 jours") ||
+    !offersSource.includes("0,40 $ / 30 jours") ||
+    !offersSource.includes("1 $ / 7 jours") ||
+    !offersSource.includes("0,75 $") ||
+    !offersSource.includes("0,30 $") ||
+    !offersSource.includes("3 $") ||
+    !offersSource.includes('Les paiements et nouvelles souscriptions sont actuellement désactivés.') ||
     !offersSource.includes('Ne transfère aucun argent.')) {
-  throw new Error('Paid offer prices and purchase language must remain hidden while payment intake is disabled.');
+  throw new Error('Approved offer prices and durations must remain visible while payment intake stays disabled.');
 }
 
 
