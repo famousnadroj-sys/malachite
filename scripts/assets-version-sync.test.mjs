@@ -32,7 +32,7 @@ test('active refinement stylesheet is cached for installed clients and keeps the
 });
 
 test('professional Airtel Developer-inspired v24 refinement is versioned and isolated from chat modes', () => {
-  const asset = './malachite-refinement.css?v=20261225-airtel-product-v24';
+  const asset = './malachite-refinement.css?v=20261225-typography-alignment-v1';
   const refinement = read('malachite-refinement.css');
   const layer = refinement.slice(refinement.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
   assert.ok(html.includes(asset), 'HTML missing professional v24 stylesheet URL');
@@ -136,7 +136,7 @@ test('release cache marker is aligned across worker, validation and deployment s
   assert.ok(/assert\.match\(worker,.*malachite-static-v.*d\+/.test(read('scripts/sw-cache-lookup.test.mjs')), 'cache lookup test must accept versioned cache keys');
   assert.ok(liveSmoke.includes('const CACHE ='), 'live smoke must inspect the current cache declaration');
   assert.ok(artifactSmoke.includes('const CACHE ='), 'deployed smoke must inspect the current cache declaration');
-  assert.ok(cacheMarker === 'malachite-static-v369', 'release cache must be advanced for the current candidate');
+  assert.ok(cacheMarker === 'malachite-static-v370', 'release cache must be advanced for the current candidate');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
@@ -164,4 +164,15 @@ test('the dependency loader waits until deferred modules finish before starting 
   assert.ok(html.includes('document.addEventListener("DOMContentLoaded",domReadyNow,{once:true})'));
   assert.ok(html.includes('if(!domReady){coreWanted=true;return;}'));
   assert.ok(html.includes('window.addEventListener("load",domReadyNow,{once:true})'));
+});
+
+
+test('site typography alignment layer is versioned and isolated from chat and inbox', () => {
+ const asset = './malachite-refinement.css?v=20261225-typography-alignment-v1';
+ const refinement = read('malachite-refinement.css');
+ assert.ok(html.includes(asset), 'HTML missing typography alignment stylesheet URL');
+ assert.equal(worker.split(asset).length - 1, 2, 'both Service Worker shells must cache the typography stylesheet');
+ const layer = refinement.slice(refinement.lastIndexOf('/* MALACHITE — typographic alignment pass.'));
+ assert.ok(layer.includes('text-wrap:balance') && layer.includes('text-wrap:pretty'), 'typography layer must balance headings and paragraph wrapping');
+ assert.ok(!/body\\.mal-chat-mode|body\\.mal-chat-inbox-mode/.test(layer), 'typography layer must not target chat or inbox');
 });
