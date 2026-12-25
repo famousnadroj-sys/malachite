@@ -2620,3 +2620,73 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(button,.btn,a[role
     min-width:0;
   }
 }
+
+
+/* v18 — dernière harmonisation des surfaces communes.
+   Présentation uniquement : aucun changement de navigation, de données ou de logique.
+   Les conversations, Stories et cadres photo Découvrir restent hors de cette couche. */
+:root{
+  --mal-final-ink:#30232b;
+  --mal-final-muted:#786b73;
+  --mal-final-line:#eee3e9;
+  --mal-final-rose:#bd3569;
+  --mal-final-focus:rgba(189,53,105,.2);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.section-head,.section-title,.block-title){
+  color:var(--mal-final-ink);
+  letter-spacing:-.022em;
+  text-wrap:balance;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(label,.field-label){
+  color:#57434e;
+  font-weight:650;
+  line-height:1.4;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(input,select,textarea){
+  min-width:0;
+  max-width:100%;
+  color:var(--mal-final-ink);
+  accent-color:var(--mal-final-rose);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(input,select,textarea):focus-visible{
+  outline:0!important;
+  border-color:#cf7b9b!important;
+  box-shadow:0 0 0 3px var(--mal-final-focus)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(button,.btn,a[role="button"]){
+  -webkit-tap-highlight-color:transparent;
+  overflow-wrap:anywhere;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(button,.btn,a[role="button"]):focus-visible,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button:focus-visible{
+  outline:3px solid var(--mal-final-focus)!important;
+  outline-offset:2px!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important;
+  align-items:stretch;
+  gap:0!important;
+  padding-inline:3px!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button{
+  min-width:0!important;
+  max-width:100%;
+  padding-inline:2px!important;
+  gap:2px!important;
+  white-space:nowrap;
+  font-size:clamp(9px,2.55vw,11px)!important;
+  line-height:1.2;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button span{
+  font-size:clamp(17px,4.7vw,20px);
+  line-height:1.1;
+}
+@media(max-width:360px){
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button{font-size:9px!important}
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button span{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(button,.btn,a[role="button"]),
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button{transition:none!important}
+}
