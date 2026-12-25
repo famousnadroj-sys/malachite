@@ -117,14 +117,15 @@ test('AI Manager timeout release is versioned in HTML and service worker', () =>
 });
 
 test('offer cards use compact integrated Malachite visuals with synchronized cache keys', () => {
-  const offerKey = '20261225-offer-mini-visuals-v1';
+  const offerKey = '20261225-offer-name-labels-v1';
   const calls = read('calls.js');
   assert.ok(html.includes('./calls.js?v=' + offerKey), 'HTML missing compact offer visual URL');
   assert.ok(worker.includes('./calls.js?v=' + offerKey), 'service worker missing compact offer visual URL');
   assert.ok(validation.includes(offerKey), 'validation missing compact offer visual URL');
   assert.ok(liveSmoke.includes(offerKey), 'live smoke missing compact offer visual URL');
   assert.ok(calls.includes('.mal-offer-visual{') && calls.includes('height:94px') && calls.includes('height:84px'), 'offer illustrations must stay compact on desktop and mobile');
-  assert.ok(calls.includes('MALACHITE') && calls.includes('mal-offer-visual-symbol') && calls.includes('mal-offer-mark'), 'offer illustrations must integrate the Malachite brand and a service symbol');
+  assert.ok(calls.includes('class="mal-offer-name"') && calls.includes("String(title).replace(/^[^A-Za-zÀ-ÿ]+/,'').trim()"), 'each offer illustration must display its own readable offer name');
+  assert.ok(calls.includes('font-size:15px') && calls.includes('font-size:13px') && calls.includes('mal-offer-visual-symbol') && calls.includes('mal-offer-mark'), 'offer names must be prominent while retaining the compact brand mark and service symbol');
 });
 
 test('release cache marker is aligned across worker, validation and deployment smoke tests', () => {
@@ -135,7 +136,7 @@ test('release cache marker is aligned across worker, validation and deployment s
   assert.ok(/assert\.match\(worker,.*malachite-static-v.*d\+/.test(read('scripts/sw-cache-lookup.test.mjs')), 'cache lookup test must accept versioned cache keys');
   assert.ok(liveSmoke.includes('const CACHE ='), 'live smoke must inspect the current cache declaration');
   assert.ok(artifactSmoke.includes('const CACHE ='), 'deployed smoke must inspect the current cache declaration');
-  assert.ok(cacheMarker === 'malachite-static-v368', 'release cache must be advanced for the current candidate');
+  assert.ok(cacheMarker === 'malachite-static-v369', 'release cache must be advanced for the current candidate');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
