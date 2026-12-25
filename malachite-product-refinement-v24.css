@@ -163,19 +163,9 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity{
  .ml-public-feature-grid article{min-height:0!important;padding:13px!important}
  .ml-public-feature-grid article b{font-size:17px!important}
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-top{grid-template-columns:1fr!important}
- body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count{
-  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
-  width:104px!important;min-width:104px!important;min-height:78px!important;padding:12px 14px!important;
-  border:1px solid #eed4df!important;border-radius:18px!important;
-  background:linear-gradient(145deg,#fff7fa 0%,#fff 100%)!important;
-  box-shadow:0 7px 20px rgba(105,43,72,.09)!important;text-align:center!important;
- }
- body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count b{
-  display:block!important;font-size:29px!important;line-height:1!important;margin:0!important;
- }
- body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count small{
-  display:block!important;margin-top:6px!important;font-size:10px!important;line-height:1.2!important;
- }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count{display:inline-block!important;min-width:0!important;width:auto!important;text-align:left!important}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count b{display:inline!important;font-size:20px!important;margin-right:6px}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count small{display:inline!important}
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-connection-steps{grid-template-columns:1fr!important}
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-connection-steps article{display:grid!important;grid-template-columns:30px 1fr!important;column-gap:10px!important;align-items:start!important}
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-connection-steps article>b{grid-row:span 2;margin:0!important}
