@@ -514,8 +514,32 @@ async function loadInternal(force){
   }
   return {data:null,error:lastError||new Error('Lecture du profil impossible après une nouvelle tentative.')};
  }
- // Discovery is independent: a slow or failed feed must not block the member's own profile.
- var discoveryListPromise=Promise.resolve().then(function(){return retryProfileQuery(function(){return sb.from('profiles').select(profileColumns).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(60)},5500)}).then(function(result){
+ // Read the member's own location once, then use it to rank the discovery feed at the database.
+ var selfProfilePromise=retryProfileQuery(function(){return sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle()},5500);
+ var discoveryListPromise=Promise.resolve(selfProfilePromise).then(async function(selfResult){
+  if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
+  var own=(selfResult&&!selfResult.error&&selfResult.data)||mine||(me.user_metadata||{});
+  var city=String(own.ville||'').trim(),commune=String(own.commune||'').trim();
+  function safeLocation(value){return String(value||'').replace(/[,%()]/g,' ').replace(/\s+/g,' ').trim()}
+  city=safeLocation(city);commune=safeLocation(commune);
+  var jobs=[];
+  function base(){return sb.from('profiles').select(profileColumns)}
+  function ordered(query){return query.order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(60)}
+  if(city&&commune)jobs.push(retryProfileQuery(function(){return ordered(base().eq('ville',city).eq('commune',commune))},5500));
+  if(city)jobs.push(retryProfileQuery(function(){var q=base().eq('ville',city);if(commune)q=q.or('commune.neq.'+commune+',commune.is.null');return ordered(q)},5500));
+  if(city)jobs.push(retryProfileQuery(function(){return ordered(base().or('ville.neq.'+city+',ville.is.null'))},5500));
+  if(!jobs.length)jobs.push(retryProfileQuery(function(){return ordered(base())},5500));
+  var buckets=await Promise.all(jobs);
+  if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
+  var failed=buckets.find(function(result){return result&&result.error});
+  if(failed){
+   // A locality query must never make discovery unavailable: fall back to the established global feed.
+   return retryProfileQuery(function(){return ordered(base())},5500);
+  }
+  var seen=Object.create(null),rows=[];
+  buckets.forEach(function(result){(Array.isArray(result.data)?result.data:[]).forEach(function(profile){if(profile&&profile.id&&!seen[profile.id]){seen[profile.id]=1;rows.push(profile)}})});
+  return {data:rows.slice(0,60),error:null};
+ }).then(function(result){
   if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
   if(result.error){
    searchLoadError=true;if(!preserveCachedProfiles){searchCursor=null;searchHasMore=false;searchLoadedUid=uid}
@@ -530,7 +554,6 @@ async function loadInternal(force){
    profileListStatus='ready';
    if(mine&&!profs.some(function(p){return p&&p.id===uid}))profs.unshift(mine);
   }
-  // Release the cached home as soon as the fresh discovery request settles.
   if(me&&me.id===uid)malFastHomePending=false;
   if(tab==='home'||tab==='search')draw(true);
   return result;
@@ -548,7 +571,7 @@ async function loadInternal(force){
  // The member profile is the critical path. Never make it wait for private metadata.
  var privateDataPromise=Promise.resolve().then(function(){return retryProfileQuery(function(){return sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle()},5500)}).catch(function(error){return {data:null,error:error}});
  var self;
- try{self=await retryProfileQuery(function(){return sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle()},5500)}
+ try{self=await selfProfilePromise}
  catch(selfError){self={data:null,error:selfError}}
  if(seq!==loadSeq||!me||me.id!==uid)return;
  var q={data:priv||{},error:null};
