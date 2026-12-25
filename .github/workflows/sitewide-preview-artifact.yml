@@ -21,7 +21,7 @@ jobs:
       - name: Checkout visual candidate
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           path: candidate-source
 
       - name: Validate candidate
