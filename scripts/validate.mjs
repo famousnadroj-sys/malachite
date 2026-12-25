@@ -1354,7 +1354,7 @@ if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-discover-pho
 const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8');
 if (!coreSource.includes('function malInitDiscoverPhotoAuto()') ||
     !coreSource.includes('requestAnimationFrame(step)') ||
-    !html.includes('overflow-x:auto!important') ||
+    !html.includes('overflow:hidden!important') ||
     !html.includes('grid-template-columns:1.2fr 1fr 1fr!important') || !html.includes('grid-column:1!important;grid-row:1 / span 2!important') || !html.includes('object-fit:cover!important') ||
     refinementStylesheet.includes('grid-template-columns:1.2fr 1fr 1fr')) {
   throw new Error('Discover illustrations must retain the original horizontal ribbon and automatic seamless scrolling, not a fixed mosaic.');
