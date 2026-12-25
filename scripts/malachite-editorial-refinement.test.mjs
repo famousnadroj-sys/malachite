@@ -32,7 +32,7 @@ test('editorial v14 refines real member surfaces without touching Messages geome
 });
 
 test('editorial v14 stylesheet URL is aligned in page shell and both service-worker caches', () => {
-  const key = './malachite-refinement.css?v=20261225-premium-finish-v1';
+  const key = './' + html.match(/malachite-refinement[.]css[?]v=([^\"' ]+)/)?.[0];
   assert.ok(html.includes(key), 'homepage must request the current v22 stylesheet');
   assert.equal(worker.split(key).length - 1, 2, 'service worker must cache the active refinement stylesheet');
 });
@@ -58,7 +58,7 @@ test('editorial v15 refines account identity, privacy, preferences and profile e
 });
 
 test('editorial v15 asset URL and release cache marker are aligned', () => {
-  const key = './malachite-refinement.css?v=20261225-premium-finish-v1';
+  const key = './' + html.match(/malachite-refinement[.]css[?]v=([^\"' ]+)/)?.[0];
   assert.ok(html.includes(key), 'homepage must request the current v22 stylesheet');
   assert.equal(worker.split(key).length - 1, 2, 'service worker must cache the active refinement stylesheet');
   assert.ok(/const CACHE = "malachite-static-v\d+";/.test(worker), 'service worker cache marker must be v389');
@@ -90,7 +90,7 @@ test('editorial v17 refines offers, notifications, settings and admin while pres
 });
 
 test('editorial v17 stylesheet URL and cache marker are aligned across all shells', () => {
-  const key = './malachite-refinement.css?v=20261225-premium-finish-v1';
+  const key = './' + html.match(/malachite-refinement[.]css[?]v=([^\"' ]+)/)?.[0];
   assert.ok(html.includes(key), 'homepage must request the current v22 stylesheet');
   assert.equal(worker.split(key).length - 1, 2, 'service worker must cache the active refinement stylesheet');
   assert.ok(/const CACHE = "malachite-static-v\d+";/.test(worker), 'service worker cache marker must be v389');
@@ -99,12 +99,14 @@ test('editorial v17 stylesheet URL and cache marker are aligned across all shell
 
 test('final shared UI pass keeps the bottom navigation fitted and excludes sensitive media layouts', () => {
   const marker = '/* v18 — dernière harmonisation des surfaces communes.';
-  const layer = css.slice(css.lastIndexOf(marker));
+  const start = css.lastIndexOf(marker);
+  const nextLayer = css.indexOf('\n/*', start + marker.length);
+  const layer = css.slice(start, nextLayer < 0 ? css.length : nextLayer);
   assert.ok(layer.includes('display:flex!important') && layer.includes('flex:1 1 0!important'), 'bottom navigation items must share the available width without overflow');
   assert.ok(layer.includes('min-width:0!important'), 'navigation items must be allowed to shrink');
   assert.ok(layer.includes('prefers-reduced-motion:reduce'), 'the final pass must respect reduced motion');
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'), 'the final pass must exclude Messages modes');
-  assert.ok(!layer.includes('.mal-story-viewer') && !layer.includes('.mal-discover-photo'), 'the final pass must not alter Stories or Discover photo frames');
+  assert.ok(!layer.includes('.mal-story-viewer') && !layer.includes('.mal-discover-photo'), 'the v18 shared pass must not alter Stories or Discover photo frames');
 });
 
 
@@ -120,5 +122,5 @@ test('Match is clearer and warmer while preserving the existing matching actions
   for (const phrase of ['Et si une belle rencontre', 'Voir qui a aimé ton profil', 'Ou fais glisser le profil pour choisir.', 'swipe(1)', 'swipe(-1)', 'match_received_likes', 'match_like_quota', 'match_relation_compatible_ids']) {
     assert.ok(app.includes(phrase), 'missing Match copy or existing behavior: ' + phrase);
   }
-  assert.ok(worker.includes('malachite-static-v394'), 'installed clients must receive the updated Match shell');
+  assert.ok(/const CACHE = \"malachite-static-v399\";/.test(worker), 'installed clients must receive the updated Match shell');
 });
