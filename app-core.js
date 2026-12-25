@@ -774,7 +774,7 @@ function malDiscoverGroupedCards(rows){
   byKey[key].profiles.push(p);
  });
  return groups.map(function(group){
-  return '<section class="mal-discover-group"><div class="mal-discover-group-head"><div><span>COMMUNAUTÉ LOCALE</span><b>'+esc(group.area)+'</b><small>'+esc(group.city)+'</small></div><i>'+group.profiles.length+' membre'+(group.profiles.length>1?'s':'')+'</i></div><div class="mal-discover-grid">'+group.profiles.map(discoverCard).join('')+'</div></section>';
+  return '<section class="mal-discover-group"><div class="mal-discover-group-head"><div><span>COMMUNAUTÉ LOCALE</span><b>'+esc(group.area)+'</b><small>'+esc(group.city)+'</small></div><i>'+group.profiles.length+' membre'+(group.profiles.length>1?'s':'')+'</i></div><div class="mal-discover-preview-grid">'+group.profiles.map(discoverCard).join('')+'</div></section>';
  }).join('');
 }
 function discoverCard(p){
@@ -2112,7 +2112,7 @@ function qp(l,o,fn){return '<button class="pill'+(o?' on':'')+'" onclick="'+fn+'
 function search(){return '<section class="ml-search-intro"><span class="ml-auth-kicker">MALACHITE · COMMUNAUTÉ</span><h2>Qui aimerais-tu découvrir ?</h2><p>Recherche simplement par prénom, ville, commune, métier ou passion. Les résultats arrivent au fur et à mesure.</p></section><div class="ml-search-box"><div class="sbar"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="qt" placeholder="Nom, ville, commune, métier, passion…" value="'+esc(Q.t)+'" oninput="Q.t=this.value;res()" autocomplete="off" aria-label="Rechercher dans tous les profils"><button type="button" class="ml-search-clear" onclick="malClearSearchTerm()" aria-label="Effacer la recherche">×</button></div><button type="button" id="malSearchFiltersToggle" class="ml-search-filter-toggle" onclick="malToggleSearchFilters()" aria-expanded="'+(malSearchFiltersOpen?'true':'false')+'"><span>Affiner la recherche</span><span class="ml-search-filter-chevron" aria-hidden="true">'+(malSearchFiltersOpen?'−':'+')+'</span></button></div><div id="fq"></div><div id="rc" class="list ml-results-grid"></div>'}
 function malClearSearchTerm(){Q.t='';var input=$('qt');if(input){input.value='';input.focus()}res()}
 function malToggleSearchFilters(){malSearchFiltersOpen=!malSearchFiltersOpen;var panel=$('malSearchAdvanced'),toggle=$('malSearchFiltersToggle');if(panel)panel.hidden=!malSearchFiltersOpen;if(toggle){toggle.setAttribute('aria-expanded',malSearchFiltersOpen?'true':'false');var mark=toggle.querySelector('.ml-search-filter-chevron');if(mark)mark.textContent=malSearchFiltersOpen?'−':'+'}}
-function malClearQuickFilters(){Q.g='';Q.on=false;Q.ph=false;fqr();res()}
+function malClearQuickFilters(){Q.g='';Q.on=false;Q.ph=false;Q.ver=false;fqr();res()}
 function qsort(value){Q.sort=value;fqr();res()}
 function fqr(){
  var quick='<div class="ml-search-quick" aria-label="Filtres rapides">'+qp('Tous',!Q.g&&!Q.on&&!Q.ph,"malClearQuickFilters()")+qp('Femmes',Q.g=='F',"qset('g','F')")+qp('Hommes',Q.g=='H',"qset('g','H')")+qp('En ligne',Q.on,"qtog('on')")+qp('Avec photo',Q.ph,"qtog('ph')")+'</div>';
