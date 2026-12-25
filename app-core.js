@@ -2217,12 +2217,12 @@ function malRenderSearchResults(showLoading){
  var e=$('rc');if(!e)return;
  var L=malSearchResults.filter(function(p){return p&&!p.profile_private&&p.id!==me.id&&blocked.indexOf(p.id)<0});
  L.sort(function(a,b){
+  var myCity=nz(mine&&mine.ville||''),myCommune=nz(mine&&mine.commune||'');
+  function localRank(p){var city=nz(p&&p.ville||''),commune=nz(p&&p.commune||'');if(myCity&&city===myCity){if(myCommune&&commune===myCommune)return 0;return commune?1:2}return city?3:4}
+  var rank=localRank(a)-localRank(b);if(rank)return rank;
   if(Q.sort==='on')return (online(b)?1:0)-(online(a)?1:0);
   if(Q.sort==='new')return new Date(b.created_at||0)-new Date(a.created_at||0);
-  var myCity=nz(mine&&mine.ville||''),myCommune=nz(mine&&mine.commune||'');
-  var rankA=myCommune&&nz(a.commune)===myCommune?0:(myCity&&nz(a.ville)===myCity?1:2);
-  var rankB=myCommune&&nz(b.commune)===myCommune?0:(myCity&&nz(b.ville)===myCity?1:2);
-  return rankA-rankB||sc(b)-sc(a);
+  return sc(b)-sc(a);
  });
  var note=L.length+' résultat'+(L.length>1?'s':'')+' trouvé'+(L.length>1?'s':'');
  if(malSearchHasMore)note+=' · d’autres profils disponibles';
