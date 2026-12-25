@@ -763,13 +763,11 @@ function mascotHint(){return '<aside class="mascot-hint" aria-label="Conseil Mal
 var malDiscoverVisibleCount=6;
 function malDiscoverOrderedProfiles(){
  var rows=others().slice(),meta=(me&&me.user_metadata)||{};
- var ownCity=String((mine&&mine.ville)||meta.ville||'Lubumbashi').trim().toLocaleLowerCase();
- var ownCommune=String((mine&&mine.commune)||meta.commune||'').trim().toLocaleLowerCase();
+ var ownCity=nz((mine&&mine.ville)||meta.ville||''),ownCommune=nz((mine&&mine.commune)||meta.commune||'');
  function priority(p){
-  var city=String(p.ville||'Lubumbashi').trim().toLocaleLowerCase();
-  var commune=String(p.commune||'').trim().toLocaleLowerCase();
-  if(ownCommune&&commune&&commune===ownCommune&&city===ownCity)return 0;
-  if(city===ownCity)return 1;
+  var city=nz(p.ville||''),commune=nz(p.commune||'');
+  if(ownCity&&ownCommune&&commune&&commune===ownCommune&&city===ownCity)return 0;
+  if(ownCity&&city===ownCity)return 1;
   return 2;
  }
  rows.sort(function(a,b){
@@ -788,7 +786,7 @@ function malDiscoverShowMore(){
 function malDiscoverGroupedCards(rows){
  var groups=[],byKey=Object.create(null);
  rows.forEach(function(p){
-  var city=String(p.ville||'Lubumbashi').trim()||'Autres villes';
+  var city=String(p.ville||'Ville non précisée').trim()||'Ville non précisée';
   var area=String(p.commune||p.quartier||'Secteur non précisé').trim()||'Secteur non précisé';
   var key=city.toLocaleLowerCase()+'|'+area.toLocaleLowerCase();
   if(!byKey[key]){byKey[key]={city:city,area:area,profiles:[]};groups.push(byKey[key])}
@@ -802,7 +800,7 @@ function discoverCard(p){
  var locked=!!p.profile_private,photos=locked?[]:(p.photoUrls||[]).filter(Boolean),avatarCover=!locked&&!!(p.avatar&&p.avatar.type==='humanforge-3d'&&p.avatar.imageUrl),cover=(avatarCover&&p.avatar.imageUrl)||photos[0]||'';
  var coverRecovery=avatarCover?' onerror="malRefreshAvatar(this,this.dataset.profileId)"':' onerror="malRefreshProfilePhoto(this,this.dataset.profileId,0)"';
  var coverContent=locked?'<span>'+esc((p.prenom||'M')[0])+'</span>':cover?'<img data-profile-id="'+esc(p.id)+'" class="mal-discover-cover" src="'+esc(cover)+'" alt="Photo de profil de '+esc(p.prenom||'membre')+'" loading="lazy" decoding="async"'+coverRecovery+'>':(p.avatar&&p.avatar.type==='pro-vector'?'<div class="mal-discover-avatar">'+malAvatarSvg(p.avatar.config)+'</div>':(p.avatar&&p.avatar.emoji?'<span>'+esc(p.avatar.emoji)+'</span>':'<span>'+esc((p.prenom||'M')[0])+'</span>'));
- return '<article class="mal-discover-card" onclick="viewProf(\''+p.id+'\')"><div class="mal-discover-photo">'+coverContent+(!locked&&online(p)?'<i>● En ligne</i>':'')+'</div><div class="mal-discover-info"><b>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</b><small>'+(locked?'Profil privé':(p.profession?esc(p.profession)+' · ':'')+esc(p.commune||p.ville||'Lubumbashi'))+'</small><div><button type="button" onclick="event.stopPropagation();viewProf(\''+p.id+'\')">Profil</button><button type="button" class="b1" onclick="event.stopPropagation();talk(\''+p.id+'\')">Écrire</button></div></div></article>';
+ return '<article class="mal-discover-card" onclick="viewProf(\''+p.id+'\')"><div class="mal-discover-photo">'+coverContent+(!locked&&online(p)?'<i>● En ligne</i>':'')+'</div><div class="mal-discover-info"><b>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</b><small>'+(locked?'Profil privé':(p.profession?esc(p.profession)+' · ':'')+esc(p.commune||p.ville||'Localisation non précisée'))+'</small><div><button type="button" onclick="event.stopPropagation();viewProf(\''+p.id+'\')">Profil</button><button type="button" class="b1" onclick="event.stopPropagation();talk(\''+p.id+'\')">Écrire</button></div></div></article>';
 }
 function home(){
  var o=malDiscoverOrderedProfiles(),count=profileListStatus==='ready'?Math.min(o.length,6):'—';
