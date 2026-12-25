@@ -11,7 +11,7 @@ const artifactSmoke = read('scripts/smoke-deployed-site.mjs');
 const appCore = read('app-core.js');
 
 test('editorial stylesheet is applied after all legacy inline styles and cached as the active shell asset', () => {
-  const cssKey = './malachite-stories.css?v=20261225-lubumbashi-elegance-v1';
+  const cssKey = './malachite-stories.css?v=20261225-discover-photo-autoplay-v1';
   assert.ok(html.includes(cssKey), 'HTML missing current editorial stylesheet URL');
   assert.ok(worker.includes(cssKey), 'service worker missing current editorial stylesheet URL');
   assert.ok(html.includes('id="malachite-editorial-cascade-v2"'), 'editorial cascade layer is missing');
@@ -60,12 +60,12 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 });
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261225-lubumbashi-elegance-v1';
+  const appCoreKey = './app-core.js?v=20261225-discover-photo-autoplay-v1';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261225-lubumbashi-elegance-v1'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261225-discover-photo-autoplay-v1'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261225-lubumbashi-elegance-v1'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261225-discover-photo-autoplay-v1'), 'artifact smoke missing current app-core URL');
   for (const file of [
     './malachite-user-experience.js?v=20261223-approved-offers-v4',
     './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
@@ -136,7 +136,7 @@ test('release cache marker is aligned across worker, validation and deployment s
   assert.ok(/assert\.match\(worker,.*malachite-static-v.*d\+/.test(read('scripts/sw-cache-lookup.test.mjs')), 'cache lookup test must accept versioned cache keys');
   assert.ok(liveSmoke.includes('const CACHE ='), 'live smoke must inspect the current cache declaration');
   assert.ok(artifactSmoke.includes('const CACHE ='), 'deployed smoke must inspect the current cache declaration');
-  assert.ok(cacheMarker === 'malachite-static-v381', 'release cache must be advanced for the current candidate');
+  assert.ok(cacheMarker === 'malachite-static-v382', 'release cache must be advanced for the current candidate');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
