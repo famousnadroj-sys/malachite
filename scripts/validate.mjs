@@ -1364,7 +1364,7 @@ if (!coreSource.includes('function malInitDiscoverPhotoAuto()') ||
   throw new Error('Discover illustrations must retain the original horizontal ribbon, responsive photo framing and automatic seamless scrolling, not a fixed mosaic.');
 }
 
-const refinementUrl = './malachite-refinement.css?v=20261225-premium-finish-v1';
+const refinementUrl = './malachite-refinement.css?v=20261225-discover-visual-cards-v2';
 const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
 if (!html.includes(refinementUrl) ||
     !updateServiceWorker.includes(refinementUrl) ||
