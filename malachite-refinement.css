@@ -1734,7 +1734,6 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button[aria-current="
 }
 @media(max-width:380px){
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav{padding-left:2px!important;padding-right:2px!important}
- body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button>span>.mal-nav-icon{width:19px!important;height:19px!important}
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button>small{font-size:7px!important}
 }
 @media(prefers-reduced-motion:reduce){
