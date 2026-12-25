@@ -2860,3 +2860,32 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-chat-welcome-acti
   body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-connection-guide,
   body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-connection-guide *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* v21 — Découvrir: restore full-frame community illustration tiles.
+   The strip contains image-only cards; keep each image at a stable card ratio
+   so inherited flex sizing cannot leave a blank gradient panel below it. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip{
+  display:flex!important;align-items:stretch!important;gap:12px!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  padding:10px 2px 14px!important;scroll-padding-inline:2px!important;
+  -webkit-overflow-scrolling:touch;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img{
+  display:block!important;flex:0 0 clamp(258px,76vw,340px)!important;
+  width:clamp(258px,76vw,340px)!important;min-width:0!important;max-width:none!important;
+  height:clamp(190px,55vw,248px)!important;min-height:0!important;max-height:none!important;
+  aspect-ratio:1.38 / 1!important;object-fit:cover!important;
+  object-position:center 42%!important;border-radius:18px!important;
+  overflow:hidden!important;background:#f3e6ec!important;
+  box-shadow:0 7px 20px rgba(48,27,39,.10)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:first-child{
+  flex-basis:clamp(258px,76vw,340px)!important;
+}
+@media(max-width:360px){
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img{
+    flex-basis:260px!important;width:260px!important;height:190px!important;
+  }
+}
