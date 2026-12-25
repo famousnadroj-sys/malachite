@@ -2603,18 +2603,12 @@ function malInitDiscoverPhotoAuto(){
  if(!strip||tab!=='home'||!me){malStopDiscoverPhotoAuto();malDiscoverAutoStrip=null;return}
  if(malDiscoverAutoStrip!==strip){
   malStopDiscoverPhotoAuto();malDiscoverAutoStrip=strip;
-  strip.style.scrollSnapType='none';strip.style.scrollBehavior='auto';
-  strip.querySelectorAll('img').forEach(function(img){img.draggable=false});
+  strip.classList.add('mal-discover-photo-cycle');
+  strip.setAttribute('aria-live','off');
+  strip.querySelectorAll('img').forEach(function(img){img.draggable=false;img.loading='eager'});
   if(!strip.dataset.malAutoReady){
-   var originalCount=strip.children.length;strip.dataset.malOriginalCount=String(originalCount);
-   Array.prototype.slice.call(strip.children).forEach(function(node){
-    var clone=node.cloneNode(true);clone.setAttribute('aria-hidden','true');
-    clone.querySelectorAll('[id]').forEach(function(el){el.removeAttribute('id')});
-    clone.querySelectorAll('img').forEach(function(img){img.alt='';img.loading='eager';img.draggable=false});
-    strip.appendChild(clone);
-   });
    strip.dataset.malAutoReady='1';
-   var pause=function(){malDiscoverAutoPauseUntil=Date.now()+2200};
+   var pause=function(){malDiscoverAutoPauseUntil=Date.now()+3200;malDiscoverAutoLast=0};
    strip.addEventListener('pointerdown',pause,{passive:true});
    strip.addEventListener('touchstart',pause,{passive:true});
    strip.addEventListener('mouseenter',pause,{passive:true});
@@ -2628,17 +2622,10 @@ function malInitDiscoverPhotoAuto(){
   }
   if(document.hidden){malStopDiscoverPhotoAuto();return;}
   if(!malDiscoverAutoLast)malDiscoverAutoLast=now;
-  var delta=Math.min(48,now-malDiscoverAutoLast);malDiscoverAutoLast=now;
-  if(Date.now()>=malDiscoverAutoPauseUntil){
-   var originalCount=Number(strip.dataset.malOriginalCount)||0;
-   var first=strip.children[0],firstClone=originalCount&&strip.children[originalCount];
-   var loopWidth=first&&firstClone
-    ? firstClone.getBoundingClientRect().left-first.getBoundingClientRect().left
-    : strip.scrollWidth/2;
-   if(loopWidth>strip.clientWidth+2){
-    strip.scrollLeft+=delta*0.032;
-    if(strip.scrollLeft>=loopWidth)strip.scrollLeft-=loopWidth;
-   }
+  if(Date.now()<malDiscoverAutoPauseUntil){malDiscoverAutoLast=now}
+  else if(now-malDiscoverAutoLast>=4200){
+   if(strip.children.length>1)strip.appendChild(strip.firstElementChild);
+   malDiscoverAutoLast=now;
   }
   malDiscoverAutoFrame=requestAnimationFrame(step);
  };
