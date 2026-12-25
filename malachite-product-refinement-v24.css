@@ -173,3 +173,19 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity{
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-profile-card .acts .b1{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){.ml-public-feature-grid article,body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v *{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+
+/* Restore the original Malachite member-count bubble (pre-v24 appearance). */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count{
+  flex:none!important;width:64px!important;height:64px!important;min-width:64px!important;
+  padding:0!important;border:3px solid rgba(255,255,255,.7)!important;border-radius:50%!important;
+  display:grid!important;place-content:center!important;text-align:center!important;
+  background:linear-gradient(145deg,#D81B60,#FF8FB8)!important;color:#fff!important;
+  box-shadow:0 9px 22px rgba(176,20,78,.24)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count b{
+  display:block!important;margin:0!important;color:#fff!important;font-size:21px!important;line-height:1!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count small{
+  display:block!important;margin:0!important;color:#fff!important;font-size:10px!important;line-height:1.2!important;font-weight:700!important;
+}
