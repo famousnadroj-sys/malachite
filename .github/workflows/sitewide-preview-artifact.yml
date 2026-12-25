@@ -41,6 +41,8 @@ jobs:
           mkdir -p _site/sitewide-preview/icons
           cp candidate-source/index.html candidate-source/*.js candidate-source/*.html candidate-source/*.css candidate-source/manifest.webmanifest candidate-source/sw.js candidate-source/.nojekyll _site/sitewide-preview/
           cp candidate-source/icons/malachite.svg _site/sitewide-preview/icons/
+          if [ -d candidate-source/assets ]; then cp -R candidate-source/assets _site/sitewide-preview/; fi
+          if [ -d candidate-source/android ]; then cp -R candidate-source/android _site/sitewide-preview/; fi
 
           python3 - <<'PY'
           import os, re
