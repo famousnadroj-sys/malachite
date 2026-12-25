@@ -1351,3 +1351,267 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .note{
   scroll-behavior:auto!important;
  }
 }
+
+
+/* MALACHITE v21 — professional developer-portal finish.
+   Reference: Airtel Developer's clarity, navigation restraint and product-card discipline.
+   Malachite keeps its own rose identity, content, structure and all existing interactions.
+   Presentation only. Chat geometry, scrolling, fixed positioning and message behavior are excluded. */
+:root{
+ --mal-v21-ink:#25232a;
+ --mal-v21-muted:#6f7079;
+ --mal-v21-line:#e6e8ed;
+ --mal-v21-surface:#fff;
+ --mal-v21-canvas:#f6f7f9;
+ --mal-v21-rose:#c82d68;
+ --mal-v21-rose-soft:#fff3f7;
+ --mal-v21-shadow:0 2px 10px rgba(24,28,38,.045);
+ --mal-v21-shadow-hover:0 7px 20px rgba(24,28,38,.075);
+}
+html{background:var(--mal-v21-canvas)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode){
+ background:var(--mal-v21-canvas);
+ color:var(--mal-v21-ink);
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header{
+ background:#fff!important;
+ color:var(--mal-v21-ink)!important;
+ border:0!important;
+ border-bottom:1px solid var(--mal-v21-line)!important;
+ border-radius:0!important;
+ box-shadow:0 1px 4px rgba(20,24,34,.035)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header .brand{
+ color:var(--mal-v21-rose)!important;
+ -webkit-text-fill-color:var(--mal-v21-rose)!important;
+ font-family:Inter,system-ui,sans-serif!important;
+ font-weight:760!important;
+ letter-spacing:-.045em!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header .tag2{
+ color:var(--mal-v21-muted)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header #malUserMenuTrigger{
+ border:1px solid var(--mal-v21-line)!important;
+ border-radius:10px!important;
+ background:#fff!important;
+ color:var(--mal-v21-ink)!important;
+ box-shadow:none!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v{
+ color:var(--mal-v21-ink);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v h1,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v h2,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v h3,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v h4{
+ color:var(--mal-v21-ink);
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+ font-weight:680;
+ letter-spacing:-.035em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .card,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .box,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .plan,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .wall,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-group,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-notification-item,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-offer-card{
+ border:1px solid var(--mal-v21-line)!important;
+ border-radius:12px!important;
+ background:var(--mal-v21-surface)!important;
+ box-shadow:var(--mal-v21-shadow)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .card:hover,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .plan:hover,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-offer-card:hover{
+ border-color:#d9c5ce!important;
+ box-shadow:var(--mal-v21-shadow-hover)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-section-intro,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-settings-intro,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-intro,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-top{
+ border:1px solid var(--mal-v21-line)!important;
+ border-radius:12px!important;
+ background:#fff!important;
+ box-shadow:var(--mal-v21-shadow)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-section-intro>span,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-auth-kicker{
+ color:var(--mal-v21-rose)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .note,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .sub,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v small{
+ color:var(--mal-v21-muted);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v input,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v select,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v textarea{
+ min-height:42px;
+ border:1px solid #dfe2e8!important;
+ border-radius:9px!important;
+ background:#fff!important;
+ color:var(--mal-v21-ink)!important;
+ box-shadow:none!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v input:focus,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v select:focus,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v textarea:focus{
+ border-color:#d78aa8!important;
+ box-shadow:0 0 0 3px rgba(200,45,104,.10)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v button:not(nav#nav button),
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .btn{
+ border-radius:9px;
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+ font-weight:650;
+ letter-spacing:-.01em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .b1,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v button.primary,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-primary-action{
+ background:var(--mal-v21-rose)!important;
+ border-color:var(--mal-v21-rose)!important;
+ color:#fff!important;
+ box-shadow:0 2px 7px rgba(200,45,104,.15)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .chip,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .pill,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .tag{
+ border:1px solid #f0dbe4;
+ border-radius:7px;
+ background:var(--mal-v21-rose-soft);
+ color:#96375f;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-admin-tabs{
+ border:1px solid var(--mal-v21-line);
+ border-radius:11px;
+ background:#f8f9fb;
+ box-shadow:none;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-admin-tabs button.sel{
+ border-color:#efd5e0;
+ border-radius:8px;
+ background:#fff;
+ color:var(--mal-v21-rose);
+ box-shadow:0 1px 4px rgba(24,28,38,.06);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) #malachite-share-header{
+ border-radius:9px!important;
+ box-shadow:0 2px 7px rgba(200,45,104,.13)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) #malInstallBanner{
+ border-color:var(--mal-v21-line)!important;
+ border-radius:10px!important;
+ background:#fff!important;
+ box-shadow:var(--mal-v21-shadow)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) #malInstallBanner button{
+ border-radius:8px!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-entry{
+ color:var(--mal-v21-ink);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-hero{
+ border:1px solid var(--mal-v21-line);
+ border-radius:16px;
+ background:#fff;
+ box-shadow:0 5px 18px rgba(24,28,38,.055);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-copy h1{
+ color:var(--mal-v21-ink);
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+ font-weight:720;
+ letter-spacing:-.045em;
+ line-height:1.08;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-copy h1 i{
+ color:var(--mal-v21-rose);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-copy>p,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-section-head p,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-bottom p{
+ color:var(--mal-v21-muted);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-feature-grid article{
+ border:1px solid var(--mal-v21-line);
+ border-radius:12px;
+ background:#fff;
+ box-shadow:var(--mal-v21-shadow);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-feature-grid article>span{
+ color:var(--mal-v21-rose);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-bottom{
+ border:1px solid var(--mal-v21-line);
+ border-radius:12px;
+ background:#fff;
+ box-shadow:var(--mal-v21-shadow);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-section-head h2,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-bottom h2{
+ color:var(--mal-v21-ink);
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+ font-weight:680;
+ letter-spacing:-.035em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-auth-story{
+ border:1px solid var(--mal-v21-line);
+ border-radius:16px;
+ background:#fff;
+ box-shadow:0 5px 18px rgba(24,28,38,.055);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-auth-story h1{
+ color:var(--mal-v21-ink);
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+ font-weight:720;
+ letter-spacing:-.045em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-auth-story h1 i{
+ color:var(--mal-v21-rose);
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-auth-kicker{
+ border:1px solid #f0dbe4;
+ border-radius:7px;
+ background:var(--mal-v21-rose-soft);
+ color:var(--mal-v21-rose);
+ letter-spacing:.10em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav{
+ border-top:1px solid var(--mal-v21-line)!important;
+ background:#fff!important;
+ box-shadow:0 -2px 8px rgba(24,28,38,.035)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button.on{
+ color:var(--mal-v21-rose)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button.on::before{
+ background:var(--mal-v21-rose)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button:focus-visible,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v button:focus-visible,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v a:focus-visible{
+ outline-color:rgba(200,45,104,.28)!important;
+}
+@media(max-width:760px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header{
+  padding:11px 14px!important;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-hero{
+  border-radius:13px;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-feature-grid article{
+  border-radius:10px;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v *,
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .ml-public-entry *{
+  scroll-behavior:auto!important;
+  transition:none!important;
+  animation:none!important;
+ }
+}
