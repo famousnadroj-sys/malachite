@@ -2690,3 +2690,116 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button span{
   body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(button,.btn,a[role="button"]),
   body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button{transition:none!important}
 }
+
+
+/* v19 — Match becomes a calm, clear and human-first experience. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-page-head{
+  margin-bottom:10px!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-page-head h1{
+  max-width:680px;font-size:clamp(29px,6vw,43px)!important;line-height:1.12!important;
+  letter-spacing:-.035em;font-weight:650!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-page-head p{
+  max-width:560px;color:#786b73!important;font-size:14px!important;line-height:1.65!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience{
+  max-width:760px;margin:14px auto 10px!important;padding:clamp(14px,3vw,22px)!important;
+  border:1px solid #f0e4e9!important;border-radius:24px!important;
+  background:linear-gradient(155deg,#fffafb 0%,#fff 58%)!important;
+  box-shadow:0 12px 34px rgba(74,37,55,.055)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-intro{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin:0 0 14px;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-intro h2{
+  margin:0 0 5px!important;font-size:clamp(21px,4.5vw,27px)!important;
+  line-height:1.2;font-weight:650!important;letter-spacing:-.025em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-intro p{
+  max-width:480px;margin:0!important;color:#7b6c74!important;font-size:13px!important;line-height:1.55!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-quota{
+  display:flex;align-items:center;justify-content:flex-end;min-height:30px;
+  color:#866b78;font-size:11px;font-weight:650;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-quota .chip{
+  border:1px solid #f0dce5!important;border-radius:999px!important;
+  background:#fff!important;padding:7px 10px!important;color:#8a4262!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dk{
+  max-width:540px;margin:10px auto 0!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dcard{
+  overflow:hidden;border:1px solid #f0e5ea!important;border-radius:22px!important;
+  background:#fff!important;box-shadow:0 13px 34px rgba(59,34,47,.10)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dph{
+  height:clamp(250px,48svh,430px)!important;min-height:250px;
+  background-color:#f4e9ee!important;background-size:cover!important;background-position:center 38%!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dinfo{
+  padding:17px 18px 18px!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dinfo .nm{
+  color:#30232a!important;font-size:23px!important;font-weight:650!important;letter-spacing:-.02em;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dinfo .sub,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dinfo p{
+  color:#75666e!important;font-size:13px!important;line-height:1.55!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dinfo .chip{
+  display:inline-flex;margin:5px 5px 0 0!important;padding:6px 10px!important;
+  border:1px solid #f0e4e9!important;border-radius:999px!important;
+  background:#fff9fb!important;color:#765766!important;font-size:11px!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dbtn{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:10px!important;
+  max-width:540px;margin:14px auto 0!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dbtn button{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%!important;height:48px!important;
+  border:1px solid #eadde3!important;border-radius:15px!important;background:#fff!important;
+  color:#62545c!important;box-shadow:0 3px 10px rgba(55,35,45,.045)!important;
+  font-size:15px!important;font-weight:650!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dbtn button span{
+  font-size:13px;font-weight:650;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dbtn button.yes{
+  border-color:#d85b88!important;background:linear-gradient(135deg,#d94d80,#e9799d)!important;
+  color:#fff!important;box-shadow:0 7px 17px rgba(210,70,125,.18)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-swipe-note{
+  margin:8px 0 0!important;text-align:center;color:#8a7a82!important;font-size:11px!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-likes-button{
+  display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;
+  margin:16px 0 0!important;border:1px solid #f0dce5!important;border-radius:14px!important;
+  background:#fff!important;color:#8d4565!important;font-size:13px!important;font-weight:650!important;
+  box-shadow:none!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-premium-note,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-privacy-note{
+  margin:8px auto 0!important;text-align:center;color:#887982!important;font-size:11px!important;line-height:1.5;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-loading,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-empty{
+  padding:24px 16px!important;border:1px solid #f0e4e9!important;border-radius:18px!important;
+  background:#fff!important;color:#55464e!important;line-height:1.6;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-loading button{
+  display:block;margin:12px auto 0!important;
+}
+@media(max-width:600px){
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience{padding:13px!important;border-radius:20px!important}
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-quota{justify-content:flex-start}
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dph{height:clamp(240px,43svh,370px)!important;min-height:240px}
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dinfo{padding:14px!important}
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience .dbtn button{height:46px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-experience *,
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-match-page-head *{animation:none!important;transition:none!important}
+}
