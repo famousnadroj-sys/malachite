@@ -2419,3 +2419,82 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .f
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .fx2 select,body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .fx2 input{min-height:38px;max-width:100%;font-size:11px}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-reset{min-height:35px;padding:7px 11px;border:1px solid #ead9e1!important;background:#fff!important;color:#87546a;font-size:11px}
 @media(max-width:390px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all{align-items:stretch;flex-direction:column}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all button{width:100%}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid{gap:8px}}
+
+
+/* v15 — site-wide visual harmony.
+   Shared visual tokens and accessibility polish only; no markup, JS, data,
+   navigation, feature logic, or component geometry is changed. */
+:root{
+ --mal-ui-ink:#30232b;
+ --mal-ui-muted:#786a72;
+ --mal-ui-line:#eee4e9;
+ --mal-ui-accent:#bf3768;
+ --mal-ui-accent-soft:#fff3f7;
+ --mal-ui-focus:rgba(191,55,104,.22);
+ --mal-ui-shadow:0 5px 18px rgba(54,27,42,.045);
+}
+html{scroll-padding-top:76px}
+body{
+ color:var(--mal-ui-ink);
+ -webkit-tap-highlight-color:transparent;
+ font-kerning:normal;
+}
+body main#v :is(h1,h2,h3,h4){
+ color:var(--mal-ui-ink);
+ text-wrap:balance;
+}
+body main#v :is(p,.sub,.note,.muted){
+ overflow-wrap:anywhere;
+}
+body main#v :is(a,button,input,select,textarea,[role="button"]){
+ -webkit-tap-highlight-color:transparent;
+}
+body main#v :is(a,button,input,select,textarea,[role="button"]):focus-visible,
+body :is(header,nav) a:focus-visible,
+body :is(header,nav) button:focus-visible{
+ outline:3px solid var(--mal-ui-focus)!important;
+ outline-offset:3px!important;
+}
+body main#v :is(input,select,textarea){
+ max-width:100%;
+}
+body main#v :is(input,select,textarea)::placeholder{
+ color:#9b8a93;
+ opacity:1;
+}
+body>header{
+ border-bottom:1px solid var(--mal-ui-line);
+}
+body nav#nav{
+ border-top-color:var(--mal-ui-line);
+}
+body nav#nav button{
+ transition:color .18s ease,background-color .18s ease,box-shadow .18s ease;
+}
+body nav#nav button.on{
+ color:var(--mal-ui-accent);
+}
+body.mal-chat-mode main#v,
+body.mal-chat-inbox-mode main#v{
+ color:var(--mal-ui-ink);
+}
+body.mal-chat-mode main#v :is(h1,h2,h3,h4),
+body.mal-chat-inbox-mode main#v :is(h1,h2,h3,h4){
+ color:var(--mal-ui-ink);
+ letter-spacing:-.02em;
+}
+body.mal-chat-mode main#v :is(input,textarea),
+body.mal-chat-inbox-mode main#v :is(input,textarea){
+ font:inherit;
+}
+@media(prefers-reduced-motion:no-preference){
+ body main#v :is(a,button,[role="button"]){
+  transition-property:color,background-color,border-color,box-shadow;
+  transition-duration:.16s;
+  transition-timing-function:ease;
+ }
+}
+@media(max-width:600px){
+ html{scroll-padding-top:64px}
+ body main#v :is(h1,h2){text-wrap:pretty}
+}
