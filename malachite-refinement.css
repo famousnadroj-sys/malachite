@@ -2428,7 +2428,6 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-filter-chev
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-quick{display:flex;gap:7px;overflow-x:auto;padding:2px 0 5px;scrollbar-width:none}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-quick::-webkit-scrollbar{display:none}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-quick .pill{flex:none;min-height:35px;padding:7px 12px;font-size:11px;white-space:nowrap}
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced[hidden]{display:none!important}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced{margin-top:9px;padding:12px;border:1px solid #f0e1e8;border-radius:14px;background:#fffafb}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .ml-search-fields{margin:0 0 11px}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .fx2{gap:7px;margin:9px 0}
