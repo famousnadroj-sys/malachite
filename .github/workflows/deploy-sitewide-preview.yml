@@ -1,0 +1,167 @@
+name: MALACHITE site-wide visual staging preview
+
+on:
+  push:
+    branches:
+      - preview/malachite-sitewide-harmony
+
+permissions:
+  actions: write
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: malachite-controlled-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging-preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}sitewide-preview/
+    steps:
+      - name: Checkout unchanged public baseline
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: public-source
+
+      - name: Checkout visual candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: candidate-source
+
+      - name: Validate visual candidate
+        working-directory: candidate-source
+        run: |
+          set -euo pipefail
+          node scripts/validate.mjs
+
+      - name: Build unchanged public root and isolated visual preview
+        env:
+          PROD_SUPABASE_REF: tscsmemsvgacqioncash
+          STAGING_SUPABASE_REF: sbawknyxcjslvhknomkd
+          PROD_PUBLISHABLE_KEY: sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0
+          STAGING_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
+        run: |
+          set -euo pipefail
+          mkdir -p _site/icons _site/android _site/sitewide-preview/icons
+          cp public-source/index.html public-source/*.js public-source/*.html public-source/*.css public-source/manifest.webmanifest public-source/sw.js public-source/.nojekyll _site/
+          cp public-source/icons/malachite.svg _site/icons/
+          cp public-source/android/latest.json _site/android/latest.json
+          cp public-source/robots.txt public-source/sitemap.xml _site/
+
+          cp candidate-source/index.html candidate-source/*.js candidate-source/*.html candidate-source/*.css candidate-source/manifest.webmanifest candidate-source/sw.js candidate-source/.nojekyll _site/sitewide-preview/
+          cp candidate-source/icons/malachite.svg _site/sitewide-preview/icons/
+
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          root = Path("_site/sitewide-preview")
+          replacements = {
+              os.environ["PROD_SUPABASE_REF"]: os.environ["STAGING_SUPABASE_REF"],
+              os.environ["PROD_PUBLISHABLE_KEY"]: os.environ["STAGING_PUBLISHABLE_KEY"],
+          }
+          counts = {old: 0 for old in replacements}
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for old, new in replacements.items():
+                  counts[old] += content.count(old)
+                  content = content.replace(old, new)
+              path.write_text(content, encoding="utf-8")
+          if not all(counts.values()):
+              raise SystemExit("Staging preview build failed: production Supabase configuration was not fully replaced.")
+          for path in root.rglob("*"):
+              if path.is_file():
+                  try:
+                      content = path.read_text(encoding="utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  if any(old in content for old in replacements):
+                      raise SystemExit(f"Production Supabase configuration remains in preview: {path}")
+          html_path = root / "index.html"
+          html = html_path.read_text(encoding="utf-8")
+          robots = '<meta name="robots" content="noindex,nofollow">'
+          pattern = r'<meta\\s+name=["\\']robots["\\'][^>]*>'
+          if re.search(pattern, html, flags=re.I):
+              html = re.sub(pattern, robots, html, count=1, flags=re.I)
+          else:
+              html = html.replace("</head>", robots + "</head>", 1)
+          banner = '<div id="mal-sitewide-staging-banner" role="status">MALACHITE · PRÉVISUALISATION PRIVÉE · DONNÉES DE TEST UNIQUEMENT</div>'
+          style = '<style>#mal-sitewide-staging-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:9px 12px;font:700 12px system-ui;letter-spacing:.035em}</style>'
+          if 'id="mal-sitewide-staging-banner"' not in html:
+              html = html.replace("</head>", style + "</head>", 1)
+              html, count = re.subn(r"(<body\\b[^>]*>)", lambda match: match.group(1) + banner, html, count=1, flags=re.I)
+              if count != 1:
+                  raise SystemExit("Staging preview build failed: body element not found.")
+          if 'name="robots" content="noindex,nofollow"' not in html:
+              raise SystemExit("Staging preview must remain noindex.")
+          html_path.write_text(html, encoding="utf-8")
+          PY
+
+          test -f _site/index.html
+          test -f _site/sitewide-preview/index.html
+          test -f _site/sitewide-preview/malachite-refinement.css
+          grep -Fq 'MALACHITE · PRÉVISUALISATION PRIVÉE' _site/sitewide-preview/index.html
+          grep -Fq 'sbawknyxcjslvhknomkd.supabase.co' _site/sitewide-preview/app-core.js
+          grep -Fq 'malachite-refinement.css?v=20261225-sitewide-harmony-v1' _site/sitewide-preview/index.html
+          if grep -R -E 'tscsmemsvgacqioncash|sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0' _site/sitewide-preview; then
+            echo "Production Supabase configuration found in staging preview."
+            exit 1
+          fi
+          echo "Public root copied unchanged from main; candidate preview uses staging Supabase only."
+
+      - name: Refuse stale public baseline
+        working-directory: public-source
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          checked_out="$(git rev-parse HEAD)"
+          current_main="$(git rev-parse FETCH_HEAD)"
+          if [ "$checked_out" != "$current_main" ]; then
+            echo "::error::The public baseline changed during preview preparation; refusing to publish a stale root."
+            exit 1
+          fi
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload isolated staging artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          name: malachite-sitewide-preview-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Publish isolated staging path
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: malachite-sitewide-preview-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Verify live staging preview and unchanged root
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          PREVIEW_URL="${PAGE_URL%/}/sitewide-preview/"
+          for attempt in $(seq 1 12); do
+            if curl -fsS "$PREVIEW_URL" -o /tmp/mal-sitewide-preview.html; then
+              break
+            fi
+            sleep 5
+          done
+          grep -Fq 'MALACHITE · PRÉVISUALISATION PRIVÉE' /tmp/mal-sitewide-preview.html
+          grep -Fq 'noindex,nofollow' /tmp/mal-sitewide-preview.html
+          grep -Fq 'malachite-refinement.css?v=20261225-sitewide-harmony-v1' /tmp/mal-sitewide-preview.html
+          curl -fsS "${PREVIEW_URL}malachite-refinement.css?v=20261225-sitewide-harmony-v1" | grep -Fq 'v15 — site-wide visual harmony'
+          curl -fsS "${PREVIEW_URL}app-core.js" | grep -Fq 'sbawknyxcjslvhknomkd.supabase.co'
+          curl -fsS "${PAGE_URL%/}/" | grep -Fq 'malachite-refinement.css?v=20261225-discover-showcase-search-v1'
+          echo "Staging preview: ${PREVIEW_URL}" >> "$GITHUB_STEP_SUMMARY"
