@@ -524,20 +524,18 @@ async function loadInternal(force){
   city=safeLocation(city);commune=safeLocation(commune);
   var jobs=[];
   function base(){return sb.from('profiles').select(profileColumns)}
-  function ordered(query){return query.order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(60)}
-  if(city&&commune)jobs.push(retryProfileQuery(function(){return ordered(base().eq('ville',city).eq('commune',commune))},5500));
-  if(city)jobs.push(retryProfileQuery(function(){var q=base().eq('ville',city);if(commune)q=q.or('commune.neq.'+commune+',commune.is.null');return ordered(q)},5500));
-  if(city)jobs.push(retryProfileQuery(function(){return ordered(base().or('ville.neq.'+city+',ville.is.null'))},5500));
-  if(!jobs.length)jobs.push(retryProfileQuery(function(){return ordered(base())},5500));
-  var buckets=await Promise.all(jobs);
-  if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
-  var failed=buckets.find(function(result){return result&&result.error});
-  if(failed){
-   // A locality query must never make discovery unavailable: fall back to the established global feed.
-   return retryProfileQuery(function(){return ordered(base())},5500);
-  }
+  function ordered(query,pageLimit){return query.order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(pageLimit||60)}
+  if(city&&commune)jobs.push(function(limit){return retryProfileQuery(function(){return ordered(base().eq('ville',city).eq('commune',commune),limit)},5500)});
+  if(city)jobs.push(function(limit){return retryProfileQuery(function(){var q=base().eq('ville',city);if(commune)q=q.or('commune.neq.'+commune+',commune.is.null');return ordered(q,limit)},5500)});
+  if(city)jobs.push(function(limit){return retryProfileQuery(function(){return ordered(base().or('ville.neq.'+city+',ville.is.null'),limit)},5500)});
+  if(!jobs.length)jobs.push(function(limit){return retryProfileQuery(function(){return ordered(base(),limit)},5500)});
   var seen=Object.create(null),rows=[];
-  buckets.forEach(function(result){(Array.isArray(result.data)?result.data:[]).forEach(function(profile){if(profile&&profile.id&&!seen[profile.id]){seen[profile.id]=1;rows.push(profile)}})});
+  for(var bucketIndex=0;bucketIndex<jobs.length&&rows.length<60;bucketIndex++){
+   var bucket=await jobs[bucketIndex](60-rows.length);
+   if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
+   if(bucket&&bucket.error)return retryProfileQuery(function(){return ordered(base())},5500);
+   (Array.isArray(bucket.data)?bucket.data:[]).forEach(function(profile){if(profile&&profile.id&&!seen[profile.id]){seen[profile.id]=1;rows.push(profile)}});
+  }
   return {data:rows.slice(0,60),error:null};
  }).then(function(result){
   if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
