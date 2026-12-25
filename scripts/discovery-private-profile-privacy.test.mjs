@@ -149,8 +149,10 @@ test('full-community search paginates through commune, city, then other location
   const loaderEnd = core.indexOf('\nfunction row(p)', loaderStart);
   const loader = core.slice(loaderStart, loaderEnd);
   assert.match(loader, /while\(rounds<3&&fresh\.length<60&&malSearchPhase<=2\)/);
-  assert.match(loader, /pageLimit=60-fresh\.length/);\n  assert.match(loader, /incoming\.length<pageLimit/);
+  assert.match(loader, /pageLimit=60-fresh\.length/);
+  assert.match(loader, /incoming\.length<pageLimit/);
   assert.match(loader, /malSearchPhaseCursors\[phase\]/);
-  assert.match(loader, /malSearchPhase\+\+/);\n  assert.match(loader, /phase===1&&!malSearchSafeTerm\(mine&&mine\.commune\)/);
+  assert.match(loader, /malSearchPhase\+\+/);
+  assert.match(loader, /phase===1&&!malSearchSafeTerm\(mine&&mine\.commune\)/);
   assert.match(loader, /malSearchHasMore=false/);
 });
