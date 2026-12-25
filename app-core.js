@@ -2184,9 +2184,9 @@ function malSearchBuildQuery(cursor,phase,pageLimit){
  }
  // Default discovery is locality-first, but explicit location filters take precedence.
  var ownCity=malSearchSafeTerm(mine&&mine.ville||''),ownCommune=malSearchSafeTerm(mine&&mine.commune||'');
- var localPriority=!!(ownCity&&ownCommune&&!Q.city&&!Q.area&&!Q.c);
- if(localPriority&&phase===0)query=query.eq('ville',ownCity).eq('commune',ownCommune);
- else if(localPriority&&phase===1)query=query.eq('ville',ownCity).or('commune.neq.'+ownCommune+',commune.is.null');
+ var localPriority=!!(ownCity&&!Q.city&&!Q.area&&!Q.c);
+ if(localPriority&&phase===0){query=query.eq('ville',ownCity);if(ownCommune)query=query.eq('commune',ownCommune)}
+ else if(localPriority&&phase===1&&ownCommune)query=query.eq('ville',ownCity).or('commune.neq.'+ownCommune+',commune.is.null');
  else if(localPriority&&phase===2)query=query.or('ville.neq.'+ownCity+',ville.is.null');
  if(cursor){
   if(cursor.created_at)query=query.or('created_at.lt.'+cursor.created_at+',and(created_at.eq.'+cursor.created_at+',id.lt.'+cursor.id+'),created_at.is.null');
@@ -2238,7 +2238,7 @@ async function loadMoreSearchProfiles(reset){
  if(reset){
   if(malSearchBusy)return;
   malSearchPhase=2;
-  if(mine&&malSearchSafeTerm(mine.ville)&&malSearchSafeTerm(mine.commune)&&!Q.city&&!Q.area&&!Q.c)malSearchPhase=0;
+  if(mine&&malSearchSafeTerm(mine.ville)&&!Q.city&&!Q.area&&!Q.c)malSearchPhase=0;
   malSearchPhaseCursors=[null,null,null];malSearchCursor=null;malSearchHasMore=true;malSearchError=false;
  }else if(malSearchBusy||!malSearchHasMore||!malSearchUid)return;
  if(!me||me.id!==malSearchUid||tab!=='search')return;
@@ -2250,7 +2250,9 @@ async function loadMoreSearchProfiles(reset){
   var fresh=[],known=Object.create(null),rounds=0;
   malSearchResults.forEach(function(p){if(p&&p.id)known[p.id]=1});
   while(rounds<3&&fresh.length<60&&malSearchPhase<=2){
-   var phase=malSearchPhase,cursor=malSearchPhaseCursors[phase],pageLimit=60-fresh.length;
+   var phase=malSearchPhase;
+   if(phase===1&&!malSearchSafeTerm(mine&&mine.commune)){malSearchPhase++;continue}
+   var cursor=malSearchPhaseCursors[phase],pageLimit=60-fresh.length;
    var query=malSearchBuildQuery(cursor,phase,pageLimit);
    if(!query){malSearchHasMore=false;break}
    var result=await malRequestResult(query,10000,'Recherche des profils');
