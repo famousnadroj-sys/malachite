@@ -92,3 +92,31 @@ test('private, blocked and suspended profiles remain excluded from server search
   const policy = core.indexOf("sb.from('profiles').select(");
   assert.ok(policy >= 0, 'search must query profiles through the authenticated Supabase client and existing RLS');
 });
+
+
+test('Découvrir stays a six-profile preview and offers a separate full-community search', () => {
+  const start = core.indexOf('function home(){');
+  const end = core.indexOf('\nfunction matchPage(){', start);
+  assert.ok(start >= 0 && end > start, 'Découvrir home renderer must exist');
+  const home = core.slice(start, end);
+  assert.match(home, /o\.slice\(0,6\)/);
+  assert.match(home, /Quelques profils à découvrir/);
+  assert.match(home, /Voir tous les profils/);
+  assert.match(home, /onclick="qreset\(\)"/);
+  assert.match(home, /mal-discover-all/);
+});
+
+test('profile search keeps a simple main field with optional advanced filters and live server results', () => {
+  const searchStart = core.indexOf('function search(){');
+  const searchEnd = core.indexOf('\nfunction fqr(){', searchStart);
+  assert.ok(searchStart >= 0 && searchEnd > searchStart, 'search view must exist');
+  const search = core.slice(searchStart, searchEnd);
+  assert.match(search, /id="qt"/);
+  assert.match(search, /placeholder="Nom, ville, commune, métier, passion/);
+  assert.match(search, /malToggleSearchFilters\(\)/);
+  assert.match(search, /aria-expanded=/);
+  assert.match(core, /function malToggleSearchFilters\(\)/);
+  assert.match(core, /function fqr\(\)[\s\S]*?ml-search-quick[\s\S]*?malSearchAdvanced/);
+  assert.match(core, /function malSearchBuildQuery\(cursor\)/);
+  assert.match(core, /async function loadMoreSearchProfiles\(reset\)/);
+});
