@@ -80,7 +80,7 @@ test('Search filters and paginates the full public profile set on Supabase', () 
     "query.ilike('profession'",
     "query.ilike('ville'",
     "query.order('created_at'",
-    "query.order('id'",
+    ".order('id'",
     ".limit(60)"
   ]) assert.ok(query.includes(marker), 'Server search must include ' + marker);
   assert.match(query, /created_at\.lt\./);
