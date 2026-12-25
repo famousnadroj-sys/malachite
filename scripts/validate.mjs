@@ -1351,8 +1351,8 @@ if (!updateServiceWorker.includes('malachite-stories.css?v=20261223-story-compos
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8');
-const refinementUrl = './malachite-refinement.css?v=20261225-professional-v21';
-const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v21 — professional developer-portal finish.'));
+const refinementUrl = './malachite-refinement.css?v=20261225-airtel-icons-v22';
+const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v22 — Airtel Developer-inspired product refinement and navigation icon system.'));
 if (!html.includes(refinementUrl) ||
     !updateServiceWorker.includes(refinementUrl) ||
     updateServiceWorker.split(refinementUrl).length - 1 !== 2 ||
@@ -1360,7 +1360,7 @@ if (!html.includes(refinementUrl) ||
     !refinementLayer.includes('main#v .card') ||
     /body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(refinementLayer) ||
     Number(currentCacheMatch?.[1] || 0) < 361) {
-  throw new Error('Professional v21 styling must be versioned across both PWA shells, preserve chat isolation, and advance the static cache.');
+  throw new Error('Professional v22 styling must be versioned across both PWA shells, preserve chat isolation, and advance the static cache.');
 }
 
 const updateClient = fs.readFileSync('app-core.js', 'utf8');
