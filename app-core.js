@@ -743,13 +743,13 @@ function mascotHint(){return '<aside class="mascot-hint" aria-label="Conseil Mal
 var malDiscoverVisibleCount=6;
 function malDiscoverOrderedProfiles(){
  var rows=others().slice(),meta=(me&&me.user_metadata)||{};
- var ownCity=String((mine&&mine.ville)||meta.ville||'Lubumbashi').trim().toLocaleLowerCase();
+ var ownCity=String((mine&&mine.ville)||meta.ville||'').trim().toLocaleLowerCase();
  var ownCommune=String((mine&&mine.commune)||meta.commune||'').trim().toLocaleLowerCase();
  function priority(p){
-  var city=String(p.ville||'Lubumbashi').trim().toLocaleLowerCase();
+  var city=String(p.ville||'').trim().toLocaleLowerCase();
   var commune=String(p.commune||'').trim().toLocaleLowerCase();
-  if(ownCommune&&commune&&commune===ownCommune&&city===ownCity)return 0;
-  if(city===ownCity)return 1;
+  if(ownCity&&ownCommune&&commune&&commune===ownCommune&&city===ownCity)return 0;
+  if(ownCity&&city===ownCity)return 1;
   return 2;
  }
  rows.sort(function(a,b){
@@ -781,7 +781,7 @@ function malLoadLocalDiscoverPreview(uid){
    var merged=rows.concat(profs.filter(function(p){return p&&p.id!==uid&&!known[p.id]}));
    profs=(mine?[mine]:[]).concat(merged);
    if(tab==='home')draw(true);
-   resolveProfilePhotosBatch(rows).catch(function(error){console.warn('Photos des profils locaux non actualisées',error)});
+   resolveProfilePhotosBatch(rows).then(function(){if(me&&me.id===uid&&tab==='home')draw(true)}).catch(function(error){console.warn('Photos des profils locaux non actualisées',error)});
   }catch(error){console.warn('Classement local de Découvrir indisponible, conservation de la liste actuelle',error)}
  })();
  malLocalPreviewUid=uid;malLocalPreviewPromise=task;
@@ -794,8 +794,8 @@ function malDiscoverShowMore(){
 function malDiscoverGroupedCards(rows){
  var groups=[],byKey=Object.create(null);
  rows.forEach(function(p){
-  var city=String(p.ville||'Lubumbashi').trim()||'Autres villes';
-  var area=String(p.commune||p.quartier||'Secteur non précisé').trim()||'Secteur non précisé';
+  var city=String(p.ville||'').trim()||'Ville non précisée';
+  var area=String(p.commune||p.quartier||'').trim()||'Commune non précisée';
   var key=city.toLocaleLowerCase()+'|'+area.toLocaleLowerCase();
   if(!byKey[key]){byKey[key]={city:city,area:area,profiles:[]};groups.push(byKey[key])}
   byKey[key].profiles.push(p);
