@@ -1,6 +1,6 @@
 /* MALACHITE — full-platform visual finish v21. Presentation-only. */
 :root{--mal-site-ink:#30232b;--mal-site-muted:#796b73;--mal-site-line:#eee2e8;--mal-site-rose:#bd3569;--mal-site-shadow:0 6px 20px rgba(48,30,40,.045);--mal-site-shadow-hover:0 10px 26px rgba(48,30,40,.075)}
-html{scroll-behavior:smooth}body{color:var(--mal-site-ink)}body main#v{isolation:isolate}
+html{scroll-behavior:smooth}body{color:var(--mal-site-ink)}
 body main#v :is(h1,h2,h3,h4,.section-head,.section-title,.block-title){color:var(--mal-site-ink);letter-spacing:-.025em;text-wrap:balance}
 body main#v :is(p,.sub,.note,.muted,.hint){color:var(--mal-site-muted)}
 body main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card,.wall,.ml-search-advanced){border-color:var(--mal-site-line);box-shadow:var(--mal-site-shadow)}
