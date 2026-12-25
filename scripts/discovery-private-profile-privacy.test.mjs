@@ -52,7 +52,7 @@ test('private profiles skip signed-photo resolution before the private viewer re
 });
 
 test('profile search filters and paginates on Supabase instead of scanning only the loaded profile cache', () => {
-  const start = core.indexOf('function malSearchBuildQuery(cursor){');
+  const start = core.indexOf('function malSearchBuildQuery(cursor,phase,pageLimit){');
   const end = core.indexOf('\nfunction malRenderSearchResults', start);
   assert.ok(start >= 0 && end > start, 'server-side search query builder must exist');
   const query = core.slice(start, end);
@@ -67,7 +67,7 @@ test('profile search filters and paginates on Supabase instead of scanning only 
     "query.in('id',verifiedIds)",
     "query.order('created_at'",
     ".order('id'",
-    ".limit(60)"
+    ".limit(pageLimit||60)"
   ]) assert.ok(query.includes(marker), 'server-side search must include ' + marker);
   assert.match(query, /query\.or\('username\.ilike\.%'/);
   assert.match(query, /query\.or\('bio\.ilike\.%'/);
@@ -75,7 +75,7 @@ test('profile search filters and paginates on Supabase instead of scanning only 
   const loaderEnd = core.indexOf('\nfunction row(p)', loaderStart);
   assert.ok(loaderStart >= 0 && loaderEnd > loaderStart, 'server search pagination must exist');
   const loader = core.slice(loaderStart, loaderEnd);
-  assert.match(loader, /malSearchBuildQuery\(malSearchCursor\)/);
+  assert.match(loader, /malSearchBuildQuery\(cursor,phase,pageLimit\)/);
   assert.match(loader, /malRequestResult\(query,10000,'Recherche des profils'\)/);
   assert.match(loader, /navGeneration!==malNavigationGeneration/);
   assert.match(loader, /seq!==malSearchSeq/);
@@ -118,6 +118,41 @@ test('profile search keeps a simple main field with optional advanced filters an
   assert.match(search, /aria-expanded=/);
   assert.match(core, /function malToggleSearchFilters\(\)/);
   assert.match(core, /function fqr\(\)[\s\S]*?ml-search-quick[\s\S]*?malSearchAdvanced/);
-  assert.match(core, /function malSearchBuildQuery\(cursor\)/);
+  assert.match(core, /function malSearchBuildQuery\(cursor,phase,pageLimit\)/);
   assert.match(core, /async function loadMoreSearchProfiles\(reset\)/);
+});
+
+test('Découvrir feed is fetched from Supabase in locality-first buckets, not sorted only after a global limit', () => {
+  const start = core.indexOf('var selfProfilePromise=');
+  const end = core.indexOf('// The member profile is the critical path.', start);
+  assert.ok(start >= 0 && end > start, 'discovery feed lifecycle must exist');
+  const feed = core.slice(start, end);
+  assert.match(feed, /eq\('ville',city\)\.eq\('commune',commune\)/);
+  assert.match(feed, /eq\('ville',city\)/);
+  assert.match(feed, /ville\.neq\.'\+city\+',ville\.is\.null/);
+  assert.match(feed, /bucketIndex<jobs\.length&&rows\.length<60/);
+  assert.match(feed, /jobs\[bucketIndex\]\(60-rows\.length\)/);
+  assert.match(feed, /seen\[profile\.id\]/);
+  assert.match(feed, /slice\(0,60\)/);
+  assert.match(feed, /if\(bucket&&bucket\.error\)return retryProfileQuery\(function\(\)\{return ordered\(base\(\)\)\},5500\)/);
+});
+
+test('full-community search paginates through commune, city, then other locations without dropping members', () => {
+  const start = core.indexOf('function malSearchBuildQuery(cursor,phase,pageLimit){');
+  const end = core.indexOf('\nfunction malRenderSearchResults', start);
+  assert.ok(start >= 0 && end > start, 'locality-aware search query builder must exist');
+  const query = core.slice(start, end);
+  assert.match(query, /phase===0\)\{query=query\.eq\('ville',ownCity\);if\(ownCommune\)query=query\.eq\('commune',ownCommune\)\}/);
+  assert.match(query, /phase===1&&ownCommune\)query=query\.eq\('ville',ownCity\)\.or\('commune\.neq\.'/);
+  assert.match(query, /phase===2\)query=query\.or\('ville\.neq\.'/);
+  const loaderStart = core.indexOf('async function loadMoreSearchProfiles(reset){');
+  const loaderEnd = core.indexOf('\nfunction row(p)', loaderStart);
+  const loader = core.slice(loaderStart, loaderEnd);
+  assert.match(loader, /while\(rounds<3&&fresh\.length<60&&malSearchPhase<=2\)/);
+  assert.match(loader, /pageLimit=60-fresh\.length/);
+  assert.match(loader, /incoming\.length<pageLimit/);
+  assert.match(loader, /malSearchPhaseCursors\[phase\]/);
+  assert.match(loader, /malSearchPhase\+\+/);
+  assert.match(loader, /phase===1&&!malSearchSafeTerm\(mine&&mine\.commune\)/);
+  assert.match(loader, /malSearchHasMore=false/);
 });

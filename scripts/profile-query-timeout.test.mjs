@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = readFileSync('app-core.js', 'utf8');
 const start = source.indexOf(' async function retryProfileQuery(makeQuery,timeoutMs){');
-const end = source.indexOf('\n // Discovery is independent', start);
+const end = source.indexOf('\n // Read the member\'s own location once', start);
 assert.ok(start >= 0 && end > start, 'profile query retry helper must exist');
 const helper = source.slice(start, end).trim();
 const makeRetry = (withAbortController = true) => vm.runInNewContext(

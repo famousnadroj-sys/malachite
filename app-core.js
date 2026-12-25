@@ -514,8 +514,30 @@ async function loadInternal(force){
   }
   return {data:null,error:lastError||new Error('Lecture du profil impossible après une nouvelle tentative.')};
  }
- // Discovery is independent: a slow or failed feed must not block the member's own profile.
- var discoveryListPromise=Promise.resolve().then(function(){return retryProfileQuery(function(){return sb.from('profiles').select(profileColumns).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(60)},5500)}).then(function(result){
+ // Read the member's own location once, then use it to rank the discovery feed at the database.
+ var selfProfilePromise=retryProfileQuery(function(){return sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle()},5500);
+ var discoveryListPromise=Promise.resolve(selfProfilePromise).then(async function(selfResult){
+  if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
+  var own=(selfResult&&!selfResult.error&&selfResult.data)||mine||(me.user_metadata||{});
+  var city=String(own.ville||'').trim(),commune=String(own.commune||'').trim();
+  function safeLocation(value){return String(value||'').replace(/[,%()]/g,' ').replace(/\s+/g,' ').trim()}
+  city=safeLocation(city);commune=safeLocation(commune);
+  var jobs=[];
+  function base(){return sb.from('profiles').select(profileColumns)}
+  function ordered(query,pageLimit){return query.order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(pageLimit||60)}
+  if(city&&commune)jobs.push(function(limit){return retryProfileQuery(function(){return ordered(base().eq('ville',city).eq('commune',commune),limit)},5500)});
+  if(city)jobs.push(function(limit){return retryProfileQuery(function(){var q=base().eq('ville',city);if(commune)q=q.or('commune.neq.'+commune+',commune.is.null');return ordered(q,limit)},5500)});
+  if(city)jobs.push(function(limit){return retryProfileQuery(function(){return ordered(base().or('ville.neq.'+city+',ville.is.null'),limit)},5500)});
+  if(!jobs.length)jobs.push(function(limit){return retryProfileQuery(function(){return ordered(base(),limit)},5500)});
+  var seen=Object.create(null),rows=[];
+  for(var bucketIndex=0;bucketIndex<jobs.length&&rows.length<60;bucketIndex++){
+   var bucket=await jobs[bucketIndex](60-rows.length);
+   if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
+   if(bucket&&bucket.error)return retryProfileQuery(function(){return ordered(base())},5500);
+   (Array.isArray(bucket.data)?bucket.data:[]).forEach(function(profile){if(profile&&profile.id&&!seen[profile.id]){seen[profile.id]=1;rows.push(profile)}});
+  }
+  return {data:rows.slice(0,60),error:null};
+ }).then(function(result){
   if(seq!==loadSeq||!me||me.id!==uid)return {data:null,error:null,stale:true};
   if(result.error){
    searchLoadError=true;if(!preserveCachedProfiles){searchCursor=null;searchHasMore=false;searchLoadedUid=uid}
@@ -530,7 +552,6 @@ async function loadInternal(force){
    profileListStatus='ready';
    if(mine&&!profs.some(function(p){return p&&p.id===uid}))profs.unshift(mine);
   }
-  // Release the cached home as soon as the fresh discovery request settles.
   if(me&&me.id===uid)malFastHomePending=false;
   if(tab==='home'||tab==='search')draw(true);
   return result;
@@ -548,7 +569,7 @@ async function loadInternal(force){
  // The member profile is the critical path. Never make it wait for private metadata.
  var privateDataPromise=Promise.resolve().then(function(){return retryProfileQuery(function(){return sb.from('prives').select('nom_complet,adresse,telephone,prefs').eq('id',uid).maybeSingle()},5500)}).catch(function(error){return {data:null,error:error}});
  var self;
- try{self=await retryProfileQuery(function(){return sb.from('profiles').select(profileColumns).eq('id',uid).maybeSingle()},5500)}
+ try{self=await selfProfilePromise}
  catch(selfError){self={data:null,error:selfError}}
  if(seq!==loadSeq||!me||me.id!==uid)return;
  var q={data:priv||{},error:null};
@@ -742,13 +763,11 @@ function mascotHint(){return '<aside class="mascot-hint" aria-label="Conseil Mal
 var malDiscoverVisibleCount=6;
 function malDiscoverOrderedProfiles(){
  var rows=others().slice(),meta=(me&&me.user_metadata)||{};
- var ownCity=String((mine&&mine.ville)||meta.ville||'Lubumbashi').trim().toLocaleLowerCase();
- var ownCommune=String((mine&&mine.commune)||meta.commune||'').trim().toLocaleLowerCase();
+ var ownCity=nz((mine&&mine.ville)||meta.ville||''),ownCommune=nz((mine&&mine.commune)||meta.commune||'');
  function priority(p){
-  var city=String(p.ville||'Lubumbashi').trim().toLocaleLowerCase();
-  var commune=String(p.commune||'').trim().toLocaleLowerCase();
-  if(ownCommune&&commune&&commune===ownCommune&&city===ownCity)return 0;
-  if(city===ownCity)return 1;
+  var city=nz(p.ville||''),commune=nz(p.commune||'');
+  if(ownCity&&ownCommune&&commune&&commune===ownCommune&&city===ownCity)return 0;
+  if(ownCity&&city===ownCity)return 1;
   return 2;
  }
  rows.sort(function(a,b){
@@ -767,7 +786,7 @@ function malDiscoverShowMore(){
 function malDiscoverGroupedCards(rows){
  var groups=[],byKey=Object.create(null);
  rows.forEach(function(p){
-  var city=String(p.ville||'Lubumbashi').trim()||'Autres villes';
+  var city=String(p.ville||'Ville non précisée').trim()||'Ville non précisée';
   var area=String(p.commune||p.quartier||'Secteur non précisé').trim()||'Secteur non précisé';
   var key=city.toLocaleLowerCase()+'|'+area.toLocaleLowerCase();
   if(!byKey[key]){byKey[key]={city:city,area:area,profiles:[]};groups.push(byKey[key])}
@@ -781,7 +800,7 @@ function discoverCard(p){
  var locked=!!p.profile_private,photos=locked?[]:(p.photoUrls||[]).filter(Boolean),avatarCover=!locked&&!!(p.avatar&&p.avatar.type==='humanforge-3d'&&p.avatar.imageUrl),cover=(avatarCover&&p.avatar.imageUrl)||photos[0]||'';
  var coverRecovery=avatarCover?' onerror="malRefreshAvatar(this,this.dataset.profileId)"':' onerror="malRefreshProfilePhoto(this,this.dataset.profileId,0)"';
  var coverContent=locked?'<span>'+esc((p.prenom||'M')[0])+'</span>':cover?'<img data-profile-id="'+esc(p.id)+'" class="mal-discover-cover" src="'+esc(cover)+'" alt="Photo de profil de '+esc(p.prenom||'membre')+'" loading="lazy" decoding="async"'+coverRecovery+'>':(p.avatar&&p.avatar.type==='pro-vector'?'<div class="mal-discover-avatar">'+malAvatarSvg(p.avatar.config)+'</div>':(p.avatar&&p.avatar.emoji?'<span>'+esc(p.avatar.emoji)+'</span>':'<span>'+esc((p.prenom||'M')[0])+'</span>'));
- return '<article class="mal-discover-card" onclick="viewProf(\''+p.id+'\')"><div class="mal-discover-photo">'+coverContent+(!locked&&online(p)?'<i>● En ligne</i>':'')+'</div><div class="mal-discover-info"><b>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</b><small>'+(locked?'Profil privé':(p.profession?esc(p.profession)+' · ':'')+esc(p.commune||p.ville||'Lubumbashi'))+'</small><div><button type="button" onclick="event.stopPropagation();viewProf(\''+p.id+'\')">Profil</button><button type="button" class="b1" onclick="event.stopPropagation();talk(\''+p.id+'\')">Écrire</button></div></div></article>';
+ return '<article class="mal-discover-card" onclick="viewProf(\''+p.id+'\')"><div class="mal-discover-photo">'+coverContent+(!locked&&online(p)?'<i>● En ligne</i>':'')+'</div><div class="mal-discover-info"><b>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</b><small>'+(locked?'Profil privé':(p.profession?esc(p.profession)+' · ':'')+esc(p.commune||p.ville||'Localisation non précisée'))+'</small><div><button type="button" onclick="event.stopPropagation();viewProf(\''+p.id+'\')">Profil</button><button type="button" class="b1" onclick="event.stopPropagation();talk(\''+p.id+'\')">Écrire</button></div></div></article>';
 }
 function home(){
  var o=malDiscoverOrderedProfiles(),count=profileListStatus==='ready'?Math.min(o.length,6):'—';
@@ -2105,8 +2124,8 @@ function ico(k){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="no
 var Q={t:'',name:'',job:'',area:'',passion:'',city:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'};
 var malSearchFiltersOpen=false;
 var searchCursor=null,searchHasMore=false,searchLoadBusy=false,searchLoadError=false,searchLoadedUid=null,malSearchObserver=null;
-var malSearchResults=[],malSearchCursor=null,malSearchHasMore=false,malSearchBusy=false,malSearchError=false,malSearchUid=null,malSearchKey='',malSearchSeq=0,malSearchDebounce=null;
-function malResetSearchState(){searchCursor=null;searchHasMore=false;searchLoadBusy=false;searchLoadError=false;searchLoadedUid=null;malSearchSeq++;if(malSearchDebounce!==null)window.clearTimeout(malSearchDebounce);malSearchDebounce=null;malSearchResults=[];malSearchCursor=null;malSearchHasMore=false;malSearchBusy=false;malSearchError=false;malSearchUid=null;malSearchKey='';malSearchFiltersOpen=false;Q={t:'',name:'',job:'',area:'',passion:'',city:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'}}
+var malSearchResults=[],malSearchCursor=null,malSearchHasMore=false,malSearchBusy=false,malSearchError=false,malSearchUid=null,malSearchKey='',malSearchSeq=0,malSearchDebounce=null;var malSearchPhase=2,malSearchPhaseCursors=[null,null,null];
+function malResetSearchState(){searchCursor=null;searchHasMore=false;searchLoadBusy=false;searchLoadError=false;searchLoadedUid=null;malSearchSeq++;if(malSearchDebounce!==null)window.clearTimeout(malSearchDebounce);malSearchDebounce=null;malSearchResults=[];malSearchCursor=null;malSearchHasMore=false;malSearchBusy=false;malSearchError=false;malSearchUid=null;malSearchKey='';malSearchPhase=2;malSearchPhaseCursors=[null,null,null];malSearchFiltersOpen=false;Q={t:'',name:'',job:'',area:'',passion:'',city:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'}}
 function nz(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function qp(l,o,fn){return '<button class="pill'+(o?' on':'')+'" onclick="'+fn+'">'+l+'</button>'}
 function search(){return '<section class="ml-search-intro"><span class="ml-auth-kicker">MALACHITE · COMMUNAUTÉ</span><h2>Qui aimerais-tu découvrir ?</h2><p>Recherche simplement par prénom, ville, commune, métier ou passion. Les résultats arrivent au fur et à mesure.</p></section><div class="ml-search-box"><div class="sbar"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="qt" placeholder="Nom, ville, commune, métier, passion…" value="'+esc(Q.t)+'" oninput="Q.t=this.value;res()" autocomplete="off" aria-label="Rechercher dans tous les profils"><button type="button" class="ml-search-clear" onclick="malClearSearchTerm()" aria-label="Effacer la recherche">×</button></div><button type="button" id="malSearchFiltersToggle" class="ml-search-filter-toggle" onclick="malToggleSearchFilters()" aria-expanded="'+(malSearchFiltersOpen?'true':'false')+'"><span>Affiner la recherche</span><span class="ml-search-filter-chevron" aria-hidden="true">'+(malSearchFiltersOpen?'−':'+')+'</span></button></div><div id="fq"></div><div id="rc" class="list ml-results-grid"></div>'}
@@ -2130,7 +2149,7 @@ function malSearchOrLike(query,fields,value){
  var term=malSearchSafeTerm(value);if(!term)return query;
  return query.or(fields.map(function(field){return field+'.ilike.%'+term+'%'}).join(','));
 }
-function malSearchBuildQuery(cursor){
+function malSearchBuildQuery(cursor,phase,pageLimit){
  if(!me||!me.id)return null;
  var uid=me.id;
  var query=sb.from('profiles').select('id,username,prenom,age,genre,ville,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').neq('id',uid);
@@ -2163,11 +2182,17 @@ function malSearchBuildQuery(cursor){
   if(!verifiedIds.length)return null;
   query=query.in('id',verifiedIds);
  }
+ // Default discovery is locality-first, but explicit location filters take precedence.
+ var ownCity=malSearchSafeTerm(mine&&mine.ville||''),ownCommune=malSearchSafeTerm(mine&&mine.commune||'');
+ var localPriority=!!(ownCity&&!Q.city&&!Q.area&&!Q.c);
+ if(localPriority&&phase===0){query=query.eq('ville',ownCity);if(ownCommune)query=query.eq('commune',ownCommune)}
+ else if(localPriority&&phase===1&&ownCommune)query=query.eq('ville',ownCity).or('commune.neq.'+ownCommune+',commune.is.null');
+ else if(localPriority&&phase===2)query=query.or('ville.neq.'+ownCity+',ville.is.null');
  if(cursor){
   if(cursor.created_at)query=query.or('created_at.lt.'+cursor.created_at+',and(created_at.eq.'+cursor.created_at+',id.lt.'+cursor.id+'),created_at.is.null');
   else query=query.is('created_at',null).lt('id',cursor.id);
  }
- return query.order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(60);
+ return query.order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(pageLimit||60);
 }
 function malRenderSearchResults(showLoading){
  var e=$('rc');if(!e)return;
@@ -2212,7 +2237,9 @@ function res(){
 async function loadMoreSearchProfiles(reset){
  if(reset){
   if(malSearchBusy)return;
-  malSearchCursor=null;malSearchHasMore=true;malSearchError=false;
+  malSearchPhase=2;
+  if(mine&&malSearchSafeTerm(mine.ville)&&!Q.city&&!Q.area&&!Q.c)malSearchPhase=0;
+  malSearchPhaseCursors=[null,null,null];malSearchCursor=null;malSearchHasMore=true;malSearchError=false;
  }else if(malSearchBusy||!malSearchHasMore||!malSearchUid)return;
  if(!me||me.id!==malSearchUid||tab!=='search')return;
  var uid=me.id,key=malSearchKey,seq=malSearchSeq,navGeneration=malNavigationGeneration;
@@ -2220,17 +2247,26 @@ async function loadMoreSearchProfiles(reset){
  try{
   if(Q.ver&&malDiscoveryExtrasReadyFor!==uid)await malLoadDiscoveryExtras(uid);
   if(!me||me.id!==uid||tab!=='search'||navGeneration!==malNavigationGeneration||seq!==malSearchSeq||key!==malSearchKey)return;
-  var query=malSearchBuildQuery(malSearchCursor);
-  if(!query){malSearchHasMore=false;malSearchCursor=null;return}
-  var result=await malRequestResult(query,10000,'Recherche des profils');
-  if(!me||me.id!==uid||tab!=='search'||navGeneration!==malNavigationGeneration||seq!==malSearchSeq||key!==malSearchKey)return;
-  if(result.error)throw result.error;
-  var incoming=Array.isArray(result.data)?result.data:[],known=Object.create(null),fresh=[];
+  var fresh=[],known=Object.create(null),rounds=0;
   malSearchResults.forEach(function(p){if(p&&p.id)known[p.id]=1});
-  incoming.forEach(function(p){if(!p||!p.id||known[p.id])return;known[p.id]=1;malSearchResults.push(p);fresh.push(p)});
-  var last=incoming.length?incoming[incoming.length-1]:null;
-  if(last)malSearchCursor={created_at:last.created_at,id:last.id};
-  malSearchHasMore=incoming.length===60;malSearchError=false;
+  while(rounds<3&&fresh.length<60&&malSearchPhase<=2){
+   var phase=malSearchPhase;
+   if(phase===1&&!malSearchSafeTerm(mine&&mine.commune)){malSearchPhase++;continue}
+   var cursor=malSearchPhaseCursors[phase],pageLimit=60-fresh.length;
+   var query=malSearchBuildQuery(cursor,phase,pageLimit);
+   if(!query){malSearchHasMore=false;break}
+   var result=await malRequestResult(query,10000,'Recherche des profils');
+   if(!me||me.id!==uid||tab!=='search'||navGeneration!==malNavigationGeneration||seq!==malSearchSeq||key!==malSearchKey)return;
+   if(result.error)throw result.error;
+   var incoming=Array.isArray(result.data)?result.data:[];
+   incoming.forEach(function(p){if(!p||!p.id||known[p.id])return;known[p.id]=1;malSearchResults.push(p);fresh.push(p)});
+   var last=incoming.length?incoming[incoming.length-1]:null;
+   if(last){malSearchPhaseCursors[phase]={created_at:last.created_at,id:last.id};malSearchCursor=malSearchPhaseCursors[phase]}
+   rounds++;
+   if(incoming.length<pageLimit){malSearchPhase++;if(malSearchPhase>2)malSearchHasMore=false}
+   else{malSearchHasMore=true;break}
+  }
+  malSearchError=false;
   if(fresh.length)await resolveProfilePhotosBatch(fresh);
  }catch(error){
   if(me&&me.id===uid&&tab==='search'&&navGeneration===malNavigationGeneration&&seq===malSearchSeq){malSearchError=true;console.warn('Recherche serveur interrompue',error)}
