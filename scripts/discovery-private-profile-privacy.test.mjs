@@ -134,7 +134,7 @@ test('Découvrir feed is fetched from Supabase in locality-first buckets, not so
   assert.match(feed, /jobs\[bucketIndex\]\(60-rows\.length\)/);
   assert.match(feed, /seen\[profile\.id\]/);
   assert.match(feed, /slice\(0,60\)/);
-  assert.match(feed, /fallback to the established global feed/);
+  assert.match(feed, /if\(bucket&&bucket\.error\)return retryProfileQuery\(function\(\)\{return ordered\(base\(\)\)\},5500\)/);
 });
 
 test('full-community search paginates through commune, city, then other locations without dropping members', () => {
