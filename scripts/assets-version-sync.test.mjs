@@ -32,7 +32,7 @@ test('active refinement stylesheet is cached for installed clients and keeps the
 });
 
 test('professional Airtel Developer-inspired v24 refinement is versioned and isolated from chat modes', () => {
-  const asset = './malachite-refinement.css?v=20261225-typography-alignment-v1';
+  const asset = './malachite-refinement.css?v=20261225-discover-counter-responsive-v1';
   const refinement = read('malachite-refinement.css');
   const layer = refinement.slice(refinement.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
   assert.ok(html.includes(asset), 'HTML missing professional v24 stylesheet URL');
@@ -136,7 +136,7 @@ test('release cache marker is aligned across worker, validation and deployment s
   assert.ok(/assert\.match\(worker,.*malachite-static-v.*d\+/.test(read('scripts/sw-cache-lookup.test.mjs')), 'cache lookup test must accept versioned cache keys');
   assert.ok(liveSmoke.includes('const CACHE ='), 'live smoke must inspect the current cache declaration');
   assert.ok(artifactSmoke.includes('const CACHE ='), 'deployed smoke must inspect the current cache declaration');
-  assert.ok(cacheMarker === 'malachite-static-v370', 'release cache must be advanced for the current candidate');
+  assert.ok(cacheMarker === 'malachite-static-v371', 'release cache must be advanced for the current candidate');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
@@ -168,11 +168,24 @@ test('the dependency loader waits until deferred modules finish before starting 
 
 
 test('site typography alignment layer is versioned and isolated from chat and inbox', () => {
- const asset = './malachite-refinement.css?v=20261225-typography-alignment-v1';
+ const asset = './malachite-refinement.css?v=20261225-discover-counter-responsive-v1';
  const refinement = read('malachite-refinement.css');
  assert.ok(html.includes(asset), 'HTML missing typography alignment stylesheet URL');
  assert.equal(worker.split(asset).length - 1, 2, 'both Service Worker shells must cache the typography stylesheet');
  const layer = refinement.slice(refinement.lastIndexOf('/* MALACHITE — typographic alignment pass.'));
  assert.ok(layer.includes('text-wrap:balance') && layer.includes('text-wrap:pretty'), 'typography layer must balance headings and paragraph wrapping');
- assert.ok(!/body\\.mal-chat-mode|body\\.mal-chat-inbox-mode/.test(layer), 'typography layer must not target chat or inbox');
+ assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'typography layer must not target chat or inbox');
+});
+
+
+test('Découvrir member counter remains aligned and readable as the member count grows', () => {
+  const refinement = read('malachite-refinement.css');
+  const layer = refinement.slice(refinement.lastIndexOf('/* Découvrir — compteur de communauté'));
+  assert.ok(layer.includes('grid-template-columns:minmax(0,1fr) minmax(96px,max-content)'), 'discovery header must reserve a stable column for the count');
+  assert.ok(layer.includes('font-variant-numeric:tabular-nums lining-nums'), 'member totals must use aligned tabular digits');
+  assert.ok(layer.includes('white-space:nowrap'), 'large totals must not split across lines');
+  assert.ok(layer.includes('@media(max-width:360px)'), 'counter must retain a compact layout on narrow phones');
+  assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'counter refinement must not affect chat or inbox');
+  assert.ok(html.includes('./malachite-refinement.css?v=20261225-discover-counter-responsive-v1'));
+  assert.equal(worker.split('./malachite-refinement.css?v=20261225-discover-counter-responsive-v1').length - 1, 2);
 });
