@@ -131,8 +131,8 @@ test('Découvrir loads its short preview from the member commune and city before
   const end = core.indexOf('\nfunction malDiscoverShowMore(){', start);
   assert.ok(start >= 0 && end > start, 'server-side local preview loader must exist');
   const loader = core.slice(start, end);
-  assert.match(loader, /\.eq\('ville',city\)\.eq\('commune',commune\)/);
-  assert.match(loader, /\.eq\('ville',city\)/);
+  assert.match(loader, /\.ilike\('ville',city\)\.ilike\('commune',commune\)/);
+  assert.match(loader, /\.ilike\('ville',city\)/);
   assert.match(loader, /Autres profils de la communauté/);
   assert.match(loader, /\.limit\(12\)/);
   assert.match(loader, /\.limit\(18\)/);
@@ -156,4 +156,13 @@ test('full profile search paginates locality lanes on the server before moving t
     "query.is('ville',null)",
     ".limit(60)"
   ]) assert.ok(query.includes(marker), 'proximity search must include ' + marker);
+});
+
+
+test('locality remains the primary order when optional online or newest sorting is selected', () => {
+  const start = core.indexOf('function malRenderSearchResults(showLoading){');
+  const end = core.indexOf('\nfunction res(){', start);
+  const renderer = core.slice(start, end);
+  assert.ok(renderer.indexOf('var rank=localRank(a)-localRank(b);if(rank)return rank;') < renderer.indexOf("if(Q.sort==='on')"));
+  assert.ok(renderer.indexOf('if(Q.sort===\'new\')') > renderer.indexOf('var rank=localRank(a)-localRank(b);if(rank)return rank;'));
 });
