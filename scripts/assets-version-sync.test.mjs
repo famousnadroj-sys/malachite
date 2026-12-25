@@ -38,7 +38,7 @@ test('professional Airtel Developer-inspired v21 refinement is versioned and iso
   assert.equal(worker.split(asset).length - 1, 2, 'both Service Worker shells must cache the professional v21 stylesheet');
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header'), 'v21 must refine the non-chat app header');
   assert.ok(layer.includes('main#v .card'), 'v21 must refine the existing product and content cards');
-  assert.ok(!/body\\.mal-chat-mode|body\\.mal-chat-inbox-mode/.test(layer), 'v21 must not target active chat modes');
+  assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'v21 must not target active chat modes');
   assert.ok(liveSmoke.includes(asset.slice(2)), 'live Pages smoke must verify the v21 stylesheet');
   assert.ok(validation.includes(asset), 'release validation must verify the v21 stylesheet');
 });
