@@ -174,7 +174,9 @@ test('site typography alignment layer is versioned and isolated from chat and in
  assert.equal(worker.split(asset).length - 1, 2, 'both Service Worker shells must cache the typography stylesheet');
  const layer = refinement.slice(refinement.lastIndexOf('/* MALACHITE — typographic alignment pass.'));
  assert.ok(layer.includes('text-wrap:balance') && layer.includes('text-wrap:pretty'), 'typography layer must balance headings and paragraph wrapping');
- assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'typography layer must not target chat or inbox');
+ assert.ok(layer.includes('body.mal-chat-mode main#v :is(h1,h2,h3,h4)'), 'typography layer should include conversation headings');
+ assert.ok(layer.includes('body.mal-chat-inbox-mode main#v :is(h1,h2,h3,h4)'), 'typography layer should include inbox headings');
+ assert.ok(!layer.includes('body.mal-chat-mode main#v .card'), 'shared typography must not alter chat card geometry');
 });
 
 
