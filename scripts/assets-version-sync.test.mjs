@@ -185,7 +185,7 @@ test('Découvrir member counter remains aligned and readable as the member count
   assert.ok(layer.includes('font-variant-numeric:tabular-nums lining-nums'), 'member totals must use aligned tabular digits');
   assert.ok(layer.includes('white-space:nowrap'), 'large totals must not split across lines');
   assert.ok(layer.includes('@media(max-width:360px)'), 'counter must retain a compact layout on narrow phones');
-  assert.ok(!/body\\.mal-chat-mode|body\\.mal-chat-inbox-mode/.test(layer), 'counter refinement must not affect chat or inbox');
+  assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'counter refinement must not affect chat or inbox');
   assert.ok(html.includes('./malachite-refinement.css?v=20261225-discover-counter-responsive-v1'));
   assert.equal(worker.split('./malachite-refinement.css?v=20261225-discover-counter-responsive-v1').length - 1, 2);
 });
