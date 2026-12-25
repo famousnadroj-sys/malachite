@@ -6,7 +6,7 @@ const read = path => readFileSync(path, 'utf8');
 const css = read('malachite-refinement.css');
 const worker = read('sw.js');
 const layer = css.slice(css.indexOf('/* v19 — narrative editorial finish across member surfaces.'));
-const stylesheet = './malachite-refinement.css?v=20261225-discover-profile-cards-refined-v1';
+const stylesheet = './malachite-refinement.css?v=20261225-discover-photos-prominent-v1';
 
 test('v19 refines the existing member pages with CSS only and preserves Malachite surfaces', () => {
   assert.ok(layer.length > 0, 'v19 layer is missing');
