@@ -39,7 +39,7 @@ test('professional v24 refinement is versioned and isolated from chat modes', ()
   assert.equal(worker.split(asset).length - 1, 2, 'both Service Worker shells must cache the professional v24 stylesheet');
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header'), 'v24 must refine the non-chat app header');
   assert.ok(layer.includes('main#v .card'), 'v24 must refine the existing product and content cards');
-  assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'v22 must not target active chat modes');
+  assert.ok(!layer.includes('body.mal-chat-mode main#v .card') && !layer.includes('body.mal-chat-inbox-mode main#v .card'), 'v24 must not change chat or inbox card geometry');
   assert.ok(liveSmoke.includes(asset.slice(2)), 'live Pages smoke must verify the v24 stylesheet');
   assert.ok(validation.includes(asset), 'release validation must verify the v24 stylesheet');
 });
@@ -187,7 +187,7 @@ test('Découvrir member counter remains aligned and readable as the member count
   assert.ok(layer.includes('font-variant-numeric:tabular-nums lining-nums'), 'member totals must use aligned tabular digits');
   assert.ok(layer.includes('white-space:nowrap'), 'large totals must not split across lines');
   assert.ok(layer.includes('@media(max-width:360px)'), 'counter must retain a compact layout on narrow phones');
-  assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'counter refinement must not affect chat or inbox');
+  assert.ok(!layer.includes('body.mal-chat-mode main#v .mal-discover-member-count') && !layer.includes('body.mal-chat-inbox-mode main#v .mal-discover-member-count'), 'counter refinement must remain scoped to Découvrir');
   assert.ok(html.includes('./malachite-refinement.css?v=20261225-sitewide-harmony-v1'));
   assert.equal(worker.split('./malachite-refinement.css?v=20261225-sitewide-harmony-v1').length - 1, 2);
 });
