@@ -592,7 +592,7 @@ async function loadInternal(force){
   if(seq!==loadSeq||!me||me.id!==uid)return;
   if(created){mine=created.profile;priv=created.privateData;profs.push(mine)}
  }
- if(mine)Promise.resolve().then(function(){return malLoadLocalDiscoverPreview(uid)}).catch(function(error){console.warn('Actualisation des profils proches',error)});
+ if(mine)discoveryListPromise.then(function(){if(me&&me.id===uid)return malLoadLocalDiscoverPreview(uid)}).catch(function(error){console.warn('Actualisation des profils proches',error)});
  if(q.error){msg='Impossible de charger tes informations privées : '+q.error.message;if(!preserveCachedProfiles)priv={};privLoadFailed=true}else{priv=q.data||{};privLoadFailed=false}if(typeof created!=='undefined'&&created)priv=created.privateData;
  if(mine){
   mine.prefs=priv.prefs||{};
@@ -743,11 +743,11 @@ function mascotHint(){return '<aside class="mascot-hint" aria-label="Conseil Mal
 var malDiscoverVisibleCount=6;
 function malDiscoverOrderedProfiles(){
  var rows=others().slice(),meta=(me&&me.user_metadata)||{};
- var ownCity=String((mine&&mine.ville)||meta.ville||'').trim().toLocaleLowerCase();
- var ownCommune=String((mine&&mine.commune)||meta.commune||'').trim().toLocaleLowerCase();
+ var ownCity=nz((mine&&mine.ville)||meta.ville||'');
+ var ownCommune=nz((mine&&mine.commune)||meta.commune||'');
  function priority(p){
-  var city=String(p.ville||'').trim().toLocaleLowerCase();
-  var commune=String(p.commune||'').trim().toLocaleLowerCase();
+  var city=nz(p.ville||'');
+  var commune=nz(p.commune||'');
   if(ownCity&&ownCommune&&commune&&commune===ownCommune&&city===ownCity)return 0;
   if(ownCity&&city===ownCity)return 1;
   return 2;
@@ -774,8 +774,8 @@ function malLoadLocalDiscoverPreview(uid){
    (Array.isArray(result.data)?result.data:[]).forEach(function(p){if(!p||!p.id||p.id===uid||known[p.id])return;known[p.id]=1;rows.push(p)});
   }
   try{
-   if(commune){await collect(sb.from('profiles').select(columns).eq('ville',city).eq('commune',commune).neq('id',uid).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(12),'Profils de ta commune');}
-   if(rows.length<6){await collect(sb.from('profiles').select(columns).eq('ville',city).neq('id',uid).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(18),'Profils de ta ville');}
+   if(commune){await collect(sb.from('profiles').select(columns).ilike('ville',city).ilike('commune',commune).neq('id',uid).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(12),'Profils de ta commune');}
+   if(rows.length<6){await collect(sb.from('profiles').select(columns).ilike('ville',city).neq('id',uid).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(18),'Profils de ta ville');}
    if(rows.length<6){await collect(sb.from('profiles').select(columns).neq('id',uid).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(36),'Autres profils de la communauté');}
    if(!me||me.id!==uid||!rows.length)return;
    var merged=rows.concat(profs.filter(function(p){return p&&p.id!==uid&&!known[p.id]}));
