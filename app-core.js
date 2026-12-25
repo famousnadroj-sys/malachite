@@ -1,7 +1,9 @@
 
 
 var malCallPreviewHost=(window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/'))||(window.location.hostname==='malachite-call-preview.vercel.app'||(window.location.hostname.startsWith('malachite-call-preview-')&&window.location.hostname.endsWith('.vercel.app')));
-var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
+var malSupabaseUrl=malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co';
+var malSupabaseAnonKey=malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0';
+var sb=supabase.createClient(malSupabaseUrl,malSupabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
 var malReferralId=(function(){try{var v=new URLSearchParams(window.location.search).get('ref')||'';return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v)?v:null}catch(e){return null}})(),malReferralPreviewStarted=false;
 var malSessionReadPromise=null,malStartupPending=true,malStartupMessage='',malAvatarTouched=false,malAvatar3dDraft=null,profilesLoadedAt=0,me=null,mine=null,profileDraft={},signupDraft={},signupStep=1,pendingSignupAvatar=null,pendingSignupPhoto=null,pendingSignupPreview='',pendingSignupEmail='',loginPrefillEmail='',phUrls=[],loadSeq=0,loadedUid=null,profileEditing=false,pendingProfileFile=null,pendingProfilePreview='',profileSaving=false,privLoadFailed=false,admSuspensions=[],malAdminAuthorized=false,malAdminCheckedFor=null,malAdminLastConfirmedFor=null,malAdminRetryAfter=0,malAdminCheckPromise=null,malAdminCheckFor=null,av2=null,mutual=false,ct=null,lastSig='',rdvFor=null,fresh=false,adm=[],admPage=0,admTotal=0,admSearch='',admPaymentStatus='attente',admPaymentPeriod='today',sigs=[],referralRows=[],blocked=[],blockedProfiles=[],profileListStatus='idle',matchNoticeChecked={},blockedCurrent=false,blockedCheckedFor=null,NUM='',ORANGE='',rdvs=[],pos='',priv={},profs=[],st={},tab='home',open=null,msgs=[],convs=[],chatCursor=null,chatCursorId=0,chatCursorFor=null,chatLoadBusy=false,chatLoadQueued=false,chatSending=false,chatBeforeId=0,chatHasOlder=false,chatOlderBusy=false,chatInitialLoading=false,chatListLoading=false,chatListLoadError=false,chatListCursorId='',chatListHasMore=false,chatListLoadMoreBusy=false,chatListLoadMoreError=false,chatListGeneration=0,chatLoadBusyKeys=Object.create(null),chatLoadQueuedKeys=Object.create(null),msgRealtimeReady=false,chatMediaUrlCache=Object.create(null),receiptByMessage=Object.create(null),msgChannel=null,subUserId=null,backgroundTimersStarted=false,presenceChannel=null,presenceUserId=null,presenceReady=false,presenceReconnectTimer=null,presenceReconnectAttempt=0,onlineIds=Object.create(null),typingChannel=null,typingTarget=null,typingStopTimer=null,typingHideTimer=null,typingActive=false,typingReconnectTimer=null,typingReconnectAttempt=0,ph=[],msg='',F={g:'',c:'',a:18,b:99},timer,mode='landing';
 var $=function(i){return document.getElementById(i)};
@@ -1162,9 +1164,9 @@ async function uploadChatAsset(path,file,forcedType,expectedUid){
  return await new Promise(function(resolve,reject){
   var upload,uploadTimer=0;
   upload=new window.tus.Upload(file,{
-   endpoint:'https://tscsmemsvgacqioncash.storage.supabase.co/storage/v1/upload/resumable',
+   endpoint:malSupabaseUrl.replace('.supabase.co','.storage.supabase.co')+'/storage/v1/upload/resumable',
    retryDelays:[0,1000,3000,5000,10000],
-   headers:{authorization:'Bearer '+session.access_token,apikey:'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0'},
+   headers:{authorization:'Bearer '+session.access_token,apikey:malSupabaseAnonKey},
    uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,chunkSize:6*1024*1024,
    metadata:{bucketName:'chat-media',objectName:path,contentType:forcedType||file.type||'application/octet-stream',cacheControl:'31536000'},
    onError:function(error){if(uploadTimer)clearTimeout(uploadTimer);reject(error)},
