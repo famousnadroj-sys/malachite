@@ -143,7 +143,7 @@ test('full-community search paginates through commune, city, then other location
   assert.ok(start >= 0 && end > start, 'locality-aware search query builder must exist');
   const query = core.slice(start, end);
   assert.match(query, /phase===0\)\{query=query\.eq\('ville',ownCity\);if\(ownCommune\)query=query\.eq\('commune',ownCommune\)\}/);
-  assert.match(query, /phase===1\)query=query\.eq\('ville',ownCity\)\.or\('commune\.neq\.'/);
+  assert.match(query, /phase===1&&ownCommune\)query=query\.eq\('ville',ownCity\)\.or\('commune\.neq\.'/);
   assert.match(query, /phase===2\)query=query\.or\('ville\.neq\.'/);
   const loaderStart = core.indexOf('async function loadMoreSearchProfiles(reset){');
   const loaderEnd = core.indexOf('\nfunction row(p)', loaderStart);
