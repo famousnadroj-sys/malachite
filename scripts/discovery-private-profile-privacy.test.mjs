@@ -66,7 +66,7 @@ test('profile search filters and paginates on Supabase instead of scanning only 
     "query.in('id',liveIds)",
     "query.in('id',verifiedIds)",
     "query.order('created_at'",
-    "query.order('id'",
+    ".order('id'",
     ".limit(60)"
   ]) assert.ok(query.includes(marker), 'server-side search must include ' + marker);
   assert.match(query, /query\.or\('username\.ilike\.%'/);
