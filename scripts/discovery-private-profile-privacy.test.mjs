@@ -104,6 +104,7 @@ test('Découvrir stays a six-profile preview and offers a separate full-communit
   assert.match(home, /Voir tous les profils/);
   assert.match(home, /onclick="qreset\(\)"/);
   assert.match(home, /mal-discover-all/);
+  assert.match(core, /mal-discover-preview-grid/);
 });
 
 test('profile search keeps a simple main field with optional advanced filters and live server results', () => {
