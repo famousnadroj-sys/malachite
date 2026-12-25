@@ -2388,3 +2388,20 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-footer{
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-info{padding:8px}
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-grid .mal-discover-info button{font-size:9px;padding:5px}
 }
+
+
+/* Keep the illustrated Malachite moments while avoiding horizontal scrolling. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip{
+ display:grid;grid-template-columns:1.2fr 1fr 1fr;grid-template-rows:46px 46px;
+ gap:7px;overflow:hidden;padding:10px 1px 4px;scroll-snap-type:none;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img{
+ display:block;width:100%;min-width:0;height:100%;min-height:0;flex:none;
+ border-radius:12px;object-fit:cover;scroll-snap-align:none;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:first-child{
+ grid-column:1;grid-row:1 / span 2;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:nth-child(2){grid-column:2;grid-row:1}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:nth-child(3){grid-column:3;grid-row:1}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:nth-child(4){grid-column:2 / span 2;grid-row:2}
