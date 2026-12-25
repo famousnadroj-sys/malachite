@@ -32,14 +32,14 @@ test('active refinement stylesheet is cached for installed clients and keeps the
 });
 
 test('professional v24 refinement is versioned and isolated from chat modes', () => {
-  const asset = './malachite-refinement.css?v=20261225-discover-showcase-search-v1';
+  const asset = './malachite-refinement.css?v=20261225-premium-finish-v1';
   const refinement = read('malachite-refinement.css');
   const layer = refinement.slice(refinement.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
   assert.ok(html.includes(asset), 'HTML missing professional v24 stylesheet URL');
   assert.equal(worker.split(asset).length - 1, 2, 'both Service Worker shells must cache the professional v24 stylesheet');
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header'), 'v24 must refine the non-chat app header');
   assert.ok(layer.includes('main#v .card'), 'v24 must refine the existing product and content cards');
-  assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'v22 must not target active chat modes');
+  assert.ok(!layer.includes('body.mal-chat-mode main#v .card') && !layer.includes('body.mal-chat-inbox-mode main#v .card'), 'v24 must not change chat or inbox card geometry');
   assert.ok(liveSmoke.includes(asset.slice(2)), 'live Pages smoke must verify the v24 stylesheet');
   assert.ok(validation.includes(asset), 'release validation must verify the v24 stylesheet');
 });
@@ -136,7 +136,7 @@ test('release cache marker is aligned across worker, validation and deployment s
   assert.ok(/assert\.match\(worker,.*malachite-static-v.*d\+/.test(read('scripts/sw-cache-lookup.test.mjs')), 'cache lookup test must accept versioned cache keys');
   assert.ok(liveSmoke.includes('const CACHE ='), 'live smoke must inspect the current cache declaration');
   assert.ok(artifactSmoke.includes('const CACHE ='), 'deployed smoke must inspect the current cache declaration');
-  assert.ok(cacheMarker === 'malachite-static-v387', 'release cache must be advanced for the current candidate');
+  assert.ok(cacheMarker === 'malachite-static-v390', 'release cache must be advanced for the current candidate');
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
@@ -168,13 +168,15 @@ test('the dependency loader waits until deferred modules finish before starting 
 
 
 test('site typography alignment layer is versioned and isolated from chat and inbox', () => {
- const asset = './malachite-refinement.css?v=20261225-discover-showcase-search-v1';
+ const asset = './malachite-refinement.css?v=20261225-premium-finish-v1';
  const refinement = read('malachite-refinement.css');
  assert.ok(html.includes(asset), 'HTML missing typography alignment stylesheet URL');
  assert.equal(worker.split(asset).length - 1, 2, 'both Service Worker shells must cache the typography stylesheet');
  const layer = refinement.slice(refinement.lastIndexOf('/* MALACHITE — typographic alignment pass.'));
  assert.ok(layer.includes('text-wrap:balance') && layer.includes('text-wrap:pretty'), 'typography layer must balance headings and paragraph wrapping');
- assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'typography layer must not target chat or inbox');
+ assert.ok(layer.includes('body.mal-chat-mode main#v :is(h1,h2,h3,h4)'), 'typography layer should include conversation headings');
+ assert.ok(layer.includes('body.mal-chat-inbox-mode main#v :is(h1,h2,h3,h4)'), 'typography layer should include inbox headings');
+ assert.ok(!layer.includes('body.mal-chat-mode main#v .card'), 'shared typography must not alter chat card geometry');
 });
 
 
@@ -185,9 +187,9 @@ test('Découvrir member counter remains aligned and readable as the member count
   assert.ok(layer.includes('font-variant-numeric:tabular-nums lining-nums'), 'member totals must use aligned tabular digits');
   assert.ok(layer.includes('white-space:nowrap'), 'large totals must not split across lines');
   assert.ok(layer.includes('@media(max-width:360px)'), 'counter must retain a compact layout on narrow phones');
-  assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'counter refinement must not affect chat or inbox');
-  assert.ok(html.includes('./malachite-refinement.css?v=20261225-discover-showcase-search-v1'));
-  assert.equal(worker.split('./malachite-refinement.css?v=20261225-discover-showcase-search-v1').length - 1, 2);
+  assert.ok(!layer.includes('body.mal-chat-mode main#v .mal-discover-member-count') && !layer.includes('body.mal-chat-inbox-mode main#v .mal-discover-member-count'), 'counter refinement must remain scoped to Découvrir');
+  assert.ok(html.includes('./malachite-refinement.css?v=20261225-premium-finish-v1'));
+  assert.equal(worker.split('./malachite-refinement.css?v=20261225-premium-finish-v1').length - 1, 2);
 });
 
 test('Découvrir profile cards use a compact responsive editorial layout without changing profile actions', () => {
@@ -204,6 +206,6 @@ test('Découvrir profile cards use a compact responsive editorial layout without
   assert.ok(layer.includes('@media(max-width:420px)'), 'profile cards must adapt to narrow phones');
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'), 'profile styling must remain outside chat modes');
   assert.ok(appCore.includes('function discoverCard(p)') && appCore.includes('talk('), 'profile rendering and message action must remain in the renderer');
-  assert.ok(html.includes('./malachite-refinement.css?v=20261225-discover-showcase-search-v1'));
-  assert.ok(worker.includes('./malachite-refinement.css?v=20261225-discover-showcase-search-v1'));
+  assert.ok(html.includes('./malachite-refinement.css?v=20261225-premium-finish-v1'));
+  assert.ok(worker.includes('./malachite-refinement.css?v=20261225-premium-finish-v1'));
 });

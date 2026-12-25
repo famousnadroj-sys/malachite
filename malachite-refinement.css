@@ -2419,3 +2419,162 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .f
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .fx2 select,body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .fx2 input{min-height:38px;max-width:100%;font-size:11px}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-reset{min-height:35px;padding:7px 11px;border:1px solid #ead9e1!important;background:#fff!important;color:#87546a;font-size:11px}
 @media(max-width:390px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all{align-items:stretch;flex-direction:column}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all button{width:100%}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid{gap:8px}}
+
+
+/* v15 — site-wide visual harmony.
+   Shared visual tokens and accessibility polish only; no markup, JS, data,
+   navigation, feature logic, or component geometry is changed. */
+:root{
+ --mal-ui-ink:#30232b;
+ --mal-ui-muted:#786a72;
+ --mal-ui-line:#eee4e9;
+ --mal-ui-accent:#bf3768;
+ --mal-ui-accent-soft:#fff3f7;
+ --mal-ui-focus:rgba(191,55,104,.22);
+ --mal-ui-shadow:0 5px 18px rgba(54,27,42,.045);
+}
+html{scroll-padding-top:76px}
+body{
+ color:var(--mal-ui-ink);
+ -webkit-tap-highlight-color:transparent;
+ font-kerning:normal;
+}
+body main#v :is(h1,h2,h3,h4){
+ color:var(--mal-ui-ink);
+ text-wrap:balance;
+}
+body main#v :is(p,.sub,.note,.muted){
+ overflow-wrap:anywhere;
+}
+body main#v :is(a,button,input,select,textarea,[role="button"]){
+ -webkit-tap-highlight-color:transparent;
+}
+body main#v :is(a,button,input,select,textarea,[role="button"]):focus-visible,
+body :is(header,nav) a:focus-visible,
+body :is(header,nav) button:focus-visible{
+ outline:3px solid var(--mal-ui-focus)!important;
+ outline-offset:3px!important;
+}
+body main#v :is(input,select,textarea){
+ max-width:100%;
+}
+body main#v :is(input,select,textarea)::placeholder{
+ color:#9b8a93;
+ opacity:1;
+}
+body>header{
+ border-bottom:1px solid var(--mal-ui-line);
+}
+body nav#nav{
+ border-top-color:var(--mal-ui-line);
+}
+body nav#nav button{
+ transition:color .18s ease,background-color .18s ease,box-shadow .18s ease;
+}
+body nav#nav button.on{
+ color:var(--mal-ui-accent);
+}
+body.mal-chat-mode main#v,
+body.mal-chat-inbox-mode main#v{
+ color:var(--mal-ui-ink);
+}
+body.mal-chat-mode main#v :is(h1,h2,h3,h4),
+body.mal-chat-inbox-mode main#v :is(h1,h2,h3,h4){
+ color:var(--mal-ui-ink);
+ letter-spacing:-.02em;
+}
+body.mal-chat-mode main#v :is(input,textarea),
+body.mal-chat-inbox-mode main#v :is(input,textarea){
+ font:inherit;
+}
+@media(max-width:600px){
+ html{scroll-padding-top:64px}
+ body main#v :is(h1,h2){text-wrap:pretty}
+}
+
+
+/* v16 — align standalone public, upload and avatar-builder surfaces.
+   Color, typography, borders and focus states only; media frames and editor
+   geometry remain unchanged. */
+body:has(.promo-video-section) :is(.visual,.card,.price,.notice,.promo-video-frame){
+ border-color:var(--mal-ui-line);
+ box-shadow:var(--mal-ui-shadow);
+}
+body:has(.promo-video-section) :is(.hero h1,.head h2,.promo-video-copy h2){
+ color:var(--mal-ui-ink);
+ text-wrap:balance;
+}
+body:has(.promo-video-section) :is(.lead,.head p,.promo-video-copy p,.card p,.price p,.footer){
+ color:var(--mal-ui-muted);
+}
+body:has(.promo-video-section) .nav{
+ border-bottom:1px solid var(--mal-ui-line);
+}
+body:has(.promo-video-section) .nav a:last-child,
+body:has(.promo-video-section) .promo-video-sound{
+ border-color:var(--mal-ui-line);
+}
+body:has(.promo-video-section) .btn{
+ transition:color .16s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+body:has(.promo-video-section) :is(.btn,.nav a,.promo-video-sound):focus-visible,
+body:has(.promo-video-section) a:focus-visible{
+ outline:3px solid var(--mal-ui-focus);
+ outline-offset:3px;
+}
+body:has(#authStatus) main.wrap .card{
+ border-color:var(--mal-ui-line);
+ box-shadow:var(--mal-ui-shadow);
+}
+body:has(#authStatus) main.wrap h1{
+ color:var(--mal-ui-ink);
+ text-wrap:balance;
+}
+body:has(#authStatus) main.wrap :is(.note,.item){
+ border-color:var(--mal-ui-line);
+}
+body:has(#authStatus) main.wrap .btn:focus-visible{
+ outline:3px solid var(--mal-ui-focus);
+ outline-offset:3px;
+}
+body:has(#root) :is(.title,.block-title){
+ color:var(--mal-ui-ink);
+}
+body:has(#root) :is(.hint,.loading,.control-label,.control-value){
+ color:var(--mal-ui-muted);
+}
+body:has(#root) :is(.editor,.panel,.exprbar){
+ border-color:var(--mal-ui-line);
+}
+body:has(#root) :is(.gender button,.toolbar button,.close,.exprbar button,.gesturebar button){
+ border-color:var(--mal-ui-line);
+}
+body:has(#root) :is(button,input):focus-visible{
+ outline:3px solid var(--mal-ui-focus);
+ outline-offset:2px;
+}
+
+/* MALACHITE — premium finish. Visual-only refinement; preserve brand and behavior. */
+:root{--mal-finish-ink:#2d2028;--mal-finish-muted:#766873;--mal-finish-line:#eadfe5;--mal-finish-rose:#c52f68;--mal-finish-ring:rgba(197,47,104,.2);--mal-finish-shadow:0 8px 26px rgba(48,25,38,.055);--mal-finish-shadow-hover:0 13px 34px rgba(48,25,38,.085)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode){background-color:#fff;color:var(--mal-finish-ink)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v{color:var(--mal-finish-ink)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(h1,h2,h3,h4){color:var(--mal-finish-ink);letter-spacing:-.035em;font-weight:750}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(p,.sub,.note,.muted,.hint){color:var(--mal-finish-muted)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card,.ml-search-advanced){border-color:var(--mal-finish-line);box-shadow:var(--mal-finish-shadow)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card){transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+@media(hover:hover){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card):hover{border-color:#e5cbd7;box-shadow:var(--mal-finish-shadow-hover)}}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(input,select,textarea){border-color:#e7dbe2;border-radius:12px;color:var(--mal-finish-ink);background-color:#fff;transition:border-color .16s ease,box-shadow .16s ease}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(input,select,textarea):focus{border-color:#ce6b91;box-shadow:0 0 0 3px var(--mal-finish-ring);outline:0}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(input,select,textarea)::placeholder{color:#a5969e}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v button,body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v a[role="button"]{transition:filter .16s ease,box-shadow .16s ease,border-color .16s ease}
+@media(hover:hover){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v button:hover{filter:brightness(.985)}}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(button,a,input,select,textarea,[role="button"]):focus-visible,body :is(header,nav) :is(a,button):focus-visible{outline:3px solid var(--mal-finish-ring)!important;outline-offset:3px!important}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.mal-discover-all,.ml-search-box .sbar){border-color:var(--mal-finish-line);box-shadow:var(--mal-finish-shadow)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all{background:linear-gradient(115deg,#fff7fa 0%,#fff 78%)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.section-head,.section-title,.block-title){color:var(--mal-finish-ink)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.pill,.tag,.chip){border-color:var(--mal-finish-line)}
+body>header{border-bottom-color:var(--mal-finish-line)}
+body nav#nav{border-top-color:var(--mal-finish-line);background:rgba(255,255,255,.97)}
+body nav#nav button.on{color:var(--mal-finish-rose)}
+@media(max-width:600px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v{padding-bottom:max(18px,env(safe-area-inset-bottom))}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.panel){box-shadow:0 5px 18px rgba(48,25,38,.045)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v *,body nav#nav *{transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
