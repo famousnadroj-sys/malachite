@@ -2465,15 +2465,18 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-st
 }
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip::-webkit-scrollbar{display:none!important}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img{
- display:block!important;flex:0 0 27%!important;width:27%!important;min-width:0!important;
- height:clamp(100px,17vw,142px)!important;max-height:none!important;object-fit:cover!important;
+ display:block!important;box-sizing:border-box!important;flex:0 0 27%!important;
+ width:27%!important;min-width:0!important;max-width:none!important;
+ height:clamp(112px,19vw,148px)!important;min-height:clamp(112px,19vw,148px)!important;
+ max-height:clamp(112px,19vw,148px)!important;object-fit:cover!important;
+ object-position:50% 50%!important;align-self:stretch!important;
  border-radius:15px!important;scroll-snap-align:start!important;
  box-shadow:0 5px 15px rgba(53,31,43,.08)!important;
 }
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:first-child{flex-basis:38%!important;width:38%!important}
 @media(max-width:600px){
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip{gap:9px!important;padding:13px 1px 8px!important}
- body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img{flex-basis:31%!important;width:31%!important;height:102px!important;border-radius:12px!important}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img{flex-basis:31%!important;width:31%!important;height:116px!important;min-height:116px!important;max-height:116px!important;border-radius:12px!important}
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:first-child{flex-basis:42%!important;width:42%!important}
 }
 
