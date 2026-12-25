@@ -31,15 +31,15 @@ test('active refinement stylesheet is cached for installed clients and keeps the
   assert.ok(refinement.includes('-webkit-text-fill-color:#bd285f!important;'), 'brand must never inherit a transparent or white text fill on the white header');
 });
 
-test('professional v24 refinement is versioned and isolated from chat modes', () => {
+test('professional v25 refinement is versioned and isolated from chat modes', () => {
   const asset = './' + html.match(/malachite-refinement[.]css[?]v=([^\"' ]+)/)?.[0];
   const refinement = read('malachite-refinement.css');
   const layer = refinement.slice(refinement.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
-  assert.ok(html.includes(asset), 'HTML missing professional v24 stylesheet URL');
-  assert.equal(worker.split(asset).length - 1, 2, 'both Service Worker shells must cache the professional v24 stylesheet');
-  assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header'), 'v24 must refine the non-chat app header');
-  assert.ok(layer.includes('main#v .card'), 'v24 must refine the existing product and content cards');
-  assert.ok(!layer.includes('body.mal-chat-mode main#v .card') && !layer.includes('body.mal-chat-inbox-mode main#v .card'), 'v24 must not change chat or inbox card geometry');
+  assert.ok(html.includes(asset), 'HTML missing professional v25 stylesheet URL');
+  assert.equal(worker.split(asset).length - 1, 2, 'both Service Worker shells must cache the professional v25 stylesheet');
+  assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header'), 'v25 must refine the non-chat app header');
+  assert.ok(layer.includes('main#v .card'), 'v25 must refine the existing product and content cards');
+  assert.ok(!layer.includes('body.mal-chat-mode main#v .card') && !layer.includes('body.mal-chat-inbox-mode main#v .card'), 'v25 must not change chat or inbox card geometry');
   assert.ok(liveSmoke.includes(asset.slice(2)), 'live Pages smoke must verify the v24 stylesheet');
   assert.ok(validation.includes(asset), 'release validation must verify the v24 stylesheet');
 });
