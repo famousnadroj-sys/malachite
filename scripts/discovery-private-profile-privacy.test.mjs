@@ -118,7 +118,7 @@ test('profile search keeps a simple main field with optional advanced filters an
   assert.match(search, /aria-expanded=/);
   assert.match(core, /function malToggleSearchFilters\(\)/);
   assert.match(core, /function fqr\(\)[\s\S]*?ml-search-quick[\s\S]*?malSearchAdvanced/);
-  assert.match(core, /function malSearchBuildQuery\(cursor\)/);
+  assert.match(core, /function malSearchBuildQuery\(cursor,phase\)/);
   assert.match(core, /async function loadMoreSearchProfiles\(reset\)/);
 });
 
