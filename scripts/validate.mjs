@@ -1354,10 +1354,14 @@ if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-discover-pho
 const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8');
 if (!coreSource.includes('function malInitDiscoverPhotoAuto()') ||
     !coreSource.includes('requestAnimationFrame(step)') ||
-    !html.includes('overflow:hidden!important') ||
-    !html.includes('grid-template-columns:1.2fr 1fr 1fr!important') || !html.includes('grid-column:1!important;grid-row:1 / span 2!important') || !html.includes('object-fit:cover!important') ||
+    !coreSource.includes('strip.scrollLeft+=delta*0.032') ||
+    !coreSource.includes('if(strip.scrollLeft>=loopWidth)strip.scrollLeft-=loopWidth') ||
+    !refinementStylesheet.includes('flex-basis:27%') ||
+    !refinementStylesheet.includes('flex-basis:38%') ||
+    !refinementStylesheet.includes('scroll-snap-type:x proximity;overscroll-behavior-x:contain;') ||
+    !refinementStylesheet.includes('object-fit:cover;scroll-snap-align:start;') ||
     refinementStylesheet.includes('grid-template-columns:1.2fr 1fr 1fr')) {
-  throw new Error('Discover illustrations must retain the original horizontal ribbon and automatic seamless scrolling, not a fixed mosaic.');
+  throw new Error('Discover illustrations must retain the original horizontal ribbon, responsive photo framing and automatic seamless scrolling, not a fixed mosaic.');
 }
 
 const refinementUrl = './malachite-refinement.css?v=20261225-discover-showcase-search-v1';
