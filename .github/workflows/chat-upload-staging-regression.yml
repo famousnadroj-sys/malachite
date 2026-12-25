@@ -1,0 +1,28 @@
+name: Chat upload staging isolation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app-core.js'
+      - 'scripts/chat-upload-staging-routing.test.mjs'
+      - '.github/workflows/chat-upload-staging-regression.yml'
+  push:
+    branches: [refine/sitewide-visual-harmony-v1]
+    paths:
+      - 'app-core.js'
+      - 'scripts/chat-upload-staging-routing.test.mjs'
+      - '.github/workflows/chat-upload-staging-regression.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify resumable upload project routing
+        run: node --test scripts/chat-upload-staging-routing.test.mjs
+      - name: Validate application source
+        run: node scripts/validate.mjs
