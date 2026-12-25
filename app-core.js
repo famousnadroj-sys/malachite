@@ -2601,6 +2601,7 @@ function malStopDiscoverPhotoAuto(){
 function malInitDiscoverPhotoAuto(){
  var strip=document.querySelector('#v .mal-discover-photo-strip');
  if(!strip||tab!=='home'||!me){malStopDiscoverPhotoAuto();malDiscoverAutoStrip=null;return}
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){malStopDiscoverPhotoAuto();return}
  if(malDiscoverAutoStrip!==strip){
   malStopDiscoverPhotoAuto();malDiscoverAutoStrip=strip;
   strip.style.scrollSnapType='none';strip.style.scrollBehavior='auto';
@@ -2621,7 +2622,6 @@ function malInitDiscoverPhotoAuto(){
    strip.addEventListener('focusin',pause);
   }
  }
- if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){malStopDiscoverPhotoAuto();return}
  if(malDiscoverAutoFrame)return;
  var step=function(now){
   if(!malDiscoverAutoStrip||malDiscoverAutoStrip!==strip||!strip.isConnected||tab!=='home'||document.hidden){malStopDiscoverPhotoAuto();return}
