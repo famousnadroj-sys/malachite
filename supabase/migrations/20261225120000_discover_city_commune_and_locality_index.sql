@@ -8,6 +8,7 @@ update public.profiles
 set ville = 'Lubumbashi',
     commune = null
 where ville is null
+  and profile_private = false
   and lower(trim(coalesce(commune, ''))) = 'lubumbashi';
 
 create index if not exists profiles_ville_commune_created_at_idx
