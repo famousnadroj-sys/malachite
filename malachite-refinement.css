@@ -1617,7 +1617,7 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v a:focus-visible{
 }
 
 
-/* MALACHITE v22 — Airtel Developer-inspired product refinement and navigation icon system.
+/* MALACHITE v23 — Airtel Developer-inspired product refinement.
    Presentation only. Chat and inbox modes are deliberately excluded. */
 :root{
  --mal-v22-ink:#29232a;--mal-v22-muted:#77717a;--mal-v22-line:#e9e6e9;
@@ -1714,11 +1714,6 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button>span{
  display:grid!important;place-items:center!important;width:100%!important;height:24px!important;
  font-size:0!important;line-height:1!important;
 }
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button>span>.mal-nav-icon{
- display:block!important;width:21px!important;height:21px!important;max-width:21px!important;
- max-height:21px!important;stroke:currentColor!important;fill:none!important;
- stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;
-}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button>small{
  display:block!important;width:100%!important;min-width:0!important;overflow:hidden!important;
  text-overflow:clip!important;white-space:nowrap!important;
@@ -1729,10 +1724,6 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button.on,
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button[aria-current="page"]{
  color:#c32e68!important;background:#fff0f5!important;font-weight:750!important;
  box-shadow:inset 0 0 0 1px #f4d9e4!important;
-}
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button.on>span>.mal-nav-icon,
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button[aria-current="page"]>span>.mal-nav-icon{
- stroke:#c32e68!important;stroke-width:2!important;
 }
 @media(min-width:760px){
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav{
