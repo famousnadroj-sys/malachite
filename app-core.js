@@ -2601,7 +2601,7 @@ function malStopDiscoverPhotoAuto(){
  malDiscoverAutoFrame=0;malDiscoverAutoLast=0;
 }
 function malInitDiscoverPhotoAuto(){
- var strip=document.querySelector('#v .mal-discover-photo-strip');
+ var strip=document.querySelector('#v .mal-discover-preview-grid');
  if(!strip||tab!=='home'||!me){malStopDiscoverPhotoAuto();malDiscoverAutoStrip=null;return}
  if(malDiscoverAutoStrip!==strip){
   malStopDiscoverPhotoAuto();malDiscoverAutoStrip=strip;
@@ -2634,8 +2634,9 @@ function malInitDiscoverPhotoAuto(){
    var first=strip.children[0],firstClone=originalCount&&strip.children[originalCount];
    var loopWidth=first&&firstClone?firstClone.getBoundingClientRect().left-first.getBoundingClientRect().left:strip.scrollWidth/2;
    if(loopWidth>strip.clientWidth+2){
-    strip.scrollLeft+=delta*0.032;
-    if(strip.scrollLeft>=loopWidth)strip.scrollLeft-=loopWidth;
+    if(!strip.dataset.malAutoDirectionReady){strip.scrollLeft=loopWidth;strip.dataset.malAutoDirectionReady='1'}
+    strip.scrollLeft-=delta*0.032;
+    if(strip.scrollLeft<=0)strip.scrollLeft+=loopWidth;
    }
   }
   malDiscoverAutoFrame=requestAnimationFrame(step);
