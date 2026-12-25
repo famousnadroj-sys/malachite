@@ -2606,6 +2606,7 @@ function malInitDiscoverPhotoAuto(){
   strip.style.scrollSnapType='none';strip.style.scrollBehavior='auto';
   strip.querySelectorAll('img').forEach(function(img){img.draggable=false});
   if(!strip.dataset.malAutoReady){
+   var originalCount=strip.children.length;strip.dataset.malOriginalCount=String(originalCount);
    Array.prototype.slice.call(strip.children).forEach(function(node){
     var clone=node.cloneNode(true);clone.setAttribute('aria-hidden','true');
     clone.querySelectorAll('[id]').forEach(function(el){el.removeAttribute('id')});
@@ -2627,7 +2628,8 @@ function malInitDiscoverPhotoAuto(){
   if(!malDiscoverAutoLast)malDiscoverAutoLast=now;
   var delta=Math.min(48,now-malDiscoverAutoLast);malDiscoverAutoLast=now;
   if(Date.now()>=malDiscoverAutoPauseUntil){
-   var loopWidth=strip.scrollWidth/2;
+   var originalCount=Number(strip.dataset.malOriginalCount)||0;
+   var loopWidth=originalCount&&strip.children[originalCount]?strip.children[originalCount].offsetLeft-strip.children[0].offsetLeft:strip.scrollWidth/2;
    if(loopWidth>strip.clientWidth+2){
     strip.scrollLeft+=delta*0.022;
     if(strip.scrollLeft>=loopWidth)strip.scrollLeft-=loopWidth;
