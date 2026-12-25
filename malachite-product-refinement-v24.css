@@ -175,17 +175,18 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-account-identity{
 @media(prefers-reduced-motion:reduce){.ml-public-feature-grid article,body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v *{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
 
-/* Restore the original Malachite member-count bubble (pre-v24 appearance). */
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count{
-  flex:none!important;width:64px!important;height:64px!important;min-width:64px!important;
-  padding:0!important;border:3px solid rgba(255,255,255,.7)!important;border-radius:50%!important;
-  display:grid!important;place-content:center!important;text-align:center!important;
-  background:linear-gradient(145deg,#D81B60,#FF8FB8)!important;color:#fff!important;
-  box-shadow:0 9px 22px rgba(176,20,78,.24)!important;
+/* Original compact pink member-count bubble on Discover. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-discover-count{
+  box-sizing:border-box!important;flex:0 0 56px!important;
+  width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;
+  padding:0!important;border:2px solid rgba(255,255,255,.85)!important;border-radius:50%!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  text-align:center!important;background:linear-gradient(145deg,#D81B60,#FF8FB8)!important;
+  color:#fff!important;box-shadow:0 5px 14px rgba(216,27,96,.22)!important;
 }
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count b{
-  display:block!important;margin:0!important;color:#fff!important;font-size:21px!important;line-height:1!important;
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-discover-count b{
+  display:block!important;margin:0!important;color:#fff!important;font-size:18px!important;line-height:1!important;
 }
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-count small{
-  display:block!important;margin:0!important;color:#fff!important;font-size:10px!important;line-height:1.2!important;font-weight:700!important;
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-discover-count small{
+  display:block!important;margin:2px 0 0!important;color:#fff!important;font-size:8px!important;line-height:1!important;font-weight:700!important;
 }
