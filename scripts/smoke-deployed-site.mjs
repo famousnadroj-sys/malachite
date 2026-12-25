@@ -61,7 +61,7 @@ const productionAssets = [
   ["malachite-stories.js?v=20261223-story-composer-v6", "MAX_VIDEO_SECONDS=60"],
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
-  ["calls.js?v=20261223-approved-offers-v1", "JitsiMeetExternalAPI"],
+  ["calls.js?v=20261225-offer-red-polish-v2", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261223-approved-offers-v4", "action: 'checkForUpdates'"],
   ["sw.js", "const CACHE ="],
