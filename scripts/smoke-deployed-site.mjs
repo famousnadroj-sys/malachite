@@ -57,7 +57,7 @@ for (const url of [
 if (productionHtml.includes("supabase.min.js")) throw new Error("Production page still references the nonexistent Supabase minified UMD path.");
 
 const productionAssets = [
-  ["malachite-refinement.css?v=20261225-sitewide-visual-v25", "MALACHITE v24 — complete product-surface refinement"],
+  ["malachite-refinement.css?v=20261226-discover-horizontal-v30", "MALACHITE v24 — complete product-surface refinement"],
   ["malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "v333 — legible dark Story composer and restrained mobile proportions"],
   ["malachite-stories.js?v=20261223-story-composer-v6", "MAX_VIDEO_SECONDS=60"],
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
