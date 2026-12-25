@@ -80,6 +80,9 @@ test('profile search filters and paginates on Supabase instead of scanning only 
   assert.match(loader, /navGeneration!==malNavigationGeneration/);
   assert.match(loader, /seq!==malSearchSeq/);
   assert.match(loader, /resolveProfilePhotosBatch\(fresh\)/);
+  assert.match(loader, /malSearchBuildQuery\(laneCursor,lane,lanes\)/);
+  assert.match(loader, /malSearchLaneCursors\[lane\]/);
+  assert.match(loader, /malSearchHasMore=lane<laneCount/);
 });
 
 test('private, blocked and suspended profiles remain excluded from server search results', () => {
@@ -118,7 +121,7 @@ test('profile search keeps a simple main field with optional advanced filters an
   assert.match(search, /aria-expanded=/);
   assert.match(core, /function malToggleSearchFilters\(\)/);
   assert.match(core, /function fqr\(\)[\s\S]*?ml-search-quick[\s\S]*?malSearchAdvanced/);
-  assert.match(core, /function malSearchBuildQuery\(cursor\)/);
+  assert.match(core, /function malSearchBuildQuery\(cursor,lane,lanes\)/);
   assert.match(core, /async function loadMoreSearchProfiles\(reset\)/);
 });
 
@@ -153,7 +156,4 @@ test('full profile search paginates locality lanes on the server before moving t
     "query.is('ville',null)",
     ".limit(60)"
   ]) assert.ok(query.includes(marker), 'proximity search must include ' + marker);
-  assert.match(query, /malSearchBuildQuery\(laneCursor,lane,lanes\)/);
-  assert.match(query, /malSearchLaneCursors\[lane\]/);
-  assert.match(query, /malSearchHasMore=lane<laneCount/);
 });
