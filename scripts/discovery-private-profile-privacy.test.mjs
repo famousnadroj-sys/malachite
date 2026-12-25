@@ -130,14 +130,15 @@ test('Découvrir feed is fetched from Supabase in locality-first buckets, not so
   assert.match(feed, /eq\('ville',city\)\.eq\('commune',commune\)/);
   assert.match(feed, /eq\('ville',city\)/);
   assert.match(feed, /ville\.neq\.'\+city\+',ville\.is\.null/);
-  assert.match(feed, /bucketIndex<jobs\.length&&rows\.length<60/);\n  assert.match(feed, /jobs\[bucketIndex\]\(60-rows\.length\)/);
+  assert.match(feed, /bucketIndex<jobs\.length&&rows\.length<60/);
+  assert.match(feed, /jobs\[bucketIndex\]\(60-rows\.length\)/);
   assert.match(feed, /seen\[profile\.id\]/);
   assert.match(feed, /slice\(0,60\)/);
   assert.match(feed, /fallback to the established global feed/);
 });
 
 test('full-community search paginates through commune, city, then other locations without dropping members', () => {
-  const start = core.indexOf('function malSearchBuildQuery(cursor,phase){');
+  const start = core.indexOf('function malSearchBuildQuery(cursor,phase,pageLimit){');
   const end = core.indexOf('\nfunction malRenderSearchResults', start);
   assert.ok(start >= 0 && end > start, 'locality-aware search query builder must exist');
   const query = core.slice(start, end);
@@ -147,7 +148,8 @@ test('full-community search paginates through commune, city, then other location
   const loaderStart = core.indexOf('async function loadMoreSearchProfiles(reset){');
   const loaderEnd = core.indexOf('\nfunction row(p)', loaderStart);
   const loader = core.slice(loaderStart, loaderEnd);
-  assert.match(loader, /while\(rounds<3&&fresh\.length<60&&malSearchPhase<=2\)/);\n  assert.match(loader, /pageLimit=60-fresh\.length/);\n  assert.match(loader, /incoming\.length<pageLimit/);
+  assert.match(loader, /while\(rounds<3&&fresh\.length<60&&malSearchPhase<=2\)/);
+  assert.match(loader, /pageLimit=60-fresh\.length/);\n  assert.match(loader, /incoming\.length<pageLimit/);
   assert.match(loader, /malSearchPhaseCursors\[phase\]/);
   assert.match(loader, /malSearchPhase\+\+/);\n  assert.match(loader, /phase===1&&!malSearchSafeTerm\(mine&&mine\.commune\)/);
   assert.match(loader, /malSearchHasMore=false/);
