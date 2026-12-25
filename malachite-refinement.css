@@ -2553,3 +2553,28 @@ body:has(#root) :is(button,input):focus-visible{
  outline:3px solid var(--mal-ui-focus);
  outline-offset:2px;
 }
+
+/* MALACHITE — premium finish. Visual-only refinement; preserve brand and behavior. */
+:root{--mal-finish-ink:#2d2028;--mal-finish-muted:#766873;--mal-finish-line:#eadfe5;--mal-finish-rose:#c52f68;--mal-finish-ring:rgba(197,47,104,.2);--mal-finish-shadow:0 8px 26px rgba(48,25,38,.055);--mal-finish-shadow-hover:0 13px 34px rgba(48,25,38,.085)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode){background-color:#fff;color:var(--mal-finish-ink)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v{color:var(--mal-finish-ink)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(h1,h2,h3,h4){color:var(--mal-finish-ink);letter-spacing:-.035em;font-weight:750}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(p,.sub,.note,.muted,.hint){color:var(--mal-finish-muted)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card,.ml-search-advanced){border-color:var(--mal-finish-line);box-shadow:var(--mal-finish-shadow)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card){transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+@media(hover:hover){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card):hover{border-color:#e5cbd7;box-shadow:var(--mal-finish-shadow-hover)}}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(input,select,textarea){border-color:#e7dbe2;border-radius:12px;color:var(--mal-finish-ink);background-color:#fff;transition:border-color .16s ease,box-shadow .16s ease}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(input,select,textarea):focus{border-color:#ce6b91;box-shadow:0 0 0 3px var(--mal-finish-ring);outline:0}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(input,select,textarea)::placeholder{color:#a5969e}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v button,body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v a[role="button"]{transition:filter .16s ease,box-shadow .16s ease,border-color .16s ease}
+@media(hover:hover){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v button:hover{filter:brightness(.985)}}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(button,a,input,select,textarea,[role="button"]):focus-visible,body :is(header,nav) :is(a,button):focus-visible{outline:3px solid var(--mal-finish-ring)!important;outline-offset:3px!important}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.mal-discover-all,.ml-search-box .sbar){border-color:var(--mal-finish-line);box-shadow:var(--mal-finish-shadow)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all{background:linear-gradient(115deg,#fff7fa 0%,#fff 78%)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.section-head,.section-title,.block-title){color:var(--mal-finish-ink)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.pill,.tag,.chip){border-color:var(--mal-finish-line)}
+body>header{border-bottom-color:var(--mal-finish-line)}
+body nav#nav{border-top-color:var(--mal-finish-line);background:rgba(255,255,255,.97)}
+body nav#nav button.on{color:var(--mal-finish-rose)}
+@media(max-width:600px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v{padding-bottom:max(18px,env(safe-area-inset-bottom))}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.panel){box-shadow:0 5px 18px rgba(48,25,38,.045)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v *,body nav#nav *{transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
