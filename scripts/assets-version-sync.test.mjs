@@ -199,7 +199,7 @@ test('Découvrir profile cards use a compact responsive editorial layout without
   assert.ok(layer.includes('min-height:34px'), 'profile actions must remain comfortably tappable');
   assert.ok(layer.includes('@media(max-width:420px)'), 'profile cards must adapt to narrow phones');
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'), 'profile styling must remain outside chat modes');
-  assert.ok(appCore.includes('viewProf(\\'') && appCore.includes('talk(\\'') , 'profile view and message actions must remain in the renderer');
+  assert.ok(appCore.includes('function discoverCard(p)') && appCore.includes('talk('), 'profile rendering and message action must remain in the renderer');
   assert.ok(html.includes('./malachite-refinement.css?v=20261225-discover-profile-cards-refined-v1'));
   assert.ok(worker.includes('./malachite-refinement.css?v=20261225-discover-profile-cards-refined-v1'));
 });
