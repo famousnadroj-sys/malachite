@@ -160,7 +160,7 @@ if (!coreSource.includes("payment:offres") || !coreSource.includes('class="mal-i
 }
 if (!coreSource.includes("function hearts(){/* Celebration stays in the dialog; no floating DOM particles. */}") ||
     !coreSource.includes("className='wel'") ||
-    !coreSource.includes('MALACHITE · HAUT-KATANGA') ||
+    !coreSource.includes('MALACHITE · LUBUMBASHI') ||
     !coreSource.includes('mal-discover-photo-strip')) {
   throw new Error('The original illustrated discovery experience and welcome effects must remain available.');
 }
