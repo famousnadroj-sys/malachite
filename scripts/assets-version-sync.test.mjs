@@ -8,6 +8,7 @@ const worker = read('sw.js');
 const validation = read('scripts/validate.mjs');
 const liveSmoke = read('scripts/smoke-live-pages.mjs');
 const artifactSmoke = read('scripts/smoke-deployed-site.mjs');
+const appCore = read('app-core.js');
 
 test('editorial stylesheet is applied after all legacy inline styles and cached as the active shell asset', () => {
   const cssKey = './malachite-stories.css?v=20261223-story-composer-v334';
@@ -41,6 +42,14 @@ test('professional Airtel Developer-inspired v22 refinement is versioned and iso
   assert.ok(!/body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(layer), 'v22 must not target active chat modes');
   assert.ok(liveSmoke.includes(asset.slice(2)), 'live Pages smoke must verify the v22 stylesheet');
   assert.ok(validation.includes(asset), 'release validation must verify the v22 stylesheet');
+});
+
+test('primary navigation uses distinct purpose-built SVG icons for every destination', () => {
+  for (const key of ['home','match','search','calls','chat','rdv','offres','me','adm']) {
+    assert.ok(appCore.includes(key + ":'<"), 'missing dedicated SVG icon for ' + key);
+  }
+  assert.ok(appCore.includes('mal-nav-icon mal-nav-icon--'), 'navigation SVGs must use the refined icon class');
+  assert.ok(read('malachite-refinement.css').includes('nav#nav button>span>.mal-nav-icon'), 'navigation icons must receive the v22 visual treatment');
 });
 
 test('Story creator JavaScript is cache-busted in both service-worker shells and the production page', () => {
