@@ -19,7 +19,7 @@
 <meta name="twitter:description" content="Découvre des profils, fais de belles rencontres et échange en toute simplicité sur MALACHITE.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="google" content="notranslate">
-<title>Malachite – Rencontres à Lubumbashi</title><link rel="stylesheet" href="./malachite-stories.css?v=20261225-discover-photo-autoplay-v2"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23D81B60' d='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://tscsmemsvgacqioncash.supabase.co" crossorigin><link rel="preconnect" href="https://8x8.vc" crossorigin><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" crossorigin="anonymous" fetchpriority="high"><link rel="preload" as="script" href="./app-core.js?v=20261225-discover-photo-autoplay-v3" fetchpriority="high"><link rel="preload" as="script" href="./calls.js?v=20261225-offer-name-labels-v1" fetchpriority="low"><!-- Optional display fonts load after the first render; system fonts keep startup independent of Google Fonts. --><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap"></noscript>
+<title>Malachite – Rencontres à Lubumbashi</title><link rel="stylesheet" href="./malachite-stories.css?v=20261225-discover-photo-autoplay-v2"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23D81B60' d='M20 35C8 26 4 19 4 13.5 4 9 7.5 6 11.5 6c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C32.5 6 36 9 36 13.5 36 19 32 26 20 35z'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://tscsmemsvgacqioncash.supabase.co" crossorigin><link rel="preconnect" href="https://8x8.vc" crossorigin><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" crossorigin="anonymous" fetchpriority="high"><link rel="preload" as="script" href="./app-core.js?v=20261225-discover-mosaic-autocycle-v1" fetchpriority="high"><link rel="preload" as="script" href="./calls.js?v=20261225-offer-name-labels-v1" fetchpriority="low"><!-- Optional display fonts load after the first render; system fonts keep startup independent of Google Fonts. --><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=Inter:wght@400;500;600&display=swap"></noscript>
 
 
 <style>
@@ -904,7 +904,7 @@ body.mal-chat-inbox-mode .mal-chat-push-prompt button{display:inline-flex!import
 }
 </style>
 
-<link rel="stylesheet" href="./malachite-refinement.css?v=20261225-discover-showcase-search-v1">
+<link rel="stylesheet" href="./malachite-refinement.css?v=20261225-discover-mosaic-autocycle-v1">
 </head>
 <body>
 <script>
@@ -990,7 +990,7 @@ body.mal-chat-inbox-mode .mal-chat-push-prompt button{display:inline-flex!import
     if(coreStarted)return;
     if(!domReady){coreWanted=true;return;}
     coreStarted=true;
-    var core=document.createElement("script");core.src="./app-core.js?v=20261225-discover-photo-autoplay-v3";
+    var core=document.createElement("script");core.src="./app-core.js?v=20261225-discover-mosaic-autocycle-v1";
     core.onload=function(){
       var runtime=document.createElement("script");runtime.src="./call-runtime.js?v=20261210-call-runtime-v8";runtime.async=false;
       runtime.onerror=function(){console.error("Le module de diagnostic des appels MALACHITE n’a pas pu être chargé.");};
@@ -2454,31 +2454,42 @@ body.mal-chat-inbox-mode .mal-chat-push-prompt button{
  body.mal-chat-inbox-mode .mal-chat-push-prompt button{max-width:112px!important;font-size:9px!important;padding-inline:8px!important}
 }
 
-/* Découvrir: proportions originales restaurées pour des photos moins serrées. */
+/* Découvrir — mosaïque d'origine restaurée, avec rotation douce des quatre illustrations. */
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip{
- display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;
- width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
- gap:10px!important;overflow-x:auto!important;overflow-y:hidden!important;
- padding:15px 1px 9px!important;scroll-snap-type:none!important;
- scroll-padding-inline:2px!important;overscroll-behavior-x:contain!important;
- scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important;
+ display:grid!important;grid-template-columns:1.2fr 1fr 1fr!important;
+ grid-template-rows:1fr 1fr!important;grid-auto-flow:row!important;
+ gap:7px!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ height:clamp(124px,23vw,148px)!important;min-height:124px!important;max-height:148px!important;
+ box-sizing:border-box!important;padding:10px 1px 4px!important;
+ overflow:hidden!important;scroll-snap-type:none!important;overscroll-behavior:initial!important;
 }
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip::-webkit-scrollbar{display:none!important}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img{
- display:block!important;box-sizing:border-box!important;flex:0 0 27%!important;
- width:27%!important;min-width:0!important;max-width:none!important;
- height:clamp(100px,17vw,142px)!important;min-height:100px!important;max-height:142px!important;
- object-fit:cover!important;object-position:50% 50%!important;align-self:stretch!important;
- border-radius:15px!important;scroll-snap-align:start!important;
- box-shadow:0 5px 15px rgba(53,31,43,.08)!important;
+ display:block!important;position:relative!important;box-sizing:border-box!important;
+ width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+ max-width:none!important;max-height:none!important;flex:none!important;
+ object-fit:cover!important;object-position:50% 50%!important;
+ border-radius:12px!important;scroll-snap-align:none!important;
+ box-shadow:0 4px 13px rgba(53,31,43,.09)!important;
 }
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img:first-child{flex-basis:38%!important;width:38%!important}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img:first-child{
+ grid-column:1!important;grid-row:1 / span 2!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img:nth-child(2){
+ grid-column:2!important;grid-row:1!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img:nth-child(3){
+ grid-column:3!important;grid-row:1!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img:nth-child(4){
+ grid-column:2 / span 2!important;grid-row:2!important;
+}
 @media(max-width:600px){
- body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip{gap:9px!important;padding:13px 1px 8px!important}
- body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img{flex-basis:31%!important;width:31%!important;height:102px!important;min-height:102px!important;max-height:102px!important;border-radius:12px!important}
- body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img:first-child{flex-basis:42%!important;width:42%!important}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip{
+  height:clamp(112px,31vw,132px)!important;min-height:112px!important;max-height:132px!important;
+  gap:6px!important;padding:9px 1px 4px!important;
+ }
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img{border-radius:10px!important}
 }
-
 </style>
 
 
