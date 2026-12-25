@@ -143,7 +143,7 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>p{
   max-width:42rem;margin:0!important;color:#786873;font-size:13px;line-height:1.55!important;
 }
 body.mal-chat-mode .mal-section-intro,
-body.mal-chat-inbox-mode .mal-section-intro{display:none}
+body.mal-chat-inbox-mode .mal-section-intro{visibility:hidden;max-height:0;overflow:hidden;margin:0;padding:0}
 @media(min-width:700px){
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro{margin-bottom:22px;padding-bottom:16px}
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>p{font-size:14px}
@@ -2426,7 +2426,7 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-clear{flex:
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-filter-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:42px;margin-top:9px;padding:8px 11px;border:1px solid #f0e1e8;border-radius:12px;background:#fff;color:#74465a;font-size:12px}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-filter-chevron{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#fff2f7;color:#bd285f;font-size:17px}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-quick{display:flex;gap:7px;overflow-x:auto;padding:2px 0 5px;scrollbar-width:none}
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-quick::-webkit-scrollbar{display:none}
+
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-quick .pill{flex:none;min-height:35px;padding:7px 12px;font-size:11px;white-space:nowrap}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced{margin-top:9px;padding:12px;border:1px solid #f0e1e8;border-radius:14px;background:#fffafb}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .ml-search-fields{margin:0 0 11px}
