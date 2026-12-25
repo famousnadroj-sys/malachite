@@ -143,7 +143,7 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>p{
   max-width:42rem;margin:0!important;color:#786873;font-size:13px;line-height:1.55!important;
 }
 body.mal-chat-mode .mal-section-intro,
-body.mal-chat-inbox-mode .mal-section-intro{display:none}
+body.mal-chat-inbox-mode .mal-section-intro{visibility:hidden;max-height:0;overflow:hidden;margin:0;padding:0}
 @media(min-width:700px){
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro{margin-bottom:22px;padding-bottom:16px}
  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .mal-section-intro>p{font-size:14px}
@@ -2405,3 +2405,32 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-st
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:nth-child(2){grid-column:2;grid-row:1}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:nth-child(3){grid-column:3;grid-row:1}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip img:nth-child(4){grid-column:2 / span 2;grid-row:2}
+
+
+/* Découvrir — petite vitrine, exploration complète à la demande, recherche simplifiée. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;width:100%;min-width:0}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid .mal-discover-card{min-width:0;width:100%;flex:none;overflow:hidden;border:1px solid #f0e1e8;border-radius:16px;background:#fff;box-shadow:0 5px 16px rgba(54,27,42,.045);animation:none}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid .mal-discover-photo{height:clamp(132px,42vw,190px);min-height:132px;font-size:32px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid .mal-discover-info{gap:4px;padding:9px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid .mal-discover-info>b{font-size:14px;line-height:1.25}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid .mal-discover-info small{font-size:10px;line-height:1.35;min-height:27px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid .mal-discover-info>div{gap:5px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid .mal-discover-info button{min-width:0;min-height:34px;padding:6px 4px;font-size:10px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:15px 0 12px;padding:14px;border:1px solid #f0dce5;border-radius:16px;background:linear-gradient(120deg,#fff7fa,#fff)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all>div{display:grid;gap:3px;min-width:0}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all b{font-size:13px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all small{font-size:11px;line-height:1.4;color:#806b76}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all button{flex:none;min-height:39px;padding:8px 11px;font-size:11px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-box .sbar{min-height:52px;padding-inline:13px;border:1px solid #e9d8e1;border-radius:15px;box-shadow:0 5px 18px rgba(54,27,42,.045)}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-clear{flex:none;width:32px;min-width:32px;min-height:32px;padding:0;border:0!important;border-radius:50%!important;background:#f7eef2!important;color:#765766;font-size:20px;line-height:1}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-filter-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:42px;margin-top:9px;padding:8px 11px;border:1px solid #f0e1e8;border-radius:12px;background:#fff;color:#74465a;font-size:12px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-filter-chevron{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#fff2f7;color:#bd285f;font-size:17px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-quick{display:flex;gap:7px;overflow-x:auto;padding:2px 0 5px;scrollbar-width:none}
+
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-quick .pill{flex:none;min-height:35px;padding:7px 12px;font-size:11px;white-space:nowrap}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced{margin-top:9px;padding:12px;border:1px solid #f0e1e8;border-radius:14px;background:#fffafb}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .ml-search-fields{margin:0 0 11px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .fx2{gap:7px;margin:9px 0}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .fx2 select,body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-advanced .fx2 input{min-height:38px;max-width:100%;font-size:11px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .ml-search-reset{min-height:35px;padding:7px 11px;border:1px solid #ead9e1!important;background:#fff!important;color:#87546a;font-size:11px}
+@media(max-width:390px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all{align-items:stretch;flex-direction:column}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-all button{width:100%}body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid{gap:8px}}
