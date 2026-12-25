@@ -100,7 +100,7 @@ test('editorial v17 stylesheet URL and cache marker are aligned across all shell
 test('final shared UI pass keeps the bottom navigation fitted and excludes sensitive media layouts', () => {
   const marker = '/* v18 — dernière harmonisation des surfaces communes.';
   const layer = css.slice(css.lastIndexOf(marker));
-  assert.ok(layer.includes('grid-template-columns:repeat(auto-fit,minmax(0,1fr))'), 'bottom navigation must fit its available width');
+  assert.ok(layer.includes('display:flex!important') && layer.includes('flex:1 1 0!important'), 'bottom navigation items must share the available width without overflow');
   assert.ok(layer.includes('min-width:0!important'), 'navigation items must be allowed to shrink');
   assert.ok(layer.includes('prefers-reduced-motion:reduce'), 'the final pass must respect reduced motion');
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'), 'the final pass must exclude Messages modes');
