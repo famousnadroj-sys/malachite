@@ -1,0 +1,72 @@
+name: Malachite v26 isolated visual preview
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'malachite-visual-refinement-v26.css'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  visual-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout pull request code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Start isolated static server
+        run: |
+          python3 -m http.server 4173 >/tmp/malachite-preview.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:4173/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/malachite-preview.log
+          exit 1
+      - name: Capture mobile and desktop previews
+        run: |
+          mkdir -p artifacts
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const errors = [];
+            for (const v of [{name:'mobile',width:390,height:844},{name:'desktop',width:1440,height:1000}]) {
+              const page = await browser.newPage({viewport:{width:v.width,height:v.height}});
+              page.on('pageerror', e => errors.push(v.name + ': ' + e.message));
+              await page.route(/supabase\.(co|in)/, route => route.abort());
+              const css = [];
+              page.on('response', r => { if (r.url().includes('malachite-visual-refinement-v26.css')) css.push(r.status()); });
+              await page.goto('http://127.0.0.1:4173/', {waitUntil:'domcontentloaded',timeout:30000});
+              await page.waitForTimeout(2000);
+              if (!(await page.locator('link[href*="malachite-visual-refinement-v26.css"]').count()) || !css.includes(200)) errors.push(v.name + ': v26 CSS missing or failed');
+              await page.screenshot({path:'artifacts/malachite-v26-'+v.name+'.png',fullPage:true});
+              await page.close();
+            }
+            await browser.close();
+            if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
+            console.log('v26 stylesheet loaded at mobile and desktop sizes; Supabase traffic blocked.');
+          })().catch(e => { console.error(e); process.exit(1); });
+          NODE
+      - name: Publish preview screenshots as workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: malachite-v26-visual-preview
+          path: artifacts/*.png
+          if-no-files-found: warn
+          retention-days: 7
