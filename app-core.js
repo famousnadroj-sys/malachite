@@ -2153,7 +2153,7 @@ function malSearchOrLike(query,fields,value){
  var term=malSearchSafeTerm(value);if(!term)return query;
  return query.or(fields.map(function(field){return field+'.ilike.%'+term+'%'}).join(','));
 }
-function malSearchBuildQuery(cursor,phase){
+function malSearchBuildQuery(cursor,phase,pageLimit){
  if(!me||!me.id)return null;
  var uid=me.id;
  var query=sb.from('profiles').select('id,username,prenom,age,genre,ville,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').neq('id',uid);
@@ -2196,7 +2196,7 @@ function malSearchBuildQuery(cursor,phase){
   if(cursor.created_at)query=query.or('created_at.lt.'+cursor.created_at+',and(created_at.eq.'+cursor.created_at+',id.lt.'+cursor.id+'),created_at.is.null');
   else query=query.is('created_at',null).lt('id',cursor.id);
  }
- return query.order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(60);
+ return query.order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(pageLimit||60);
 }
 function malRenderSearchResults(showLoading){
  var e=$('rc');if(!e)return;
@@ -2254,8 +2254,8 @@ async function loadMoreSearchProfiles(reset){
   var fresh=[],known=Object.create(null),rounds=0;
   malSearchResults.forEach(function(p){if(p&&p.id)known[p.id]=1});
   while(rounds<3&&fresh.length<60&&malSearchPhase<=2){
-   var phase=malSearchPhase,cursor=malSearchPhaseCursors[phase];
-   var query=malSearchBuildQuery(cursor,phase);
+   var phase=malSearchPhase,cursor=malSearchPhaseCursors[phase],pageLimit=60-fresh.length;
+   var query=malSearchBuildQuery(cursor,phase,pageLimit);
    if(!query){malSearchHasMore=false;break}
    var result=await malRequestResult(query,10000,'Recherche des profils');
    if(!me||me.id!==uid||tab!=='search'||navGeneration!==malNavigationGeneration||seq!==malSearchSeq||key!==malSearchKey)return;
@@ -2265,7 +2265,7 @@ async function loadMoreSearchProfiles(reset){
    var last=incoming.length?incoming[incoming.length-1]:null;
    if(last){malSearchPhaseCursors[phase]={created_at:last.created_at,id:last.id};malSearchCursor=malSearchPhaseCursors[phase]}
    rounds++;
-   if(incoming.length<60){malSearchPhase++;if(malSearchPhase>2)malSearchHasMore=false}
+   if(incoming.length<pageLimit){malSearchPhase++;if(malSearchPhase>2)malSearchHasMore=false}
    else{malSearchHasMore=true;break}
   }
   malSearchError=false;
