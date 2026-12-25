@@ -122,6 +122,12 @@ jobs:
           mkdir -p _site/icons _site/android _site/match-preview/icons
           cp production-source/index.html production-source/*.js production-source/*.html production-source/*.css production-source/manifest.webmanifest production-source/sw.js production-source/.nojekyll _site/
           cp production-source/icons/malachite.svg _site/icons/
+          mkdir -p _site/assets/offers
+          cp production-source/assets/offers/*.svg _site/assets/offers/
+          for offer_image in free-community premium-experience calls-connected boost-visibility; do
+            test -s "_site/assets/offers/${offer_image}.svg"
+            grep -Fq "./assets/offers/${offer_image}.svg" production-source/calls.js
+          done
           cp production-source/android/latest.json _site/android/latest.json
           cp production-source/robots.txt production-source/sitemap.xml _site/
           test -f _site/index.html
