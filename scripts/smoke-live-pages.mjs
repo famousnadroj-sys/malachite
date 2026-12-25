@@ -152,7 +152,8 @@ const appCoreAsset = "app-core.js?v=20261224-message-push-dismiss-v2";
 const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
 const financeAsset = "malachite-founder-finance.js?v=20261222-push-prompt-v2";
 const html = await get("", "./" + appCoreAsset, true);
-if (!html.includes("./malachite-refinement.css?v=20261225-editorial-v20")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
+if (!html.includes("./malachite-refinement.css?v=20261225-professional-v21")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
+await get("malachite-refinement.css?v=20261225-professional-v21", "MALACHITE v21 — professional developer-portal finish");
 if (!html.includes("./" + premiumProfilesAsset)) throw new Error("Live homepage is not referencing the current premium profile viewer asset.");
 const premiumProfiles = await get(premiumProfilesAsset, "img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}");
 if (!premiumProfiles.includes("function malMakeUnavailableProfile(id,profiles)") || !premiumProfiles.includes("p=malMakeUnavailableProfile(id,profs)")) {
