@@ -2663,8 +2663,7 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button:focus-visible{
   outline-offset:2px!important;
 }
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav{
-  display:grid!important;
-  grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important;
+  display:flex!important;
   align-items:stretch;
   gap:0!important;
   padding-inline:3px!important;
@@ -2672,6 +2671,7 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav{
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav button{
   min-width:0!important;
   max-width:100%;
+  flex:1 1 0!important;
   padding-inline:2px!important;
   gap:2px!important;
   white-space:nowrap;
