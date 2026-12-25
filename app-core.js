@@ -2105,11 +2105,11 @@ function ico(k){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="no
 var Q={t:'',name:'',job:'',area:'',passion:'',city:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'};
 var malSearchFiltersOpen=false;
 var searchCursor=null,searchHasMore=false,searchLoadBusy=false,searchLoadError=false,searchLoadedUid=null,malSearchObserver=null;
-var malSearchResults=[],malSearchCursor=null,malSearchHasMore=false,malSearchBusy=false,malSearchError=false,malSearchUid=null,malSearchKey='',malSearchSeq=0,malSearchDebounce=null;
-function malResetSearchState(){searchCursor=null;searchHasMore=false;searchLoadBusy=false;searchLoadError=false;searchLoadedUid=null;malSearchSeq++;if(malSearchDebounce!==null)window.clearTimeout(malSearchDebounce);malSearchDebounce=null;malSearchResults=[];malSearchCursor=null;malSearchHasMore=false;malSearchBusy=false;malSearchError=false;malSearchUid=null;malSearchKey='';malSearchFiltersOpen=false;Q={t:'',name:'',job:'',area:'',passion:'',city:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'}}
+var malSearchResults=[],malSearchCursor=null,malSearchHasMore=false,malSearchBusy=false,malSearchError=false,malSearchUid=null,malSearchKey='',malSearchSeq=0,malSearchDebounce=null,malSearchLane=0,malSearchLaneCursors=[],malSearchLaneDone=[];
+function malResetSearchState(){searchCursor=null;searchHasMore=false;searchLoadBusy=false;searchLoadError=false;searchLoadedUid=null;malSearchSeq++;if(malSearchDebounce!==null)window.clearTimeout(malSearchDebounce);malSearchDebounce=null;malSearchResults=[];malSearchCursor=null;malSearchHasMore=false;malSearchBusy=false;malSearchError=false;malSearchUid=null;malSearchKey='';malSearchFiltersOpen=false;malSearchLane=0;malSearchLaneCursors=[];malSearchLaneDone=[];Q={t:'',name:'',job:'',area:'',passion:'',city:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'}}
 function nz(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function qp(l,o,fn){return '<button class="pill'+(o?' on':'')+'" onclick="'+fn+'">'+l+'</button>'}
-function search(){return '<section class="ml-search-intro"><span class="ml-auth-kicker">MALACHITE · COMMUNAUTÉ</span><h2>Qui aimerais-tu découvrir ?</h2><p>Recherche simplement par prénom, ville, commune, métier ou passion. Les résultats arrivent au fur et à mesure.</p></section><div class="ml-search-box"><div class="sbar"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="qt" placeholder="Nom, ville, commune, métier, passion…" value="'+esc(Q.t)+'" oninput="Q.t=this.value;res()" autocomplete="off" aria-label="Rechercher dans tous les profils"><button type="button" class="ml-search-clear" onclick="malClearSearchTerm()" aria-label="Effacer la recherche">×</button></div><button type="button" id="malSearchFiltersToggle" class="ml-search-filter-toggle" onclick="malToggleSearchFilters()" aria-expanded="'+(malSearchFiltersOpen?'true':'false')+'"><span>Affiner la recherche</span><span class="ml-search-filter-chevron" aria-hidden="true">'+(malSearchFiltersOpen?'−':'+')+'</span></button></div><div id="fq"></div><div id="rc" class="list ml-results-grid"></div>'}
+function search(){return '<section class="ml-search-intro"><span class="ml-auth-kicker">MALACHITE · COMMUNAUTÉ</span><h2>Qui aimerais-tu découvrir ?</h2><p>Les membres de ta commune apparaissent d’abord, puis ceux de ta ville. Toute la communauté reste accessible.</p></section><div class="ml-search-box"><div class="sbar"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="qt" placeholder="Nom, ville, commune, métier, passion…" value="'+esc(Q.t)+'" oninput="Q.t=this.value;res()" autocomplete="off" aria-label="Rechercher dans tous les profils"><button type="button" class="ml-search-clear" onclick="malClearSearchTerm()" aria-label="Effacer la recherche">×</button></div><button type="button" id="malSearchFiltersToggle" class="ml-search-filter-toggle" onclick="malToggleSearchFilters()" aria-expanded="'+(malSearchFiltersOpen?'true':'false')+'"><span>Affiner la recherche</span><span class="ml-search-filter-chevron" aria-hidden="true">'+(malSearchFiltersOpen?'−':'+')+'</span></button></div><div id="fq"></div><div id="rc" class="list ml-results-grid"></div>'}
 function malClearSearchTerm(){Q.t='';var input=$('qt');if(input){input.value='';input.focus()}res()}
 function malToggleSearchFilters(){malSearchFiltersOpen=!malSearchFiltersOpen;var panel=$('malSearchAdvanced'),toggle=$('malSearchFiltersToggle');if(panel)panel.hidden=!malSearchFiltersOpen;if(toggle){toggle.setAttribute('aria-expanded',malSearchFiltersOpen?'true':'false');var mark=toggle.querySelector('.ml-search-filter-chevron');if(mark)mark.textContent=malSearchFiltersOpen?'−':'+'}}
 function malClearQuickFilters(){Q.g='';Q.on=false;Q.ph=false;Q.ver=false;fqr();res()}
@@ -2130,7 +2130,13 @@ function malSearchOrLike(query,fields,value){
  var term=malSearchSafeTerm(value);if(!term)return query;
  return query.or(fields.map(function(field){return field+'.ilike.%'+term+'%'}).join(','));
 }
-function malSearchBuildQuery(cursor){
+function malSearchPriorityLanes(){
+ var city=String(mine&&mine.ville||'').trim(),commune=String(mine&&mine.commune||'').trim();
+ if(!city||Q.city||Q.area||Q.c)return [];
+ if(!commune)return [{kind:'city',city:city},{kind:'other-city',city:city},{kind:'unknown-city',city:city}];
+ return [{kind:'commune',city:city,commune:commune},{kind:'other-commune',city:city,commune:commune},{kind:'unknown-commune',city:city},{kind:'other-city',city:city},{kind:'unknown-city',city:city}];
+}
+function malSearchBuildQuery(cursor,lane,lanes){
  if(!me||!me.id)return null;
  var uid=me.id;
  var query=sb.from('profiles').select('id,username,prenom,age,genre,ville,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').neq('id',uid);
@@ -2162,6 +2168,17 @@ function malSearchBuildQuery(cursor){
   var verifiedIds=Object.keys(st||{}).filter(function(id){return !!(st[id]&&st[id].verified_active)});
   if(!verifiedIds.length)return null;
   query=query.in('id',verifiedIds);
+ }
+ if(lanes&&lanes.length){
+  var priorityLane=lanes[lane];
+  if(priorityLane){
+   if(priorityLane.kind==='commune')query=query.ilike('ville',priorityLane.city).ilike('commune',priorityLane.commune);
+   else if(priorityLane.kind==='other-commune')query=query.ilike('ville',priorityLane.city).not('commune','ilike',priorityLane.commune);
+   else if(priorityLane.kind==='unknown-commune')query=query.ilike('ville',priorityLane.city).is('commune',null);
+   else if(priorityLane.kind==='other-city')query=query.not('ville','ilike',priorityLane.city);
+   else if(priorityLane.kind==='unknown-city')query=query.is('ville',null);
+   else if(priorityLane.kind==='city')query=query.ilike('ville',priorityLane.city);
+  }
  }
  if(cursor){
   if(cursor.created_at)query=query.or('created_at.lt.'+cursor.created_at+',and(created_at.eq.'+cursor.created_at+',id.lt.'+cursor.id+'),created_at.is.null');
@@ -2198,7 +2215,7 @@ function res(){
  if(key!==malSearchKey){
   malSearchKey=key;malSearchSeq++;
   if(malSearchDebounce!==null)window.clearTimeout(malSearchDebounce);
-  malSearchDebounce=null;malSearchResults=[];malSearchCursor=null;malSearchHasMore=false;malSearchError=false;malSearchBusy=false;malSearchUid=me&&me.id||null;
+  malSearchDebounce=null;malSearchResults=[];malSearchCursor=null;malSearchHasMore=false;malSearchError=false;malSearchBusy=false;malSearchUid=me&&me.id||null;malSearchLane=0;malSearchLaneCursors=[];malSearchLaneDone=[];
   malRenderSearchResults(true);
   var seq=malSearchSeq,navGeneration=malNavigationGeneration;
   malSearchDebounce=window.setTimeout(function(){
@@ -2212,7 +2229,7 @@ function res(){
 async function loadMoreSearchProfiles(reset){
  if(reset){
   if(malSearchBusy)return;
-  malSearchCursor=null;malSearchHasMore=true;malSearchError=false;
+  malSearchCursor=null;malSearchLane=0;malSearchLaneCursors=[];malSearchLaneDone=[];malSearchHasMore=true;malSearchError=false;
  }else if(malSearchBusy||!malSearchHasMore||!malSearchUid)return;
  if(!me||me.id!==malSearchUid||tab!=='search')return;
  var uid=me.id,key=malSearchKey,seq=malSearchSeq,navGeneration=malNavigationGeneration;
@@ -2220,17 +2237,26 @@ async function loadMoreSearchProfiles(reset){
  try{
   if(Q.ver&&malDiscoveryExtrasReadyFor!==uid)await malLoadDiscoveryExtras(uid);
   if(!me||me.id!==uid||tab!=='search'||navGeneration!==malNavigationGeneration||seq!==malSearchSeq||key!==malSearchKey)return;
-  var query=malSearchBuildQuery(malSearchCursor);
-  if(!query){malSearchHasMore=false;malSearchCursor=null;return}
-  var result=await malRequestResult(query,10000,'Recherche des profils');
-  if(!me||me.id!==uid||tab!=='search'||navGeneration!==malNavigationGeneration||seq!==malSearchSeq||key!==malSearchKey)return;
-  if(result.error)throw result.error;
-  var incoming=Array.isArray(result.data)?result.data:[],known=Object.create(null),fresh=[];
-  malSearchResults.forEach(function(p){if(p&&p.id)known[p.id]=1});
-  incoming.forEach(function(p){if(!p||!p.id||known[p.id])return;known[p.id]=1;malSearchResults.push(p);fresh.push(p)});
-  var last=incoming.length?incoming[incoming.length-1]:null;
-  if(last)malSearchCursor={created_at:last.created_at,id:last.id};
-  malSearchHasMore=incoming.length===60;malSearchError=false;
+  var lanes=malSearchPriorityLanes(),laneCount=lanes.length||1,lane=malSearchLane,incoming=[],fresh=[],last=null;
+  while(lane<laneCount){
+   var laneCursor=lanes.length?(malSearchLaneCursors[lane]||null):malSearchCursor;
+   var query=malSearchBuildQuery(laneCursor,lane,lanes);
+   if(!query){malSearchHasMore=false;malSearchCursor=null;break}
+   var result=await malRequestResult(query,10000,'Recherche des profils');
+   if(!me||me.id!==uid||tab!=='search'||navGeneration!==malNavigationGeneration||seq!==malSearchSeq||key!==malSearchKey)return;
+   if(result.error)throw result.error;
+   incoming=Array.isArray(result.data)?result.data:[];
+   last=incoming.length?incoming[incoming.length-1]:null;
+   if(last){var nextCursor={created_at:last.created_at,id:last.id};if(lanes.length)malSearchLaneCursors[lane]=nextCursor;else malSearchCursor=nextCursor}
+   var known=Object.create(null);malSearchResults.forEach(function(p){if(p&&p.id)known[p.id]=1});
+   incoming.forEach(function(p){if(!p||!p.id||known[p.id])return;known[p.id]=1;malSearchResults.push(p);fresh.push(p)});
+   if(incoming.length<60){if(lanes.length)malSearchLaneDone[lane]=true;lane++;}else break;
+   if(incoming.length)break;
+  }
+  malSearchLane=lane;
+  malSearchHasMore=lane<laneCount||(incoming.length===60);
+  if(!lanes.length&&incoming.length<60)malSearchHasMore=false;
+  malSearchError=false;
   if(fresh.length)await resolveProfilePhotosBatch(fresh);
  }catch(error){
   if(me&&me.id===uid&&tab==='search'&&navGeneration===malNavigationGeneration&&seq===malSearchSeq){malSearchError=true;console.warn('Recherche serveur interrompue',error)}
