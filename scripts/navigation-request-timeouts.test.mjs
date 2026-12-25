@@ -71,7 +71,7 @@ test('Match compatibility data renders without waiting for optional discovery ex
 
 test('Search filters and paginates the full public profile set on Supabase', () => {
   const queryStart = source.indexOf('function malSearchBuildQuery(cursor){');
-  const queryEnd = source.indexOf('\\nfunction malRenderSearchResults', queryStart);
+  const queryEnd = source.indexOf('\nfunction malRenderSearchResults', queryStart);
   assert.ok(queryStart >= 0 && queryEnd > queryStart);
   const query = source.slice(queryStart, queryEnd);
   for (const marker of [
@@ -86,7 +86,7 @@ test('Search filters and paginates the full public profile set on Supabase', () 
   assert.match(query, /created_at\.lt\./);
   assert.match(query, /created_at\.is\.null/);
   const loaderStart = source.indexOf('async function loadMoreSearchProfiles(reset){');
-  const loaderEnd = source.indexOf('\\nfunction row(p)', loaderStart);
+  const loaderEnd = source.indexOf('\nfunction row(p)', loaderStart);
   assert.ok(loaderStart >= 0 && loaderEnd > loaderStart);
   const loader = source.slice(loaderStart, loaderEnd);
   for (const marker of [
