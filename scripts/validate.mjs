@@ -1355,7 +1355,7 @@ const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8')
 if (!coreSource.includes('function malInitDiscoverPhotoAuto()') ||
     !coreSource.includes('requestAnimationFrame(step)') ||
     !html.includes('overflow-x:auto!important') ||
-    !html.includes('flex-basis:38%!important') ||
+    !html.includes('calc((100% - 24px)/4)') || !html.includes('object-fit:cover!important') ||
     refinementStylesheet.includes('grid-template-columns:1.2fr 1fr 1fr')) {
   throw new Error('Discover illustrations must retain the original horizontal ribbon and automatic seamless scrolling, not a fixed mosaic.');
 }
