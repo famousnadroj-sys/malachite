@@ -141,7 +141,7 @@ test('full-community search paginates through commune, city, then other location
   const end = core.indexOf('\nfunction malRenderSearchResults', start);
   assert.ok(start >= 0 && end > start, 'locality-aware search query builder must exist');
   const query = core.slice(start, end);
-  assert.match(query, /phase===0\)query=query\.eq\('ville',ownCity\)\.eq\('commune',ownCommune\)/);
+  assert.match(query, /phase===0\)\{query=query\.eq\('ville',ownCity\);if\(ownCommune\)query=query\.eq\('commune',ownCommune\)\}/);
   assert.match(query, /phase===1\)query=query\.eq\('ville',ownCity\)\.or\('commune\.neq\.'/);
   assert.match(query, /phase===2\)query=query\.or\('ville\.neq\.'/);
   const loaderStart = core.indexOf('async function loadMoreSearchProfiles(reset){');
@@ -149,6 +149,6 @@ test('full-community search paginates through commune, city, then other location
   const loader = core.slice(loaderStart, loaderEnd);
   assert.match(loader, /while\(rounds<3&&fresh\.length<60&&malSearchPhase<=2\)/);\n  assert.match(loader, /pageLimit=60-fresh\.length/);\n  assert.match(loader, /incoming\.length<pageLimit/);
   assert.match(loader, /malSearchPhaseCursors\[phase\]/);
-  assert.match(loader, /malSearchPhase\+\+/);
+  assert.match(loader, /malSearchPhase\+\+/);\n  assert.match(loader, /phase===1&&!malSearchSafeTerm\(mine&&mine\.commune\)/);
   assert.match(loader, /malSearchHasMore=false/);
 });
