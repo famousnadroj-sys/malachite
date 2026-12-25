@@ -592,6 +592,7 @@ async function loadInternal(force){
   if(seq!==loadSeq||!me||me.id!==uid)return;
   if(created){mine=created.profile;priv=created.privateData;profs.push(mine)}
  }
+ if(mine)Promise.resolve().then(function(){return malLoadLocalDiscoverPreview(uid)}).catch(function(error){console.warn('Actualisation des profils proches',error)});
  if(q.error){msg='Impossible de charger tes informations privées : '+q.error.message;if(!preserveCachedProfiles)priv={};privLoadFailed=true}else{priv=q.data||{};privLoadFailed=false}if(typeof created!=='undefined'&&created)priv=created.privateData;
  if(mine){
   mine.prefs=priv.prefs||{};
@@ -759,6 +760,32 @@ function malDiscoverOrderedProfiles(){
   return String(b.created_at||'').localeCompare(String(a.created_at||''));
  });
  return rows;
+}
+var malLocalPreviewPromise=null,malLocalPreviewUid=null;
+function malLoadLocalDiscoverPreview(uid){
+ if(!uid||!me||me.id!==uid||!mine||!String(mine.ville||'').trim())return Promise.resolve();
+ if(malLocalPreviewPromise&&malLocalPreviewUid===uid)return malLocalPreviewPromise;
+ var city=String(mine.ville||'').trim(),commune=String(mine.commune||'').trim(),columns='id,username,prenom,age,genre,ville,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private';
+ var task=(async function(){
+  var rows=[],known=Object.create(null);
+  async function collect(query,label){
+   var result=await malRequestResult(query,8000,label);
+   if(result.error)throw result.error;
+   (Array.isArray(result.data)?result.data:[]).forEach(function(p){if(!p||!p.id||p.id===uid||known[p.id])return;known[p.id]=1;rows.push(p)});
+  }
+  try{
+   if(commune){await collect(sb.from('profiles').select(columns).eq('ville',city).eq('commune',commune).neq('id',uid).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(12),'Profils de ta commune');}
+   if(rows.length<6){await collect(sb.from('profiles').select(columns).eq('ville',city).neq('id',uid).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(18),'Profils de ta ville');}
+   if(rows.length<6){await collect(sb.from('profiles').select(columns).neq('id',uid).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(36),'Autres profils de la communauté');}
+   if(!me||me.id!==uid||!rows.length)return;
+   var merged=rows.concat(profs.filter(function(p){return p&&p.id!==uid&&!known[p.id]}));
+   profs=(mine?[mine]:[]).concat(merged);
+   if(tab==='home')draw(true);
+   resolveProfilePhotosBatch(rows).catch(function(error){console.warn('Photos des profils locaux non actualisées',error)});
+  }catch(error){console.warn('Classement local de Découvrir indisponible, conservation de la liste actuelle',error)}
+ })();
+ malLocalPreviewUid=uid;malLocalPreviewPromise=task;
+ return task.finally(function(){if(malLocalPreviewPromise===task){malLocalPreviewPromise=null;malLocalPreviewUid=null}});
 }
 function malDiscoverShowMore(){
  malDiscoverVisibleCount+=24;
