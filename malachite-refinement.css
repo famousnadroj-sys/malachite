@@ -1970,3 +1970,26 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) .wrap .price{
   transition:none!important;animation:none!important;
  }
 }
+
+
+/* MALACHITE — typographic alignment pass.
+   Harmonise text rhythm and alignment without touching chat, inbox, stories or app logic. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v{ text-align:left; }
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(h1,h2,h3,h4,h5,h6){
+ max-width:100%;margin-inline:0;text-align:left;text-wrap:balance;overflow-wrap:anywhere;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(p,.sub,.note,.rs,.aff,.description,.help-text,.empty-state){
+ max-width:68ch;margin-inline:0;text-align:left;line-height:1.62;text-wrap:pretty;overflow-wrap:anywhere;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.card,.box,.plan,.wall,.meter,.mal-offer-card,.mal-settings-group,.mal-privacy-box,.mal-blocked-panel,.mal-notification-item,.mal-invite-row){text-align:left}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(label,legend){text-align:left;line-height:1.4}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(input,select,textarea){text-align:left}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.list,.g2){align-items:stretch}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-section-intro,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-section-intro>p{text-align:left!important}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.mal-offer-card h2,.mal-offer-card h3,.mal-offer-card p){text-align:left}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(.center,.text-center,.ta-center,[data-text-align="center"]){text-align:center}
+@media(max-width:600px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(h1,h2,h3){overflow-wrap:normal;hyphens:auto}
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v :is(p,.sub,.note,.rs,.aff){line-height:1.58}
+}
