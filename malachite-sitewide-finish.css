@@ -1,0 +1,38 @@
+/* MALACHITE — full-platform visual finish v21. Presentation-only. */
+:root{--mal-site-ink:#30232b;--mal-site-muted:#796b73;--mal-site-line:#eee2e8;--mal-site-rose:#bd3569;--mal-site-shadow:0 6px 20px rgba(48,30,40,.045);--mal-site-shadow-hover:0 10px 26px rgba(48,30,40,.075)}
+html{scroll-behavior:smooth}body{color:var(--mal-site-ink)}body main#v{isolation:isolate}
+body main#v :is(h1,h2,h3,h4,.section-head,.section-title,.block-title){color:var(--mal-site-ink);letter-spacing:-.025em;text-wrap:balance}
+body main#v :is(p,.sub,.note,.muted,.hint){color:var(--mal-site-muted)}
+body main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card,.wall,.ml-search-advanced){border-color:var(--mal-site-line);box-shadow:var(--mal-site-shadow)}
+body main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card){transition:border-color .18s ease,box-shadow .18s ease}
+@media(hover:hover){body main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card):hover{border-color:#e4cbd6;box-shadow:var(--mal-site-shadow-hover)}}
+body main#v :is(input,select,textarea){min-width:0;max-width:100%;border-color:#e6d9e0;border-radius:12px;color:var(--mal-site-ink);accent-color:var(--mal-site-rose)}
+body main#v :is(input,select,textarea):focus-visible{outline:0;border-color:#cc7898;box-shadow:0 0 0 3px rgba(189,53,105,.12)}
+body main#v :is(button,.btn,a[role="button"]){-webkit-tap-highlight-color:transparent;line-height:1.35}
+body main#v :is(button,.btn,a[role="button"]):focus-visible,body nav#nav :is(button,a):focus-visible{outline:3px solid rgba(189,53,105,.22);outline-offset:3px}
+body header{border-bottom:1px solid var(--mal-site-line)}
+body nav#nav{background:rgba(255,255,255,.97);border-top:1px solid var(--mal-site-line);box-shadow:0 -4px 18px rgba(48,30,40,.045);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+body nav#nav button{min-width:0}body nav#nav button.on{color:var(--mal-site-rose)}body nav#nav button.on span{transform:translateY(-1px)}
+/* Découvrir: keep original photo frames, crop, carousel and autoplay unchanged. */
+body main#v :is(.mal-discover-all,.ml-search-advanced){border-color:var(--mal-site-line)}
+/* Stories: polish real controls without changing stage dimensions or media. */
+body main#v .mal-story-item{border-color:#eadde4}
+body main#v .mal-story-ring{box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(189,53,105,.28)}
+body main#v :is(.mal-story-add,.mal-story-add-button,.mal-story-modal,.mal-story-dialog){border-color:#eadde4}
+body main#v :is(.mal-story-actions,.mal-story-creator-tools){gap:9px}
+body main#v :is(.mal-story-action,.mal-story-primary,.mal-story-secondary){border-radius:12px}
+body main#v .mal-story-primary{box-shadow:0 4px 12px rgba(189,53,105,.14)}
+/* Inbox: no changes to its tested scrolling or layout geometry. */
+body.mal-chat-inbox-mode .mal-chat-list-page{gap:13px!important}
+body.mal-chat-inbox-mode .mal-chat-list-filter{border-color:#eadde4!important;background:#faf6f8!important;color:#65515b!important}
+body.mal-chat-inbox-mode .mal-chat-list-filter.active{border-color:#b9d9c5!important;background:#edf8f1!important;color:#216c43!important}
+body.mal-chat-inbox-mode .mal-chat-push-prompt{border-color:#efdee6!important;background:#fff8fb!important}
+body.mal-chat-inbox-mode .mal-chat-conversations .conv{border-color:#eee2e8!important;border-radius:16px!important;box-shadow:0 3px 12px rgba(48,30,40,.035)!important}
+body.mal-chat-mode .chtop{border-bottom-color:#eee2e8!important;box-shadow:0 3px 12px rgba(48,30,40,.035)}
+body.mal-chat-mode .chat .m{box-shadow:0 2px 8px rgba(48,30,40,.055)}
+body.mal-chat-mode .chat .m.in{border:1px solid #eee5e9}
+body.mal-chat-mode .sendbar{border-top-color:#eee2e8!important;box-shadow:0 -4px 16px rgba(48,30,40,.045)}
+body.mal-chat-mode .sendbar .send input{border-radius:999px}
+body main#v :is(.mal-match-experience,.mal-connection-guide,.offer-card,.settings-card){border-color:var(--mal-site-line)}
+@media(max-width:600px){body main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card){min-width:0}body nav#nav button{overflow:hidden;text-overflow:ellipsis}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
