@@ -165,4 +165,5 @@ test('locality remains the primary order when optional online or newest sorting 
   const renderer = core.slice(start, end);
   assert.ok(renderer.indexOf('var rank=localRank(a)-localRank(b);if(rank)return rank;') < renderer.indexOf("if(Q.sort==='on')"));
   assert.ok(renderer.indexOf('if(Q.sort===\'new\')') > renderer.indexOf('var rank=localRank(a)-localRank(b);if(rank)return rank;'));
+  assert.match(renderer, /proximityEnabled=!!\(myCity&&!Q\.city&&!Q\.area&&!Q\.c\)/);
 });
