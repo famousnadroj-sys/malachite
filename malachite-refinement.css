@@ -3143,7 +3143,7 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-st
   scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
   padding:15px 1px 10px;scrollbar-width:none;
 }
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip::-webkit-scrollbar{display:none}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip::-webkit-scrollbar{width:0;height:0;background:transparent}
 body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-item{
   position:relative;display:block;flex:0 0 29%;min-width:112px;height:clamp(126px,30vw,166px);
   padding:0;border:0;border-radius:16px;overflow:hidden;background:#f5e8ed;
