@@ -188,3 +188,5 @@ body nav#nav :is(button,a):focus-visible{outline:2px solid rgba(189,53,105,.42)!
  body.mal-chat-inbox-mode main#v *,
  body.mal-chat-mode main#v *{transition:none!important;animation:none!important}
 }
+
+/* v26 isolated preview validation trigger */
