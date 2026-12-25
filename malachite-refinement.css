@@ -2260,3 +2260,25 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-info{
 @media(prefers-reduced-motion:reduce){
   body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo>.mal-discover-cover{transform:none!important}
 }
+
+
+/* Découvrir — afficher chaque photo intégralement, sans recadrage ni perte d'information. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo{
+  height:clamp(280px,88vw,340px)!important;min-height:280px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  overflow:hidden!important;
+  background:radial-gradient(ellipse at 50% 38%,#fff 0%,#f5edf1 58%,#eadde5 100%)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo>.mal-discover-cover{
+  position:relative!important;inset:auto!important;display:block!important;
+  width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;object-position:center center!important;transform:none!important;
+  filter:drop-shadow(0 3px 9px rgba(43,25,35,.12))!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo:after{
+  inset:auto 0 0!important;height:22%!important;
+  background:linear-gradient(180deg,transparent,rgba(31,15,24,.12))!important;pointer-events:none!important;
+}
+@media(min-width:760px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo{height:320px!important;min-height:320px!important}}
+@media(max-width:420px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo{height:clamp(280px,88vw,340px)!important;min-height:280px!important}}
+@media(max-width:340px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo{height:280px!important;min-height:280px!important}}

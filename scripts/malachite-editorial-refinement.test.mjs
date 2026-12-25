@@ -32,7 +32,7 @@ test('editorial v14 refines real member surfaces without touching Messages geome
 });
 
 test('editorial v14 stylesheet URL is aligned in page shell and both service-worker caches', () => {
-  const key = './malachite-refinement.css?v=20261225-discover-photos-prominent-v1';
+  const key = './malachite-refinement.css?v=20261225-discover-full-photo-v1';
   assert.ok(html.includes(key), 'homepage must request the current v22 stylesheet');
   assert.equal(worker.split(key).length - 1, 2, 'service worker must cache the active refinement stylesheet');
 });
@@ -58,7 +58,7 @@ test('editorial v15 refines account identity, privacy, preferences and profile e
 });
 
 test('editorial v15 asset URL and release cache marker are aligned', () => {
-  const key = './malachite-refinement.css?v=20261225-discover-photos-prominent-v1';
+  const key = './malachite-refinement.css?v=20261225-discover-full-photo-v1';
   assert.ok(html.includes(key), 'homepage must request the current v22 stylesheet');
   assert.equal(worker.split(key).length - 1, 2, 'service worker must cache the active refinement stylesheet');
   assert.ok(/const CACHE = "malachite-static-v\d+";/.test(worker), 'service worker cache marker must be v354');
@@ -90,7 +90,7 @@ test('editorial v17 refines offers, notifications, settings and admin while pres
 });
 
 test('editorial v17 stylesheet URL and cache marker are aligned across all shells', () => {
-  const key = './malachite-refinement.css?v=20261225-discover-photos-prominent-v1';
+  const key = './malachite-refinement.css?v=20261225-discover-full-photo-v1';
   assert.ok(html.includes(key), 'homepage must request the current v22 stylesheet');
   assert.equal(worker.split(key).length - 1, 2, 'service worker must cache the active refinement stylesheet');
   assert.ok(/const CACHE = "malachite-static-v\d+";/.test(worker), 'service worker cache marker must be v356');
