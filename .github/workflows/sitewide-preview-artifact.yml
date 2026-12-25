@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site/sitewide-preview/icons
-          cp candidate-source/index.html candidate-source/*.js candidate-source/*.html candidate-source/*.css candidate-source/manifest.webmanifest candidate-source/sw.js candidate-source/.nojekyll _site/sitewide-preview/
+          cp candidate-source/*.js candidate-source/*.html candidate-source/*.css candidate-source/manifest.webmanifest candidate-source/sw.js candidate-source/.nojekyll _site/sitewide-preview/
           cp candidate-source/icons/malachite.svg _site/sitewide-preview/icons/
           if [ -d candidate-source/assets ]; then cp -R candidate-source/assets _site/sitewide-preview/; fi
           if [ -d candidate-source/android ]; then cp -R candidate-source/android _site/sitewide-preview/; fi
@@ -99,7 +99,7 @@ jobs:
           grep -Fq 'MALACHITE · PRÉVISUALISATION PRIVÉE' _site/sitewide-preview/index.html
           grep -Fq 'noindex,nofollow' _site/sitewide-preview/index.html
           grep -Fq 'sbawknyxcjslvhknomkd.supabase.co' _site/sitewide-preview/app-core.js
-          grep -Fq 'malachite-refinement.css?v=20261225-sitewide-harmony-v1' _site/sitewide-preview/index.html
+          grep -Fq 'malachite-refinement.css?v=20261225-sitewide-harmony-v2' _site/sitewide-preview/index.html
           if grep -R -E 'tscsmemsvgacqioncash|sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0' _site/sitewide-preview; then
             echo "Production Supabase configuration found in staging artifact."
             exit 1
