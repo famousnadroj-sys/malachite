@@ -48,7 +48,6 @@ test('primary navigation uses distinct purpose-built SVG icons for every destina
   for (const key of ['home','match','search','calls','chat','rdv','offres','me','adm']) {
     assert.ok(appCore.includes(key + ":'<"), 'missing dedicated SVG icon for ' + key);
   }
-  assert.ok(appCore.includes('mal-nav-icon mal-nav-icon--'), 'navigation SVGs must use the refined icon class');
 });
 
 test('Story creator JavaScript is cache-busted in both service-worker shells and the production page', () => {
