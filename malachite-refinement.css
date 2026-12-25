@@ -2282,3 +2282,20 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo:af
 @media(min-width:760px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo{height:320px!important;min-height:320px!important}}
 @media(max-width:420px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo{height:clamp(280px,88vw,340px)!important;min-height:280px!important}}
 @media(max-width:340px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo{height:280px!important;min-height:280px!important}}
+
+
+/* Découvrir — photos plein cadre, sans bandes vides et avec un ratio uniforme. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo{
+  display:block!important;width:100%!important;height:auto!important;min-height:0!important;
+  aspect-ratio: .92 / 1!important;overflow:hidden!important;background:#eadde5!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo>.mal-discover-cover{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;object-position:50% 38%!important;transform:none!important;
+  filter:saturate(1.045) contrast(1.025)!important;
+}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo:after{
+  inset:64% 0 0!important;height:auto!important;
+  background:linear-gradient(180deg,transparent,rgba(31,15,24,.18))!important;
+}
