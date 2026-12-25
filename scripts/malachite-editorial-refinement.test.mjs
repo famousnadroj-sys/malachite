@@ -95,3 +95,14 @@ test('editorial v17 stylesheet URL and cache marker are aligned across all shell
   assert.equal(worker.split(key).length - 1, 2, 'service worker must cache the active refinement stylesheet');
   assert.ok(/const CACHE = "malachite-static-v\d+";/.test(worker), 'service worker cache marker must be v389');
 });
+
+
+test('final shared UI pass keeps the bottom navigation fitted and excludes sensitive media layouts', () => {
+  const marker = '/* v18 — dernière harmonisation des surfaces communes.';
+  const layer = css.slice(css.lastIndexOf(marker));
+  assert.ok(layer.includes('grid-template-columns:repeat(auto-fit,minmax(0,1fr))'), 'bottom navigation must fit its available width');
+  assert.ok(layer.includes('min-width:0!important'), 'navigation items must be allowed to shrink');
+  assert.ok(layer.includes('prefers-reduced-motion:reduce'), 'the final pass must respect reduced motion');
+  assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'), 'the final pass must exclude Messages modes');
+  assert.ok(!layer.includes('.mal-story-viewer') && !layer.includes('.mal-discover-photo'), 'the final pass must not alter Stories or Discover photo frames');
+});
