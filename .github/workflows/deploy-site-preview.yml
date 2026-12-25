@@ -1,0 +1,141 @@
+name: MALACHITE isolated site-wide visual preview
+on:
+  push:
+    branches:
+      - refine/sitewide-visual-harmony-v1
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: malachite-controlled-pages
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout unchanged production baseline
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-source
+      - name: Checkout PR candidate
+        uses: actions/checkout@v4
+        with:
+          ref: refine/sitewide-visual-harmony-v1
+          path: candidate-source
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate candidate
+        working-directory: candidate-source
+        run: node scripts/validate.mjs
+      - name: Build unchanged root and isolated candidate preview
+        env:
+          PROD_SUPABASE_REF: tscsmemsvgacqioncash
+          STAGING_SUPABASE_REF: sbawknyxcjslvhknomkd
+          PROD_PUBLISHABLE_KEY: sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0
+          STAGING_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
+        run: |
+          set -euo pipefail
+          mkdir -p _site/icons _site/site-preview/icons
+          cp production-source/index.html production-source/*.js production-source/*.html production-source/*.css production-source/manifest.webmanifest production-source/sw.js production-source/.nojekyll _site/
+          cp production-source/icons/malachite.svg _site/icons/
+          cp production-source/robots.txt production-source/sitemap.xml _site/
+          cp candidate-source/index.html candidate-source/*.js candidate-source/*.html candidate-source/*.css candidate-source/manifest.webmanifest candidate-source/sw.js candidate-source/.nojekyll _site/site-preview/
+          cp candidate-source/icons/malachite.svg _site/site-preview/icons/
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          root = Path("_site/site-preview")
+          replacements = {
+              os.environ["PROD_SUPABASE_REF"]: os.environ["STAGING_SUPABASE_REF"],
+              os.environ["PROD_PUBLISHABLE_KEY"]: os.environ["STAGING_PUBLISHABLE_KEY"],
+          }
+          counts = {old: 0 for old in replacements}
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for old, new in replacements.items():
+                  counts[old] += content.count(old)
+                  content = content.replace(old, new)
+              path.write_text(content, encoding="utf-8")
+          if not all(counts.values()):
+              raise SystemExit("Preview build refused: production Supabase configuration was not fully replaced.")
+          for path in root.rglob("*"):
+              if path.is_file():
+                  try:
+                      content = path.read_text(encoding="utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  if any(old in content for old in replacements):
+                      raise SystemExit(f"Production Supabase configuration remains in preview: {path}")
+          html_path = root / "index.html"
+          html = html_path.read_text(encoding="utf-8")
+          robots = '<meta name="robots" content="noindex,nofollow">'
+          pattern = r'<meta\\s+name=["\\']robots["\\'][^>]*>'
+          if re.search(pattern, html, flags=re.I):
+              html = re.sub(pattern, robots, html, count=1, flags=re.I)
+          else:
+              html = html.replace("</head>", robots + "</head>", 1)
+          banner = '<div id="mal-staging-banner" role="status">MALACHITE · PRÉVISUALISATION ISOLÉE · DONNÉES DE TEST UNIQUEMENT</div>'
+          style = '<style>#mal-staging-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:8px 12px;font:700 12px system-ui;letter-spacing:.03em}</style>'
+          if 'id="mal-staging-banner"' not in html:
+              html = html.replace("</head>", style + "</head>", 1)
+              html, n = re.subn(r"(<body\\b[^>]*>)", lambda m: m.group(1) + banner, html, count=1, flags=re.I)
+              if n != 1:
+                  raise SystemExit("Preview banner could not be inserted.")
+          if 'name="robots" content="noindex,nofollow"' not in html:
+              raise SystemExit("Preview must remain noindex.")
+          html_path.write_text(html, encoding="utf-8")
+          PY
+          test -f _site/index.html
+          test -f _site/site-preview/index.html
+          grep -Fq 'MALACHITE · PRÉVISUALISATION ISOLÉE' _site/site-preview/index.html
+          grep -Fq 'sbawknyxcjslvhknomkd.supabase.co' _site/site-preview/app-core.js
+          if grep -R -E 'tscsmemsvgacqioncash|sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0' _site/site-preview; then
+            echo "Production Supabase configuration found in preview."
+            exit 1
+          fi
+          echo "Production root is copied unchanged; candidate is isolated under /site-preview with staging Supabase."
+      - name: Verify production baseline has not moved
+        working-directory: production-source
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)"
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: malachite-site-preview-${{ github.run_id }}
+          path: _site
+      - name: Deploy isolated preview and unchanged root
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: malachite-site-preview-${{ github.run_id }}
+      - name: Verify deployed preview
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          URL="${PAGE_URL%/}/site-preview/"
+          for attempt in {1..15}; do
+            if curl -fsS "$URL" -o /tmp/malachite-preview.html; then break; fi
+            sleep 4
+          done
+          grep -Fq 'MALACHITE · PRÉVISUALISATION ISOLÉE' /tmp/malachite-preview.html
+          grep -Fq 'noindex,nofollow' /tmp/malachite-preview.html
+          curl -fsS "${URL}malachite-refinement.css?v=20261225-sitewide-harmony-v2" | grep -Fq 'site-wide visual harmony'
+          curl -fsS "${URL}app-core.js?v=20261225-discover-ribbon-smooth-v1" >/dev/null
+          echo "Isolated preview verified: $URL" >> "$GITHUB_STEP_SUMMARY"
