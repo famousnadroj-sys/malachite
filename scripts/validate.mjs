@@ -1356,7 +1356,7 @@ if (!coreSource.includes('function malInitDiscoverPhotoAuto()') ||
     !coreSource.includes('requestAnimationFrame(step)') ||
     !coreSource.includes('strip.scrollLeft+=delta*0.032') ||
     !coreSource.includes('if(strip.scrollLeft>=loopWidth)strip.scrollLeft-=loopWidth') ||
-    !refinementStylesheet.includes('flex-basis:27%') ||
+    !refinementStylesheet.includes('flex:0 0 27%') ||
     !refinementStylesheet.includes('flex-basis:38%') ||
     !refinementStylesheet.includes('scroll-snap-type:x proximity;overscroll-behavior-x:contain;') ||
     !refinementStylesheet.includes('object-fit:cover;scroll-snap-align:start;') ||
