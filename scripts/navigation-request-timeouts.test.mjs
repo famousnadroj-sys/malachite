@@ -86,7 +86,7 @@ test('Search paginates beyond the initial 60 profiles with a stable keyset curso
   ]) assert.ok(loader.includes(marker), 'Search pagination must include ' + marker);
   for (const marker of [
     "searchHasMore?'<button type=\"button\" class=\"b1\"",
-    'var hay=nz([p.username,p.prenom,p.profession,p.commune,p.quartier,p.bio',
+    "var hay=nz([p.username,p.prenom,p.profile_private?'':p.profession,p.profile_private?'':p.quartier,p.profile_private?'':p.commune,p.profile_private?'':p.bio",
     'if(Q.name&&!nz([p.prenom,p.username]',
     'if(Q.area&&!nz([p.quartier,p.commune]',
     'function go(t,forceRefresh){\n searchLoadBusy=false;'
