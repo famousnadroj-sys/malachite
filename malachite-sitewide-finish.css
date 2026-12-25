@@ -36,3 +36,78 @@ body.mal-chat-mode .sendbar .send input{border-radius:999px}
 body main#v :is(.mal-match-experience,.mal-connection-guide,.offer-card,.settings-card){border-color:var(--mal-site-line)}
 @media(max-width:600px){body main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card){min-width:0}body nav#nav button{overflow:hidden;text-overflow:ellipsis}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+
+/* MALACHITE — final editorial polish v22.
+   Visual-only: preserve every existing interaction, component size and media crop. */
+:root{
+  --mal-site-radius:18px;
+  --mal-site-focus:0 0 0 3px rgba(189,53,105,.13);
+}
+body main#v{
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body main#v :is(h1,h2,h3,h4){
+  font-weight:720;
+  letter-spacing:-.03em;
+}
+body main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card,.wall,.mal-payment-card,.mal-account-identity,.mal-privacy-box){
+  border-radius:var(--mal-site-radius);
+}
+body main#v :is(button,.btn,a[role="button"]){
+  font-weight:650;
+  transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+body main#v :is(button,.btn,a[role="button"]):active:not(:disabled){
+  transform:translateY(1px);
+}
+body main#v :is(input,select,textarea):focus{
+  outline:0;
+  box-shadow:var(--mal-site-focus);
+}
+body main#v :is(.section-head,.section-title,.block-title){
+  line-height:1.2;
+}
+body main#v :is(.note,.hint,.sub,.muted){
+  line-height:1.55;
+}
+body main#v :is(.chip,.tag,.badge,.pill){
+  border-radius:999px;
+}
+body main#v :is(.mal-profile-card,.mal-own-profile,.mal-payment-card,.mal-account-identity,.mal-privacy-box){
+  box-shadow:0 8px 24px rgba(48,30,40,.055);
+}
+body main#v :is(.mal-profile-card,.mal-own-profile,.mal-payment-card,.mal-account-identity,.mal-privacy-box) :is(h2,h3){
+  line-height:1.25;
+}
+body main#v :is(.mal-section-intro,.mal-connection-guide){
+  border-radius:18px;
+}
+body nav#nav{
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+body nav#nav button{
+  transition:color .18s ease,background-color .18s ease;
+}
+body nav#nav button.on{
+  font-weight:750;
+}
+body.mal-chat-inbox-mode .mal-conversation-row,
+body.mal-chat-inbox-mode .mal-chat-conversations .conv{
+  transition:background-color .16s ease,border-color .16s ease;
+}
+body.mal-chat-mode .chtop,
+body.mal-chat-mode .sendbar{
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+}
+@media(hover:hover){
+ body main#v :is(button,.btn,a[role="button"]):hover:not(:disabled){
+  filter:brightness(.985);
+ }
+}
+@media(max-width:600px){
+ body main#v :is(h1,h2){letter-spacing:-.025em}
+ body main#v :is(.card,.box,.plan,.panel,.settings-card,.offer-card){border-radius:16px}
+}
