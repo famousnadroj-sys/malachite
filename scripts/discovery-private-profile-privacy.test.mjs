@@ -52,7 +52,7 @@ test('private profiles skip signed-photo resolution before the private viewer re
 });
 
 test('profile search filters and paginates on Supabase instead of scanning only the loaded profile cache', () => {
-  const start = core.indexOf('function malSearchBuildQuery(cursor){');
+  const start = core.indexOf('function malSearchBuildQuery(cursor,lane,lanes){');
   const end = core.indexOf('\nfunction malRenderSearchResults', start);
   assert.ok(start >= 0 && end > start, 'server-side search query builder must exist');
   const query = core.slice(start, end);
@@ -75,7 +75,7 @@ test('profile search filters and paginates on Supabase instead of scanning only 
   const loaderEnd = core.indexOf('\nfunction row(p)', loaderStart);
   assert.ok(loaderStart >= 0 && loaderEnd > loaderStart, 'server search pagination must exist');
   const loader = core.slice(loaderStart, loaderEnd);
-  assert.match(loader, /malSearchBuildQuery\(malSearchCursor\)/);
+  assert.match(loader, /malSearchBuildQuery\(laneCursor,lane,lanes\)/);
   assert.match(loader, /malRequestResult\(query,10000,'Recherche des profils'\)/);
   assert.match(loader, /navGeneration!==malNavigationGeneration/);
   assert.match(loader, /seq!==malSearchSeq/);
@@ -120,4 +120,40 @@ test('profile search keeps a simple main field with optional advanced filters an
   assert.match(core, /function fqr\(\)[\s\S]*?ml-search-quick[\s\S]*?malSearchAdvanced/);
   assert.match(core, /function malSearchBuildQuery\(cursor\)/);
   assert.match(core, /async function loadMoreSearchProfiles\(reset\)/);
+});
+
+
+test('Découvrir loads its short preview from the member commune and city before global fallback', () => {
+  const start = core.indexOf('function malLoadLocalDiscoverPreview(uid){');
+  const end = core.indexOf('\nfunction malDiscoverShowMore(){', start);
+  assert.ok(start >= 0 && end > start, 'server-side local preview loader must exist');
+  const loader = core.slice(start, end);
+  assert.match(loader, /\.eq\('ville',city\)\.eq\('commune',commune\)/);
+  assert.match(loader, /\.eq\('ville',city\)/);
+  assert.match(loader, /Autres profils de la communauté/);
+  assert.match(loader, /\.limit\(12\)/);
+  assert.match(loader, /\.limit\(18\)/);
+  assert.match(core, /ownCity=String\(\(mine&&mine\.ville\)\|\|meta\.ville\|\|''\)/);
+});
+
+test('full profile search paginates locality lanes on the server before moving to wider locations', () => {
+  const start = core.indexOf('function malSearchPriorityLanes(){');
+  const end = core.indexOf('\nfunction malRenderSearchResults', start);
+  assert.ok(start >= 0 && end > start, 'proximity lane query builder must exist');
+  const query = core.slice(start, end);
+  for (const marker of [
+    "kind:'commune'",
+    "kind:'other-commune'",
+    "kind:'unknown-commune'",
+    "kind:'other-city'",
+    "kind:'unknown-city'",
+    "query.ilike('ville',priorityLane.city)",
+    "query.ilike('commune',priorityLane.commune)",
+    "query.not('ville','ilike',priorityLane.city)",
+    "query.is('ville',null)",
+    ".limit(60)"
+  ]) assert.ok(query.includes(marker), 'proximity search must include ' + marker);
+  assert.match(query, /malSearchBuildQuery\(laneCursor,lane,lanes\)/);
+  assert.match(query, /malSearchLaneCursors\[lane\]/);
+  assert.match(query, /malSearchHasMore=lane<laneCount/);
 });
