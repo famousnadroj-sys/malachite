@@ -129,6 +129,25 @@ jobs:
               raise SystemExit("Missing local preview resources:\\n" + "\\n".join(missing))
           print(f"Verified all local HTML resources across {len(pages)} pages.")
           PY
+          cat > _site/sitewide-preview/PREVIEW-README.txt <<'EOF'
+          MALACHITE — VISUAL REVIEW PACKAGE
+
+          This package contains the site-wide visual candidate from PR #615.
+          It is isolated from the production Supabase project and configured
+          to use the separate malachite-match-test project.
+
+          IMPORTANT LIMITATION
+          The staging project is not a complete mirror of production. Its
+          schema currently lacks production push-subscription tables, so
+          push notifications and some call/message notification workflows
+          must not be considered integration-tested in this package.
+
+          Use this package for visual inspection only. Do not enter real
+          member information, real credentials, or payment information.
+          No production data or production configuration is included.
+          The production website remains unchanged until the owner approves
+          the candidate after review.
+          EOF
           echo "Isolated staging package built. Production configuration is absent."
 
       - name: Upload the review package
