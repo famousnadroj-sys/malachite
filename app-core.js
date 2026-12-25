@@ -739,16 +739,57 @@ async function auth(){
 }
 async function out(){try{var result=await malBoundedRequest(sb.auth.signOut(),8000,'Déconnexion');if(result&&result.error)throw result.error}catch(error){console.warn('Déconnexion non confirmée',error);msg='Déconnexion impossible pour le moment. Réessaie.';draw(true)}}
 function mascotHint(){return '<aside class="mascot-hint" aria-label="Conseil Malachite"><div class="mascot" role="img" aria-label="Mascotte Malachite"><i class="eyes"></i><i class="smile"></i><span class="heart">💗</span></div><div><b>Un petit conseil de Malachite</b><div class="note">Prends le temps de découvrir les personnes et reste toi-même. Les belles rencontres commencent par une conversation sincère.</div></div></aside>'}
+var malDiscoverVisibleCount=24;
+function malDiscoverOrderedProfiles(){
+ var rows=others().slice(),meta=(me&&me.user_metadata)||{};
+ var ownCity=String((mine&&mine.ville)||meta.ville||'Lubumbashi').trim().toLocaleLowerCase();
+ var ownCommune=String((mine&&mine.commune)||meta.commune||'').trim().toLocaleLowerCase();
+ function priority(p){
+  var city=String(p.ville||'Lubumbashi').trim().toLocaleLowerCase();
+  var commune=String(p.commune||'').trim().toLocaleLowerCase();
+  if(ownCommune&&commune&&commune===ownCommune&&city===ownCity)return 0;
+  if(city===ownCity)return 1;
+  return 2;
+ }
+ rows.sort(function(a,b){
+  var rank=priority(a)-priority(b);
+  if(rank)return rank;
+  var boost=(!!(st[b.id]||{}).boost_active?1:0)-(!!(st[a.id]||{}).boost_active?1:0);
+  if(boost)return boost;
+  return String(b.created_at||'').localeCompare(String(a.created_at||''));
+ });
+ return rows;
+}
+function malDiscoverShowMore(){
+ malDiscoverVisibleCount+=24;
+ draw(true);
+}
+function malDiscoverGroupedCards(rows){
+ var groups=[],byKey=Object.create(null);
+ rows.forEach(function(p){
+  var city=String(p.ville||'Lubumbashi').trim()||'Autres villes';
+  var area=String(p.commune||p.quartier||'Secteur non précisé').trim()||'Secteur non précisé';
+  var key=city.toLocaleLowerCase()+'|'+area.toLocaleLowerCase();
+  if(!byKey[key]){byKey[key]={city:city,area:area,profiles:[]};groups.push(byKey[key])}
+  byKey[key].profiles.push(p);
+ });
+ return groups.map(function(group){
+  return '<section class="mal-discover-group"><div class="mal-discover-group-head"><div><span>COMMUNAUTÉ LOCALE</span><b>'+esc(group.area)+'</b><small>'+esc(group.city)+'</small></div><i>'+group.profiles.length+' membre'+(group.profiles.length>1?'s':'')+'</i></div><div class="mal-discover-grid">'+group.profiles.map(discoverCard).join('')+'</div></section>';
+ }).join('');
+}
 function discoverCard(p){
  var locked=!!p.profile_private,photos=locked?[]:(p.photoUrls||[]).filter(Boolean),avatarCover=!locked&&!!(p.avatar&&p.avatar.type==='humanforge-3d'&&p.avatar.imageUrl),cover=(avatarCover&&p.avatar.imageUrl)||photos[0]||'';
  var coverRecovery=avatarCover?' onerror="malRefreshAvatar(this,this.dataset.profileId)"':' onerror="malRefreshProfilePhoto(this,this.dataset.profileId,0)"';
  var coverContent=locked?'<span>'+esc((p.prenom||'M')[0])+'</span>':cover?'<img data-profile-id="'+esc(p.id)+'" class="mal-discover-cover" src="'+esc(cover)+'" alt="Photo de profil de '+esc(p.prenom||'membre')+'" loading="lazy" decoding="async"'+coverRecovery+'>':(p.avatar&&p.avatar.type==='pro-vector'?'<div class="mal-discover-avatar">'+malAvatarSvg(p.avatar.config)+'</div>':(p.avatar&&p.avatar.emoji?'<span>'+esc(p.avatar.emoji)+'</span>':'<span>'+esc((p.prenom||'M')[0])+'</span>'));
- return '<article class="mal-discover-card" onclick="viewProf(\''+p.id+'\')"><div class="mal-discover-photo">'+coverContent+(!locked&&online(p)?'<i>● En ligne</i>':'')+'</div><div class="mal-discover-info"><b>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</b><small>'+(locked?'Profil privé':esc(p.commune||'Lubumbashi')+(p.profession?' · '+esc(p.profession):''))+'</small><div><button type="button" onclick="event.stopPropagation();viewProf(\''+p.id+'\')">Voir le profil</button><button type="button" class="b1" onclick="event.stopPropagation();talk(\''+p.id+'\')">Écrire</button></div></div></article>';
+ return '<article class="mal-discover-card" onclick="viewProf(\''+p.id+'\')"><div class="mal-discover-photo">'+coverContent+(!locked&&online(p)?'<i>● En ligne</i>':'')+'</div><div class="mal-discover-info"><b>'+esc(p.prenom||'Membre')+(locked?'':(p.age?', '+esc(p.age):''))+'</b><small>'+(locked?'Profil privé':(p.profession?esc(p.profession)+' · ':'')+esc(p.commune||p.ville||'Lubumbashi'))+'</small><div><button type="button" onclick="event.stopPropagation();viewProf(\''+p.id+'\')">Profil</button><button type="button" class="b1" onclick="event.stopPropagation();talk(\''+p.id+'\')">Écrire</button></div></div></article>';
 }
 function home(){
- var o=others(),count=profileListStatus==='ready'?o.length:'—';
- var profileCards=profileListStatus==='error'?'<div class="box mal-empty-state"><b>Profils momentanément indisponibles</b><p class="note">Vérifie ta connexion puis réessaie.</p><button class="b1" type="button" onclick="load().then(function(){draw(true)})">Réessayer</button></div>':profileListStatus==='ready'?(o.length?o.map(discoverCard).join(''):'<div class="box mal-empty-state"><b>La communauté se développe.</b><p class="note">Il n’y a pas encore de profil disponible. Reviens bientôt ou élargis ta recherche.</p><button type="button" onclick="go(&quot;search&quot;)">Ouvrir la recherche</button></div>'):'<div class="box mal-empty-state"><b>Chargement des profils…</b><p class="note">Les membres disponibles apparaîtront ici.</p></div>';
- return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · HAUT-KATANGA</span><h1>Les rencontres commencent <i>ici.</i></h1><p>Découvre les membres de Malachite à Lubumbashi.</p></div><div class="mal-discover-count"><b>'+count+'</b><small>'+(profileListStatus==='ready'?'membres visibles':profileListStatus==='error'?'à recharger':'chargement')+'</small></div></section><div class="mal-discover-photo-strip"><img src="https://images.pexels.com/photos/32103487/pexels-photo-32103487/free-photo-of-happy-african-couple-enjoying-time-together-outdoors.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Couple africain partageant un moment complice dans un café" loading="eager"><img src="https://images.pexels.com/photos/9705741/pexels-photo-9705741.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Couple africain riant ensemble" loading="lazy"><img src="https://images.pexels.com/photos/35752214/pexels-photo-35752214/free-photo-of-group-of-happy-african-people-outdoors.png?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Amis africains réunis et souriants en plein air" loading="lazy"><img src="https://images.pexels.com/photos/9705732/pexels-photo-9705732.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Famille africaine partageant un moment chaleureux" loading="lazy"></div><div class="mal-invite-row"><div><b>Fais grandir la communauté</b><small>Invite une personne de confiance à découvrir Malachite.</small></div><button type="button" onclick="if(window.malShareOpen)window.malShareOpen()">Inviter un proche</button></div><div class="mal-discover-section-head"><div><span class="ml-auth-kicker">À RENCONTRER</span><h2>Les membres</h2><p>Fais défiler les profils de gauche à droite.</p></div><button class="b1" onclick="qreset()">Tout découvrir →</button></div><div class="mal-discover-carousel" aria-label="Profils des membres">'+profileCards+'</div><div class="mal-discover-footer"><span>Lubumbashi · Haut-Katanga</span><span>Les portraits du bandeau sont des images d’illustration.</span></div>';
+ var o=malDiscoverOrderedProfiles(),count=profileListStatus==='ready'?o.length:'—';
+ if(malDiscoverVisibleCount<24)malDiscoverVisibleCount=24;
+ var visible=o.slice(0,malDiscoverVisibleCount);
+ var profileCards=profileListStatus==='error'?'<div class="box mal-empty-state"><b>Profils momentanément indisponibles</b><p class="note">Vérifie ta connexion puis réessaie.</p><button class="b1" type="button" onclick="load().then(function(){draw(true)})">Réessayer</button></div>':profileListStatus==='ready'?(o.length?malDiscoverGroupedCards(visible):'<div class="box mal-empty-state"><b>La communauté se développe.</b><p class="note">Il n’y a pas encore de profil disponible. Reviens bientôt ou élargis ta recherche.</p><button type="button" onclick="go(&quot;search&quot;)">Ouvrir la recherche</button></div>'):'<div class="box mal-empty-state"><b>Chargement des profils…</b><p class="note">Les membres disponibles apparaîtront ici.</p></div>';
+ var more=o.length>visible.length?'<button type="button" class="mal-discover-more" onclick="malDiscoverShowMore()">Afficher 24 autres profils <span>↓</span></button>':'';
+ return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · HAUT-KATANGA</span><h1>Les rencontres commencent <i>ici.</i></h1><p>Découvre les membres près de toi, puis élargis à toute la communauté.</p></div><div class="mal-discover-count"><b>'+count+'</b><small>'+(profileListStatus==='ready'?'profils disponibles':profileListStatus==='error'?'à recharger':'chargement')+'</small></div></section><button type="button" class="mal-discover-search-link" onclick="go(\'search\')"><span>⌕</span><span>Rechercher un nom, une ville, une commune…</span><b>→</b></button><div class="mal-invite-row"><div><b>Fais grandir la communauté</b><small>Invite une personne de confiance à découvrir Malachite.</small></div><button type="button" onclick="if(window.malShareOpen)window.malShareOpen()">Inviter</button></div><div class="mal-discover-section-head"><div><span class="ml-auth-kicker">À RENCONTRER</span><h2>Les membres</h2><p>Des profils présentés par commune, dans un défilement vertical simple.</p></div><button class="b1" onclick="qreset()">Filtres →</button></div>'+profileCards+more+'<div class="mal-discover-footer"><span>Priorité à ta commune, puis à ta ville.</span><span>La recherche complète parcourt tous les profils accessibles.</span></div>';
 }
 function matchPage(){return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · RENCONTRES</span><h1>MALACHITE <i>Match.</i> 💗</h1><p>Découvre les profils compatibles, fais ton choix et trouve une vraie connexion.</p></div></section>'+matchExperience()+'<div class="note" style="text-align:center;margin:12px 0">Tes préférences et tes choix restent liés à ton compte.</div>';}
 function prof(id){return profs.filter(function(p){return p.id==id})[0]}
