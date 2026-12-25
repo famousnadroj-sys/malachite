@@ -106,3 +106,19 @@ test('final shared UI pass keeps the bottom navigation fitted and excludes sensi
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'), 'the final pass must exclude Messages modes');
   assert.ok(!layer.includes('.mal-story-viewer') && !layer.includes('.mal-discover-photo'), 'the final pass must not alter Stories or Discover photo frames');
 });
+
+
+test('Match is clearer and warmer while preserving the existing matching actions', () => {
+  const marker = '/* v19 — Match becomes a calm, clear and human-first experience. */';
+  const layer = css.slice(css.lastIndexOf(marker));
+  assert.ok(layer.length > 0, 'Match refinement layer is missing');
+  for (const selector of ['.mal-match-page-head', '.mal-match-intro', '.mal-match-quota', '.mal-match-likes-button', '.mal-match-swipe-note']) {
+    assert.ok(layer.includes(selector), 'missing Match refinement for ' + selector);
+  }
+  assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'), 'Match styling must exclude Messages modes');
+  assert.ok(layer.includes('prefers-reduced-motion:reduce'), 'Match styling must respect reduced motion');
+  for (const phrase of ['Et si une belle rencontre', 'Voir qui a aimé ton profil', 'Ou fais glisser le profil pour choisir.', 'swipe(1)', 'swipe(-1)', 'match_received_likes', 'match_like_quota', 'match_relation_compatible_ids']) {
+    assert.ok(app.includes(phrase), 'missing Match copy or existing behavior: ' + phrase);
+  }
+  assert.ok(worker.includes('malachite-static-v393'), 'installed clients must receive the updated Match shell');
+});
