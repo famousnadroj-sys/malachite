@@ -2076,12 +2076,12 @@ function qint(x){var i=Q.ints.indexOf(x);if(i>-1)Q.ints.splice(i,1);else Q.ints.
 function qreset(){Q={t:'',name:'',job:'',area:'',passion:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'};go('search')}
 function res(){
  var t=nz(Q.t).trim().split(/\s+/).filter(Boolean),all=others(),L=all.filter(function(p){
-  var hay=nz([p.username,p.prenom,p.profile_private?'':p.profession,p.profile_private?'':p.ville,p.profile_private?'':p.commune,p.profile_private?'':p.quartier,p.profile_private?'':p.bio,(p.profile_private?[]:(p.interets||[])).join(' ')].join(' '));
+  var hay=nz([p.username,p.prenom,p.profile_private?'':p.profession,p.profile_private?'':p.quartier,p.profile_private?'':p.commune,p.profile_private?'':p.bio,(p.profile_private?[]:(p.interets||[])).join(' ')].join(' '));
   if(!t.every(function(w){return hay.indexOf(w)>-1}))return false;
   if(Q.name&&!nz([p.prenom,p.username].join(' ')).includes(nz(Q.name).trim()))return false;
   if(Q.job&&!nz(p.profession).includes(nz(Q.job).trim()))return false;
   if(Q.city&&!nz(p.ville||'').includes(nz(Q.city).trim()))return false;
-  if(Q.area&&!nz([p.commune,p.quartier].join(' ')).includes(nz(Q.area).trim()))return false;
+  if(Q.area&&!nz([p.quartier,p.commune].join(' ')).includes(nz(Q.area).trim()))return false;
   if(p.profile_private&&(Q.job||Q.area||Q.city||Q.passion||Q.g||Q.c||Q.a>18||Q.b<99||Q.ints.length))return false;
   if(Q.passion&&!(p.interets||[]).some(function(x){return nz(x).includes(nz(Q.passion).trim())})&&!nz(p.bio).includes(nz(Q.passion).trim()))return false;
   if(Q.g&&p.genre!=Q.g)return false;
