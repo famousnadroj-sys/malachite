@@ -1371,7 +1371,7 @@ if (!html.includes(refinementUrl) ||
     updateServiceWorker.split(refinementUrl).length - 1 !== 2 ||
     !refinementLayer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header') ||
     !refinementLayer.includes('main#v .card') ||
-    /body\.mal-chat-mode|body\.mal-chat-inbox-mode/.test(refinementLayer) ||
+    refinementLayer.includes('body.mal-chat-mode main#v .card') || refinementLayer.includes('body.mal-chat-inbox-mode main#v .card') ||
     Number(currentCacheMatch?.[1] || 0) < 364) {
   throw new Error('Professional v24 styling must be versioned across both PWA shells, refine chat typography without changing its layout, and advance the static cache.');
 }
