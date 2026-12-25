@@ -24,7 +24,10 @@ test('chat UI has one authoritative mobile style and no conflicting legacy skins
   assert.ok(style.includes('body.mal-chat-mode #v #msgs>.m.out'));
   assert.ok(style.includes('@media(max-width:420px)'));
   assert.ok(style.includes('prefers-reduced-motion:reduce'));
-  assert.equal(html.lastIndexOf(marker), html.lastIndexOf('<style'), 'unified chat rules must be the final stylesheet');
+  const finalVisual = '<style id="malachite-final-visual-system-v23">';
+  assert.ok(html.includes(finalVisual), 'the final visual system must be present');
+  assert.ok(html.lastIndexOf(marker) < html.lastIndexOf(finalVisual), 'the final visual system must load after the authoritative chat stylesheet');
+  assert.equal(html.lastIndexOf(finalVisual), html.lastIndexOf('<style'), 'the final visual system must be the last stylesheet');
   assert.ok(style.includes('.mal-chat-push-prompt'));
   assert.ok(!style.includes(':has('), 'mobile layout must use explicit media classes');
 });
