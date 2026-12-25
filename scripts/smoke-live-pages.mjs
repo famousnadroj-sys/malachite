@@ -194,9 +194,13 @@ if (!app.includes("var coverRecovery=avatarCover?") || !app.includes("malRefresh
 const stagingProjectRef = "sbawknyxcjslvhknomkd";
 const stagingPublishableKey = "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5";
 const previewHostGuard = "var malCallPreviewHost=(window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/'))||(window.location.hostname==='malachite-call-preview.vercel.app'||(window.location.hostname.startsWith('malachite-call-preview-')&&window.location.hostname.endsWith('.vercel.app')));";
-const isolatedPreviewClient = "var sb=supabase.createClient(malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co',malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0'";
+const isolatedPreviewConfig = [
+  "var malSupabaseUrl=malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co';",
+  "var malSupabaseAnonKey=malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0';",
+  "supabase.createClient(malSupabaseUrl,malSupabaseAnonKey,"
+];
 if (app.includes(stagingProjectRef) || app.includes(stagingPublishableKey)) {
-  if (!app.includes(previewHostGuard) || !app.includes(isolatedPreviewClient) ||
+  if (!app.includes(previewHostGuard) || !isolatedPreviewConfig.every((part) => app.includes(part)) ||
       app.split(stagingProjectRef).length !== 2 || app.split(stagingPublishableKey).length !== 2) {
     throw new Error("Staging Supabase configuration is not exclusively isolated behind the dedicated preview hostname.");
   }
