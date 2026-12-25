@@ -2491,3 +2491,65 @@ body.mal-chat-inbox-mode main#v :is(input,textarea){
  html{scroll-padding-top:64px}
  body main#v :is(h1,h2){text-wrap:pretty}
 }
+
+
+/* v16 — align standalone public, upload and avatar-builder surfaces.
+   Color, typography, borders and focus states only; media frames and editor
+   geometry remain unchanged. */
+body:has(.promo-video-section) :is(.visual,.card,.price,.notice,.promo-video-frame){
+ border-color:var(--mal-ui-line);
+ box-shadow:var(--mal-ui-shadow);
+}
+body:has(.promo-video-section) :is(.hero h1,.head h2,.promo-video-copy h2){
+ color:var(--mal-ui-ink);
+ text-wrap:balance;
+}
+body:has(.promo-video-section) :is(.lead,.head p,.promo-video-copy p,.card p,.price p,.footer){
+ color:var(--mal-ui-muted);
+}
+body:has(.promo-video-section) .nav{
+ border-bottom:1px solid var(--mal-ui-line);
+}
+body:has(.promo-video-section) .nav a:last-child,
+body:has(.promo-video-section) .promo-video-sound{
+ border-color:var(--mal-ui-line);
+}
+body:has(.promo-video-section) .btn{
+ transition:color .16s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+body:has(.promo-video-section) :is(.btn,.nav a,.promo-video-sound):focus-visible,
+body:has(.promo-video-section) a:focus-visible{
+ outline:3px solid var(--mal-ui-focus);
+ outline-offset:3px;
+}
+body:has(#authStatus) main.wrap .card{
+ border-color:var(--mal-ui-line);
+ box-shadow:var(--mal-ui-shadow);
+}
+body:has(#authStatus) main.wrap h1{
+ color:var(--mal-ui-ink);
+ text-wrap:balance;
+}
+body:has(#authStatus) main.wrap :is(.note,.item){
+ border-color:var(--mal-ui-line);
+}
+body:has(#authStatus) main.wrap .btn:focus-visible{
+ outline:3px solid var(--mal-ui-focus);
+ outline-offset:3px;
+}
+body:has(#root) :is(.title,.block-title){
+ color:var(--mal-ui-ink);
+}
+body:has(#root) :is(.hint,.loading,.control-label,.control-value){
+ color:var(--mal-ui-muted);
+}
+body:has(#root) :is(.editor,.panel,.exprbar){
+ border-color:var(--mal-ui-line);
+}
+body:has(#root) :is(.gender button,.toolbar button,.close,.exprbar button,.gesturebar button){
+ border-color:var(--mal-ui-line);
+}
+body:has(#root) :is(button,input):focus-visible{
+ outline:3px solid var(--mal-ui-focus);
+ outline-offset:2px;
+}
