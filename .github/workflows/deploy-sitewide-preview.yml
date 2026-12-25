@@ -90,7 +90,7 @@ jobs:
           html_path = root / "index.html"
           html = html_path.read_text(encoding="utf-8")
           robots = '<meta name="robots" content="noindex,nofollow">'
-          pattern = r'<meta\\s+name=["\\']robots["\\'][^>]*>'
+          pattern = r"""<meta\s+name=['"]robots['"][^>]*>"""
           if re.search(pattern, html, flags=re.I):
               html = re.sub(pattern, robots, html, count=1, flags=re.I)
           else:
@@ -99,7 +99,7 @@ jobs:
           style = '<style>#mal-sitewide-staging-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:9px 12px;font:700 12px system-ui;letter-spacing:.035em}</style>'
           if 'id="mal-sitewide-staging-banner"' not in html:
               html = html.replace("</head>", style + "</head>", 1)
-              html, count = re.subn(r"(<body\\b[^>]*>)", lambda match: match.group(1) + banner, html, count=1, flags=re.I)
+              html, count = re.subn(r"""(<body\b[^>]*>)""", lambda match: match.group(1) + banner, html, count=1, flags=re.I)
               if count != 1:
                   raise SystemExit("Staging preview build failed: body element not found.")
           if 'name="robots" content="noindex,nofollow"' not in html:
