@@ -161,7 +161,7 @@ if (!coreSource.includes("payment:offres") || !coreSource.includes('class="mal-i
 if (!coreSource.includes("function hearts(){/* Celebration stays in the dialog; no floating DOM particles. */}") ||
     !coreSource.includes("className='wel'") ||
     !coreSource.includes('MALACHITE · LUBUMBASHI') ||
-    !coreSource.includes("document.querySelectorAll('#v .mal-discover-photo-strip')") || !coreSource.includes('strip.scrollLeft-=delta*0.045')) {
+    !coreSource.includes("document.querySelectorAll('#v .mal-discover-photo-strip, #v .mal-discover-preview-grid')") || !coreSource.includes('strip.scrollLeft-=delta*0.045') || !coreSource.includes('rows.slice(0,6).map(discoverCard)')) {
   throw new Error('The original illustrated discovery experience and welcome effects must remain available.');
 }
 const shareSource = fs.readFileSync('malachite-share.js', 'utf8');
