@@ -1822,6 +1822,7 @@ if (!sponsoredRpcIsolation.includes('grant usage on schema private to anon, auth
 const businessClient = fs.readFileSync('malachite-business.js', 'utf8');
 const businessCss = fs.readFileSync('malachite-business.css', 'utf8');
 const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_mal_business_staging_trial_account.sql', 'utf8');
+const businessGrantHardening = fs.readFileSync('supabase/migrations/20261227000100_mal_business_catalog_privilege_hardening.sql', 'utf8');
 if (!html.includes('malachite-business.js?v=20261227-business-discover-render-v32') ||
     !html.includes('malachite-business.css?v=20261226-business-bottom-tabs-v29') ||
     !workerSourceForAssets.includes('malachite-static-v449') ||
@@ -1842,6 +1843,12 @@ if (!businessClient.includes('mal_business_create_test_account') ||
     !businessCss.includes('.mb-signup-card') ||
     !businessCss.includes('.mb-trial-note')) {
   throw new Error('Business demo onboarding, real workspace navigation and responsive form styles must be present.');
+}
+if (!businessGrantHardening.toLowerCase().includes('revoke all privileges on table public.business_catalog_items from anon') ||
+    !businessGrantHardening.toLowerCase().includes('grant select on table public.business_catalog_items to anon') ||
+    !businessGrantHardening.toLowerCase().includes('revoke references, trigger, truncate') ||
+    !businessGrantHardening.toLowerCase().includes('from authenticated')) {
+  throw new Error('Business catalogue grants must deny anonymous writes and non-RLS table privileges to authenticated clients.');
 }
 if (!businessMigration.includes('auth.uid()') ||
     !businessMigration.includes('30 days') ||
