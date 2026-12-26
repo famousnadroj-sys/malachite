@@ -1,0 +1,32 @@
+name: Malachite Business syntax checks
+
+on:
+  pull_request:
+    paths:
+      - "app-core.js"
+      - "index.html"
+      - "malachite-business.js"
+      - "malachite-business.css"
+      - "supabase/migrations/**"
+      - ".github/workflows/malachite-business-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  business-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          node --check app-core.js
+          node --check malachite-business.js
+      - name: Check patch whitespace
+        run: git diff --check
