@@ -81,7 +81,7 @@ Use diverse, natural Congolese/African business contexts where possible, with re
 1. Visitor chooses Personnel or Professionnel.
 2. For Professionnel, show the full explanation, customer-acquisition demonstration, plans and exact prices first.
 3. User selects Business Essentiel ($3/30 days) or Business Croissance ($5/30 days); there is no free professional account at launch.
-4. Collect business category, public name, contact details, area, description and appropriate evidence. Ask separately whether exact address, phone and external links should be public.
+4. Keep the application short: business/public name, one of the three activity categories, business category, city and optional commune, one contact method, short description, and the appropriate proof of activity. Ask separately whether exact address, phone and external links should be public. Do not ask for a long biography or unnecessary personal details.
 5. Collect payment and verify it server-side before creating/activating the professional account. A client screenshot or client-side success is never proof of payment. Show the full amount, currency, period, destination and refund terms before confirmation.
 6. After confirmed payment, create the account in pending-verification status. Persist account type and business ownership server-side; never trust editable client metadata.
 7. Review the business evidence independently of payment. Do not display the verified seal before documented approval. If verification is refused, apply the published refund policy and provide an appeal path.
