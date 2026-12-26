@@ -62,7 +62,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261226-discover-illustrations-restored-v1") ||
+  if (!html.includes("./app-core.js?v=20261226-discover-profile-horizontal-v3") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -148,12 +148,12 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261226-discover-illustrations-restored-v1";
+const appCoreAsset = "app-core.js?v=20261226-discover-profile-horizontal-v3";
 const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
 const financeAsset = "malachite-founder-finance.js?v=20261222-push-prompt-v2";
 const html = await get("", "./" + appCoreAsset, true);
-if (!html.includes("./malachite-refinement.css?v=20261226-discover-horizontal-v30")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
-await get("malachite-refinement.css?v=20261226-discover-horizontal-v30", "MALACHITE v24 — complete product-surface refinement");
+if (!html.includes("./malachite-refinement.css?v=20261226-discover-gallery-v32")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
+await get("malachite-refinement.css?v=20261226-discover-gallery-v32", "MALACHITE v24 — complete product-surface refinement");
 if (!html.includes("./" + premiumProfilesAsset)) throw new Error("Live homepage is not referencing the current premium profile viewer asset.");
 const premiumProfiles = await get(premiumProfilesAsset, "img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}");
 if (!premiumProfiles.includes("function malMakeUnavailableProfile(id,profiles)") || !premiumProfiles.includes("p=malMakeUnavailableProfile(id,profs)")) {
@@ -225,7 +225,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261226-discover-illustrations-restored-v1")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261226-discover-profile-horizontal-v3")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
