@@ -45,7 +45,7 @@
     '<section class="mb-final"><div><span class="mb-kicker">MALACHITE BUSINESS</span><h2>Une présence professionnelle, sans compliquer votre quotidien.</h2><p>Le compte Business reste séparé de votre espace personnel.</p></div><button type="button" onclick="mode=\'landing\';draw()" class="mb-secondary">Retour à Malachite</button></section><footer class="mb-footer">Malachite Business · Respect · Transparence · Confiance</footer></main>';
   };
 
-  var mbState={account:null,profile:null,posts:[],stories:[],conversations:[],messages:[],selectedConversation:null,tab:"feed",loadedUid:null,busy:false,error:"",reactionMap:{},commentCounts:{},postMediaUrls:{},storyMediaUrls:{}};
+  var mbState={account:null,profile:null,posts:[],stories:[],catalogItems:[],catalogMediaUrls:{},conversations:[],messages:[],selectedConversation:null,tab:"feed",loadedUid:null,busy:false,error:"",reactionMap:{},commentCounts:{},postMediaUrls:{},storyMediaUrls:{}};
   window.malBusinessAccount=null;
   function mbEsc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function mbClient(){return window.sb||null}
@@ -78,10 +78,11 @@
     var results=await Promise.all([
       c.from("business_posts").select("id,business_id,body,media_type,media_path,status,published_at,created_at").eq("business_id",a.id).order("created_at",{ascending:false}).limit(30),
       c.from("business_stories").select("id,business_id,media_type,media_path,caption,created_at,expires_at").eq("business_id",a.id).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(20),
-      c.from("business_conversations").select("id,business_id,customer_id,created_at,updated_at").eq("business_id",a.id).order("updated_at",{ascending:false}).limit(50)
+      c.from("business_conversations").select("id,business_id,customer_id,created_at,updated_at").eq("business_id",a.id).order("updated_at",{ascending:false}).limit(50),
+      c.from("business_catalog_items").select("id,business_id,item_type,name,description,price_amount,currency,price_label,image_path,is_available,created_at").eq("business_id",a.id).order("created_at",{ascending:false}).limit(150)
     ]);
     if(results[0].error)throw results[0].error;
-    mbState.posts=results[0].data||[];mbState.stories=results[1].error?[]:(results[1].data||[]);mbState.conversations=results[2].error?[]:(results[2].data||[]);
+    mbState.posts=results[0].data||[];mbState.stories=results[1].error?[]:(results[1].data||[]);mbState.conversations=results[2].error?[]:(results[2].data||[]);mbState.catalogItems=results[3].error?[]:(results[3].data||[]);
     var postIds=mbState.posts.map(function(x){return x.id});
     mbState.reactionMap={};mbState.commentCounts={};mbState.postMediaUrls={};mbState.storyMediaUrls={};
     if(postIds.length){
@@ -92,8 +93,9 @@
       (extras[0].data||[]).forEach(function(x){if(!mbState.reactionMap[x.post_id])mbState.reactionMap[x.post_id]=[];mbState.reactionMap[x.post_id].push(x)});
       (extras[1].data||[]).forEach(function(x){mbState.commentCounts[x.post_id]=(mbState.commentCounts[x.post_id]||0)+1});
     }
-    var media=mbState.posts.filter(function(x){return x.media_path}).map(function(x){return [x.id,x.media_path,"post"]}).concat(mbState.stories.map(function(x){return [x.id,x.media_path,"story"]}));
-    await Promise.all(media.map(async function(x){var url=await mbSigned(x[1]);if(x[2]==="post")mbState.postMediaUrls[x[0]]=url;else mbState.storyMediaUrls[x[0]]=url}));
+    mbState.catalogMediaUrls={};
+    var media=mbState.posts.filter(function(x){return x.media_path}).map(function(x){return [x.id,x.media_path,"post"]}).concat(mbState.stories.map(function(x){return [x.id,x.media_path,"story"]}),mbState.catalogItems.filter(function(x){return x.image_path}).map(function(x){return [x.id,x.image_path,"catalog"]}));
+    await Promise.all(media.map(async function(x){var url=await mbSigned(x[1]);if(x[2]==="post")mbState.postMediaUrls[x[0]]=url;else if(x[2]==="story")mbState.storyMediaUrls[x[0]]=url;else mbState.catalogMediaUrls[x[0]]=url}));
   };
   function mbStatusLabel(){
     var a=mbState.account;if(!a)return "";
@@ -110,7 +112,7 @@
     return '<span class="mb-category-badge mb-badge-'+item[1]+'">'+item[0]+'</span>';
   }
   function mbWorkspaceNav(){
-    var tabs=[["feed","Publications"],["stories","Stories"],["inbox","Messages"],["profile","Ma vitrine"],["stats","Statistiques"]];
+    var tabs=[["feed","Publications"],["stories","Stories"],["catalog","Catalogue"],["inbox","Messages"],["profile","Ma vitrine"],["stats","Statistiques"]];
     return '<div class="mb-workspace-nav" role="tablist" aria-label="Espace professionnel">'+tabs.map(function(x){return '<button type="button" role="tab" aria-selected="'+(mbState.tab===x[0]?'true':'false')+'" class="'+(mbState.tab===x[0]?'active':'')+'" onclick="malBusinessSelectTab(\''+x[0]+'\')">'+x[1]+'</button>'}).join("")+'</div>';
   }
   function mbPostCard(p){
@@ -136,10 +138,40 @@
     var p=mbState.profile||{};
     return '<section class="mb-workspace-panel"><div class="mb-panel-heading"><div><span class="mb-kicker">VOTRE PRÉSENCE PUBLIQUE</span><h2>Ma vitrine</h2><p>Les informations visibles par les clients.</p></div></div><form class="mb-profile-form" onsubmit="return malBusinessSaveProfile(event)"><label>Nom commercial<input id="mbProfileName" maxlength="100" required value="'+mbEsc(p.display_name||"")+'"></label><label>Catégorie<input id="mbProfileCategory" maxlength="80" required value="'+mbEsc(p.category||"")+'"></label><label>Présentation<textarea id="mbProfileDescription" rows="4" maxlength="600">'+mbEsc(p.description||"")+'</textarea></label><div class="mb-form-two"><label>Ville<input id="mbProfileCity" maxlength="80" value="'+mbEsc(p.city||"Lubumbashi")+'"></label><label>Commune<input id="mbProfileCommune" maxlength="80" value="'+mbEsc(p.commune||"")+'"></label></div><label>Téléphone public (facultatif)<input id="mbProfilePhone" maxlength="30" value="'+mbEsc(p.public_phone||"")+'"></label><label>E-mail public (facultatif)<input id="mbProfileEmail" type="email" maxlength="160" value="'+mbEsc(p.public_email||"")+'"></label><label>Site web (facultatif)<input id="mbProfileWebsite" type="url" value="'+mbEsc(p.website_url||"")+'"></label><button type="submit" class="mb-publish-button">Enregistrer la vitrine</button><p id="mbProfileFeedback" class="mb-inline-feedback"></p></form></section>';
   }
+
+  function mbRenderCatalog(){
+    var rows=mbState.catalogItems.map(function(x){
+      var url=mbState.catalogMediaUrls[x.id]||"",price=x.price_amount===null?"Sur devis":new Intl.NumberFormat("fr-FR",{maximumFractionDigits:2}).format(Number(x.price_amount))+" "+x.currency;
+      return '<article class="mb-catalog-card">'+(url?'<img src="'+mbEsc(url)+'" alt="'+mbEsc(x.name)+'" loading="lazy">':'<div class="mb-catalog-placeholder">✦</div>')+'<div class="mb-catalog-card-body"><div class="mb-directory-tags"><span class="mb-category-badge">'+(x.item_type==="service"?"Service":"Produit")+'</span><span class="mb-catalog-state">'+(x.is_available?"Disponible":"Masqué")+'</span></div><h3>'+mbEsc(x.name)+'</h3><p>'+mbEsc(x.description||"")+'</p><b class="mb-catalog-price">'+mbEsc(x.price_label?x.price_label+" ":"")+mbEsc(price)+'</b><div class="mb-catalog-actions"><button type="button" onclick="malBusinessCatalogToggle(\''+x.id+'\','+(!x.is_available)+')">'+(x.is_available?"Masquer":"Afficher")+'</button><button type="button" class="danger" onclick="malBusinessCatalogDelete(\''+x.id+'\')">Supprimer</button></div></div></article>';
+    }).join("");
+    return '<section class="mb-workspace-panel"><div class="mb-panel-heading"><div><span class="mb-kicker">VOTRE OFFRE</span><h2>Catalogue</h2><p>Présentez vos produits et services avec leurs prix. Les clients pourront les découvrir dans votre vitrine.</p></div></div><form class="mb-catalog-form" onsubmit="return malBusinessCatalogCreate(event)"><div class="mb-form-two"><label>Type<select id="mbCatalogType"><option value="product">Produit</option><option value="service">Service</option></select></label><label>Nom<input id="mbCatalogName" maxlength="120" required placeholder="Ex. : Robe de soirée"></label></div><label>Description<textarea id="mbCatalogDescription" maxlength="1200" rows="3" placeholder="Décrivez votre produit ou service…"></textarea></label><div class="mb-form-two"><label>Prix (facultatif)<input id="mbCatalogPrice" type="number" min="0" step="0.01" placeholder="Ex. : 25"></label><label>Devise<select id="mbCatalogCurrency"><option value="USD">USD ($)</option><option value="CDF">CDF (FC)</option></select></label></div><label>Précision sur le prix<input id="mbCatalogPriceLabel" maxlength="50" placeholder="Ex. : À partir de"></label><label class="mb-upload-control">＋ Ajouter une photo<input id="mbCatalogImage" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="submit" class="mb-publish-button">Ajouter au catalogue</button><p id="mbCatalogFeedback" class="mb-inline-feedback"></p></form><div class="mb-catalog-grid">'+(rows||'<div class="mb-empty"><b>Votre catalogue est encore vide.</b><p>Ajoutez votre premier produit ou service pour aider les clients à faire leur choix.</p></div>')+'</div></section>';
+  }
+  window.malBusinessCatalogCreate=async function(event){
+    if(event&&event.preventDefault)event.preventDefault();
+    var c=mbClient(),a=mbState.account;if(!c||!a||!mbAccountActive())return false;
+    var name=(document.getElementById("mbCatalogName")||{}).value||"",type=(document.getElementById("mbCatalogType")||{}).value||"product",desc=(document.getElementById("mbCatalogDescription")||{}).value||"",priceText=(document.getElementById("mbCatalogPrice")||{}).value||"",currency=(document.getElementById("mbCatalogCurrency")||{}).value||"USD",label=(document.getElementById("mbCatalogPriceLabel")||{}).value||"",input=document.getElementById("mbCatalogImage"),file=input&&input.files&&input.files[0],price=priceText.trim()===""?null:Number(priceText);
+    if(!name.trim()||name.trim().length>120||desc.length>1200||price!==null&&(!Number.isFinite(price)||price<0))return alert("Vérifiez le nom, la description et le prix.");
+    var path=null;if(file){if(file.size>8*1024*1024)return alert("La photo ne peut pas dépasser 8 Mo.");path=a.id+"/catalog/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");var up=await c.storage.from("business-media").upload(path,file,{upsert:false,contentType:file.type});if(up.error)return alert("Photo non envoyée : "+up.error.message)}
+    var r=await c.from("business_catalog_items").insert({business_id:a.id,item_type:type,name:name.trim(),description:desc.trim(),price_amount:price,currency:currency,price_label:label.trim(),image_path:path,is_available:true});
+    if(r.error){if(path)await c.storage.from("business-media").remove([path]);return alert("Ajout impossible : "+r.error.message)}
+    await window.malBusinessRefresh();if(window.draw)window.draw(true);return false;
+  };
+  window.malBusinessCatalogToggle=async function(id,value){
+    var r=await mbClient().from("business_catalog_items").update({is_available:!!value,updated_at:new Date().toISOString()}).eq("id",id).eq("business_id",mbState.account.id);
+    if(r.error)return alert("Mise à jour impossible : "+r.error.message);await window.malBusinessRefresh();if(window.draw)window.draw(true);
+  };
+  window.malBusinessCatalogDelete=async function(id){
+    if(!confirm("Supprimer définitivement cet élément du catalogue ?"))return;
+    var item=mbState.catalogItems.find(function(x){return x.id===id});var r=await mbClient().from("business_catalog_items").delete().eq("id",id).eq("business_id",mbState.account.id);
+    if(r.error)return alert("Suppression impossible : "+r.error.message);
+    if(item&&item.image_path)await mbClient().storage.from("business-media").remove([item.image_path]);
+    await window.malBusinessRefresh();if(window.draw)window.draw(true);
+  };
+
   function mbRenderStats(){
     var followers=0;return '<section class="mb-workspace-panel"><div class="mb-panel-heading"><div><span class="mb-kicker">VOTRE ACTIVITÉ</span><h2>Statistiques</h2><p>Les chiffres seront alimentés par vos interactions réelles.</p></div></div><div class="mb-stat-grid"><article><small>Publications</small><b>'+mbState.posts.length+'</b><span>Contenus publiés</span></article><article><small>Stories actives</small><b>'+mbState.stories.length+'</b><span>Visibles actuellement</span></article><article><small>Conversations</small><b>'+mbState.conversations.length+'</b><span>Demandes reçues</span></article></div><p class="mb-preview-note">Les vues, la portée et les conversions seront affichées après activation du suivi analytique vérifié.</p></section>';
   }
-  window.malBusinessSelectTab=function(tab){mbState.tab=tab;mbState.selectedConversation=null;mbState.messages=[];if(tab==="feed"||tab==="stories"||tab==="inbox")window.malBusinessRefresh().then(function(){if(window.draw)window.draw(true)}).catch(function(e){mbState.error=e.message||"Chargement impossible"});if(window.draw)window.draw(true)};
+  window.malBusinessSelectTab=function(tab){mbState.tab=tab;mbState.selectedConversation=null;mbState.messages=[];if(tab==="feed"||tab==="stories"||tab==="catalog"||tab==="inbox"||tab==="stats")window.malBusinessRefresh().then(function(){if(window.draw)window.draw(true)}).catch(function(e){mbState.error=e.message||"Chargement impossible"});if(window.draw)window.draw(true)};
   window.malRenderBusinessWorkspace=function(){
     var a=mbState.account,p=mbState.profile;if(!a)return '<section class="card"><h2>Malachite Business</h2><p>Aucun compte professionnel actif n’est associé à ce profil.</p><button class="b1" type="button" onclick="mode=\'business\';draw()">Découvrir Business</button></section>';
     var plan=a.plan==="growth"?"Croissance · $5 / 30 jours":"Essentiel · $3 / 30 jours";
@@ -147,7 +179,7 @@
       return '<section class="mb-workspace"><header class="mb-workspace-header"><div><span class="mb-kicker">MALACHITE BUSINESS</span><h1>'+mbEsc(p&&p.display_name||"Votre activité")+'</h1><p>'+mbEsc(plan)+'</p></div>'+mbCategoryBadge()+'</header><button type="button" class="mb-return-personal" onclick="go(\'me\')">← Retour à mon espace</button><div class="mb-review-state"><span class="mb-review-icon">◷</span><h2>'+mbEsc(mbStatusLabel())+'</h2><p>'+(a.account_status==="pending_verification"?"Votre paiement est enregistré. Notre équipe vérifie les informations professionnelles avant l’ouverture de la vitrine et des publications.":a.account_status==="rejected"?"La demande nécessite une révision. Contactez l’assistance pour connaître les prochaines étapes.":a.account_status==="suspended"?"Votre espace est temporairement suspendu. Contactez l’assistance.":"Votre forfait est arrivé à échéance. Le renouvellement sera disponible lorsque le paiement professionnel sera activé.")+'</p><small>La vérification ne s’achète pas et reste indépendante du forfait.</small></div></section>';
     }
     if(!p)return '<section class="mb-workspace"><div class="mb-review-state"><h2>Votre vitrine se prépare</h2><p>Le profil professionnel n’est pas encore initialisé. Contactez le support pour finaliser la configuration.</p></div></section>';
-    var panel=mbState.tab==="stories"?mbRenderStories():mbState.tab==="inbox"?mbRenderInbox():mbState.tab==="profile"?mbRenderProfile():mbState.tab==="stats"?mbRenderStats():mbRenderFeed();
+    var panel=mbState.tab==="stories"?mbRenderStories():mbState.tab==="catalog"?mbRenderCatalog():mbState.tab==="inbox"?mbRenderInbox():mbState.tab==="profile"?mbRenderProfile():mbState.tab==="stats"?mbRenderStats():mbRenderFeed();
     return '<main class="mb-workspace"><header class="mb-workspace-header"><div><span class="mb-kicker">VOTRE ESPACE PROFESSIONNEL</span><h1>'+mbEsc(p.display_name)+'</h1><p>'+mbEsc(p.category)+' · '+mbEsc(p.city||"")+(p.commune?" · "+mbEsc(p.commune):"")+'</p><div class="mb-workspace-badges">'+mbCategoryBadge()+(a.verification_status==="verified"?'<span class="mb-verified-seal">✓ Vérifié</span>':'')+'<span class="mb-plan-chip">'+mbEsc(plan)+'</span></div></div><div class="mb-workspace-cover">'+(p.cover_path?'<span>Vitrine professionnelle</span>':'<img src="'+photos.workspace+'" alt="Illustration d’un espace professionnel">')+'</div><button type="button" class="mb-return-personal" onclick="go(\'me\')">← Mon espace</button></header>'+mbWorkspaceNav()+(mbState.error?'<p class="mb-inline-feedback" role="alert">'+mbEsc(mbState.error)+'</p>':'')+panel+'</main>';
   };
   window.malBusinessPublishPost=async function(){
