@@ -191,12 +191,12 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261226-startup-branding-v8', './calls.js?v=20261225-offer-name-labels-v1']) {
+for (const asset of ['./app-core.js?v=20261226-business-workspace-v10', './calls.js?v=20261225-offer-name-labels-v1']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261226-startup-branding-v8" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261226-business-workspace-v10" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261225-offer-name-labels-v1" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -971,9 +971,12 @@ if (!navRender.includes("data-k") ||
     !appCoreSource.includes("malStartupNav(){return ''}")) {
   throw new Error('Navigation must use one persistent delegated click listener, render before page content, respect the restored tab, and keep startup placeholders hidden.');
 }
-if (!navDraw.includes("if(me&&tab=='search'){if(pageChanged)fqr();res()}") ||
-    navDraw.includes("if(me&&tab=='search'){fqr();res()}")) {
-  throw new Error('Search filter controls must not be rebuilt on every draw; rebuild them only when the search page is mounted.');
+const searchDraw = navDraw.slice(navDraw.indexOf("if(me&&tab=='search'){"), navDraw.indexOf("if(me&&tab==='chat'&&!open)"));
+if (!searchDraw.includes("if(pageChanged)fqr();res()") ||
+    !searchDraw.includes("malSearchMode==='members'") ||
+    !searchDraw.includes("malBusinessEnsureDirectory") ||
+    searchDraw.includes("if(me&&tab=='search'){fqr();res()}")) {
+  throw new Error('Member search filters must rebuild only when the search page mounts, while Business directory and inbox modes remain independently mounted.');
 }
 const navigationGo = appCoreSource.slice(appCoreSource.indexOf('function go('), appCoreSource.indexOf('sb.auth.onAuthStateChange'));
 if (appCoreSource.includes('malNavigationRenderHold') ||
@@ -1467,7 +1470,7 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
 const installShellEnd = fastRefreshWorker.indexOf('];', installShellStart);
 const installShellSource = installShellStart >= 0 && installShellEnd > installShellStart ? fastRefreshWorker.slice(installShellStart, installShellEnd) : '';
-if (!installShellSource.includes('"./app-core.js?v=20261226-startup-branding-v8"') ||
+if (!installShellSource.includes('"./app-core.js?v=20261226-business-workspace-v10"') ||
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
@@ -1502,7 +1505,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('function malRefreshDiscoveryPhotos(uid)') || !fastRefreshSource.includes('Promise.resolve(othersPhotos).catch(function(error)') || fastRefreshSource.includes('await Promise.allSettled([othersPhotos])') || !fastRefreshSource.includes('Promise.allSettled([loadAns(),loadMatchData()])') || fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('Secondary data must remain failure-isolated, photos must not block discovery, and Match requests must remain lazy-loaded only when its tab opens.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(me&&me.id===uid&&callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261226-startup-branding-v8"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261226-business-workspace-v10"')) {
   throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
 }
 
@@ -1813,4 +1816,45 @@ if (!sponsoredRpcIsolation.includes('grant usage on schema private to anon, auth
     !sponsoredRpcIsolation.includes('revoke all on function public.founder_record_campaign_revenue') ||
     !sponsoredRpcIsolation.includes('grant execute on function public.founder_record_campaign_revenue(uuid,numeric,text,text,text) to authenticated')) {
   throw new Error('Public monetization RPCs must be invoker wrappers; privileged SECURITY DEFINER implementations must stay in the private schema.');
+}
+
+
+const businessClient = fs.readFileSync('malachite-business.js', 'utf8');
+const businessCss = fs.readFileSync('malachite-business.css', 'utf8');
+const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_mal_business_staging_trial_account.sql', 'utf8');
+if (!html.includes('malachite-business.js?v=20261226-business-illustrated-flow-v30') ||
+    !html.includes('malachite-business.css?v=20261226-business-bottom-tabs-v29') ||
+    !workerSourceForAssets.includes('malachite-static-v447') ||
+    !workerSourceForAssets.includes('malachite-business.js?v=20261226-business-illustrated-flow-v30') ||
+    !coreSource.includes('business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace')) {
+  throw new Error('Business onboarding and workspace assets must be versioned, cached and reachable from the authenticated app.');
+}
+if (!businessClient.includes('onclick="mode=\\\'business\\\';draw(true)">Découvrir Malachite Business →') ||
+    !businessClient.includes('window.malBusinessPendingOpen=true;') ||
+    !businessClient.includes('window.sb.rpc("malachite_ai_manager_is_admin")') ||
+    !coreSource.includes("var openBusinessAfterAuth=!!window.malBusinessPendingOpen;if(openBusinessAfterAuth)tab='business';") || !coreSource.includes('window.malBusinessBeginSignup().catch(function(error){')) || !coreSource.includes('if(!me&&!window.malBusinessFounderDemoActive)malPageHTML=authView();') || !businessClient.includes('window.malBusinessFounderDemoActive=true;') {
+  throw new Error('Business signup must be actionable, return to Business after authentication, and open the founder workspace only after server-side admin verification.');
+}
+if (!businessClient.includes('mal_business_create_test_account') ||
+    !businessClient.includes('window.malBusinessBeginSignup=async function') ||
+    !businessClient.includes('window.malRenderBusinessWorkspace') ||
+    !businessClient.includes('malBusinessSelectTab') ||
+    !businessCss.includes('.mb-signup-card') ||
+    !businessCss.includes('.mb-trial-note')) {
+  throw new Error('Business demo onboarding, real workspace navigation and responsive form styles must be present.');
+}
+if (!businessMigration.includes('auth.uid()') ||
+    !businessMigration.includes('30 days') ||
+    !businessMigration.includes('revoke all on function public.mal_business_create_test_account') ||
+    !businessMigration.includes('to authenticated, service_role')) {
+  throw new Error('The staging demo account RPC must be owner-scoped, time-limited and restricted to authenticated execution.');
+}
+try { new Function(businessClient); } catch (error) {
+  throw new Error('Malachite Business client must parse: ' + error.message);
+}
+
+if (!businessCss.includes('grid-template-columns:repeat(6,minmax(0,1fr))') ||
+    !businessCss.includes('height:calc(62px + env(safe-area-inset-bottom,0px))') ||
+    !businessCss.includes('min-width:0!important')) {
+  throw new Error('Business mobile tabs must match personal navigation proportions with six equal-width items.');
 }

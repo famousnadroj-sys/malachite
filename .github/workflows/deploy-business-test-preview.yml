@@ -1,0 +1,162 @@
+name: MALACHITE Business isolated preview
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/business-accounts-foundation
+    paths:
+      - '.github/workflows/deploy-business-test-preview.yml'
+      - 'index.html'
+      - 'app-core.js'
+      - 'malachite-business.js'
+      - 'malachite-business.css'
+      - 'sw.js'
+      - 'scripts/validate.mjs'
+      - '*.js'
+      - '*.css'
+      - '*.html'
+      - 'assets/**'
+      - 'icons/**'
+      - 'app/**'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages-production
+  cancel-in-progress: false
+jobs:
+  deploy-business-preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout unchanged public website baseline
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: public-source
+      - name: Checkout Business candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: candidate-source
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Business candidate
+        working-directory: candidate-source
+        run: |
+          set -euo pipefail
+          node scripts/validate.mjs
+          node --check app-core.js
+          node --check malachite-business.js
+          grep -Fq 'malBusinessFounderDemoActive' malachite-business.js
+          grep -Fq 'business-preview' malachite-business.js
+          grep -Fq 'if(!me&&!window.malBusinessFounderDemoActive)malPageHTML=authView();' app-core.js
+      - name: Build unchanged public root plus isolated Business test route
+        env:
+          PROD_SUPABASE_REF: tscsmemsvgacqioncash
+          STAGING_SUPABASE_REF: sbawknyxcjslvhknomkd
+          PROD_PUBLISHABLE_KEY: sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0
+          STAGING_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
+        run: |
+          set -euo pipefail
+          mkdir -p _site/business-preview
+          cp public-source/*.js public-source/*.html public-source/*.css public-source/*.webmanifest public-source/sw.js public-source/.nojekyll _site/
+          for dir in assets icons app android; do
+            if [ -d "public-source/$dir" ]; then cp -R "public-source/$dir" _site/; fi
+          done
+          for file in robots.txt sitemap.xml 404.html; do
+            if [ -f "public-source/$file" ]; then cp "public-source/$file" _site/; fi
+          done
+          cp candidate-source/*.js candidate-source/*.html candidate-source/*.css candidate-source/*.webmanifest candidate-source/sw.js candidate-source/.nojekyll _site/business-preview/
+          for dir in assets icons app android; do
+            if [ -d "candidate-source/$dir" ]; then cp -R "candidate-source/$dir" _site/business-preview/; fi
+          done
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          root = Path("_site/business-preview")
+          replacements = {
+              os.environ["PROD_SUPABASE_REF"]: os.environ["STAGING_SUPABASE_REF"],
+              os.environ["PROD_PUBLISHABLE_KEY"]: os.environ["STAGING_PUBLISHABLE_KEY"],
+          }
+          counts = {old: 0 for old in replacements}
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  value = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for old, new in replacements.items():
+                  counts[old] += value.count(old)
+                  value = value.replace(old, new)
+              path.write_text(value, encoding="utf-8")
+          if not all(counts.values()):
+              raise SystemExit("Business preview build stopped: Supabase staging replacement was incomplete.")
+          for path in root.rglob("*"):
+              if path.is_file():
+                  try:
+                      value = path.read_text(encoding="utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  if any(old in value for old in replacements):
+                      raise SystemExit(f"Production Supabase configuration remains in {path}")
+          html_path = root / "index.html"
+          html = html_path.read_text(encoding="utf-8")
+          noindex = '<meta name="robots" content="noindex,nofollow">'
+          pattern = r'''<meta[ ]+name=["']robots["'][^>]*>'''
+          if re.search(pattern, html, flags=re.I):
+              html = re.sub(pattern, noindex, html, count=1, flags=re.I)
+          else:
+              html = html.replace("</head>", noindex + "</head>", 1)
+          banner = '<div id="mal-business-staging-banner" role="status">MALACHITE · TEST DU COMPTE PROFESSIONNEL · DONNÉES DE TEST UNIQUEMENT</div>'
+          style = '<style>#mal-business-staging-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:8px 12px;font:700 12px system-ui;letter-spacing:.03em}</style>'
+          if "</head>" not in html or not re.search(r"<body[^>]*>", html, flags=re.I):
+              raise SystemExit("Business preview build stopped: invalid HTML shell.")
+          if 'id="mal-business-staging-banner"' not in html:
+              html = html.replace("</head>", style + "</head>", 1)
+              html, count = re.subn(r"(<body[^>]*>)", lambda match: match.group(1) + banner, html, count=1, flags=re.I)
+              if count != 1:
+                  raise SystemExit("Business preview build stopped: could not add staging banner.")
+          html_path.write_text(html, encoding="utf-8")
+          PY
+          test -f _site/index.html
+          test -f _site/business-preview/index.html
+          test -f _site/business-preview/app-core.js
+          test -f _site/business-preview/malachite-business.js
+          grep -Fq 'MALACHITE · TEST DU COMPTE PROFESSIONNEL' _site/business-preview/index.html
+          grep -Fq 'sbawknyxcjslvhknomkd.supabase.co' _site/business-preview/app-core.js
+          if grep -R -E 'tscsmemsvgacqioncash|sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0' _site/business-preview; then
+            echo "Production Supabase credentials leaked into Business preview."
+            exit 1
+          fi
+          echo "Business preview built with isolated staging backend; public root copied unchanged from main."
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload isolated Business preview artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          name: malachite-business-preview
+      - name: Publish isolated Business preview route
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: malachite-business-preview
+      - name: Verify Business test route is live
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          PREVIEW_URL="${PAGE_URL%/}/business-preview/"
+          for attempt in $(seq 1 12); do
+            if curl -fsS "$PREVIEW_URL" -o /tmp/business-preview.html; then break; fi
+            sleep 5
+          done
+          grep -Fq 'MALACHITE · TEST DU COMPTE PROFESSIONNEL' /tmp/business-preview.html
+          echo "Verified isolated Business preview at $PREVIEW_URL"

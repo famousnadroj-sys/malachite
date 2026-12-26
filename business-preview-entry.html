@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#D81B60">
+<title>Malachite Business — Prévisualisation</title>
+<link rel="stylesheet" href="./malachite-business.css?v=20261226-business-preview-fix1">
+<style>
+html,body{margin:0;min-height:100%;background:#fff;color:#3A1224;font-family:Inter,system-ui,sans-serif}
+#business-preview-entry{min-height:100vh;display:grid;place-items:center;padding:28px 18px;box-sizing:border-box}
+.business-preview-welcome{width:min(100%,560px);text-align:center;padding:34px 24px;border:1px solid #f1c9d8;border-radius:26px;background:linear-gradient(145deg,#fff,#fff5f8);box-shadow:0 18px 55px #8b17401a}
+.business-preview-welcome .mark{width:58px;height:58px;margin:0 auto 18px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(135deg,#d81b60,#ff8fb8);color:#fff;font-size:30px;font-weight:800}
+.business-preview-welcome .eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:#a04468}
+.business-preview-welcome h1{font-family:Georgia,serif;font-size:clamp(30px,7vw,43px);line-height:1.08;margin:12px 0;color:#42162b}
+.business-preview-welcome p{color:#79586a;line-height:1.7;margin:0 auto 22px;max-width:430px}
+.business-preview-welcome button{border:0;border-radius:14px;padding:15px 22px;background:#d81b60;color:white;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px #d81b6030}
+.business-preview-welcome button:active{transform:scale(.98)}
+.business-preview-back{display:block;margin:16px auto 0;border:0;background:transparent;color:#8a5b70;font-weight:700;padding:10px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="business-preview-entry">
+<section class="business-preview-welcome">
+<div class="mark">M</div>
+<div class="eyebrow">MALACHITE · ESPACE PROFESSIONNEL</div>
+<h1>Découvrez votre futur espace Business.</h1>
+<p>Explorez la vitrine professionnelle, les catalogues, les services, les publications, les outils clients et les formules de Malachite Business.</p>
+<button type="button" id="open-business-preview">Découvrir le compte professionnel →</button>
+<button type="button" class="business-preview-back" onclick="history.back()">← Retour</button>
+</section>
+</div>
+<script src="./malachite-business.js?v=20261226-business-preview-fix1"></script>
+<script>
+(function(){
+ var button=document.getElementById('open-business-preview');
+ button.addEventListener('click',function(){
+   var render=window.malBusinessLanding;
+   if(typeof render!=='function'){
+     document.getElementById('business-preview-entry').innerHTML='<section class="business-preview-welcome"><h1>Présentation indisponible</h1><p>Le module professionnel n’a pas été chargé.</p><button type="button" onclick="location.reload()">Réessayer</button></section>';
+     return;
+   }
+   try{
+     document.body.innerHTML=render();
+     window.scrollTo(0,0);
+   }catch(error){
+     console.error('Business preview render failed',error);
+     document.body.innerHTML='<section class="business-preview-welcome"><h1>La présentation n’a pas pu s’ouvrir</h1><p>Une erreur JavaScript a empêché son affichage.</p><button type="button" onclick="location.reload()">Réessayer</button></section>';
+   }
+ });
+})();
+</script>
+</body>
+</html>
