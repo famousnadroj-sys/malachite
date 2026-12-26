@@ -86,3 +86,11 @@
  .mb-choice-content h2{font-size:24px}
  .mb-choice-content p{min-height:0}
 }
+
+
+/* Retour supérieur et identité Malachite : rose de marque, vert réservé à Business */
+.mb-top .mb-brand-mark{background:linear-gradient(145deg,#d81b60,#f45b91)!important;box-shadow:0 5px 14px rgba(216,27,96,.16)}
+.mb-top .mb-back{color:#d81b60!important;border-color:#f2dce5!important;background:#fff!important}
+.mb-top>b{color:#321522!important}
+.mb-top .mb-secure svg{color:#d81b60!important}
+.mb-choice-professional button{background:#174d3d!important;color:#fff!important}
