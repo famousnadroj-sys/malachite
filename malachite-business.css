@@ -192,3 +192,39 @@
   }
   .mb-workspace-nav button{flex:0 0 auto!important}
 }
+
+
+/* Persistent navigation actions on the account-choice screen; clear the fixed app bar. */
+.mb-choice-bottom-actions{display:none}
+@media(max-width:760px){
+  .mb-page{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))!important}
+  .mb-choice-page{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))!important}
+  .mb-choice-bottom-actions{
+    position:fixed!important;z-index:10000!important;
+    left:12px!important;right:12px!important;
+    bottom:calc(64px + env(safe-area-inset-bottom,0px))!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    gap:9px!important;max-width:720px!important;margin:0 auto!important;padding:9px!important;
+    border:1px solid #eadde4!important;border-radius:17px!important;
+    background:rgba(255,255,255,.97)!important;
+    box-shadow:0 8px 28px rgba(54,22,39,.13)!important;
+    backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+  }
+  .mb-choice-bottom-actions button{
+    min-width:0!important;min-height:48px!important;display:flex!important;
+    align-items:center!important;justify-content:center!important;gap:7px!important;
+    padding:8px 9px!important;border:1px solid #e5d8e0!important;border-radius:12px!important;
+    background:#fff!important;color:#8f315c!important;
+    font:700 11px/1.25 Inter,system-ui,sans-serif!important;white-space:normal!important;
+  }
+  .mb-choice-bottom-actions button span:first-child{font-size:18px!important;line-height:1!important}
+  .mb-choice-bottom-actions .mb-choice-back{background:#fff7fa!important}
+  .mb-choice-bottom-actions small{display:block;font-size:9px;font-weight:500;opacity:.75}
+  .mb-choice-foot{margin-bottom:12px!important}
+  .mb-choice-visual{height:210px!important}
+  .mb-choice-personal .mb-choice-visual img{object-position:center 38%!important}
+}
+@media(max-width:370px){
+  .mb-choice-bottom-actions{left:7px!important;right:7px!important;gap:6px!important;padding:7px!important}
+  .mb-choice-bottom-actions button{font-size:10px!important;padding:7px 5px!important}
+}
