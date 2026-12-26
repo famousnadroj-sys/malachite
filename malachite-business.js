@@ -45,7 +45,7 @@
     '<section class="mb-final"><div><span class="mb-kicker">MALACHITE BUSINESS</span><h2>Une présence professionnelle, sans compliquer votre quotidien.</h2><p>Le compte Business reste séparé de votre espace personnel.</p></div><button type="button" onclick="mode=\'landing\';draw()" class="mb-secondary">Retour à Malachite</button></section><footer class="mb-footer">Malachite Business · Respect · Transparence · Confiance</footer></main>';
   };
 
-  var mbState={account:null,profile:null,posts:[],stories:[],catalogItems:[],catalogMediaUrls:{},conversations:[],messages:[],selectedConversation:null,tab:"feed",loadedUid:null,busy:false,error:"",reactionMap:{},commentCounts:{},postMediaUrls:{},storyMediaUrls:{}};
+  var mbState={account:null,profile:null,posts:[],stories:[],catalogItems:[],catalogMediaUrls:{},storyViewCounts:{},conversations:[],messages:[],selectedConversation:null,tab:"feed",loadedUid:null,busy:false,error:"",reactionMap:{},commentCounts:{},postMediaUrls:{},storyMediaUrls:{}};
   window.malBusinessAccount=null;
   function mbEsc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function mbClient(){return window.sb||null}
@@ -82,7 +82,7 @@
       c.from("business_catalog_items").select("id,business_id,item_type,name,description,price_amount,currency,price_label,image_path,is_available,created_at").eq("business_id",a.id).order("created_at",{ascending:false}).limit(150)
     ]);
     if(results[0].error)throw results[0].error;
-    mbState.posts=results[0].data||[];mbState.stories=results[1].error?[]:(results[1].data||[]);mbState.conversations=results[2].error?[]:(results[2].data||[]);mbState.catalogItems=results[3].error?[]:(results[3].data||[]);
+    mbState.posts=results[0].data||[];mbState.stories=results[1].error?[]:(results[1].data||[]);mbState.conversations=results[2].error?[]:(results[2].data||[]);mbState.catalogItems=results[3].error?[]:(results[3].data||[]);mbState.storyViewCounts={};if(mbState.stories.length){var sv=await c.from("business_story_views").select("story_id").in("story_id",mbState.stories.map(function(x){return x.id}));if(!sv.error)(sv.data||[]).forEach(function(x){mbState.storyViewCounts[x.story_id]=(mbState.storyViewCounts[x.story_id]||0)+1})}
     var postIds=mbState.posts.map(function(x){return x.id});
     mbState.reactionMap={};mbState.commentCounts={};mbState.postMediaUrls={};mbState.storyMediaUrls={};
     if(postIds.length){
@@ -181,6 +181,15 @@
     if(!p)return '<section class="mb-workspace"><div class="mb-review-state"><h2>Votre vitrine se prépare</h2><p>Le profil professionnel n’est pas encore initialisé. Contactez le support pour finaliser la configuration.</p></div></section>';
     var panel=mbState.tab==="stories"?mbRenderStories():mbState.tab==="catalog"?mbRenderCatalog():mbState.tab==="inbox"?mbRenderInbox():mbState.tab==="profile"?mbRenderProfile():mbState.tab==="stats"?mbRenderStats():mbRenderFeed();
     return '<main class="mb-workspace"><header class="mb-workspace-header"><div><span class="mb-kicker">VOTRE ESPACE PROFESSIONNEL</span><h1>'+mbEsc(p.display_name)+'</h1><p>'+mbEsc(p.category)+' · '+mbEsc(p.city||"")+(p.commune?" · "+mbEsc(p.commune):"")+'</p><div class="mb-workspace-badges">'+mbCategoryBadge()+(a.verification_status==="verified"?'<span class="mb-verified-seal">✓ Vérifié</span>':'')+'<span class="mb-plan-chip">'+mbEsc(plan)+'</span></div></div><div class="mb-workspace-cover">'+(p.cover_path?'<span>Vitrine professionnelle</span>':'<img src="'+photos.workspace+'" alt="Illustration d’un espace professionnel">')+'</div><button type="button" class="mb-return-personal" onclick="go(\'me\')">← Mon espace</button></header>'+mbWorkspaceNav()+(mbState.error?'<p class="mb-inline-feedback" role="alert">'+mbEsc(mbState.error)+'</p>':'')+panel+'</main>';
+  };
+
+  window.malBusinessSharePost=async function(postId){
+    var url=window.location.href,title="Malachite Business",text="Découvrez cette publication professionnelle sur Malachite.";
+    try{
+      if(navigator.share){await navigator.share({title:title,text:text,url:url});return}
+      if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(url);alert("Lien copié. Vous pouvez le partager.");return}
+      prompt("Copiez ce lien pour partager :",url);
+    }catch(e){if(e&&e.name!=="AbortError")alert("Partage indisponible sur cet appareil.");}
   };
   window.malBusinessPublishPost=async function(){
     var c=mbClient(),a=mbState.account;if(!c||!a||!mbAccountActive())return alert("Votre espace doit être actif pour publier.");
