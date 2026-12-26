@@ -2601,7 +2601,7 @@ function malStopDiscoverPhotoAuto(){
  malDiscoverAutoFrame=0;malDiscoverAutoLast=0;
 }
 function malInitDiscoverPhotoAuto(){
- var strips=Array.prototype.slice.call(document.querySelectorAll('#v .mal-discover-photo-strip'));
+ var strips=Array.prototype.slice.call(document.querySelectorAll('#v .mal-discover-photo-strip, #v .mal-discover-preview-grid'));
  if(!strips.length||tab!=='home'||!me){malStopDiscoverPhotoAuto();malDiscoverAutoStrip=null;return}
  if(!malDiscoverAutoStrip||malDiscoverAutoStrip.length!==strips.length||strips.some(function(strip,i){return malDiscoverAutoStrip[i]!==strip})){
   malStopDiscoverPhotoAuto();malDiscoverAutoStrip=strips;
