@@ -61,7 +61,7 @@
       .catch(function(){campaignsCache=[];})
       .then(function(){
         campaignsLoaded=true;campaignsLoading=false;
-        if(window.me && window.tab==="home" && typeof originalDraw==="function") originalDraw(true);
+        if(window.me && window.tab==="home" && typeof originalDraw==="function"){ originalDraw(true); window.requestAnimationFrame(observeSponsored); }
       });
   }
   var originalHome = window.home, originalDraw = window.draw;
