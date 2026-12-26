@@ -257,3 +257,34 @@
 .mb-final-actions button{cursor:pointer}
 .mb-publish-button:disabled{opacity:.6;cursor:wait}
 @media(max-width:680px){.mb-signup-card{margin:18px 0 50px;padding:20px 16px}.mb-final-actions{width:100%}.mb-final-actions button{width:100%}}
+
+/* Business workspace mobile bottom tabs: isolated from the personal account navigation. */
+@media (max-width:760px){
+  body:has(main.mb-workspace) nav#nav{display:none!important;visibility:hidden!important;pointer-events:none!important}
+  body:has(main.mb-workspace) main#v{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+  main.mb-workspace{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;overflow:visible!important}
+  main.mb-workspace nav.mb-workspace-nav{
+    position:fixed!important;inset:auto 0 0 0!important;z-index:2147483000!important;
+    display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+    justify-content:flex-start!important;align-items:stretch!important;
+    width:100vw!important;max-width:100vw!important;min-width:0!important;
+    margin:0!important;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px))!important;
+    gap:4px!important;overflow-x:auto!important;overflow-y:hidden!important;
+    overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;
+    touch-action:pan-x!important;scroll-snap-type:x proximity!important;scrollbar-width:none!important;
+    background:#fff!important;border-top:1px solid #e2e9e4!important;
+    box-shadow:0 -4px 18px rgba(25,55,39,.10)!important;
+  }
+  main.mb-workspace nav.mb-workspace-nav::-webkit-scrollbar{display:none!important}
+  main.mb-workspace nav.mb-workspace-nav>button{
+    box-sizing:border-box!important;display:flex!important;flex:0 0 76px!important;
+    width:76px!important;min-width:76px!important;max-width:76px!important;
+    min-height:54px!important;height:54px!important;margin:0!important;padding:6px 3px!important;
+    flex-direction:column!important;align-items:center!important;justify-content:center!important;
+    gap:4px!important;border:0!important;border-radius:10px!important;background:transparent!important;
+    color:#69776f!important;font:600 10px/1.15 system-ui,sans-serif!important;
+    white-space:nowrap!important;scroll-snap-align:start!important;box-shadow:none!important;
+  }
+  main.mb-workspace nav.mb-workspace-nav>button svg{display:block!important;width:19px!important;height:19px!important;flex:none!important}
+  main.mb-workspace nav.mb-workspace-nav>button.active{background:#eaf2ec!important;color:#174d3d!important}
+}
