@@ -37,3 +37,5 @@
 .mb-empty-illustration{display:block;width:min(100%,260px);height:125px;object-fit:cover;margin:0 auto 13px;border-radius:12px;opacity:.92}
 .mb-public-catalog-card button{display:inline-flex;align-items:center;justify-content:center;margin-top:9px;padding:8px 10px;border:1px solid #174d3d;border-radius:8px;background:#174d3d;color:#fff;font-size:9px;font-weight:750}
 .mb-workspace-nav button{display:flex;align-items:center;gap:7px}.mb-workspace-nav button svg{width:15px;height:15px;flex:none;opacity:.8}
+
+.mb-public-comments{display:grid;gap:7px;margin:10px 0;padding:10px 12px;border-radius:10px;background:#f8faf8}.mb-public-comment p{margin:0;color:#4c5e53;font-size:10px;line-height:1.5;white-space:pre-wrap}.mb-public-comment small{display:block;margin-top:3px;color:#8b978f;font-size:8px}
