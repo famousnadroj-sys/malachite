@@ -5,6 +5,7 @@ name: MALACHITE production and isolated Match preview
 # Controlled maintenance publication: rebuild production unchanged plus isolated Match and Business previews.
 # Business onboarding fix: clickable signup path, post-login return, and server-verified founder access.
 # Complete the post-auth handoff directly into the verified Business workspace.
+# Restore the illustrated Business introduction before the signup form.
 # Preview-branch pushes must never invoke the production Pages deployment workflow.
 on:
   push:
