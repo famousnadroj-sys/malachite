@@ -1822,14 +1822,14 @@ if (!sponsoredRpcIsolation.includes('grant usage on schema private to anon, auth
 const businessClient = fs.readFileSync('malachite-business.js', 'utf8');
 const businessCss = fs.readFileSync('malachite-business.css', 'utf8');
 const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_mal_business_staging_trial_account.sql', 'utf8');
-if (!html.includes('malachite-business.js?v=20261226-business-onboarding-v28') ||
+if (!html.includes('malachite-business.js?v=20261226-business-illustrated-flow-v29') ||
     !html.includes('malachite-business.css?v=20261226-business-bottom-tabs-v29') ||
-    !workerSourceForAssets.includes('malachite-static-v445') ||
-    !workerSourceForAssets.includes('malachite-business.js?v=20261226-business-onboarding-v28') ||
+    !workerSourceForAssets.includes('malachite-static-v446') ||
+    !workerSourceForAssets.includes('malachite-business.js?v=20261226-business-illustrated-flow-v29') ||
     !coreSource.includes('business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace')) {
   throw new Error('Business onboarding and workspace assets must be versioned, cached and reachable from the authenticated app.');
 }
-if (!businessClient.includes('onclick="malBusinessBeginSignup()">Créer mon compte professionnel →') ||
+if (!businessClient.includes('onclick="mode=\\\'business\\\';draw(true)">Découvrir Malachite Business →') ||
     !businessClient.includes('window.malBusinessPendingOpen=true;') ||
     !businessClient.includes('window.sb.rpc("malachite_ai_manager_is_admin")') ||
     !coreSource.includes("var openBusinessAfterAuth=!!window.malBusinessPendingOpen;if(openBusinessAfterAuth)tab='business';") || !coreSource.includes('window.malBusinessBeginSignup().catch(function(error){')) {
