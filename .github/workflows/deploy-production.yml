@@ -3,6 +3,7 @@ name: MALACHITE production and isolated Match preview
 # Match has its own authenticated in-app screen and staging-only Supabase project.
 # Use a unique artifact name to avoid collisions with stale github-pages artifacts.
 # Controlled maintenance publication: rebuild production unchanged plus isolated Match and Business previews.
+# Business onboarding fix: clickable signup path, post-login return, and server-verified founder access.
 # Preview-branch pushes must never invoke the production Pages deployment workflow.
 on:
   push:
