@@ -56,7 +56,7 @@
     if(mbState.busy)return mbState.account;
     mbState.busy=true;
     try{
-      var r=await client.from("business_accounts").select("id,owner_id,business_type,plan,account_status,verification_status,subscription_status,subscription_ends_at,created_at").eq("owner_id",uid).maybeSingle();
+      var r=await client.from("business_accounts").select("id,business_type,plan,account_status,verification_status,subscription_status,subscription_ends_at,created_at").eq("owner_id",uid).maybeSingle();
       if(r.error)throw r.error;
       mbState.account=r.data||null;mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;window.malBusinessAccount=mbState.account;
       if(mbState.account){
