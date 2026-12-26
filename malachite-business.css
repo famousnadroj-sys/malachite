@@ -474,3 +474,10 @@ main.mb-workspace nav.mb-business-bottom-nav>button small{display:block!importan
 .mb-discover-section-head img{width:76px;height:76px;object-fit:cover;border-radius:13px;flex:none}
 @media(max-width:390px){.mb-section-illustration{grid-template-columns:minmax(0,1fr) 100px;gap:10px;padding:12px}.mb-section-illustration>img{height:100px}.mb-discover-shortcuts{gap:6px}.mb-discover-shortcuts button{padding:9px 7px}.mb-discover-shortcuts button b{font-size:10px}.mb-discover-shortcuts button small{font-size:8px}}
 @media(min-width:761px){main.mb-workspace nav.mb-business-bottom-nav{left:50%!important;right:auto!important;width:min(100%,720px)!important;transform:translateX(-50%)!important;border:1px solid #eadde3!important;border-bottom:0!important;border-radius:15px 15px 0 0!important}}
+
+/* Illustrated editorial headers across the Business workspace. */
+.mb-section-illustration-compact{min-height:118px;max-height:156px;margin:0 0 18px;align-items:center;}
+.mb-section-illustration-compact .mb-section-illustration-copy{padding:16px 20px;}
+.mb-section-illustration-compact .mb-section-illustration-copy h3{margin:5px 0;font-size:clamp(18px,2.4vw,24px);}
+.mb-section-illustration-compact img{width:34%;max-height:140px;object-fit:cover;border-radius:16px;}
+@media(max-width:600px){.mb-section-illustration-compact{min-height:104px;max-height:128px;}.mb-section-illustration-compact img{width:36%;max-height:112px;}}
