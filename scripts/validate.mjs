@@ -1823,8 +1823,8 @@ const businessClient = fs.readFileSync('malachite-business.js', 'utf8');
 const businessCss = fs.readFileSync('malachite-business.css', 'utf8');
 const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_mal_business_staging_trial_account.sql', 'utf8');
 if (!html.includes('malachite-business.js?v=20261226-business-bottom-nav-v26') ||
-    !html.includes('malachite-business.css?v=20261226-business-bottom-tabs-v26') ||
-    !workerSourceForAssets.includes('malachite-static-v440') ||
+    !html.includes('malachite-business.css?v=20261226-business-bottom-tabs-v27') ||
+    !workerSourceForAssets.includes('malachite-static-v441') ||
     !workerSourceForAssets.includes('malachite-business.js?v=20261226-business-bottom-nav-v26') ||
     !coreSource.includes('business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace')) {
   throw new Error('Business onboarding and workspace assets must be versioned, cached and reachable from the authenticated app.');
@@ -1845,4 +1845,10 @@ if (!businessMigration.includes('auth.uid()') ||
 }
 try { new Function(businessClient); } catch (error) {
   throw new Error('Malachite Business client must parse: ' + error.message);
+}
+
+if (!businessCss.includes('grid-template-columns:repeat(6,minmax(0,1fr))') ||
+    !businessCss.includes('height:calc(58px + env(safe-area-inset-bottom,0px))') ||
+    !businessCss.includes('min-width:0!important')) {
+  throw new Error('Business mobile tabs must match personal navigation proportions with six equal-width items.');
 }
