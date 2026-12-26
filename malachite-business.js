@@ -55,7 +55,7 @@
   }
   window.malBusinessCancelSignup=function(){mbSignupOpen=false;if(window.draw)window.draw(true)};
   window.malBusinessBeginSignup=async function(){
-    if(!window.me){alert("Connectez-vous d’abord à Malachite. Vous pourrez ensuite créer votre espace professionnel sans modifier votre compte personnel.");window.mode="in";if(window.draw)window.draw(true);return;}
+    if(!window.me){alert("Créez d’abord votre accès de test dans cet environnement isolé. Après inscription, ouvrez Mon espace puis créez votre compte professionnel.");window.malSignupChoiceResolved=true;window.mode="up";window.signupStep=1;window.signupDraft={};if(window.draw)window.draw(true);return;}
     if(mbState.loadedUid!==window.me.id)await window.malBusinessSyncAccount(window.me.id,true);
     if(mbState.account){window.tab="business";if(window.draw)window.draw(true);return;}
     mbSignupOpen=true;window.tab="business";if(window.draw)window.draw(true);
