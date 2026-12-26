@@ -1,7 +1,7 @@
 # Malachite Business isolated preview refresh — 2026-12-26
 
-This documentation-only commit refreshes the separately published Business preview from
-`feature/business-accounts-foundation`.
+This documentation-only refresh publishes the latest validated candidate from
+`feature/business-accounts-foundation` (candidate validation commit `0779b4183a515134e51962b6ea28455bebc2a495`).
 
 - Preview path: `/business-preview/`
 - Supabase project: staging `sbawknyxcjslvhknomkd`
