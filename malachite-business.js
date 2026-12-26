@@ -169,8 +169,8 @@
     return '<span class="mb-category-badge mb-badge-'+item[1]+'">'+item[0]+'</span>';
   }
   function mbWorkspaceNav(){
-    var tabs=[["feed","Publications","camera"],["stories","Stories","camera"],["catalog","Catalogue","store"],["inbox","Messages","message"],["profile","Ma vitrine","store"],["stats","Statistiques","chart"]];
-    return '<div class="mb-workspace-nav" role="tablist" aria-label="Espace professionnel">'+tabs.map(function(x){return '<button type="button" role="tab" aria-selected="'+(mbState.tab===x[0]?'true':'false')+'" class="'+(mbState.tab===x[0]?'active':'')+'" onclick="malBusinessSelectTab(\''+x[0]+'\')">'+icon(x[2])+'<span>'+x[1]+'</span></button>'}).join("")+'</div>';
+    var tabs=[["feed","Actus","camera"],["catalog","Catalogue","store"],["stories","Stories","camera"],["inbox","Messages","message"],["profile","Profil","user"],["stats","Stats","chart"]];
+    return '<nav class="mb-business-bottom-nav" role="tablist" aria-label="Navigation professionnelle">'+tabs.map(function(x){var active=mbState.tab===x[0];return '<button type="button" role="tab" aria-selected="'+(active?'true':'false')+'" aria-current="'+(active?'page':'false')+'" class="'+(active?'active':'')+'" onclick="malBusinessSelectTab(\\''+x[0]+'\\')"><span class="mb-business-nav-icon">'+icon(x[2])+'</span><small>'+x[1]+'</small></button>'}).join("")+'</nav>';
   }
   function mbPostCard(p){
     var reactions=mbState.reactionMap[p.id]||[],mine=window.me&&reactions.find(function(x){return x.user_id===window.me.id}),url=mbState.postMediaUrls[p.id]||"";
