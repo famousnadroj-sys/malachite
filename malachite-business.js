@@ -160,7 +160,7 @@
   }
   function mbWorkspaceNav(){
     var tabs=[["discover","Découvrir","store"],["catalog","Catalogue","briefcase"],["stories","Stories","camera"],["inbox","Messages","message"],["profile","Profil","user"],["stats","Stats","chart"]];
-    return '<nav class="mb-workspace-nav" role="tablist" aria-label="Navigation professionnelle">'+tabs.map(function(x){return '<button type="button" role="tab" aria-selected="'+(mbState.tab===x[0]?'true':'false')+'" class="'+(mbState.tab===x[0]?'active':'')+'" aria-label="'+x[1]+'" title="'+x[1]+'" onclick="malBusinessSelectTab(\''+x[0]+'\')">'+icon(x[2])+'<span>'+x[1]+'</span></button>'}).join("")+'</nav>';
+    return '<nav class="mb-business-bottom-nav" role="tablist" aria-label="Navigation professionnelle">'+tabs.map(function(x){var active=mbState.tab===x[0];return '<button type="button" role="tab" aria-selected="'+(active?'true':'false')+'" aria-current="'+(active?'page':'false')+'" class="'+(active?'active':'')+'" onclick="malBusinessSelectTab(&quot;'+x[0]+'&quot;)"><span class="mb-business-nav-icon">'+icon(x[2])+'</span><small>'+x[1]+'</small></button>'}).join("")+'</nav>';
   }
   function mbPostCard(p){
     var reactions=mbState.reactionMap[p.id]||[],mine=window.me&&reactions.find(function(x){return x.user_id===window.me.id}),url=mbState.postMediaUrls[p.id]||"";
