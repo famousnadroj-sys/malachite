@@ -1,0 +1,39 @@
+name: MALACHITE Business candidate validation
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/business-accounts-foundation
+    paths:
+      - '.github/workflows/validate-business-candidate.yml'
+      - 'scripts/validate.mjs'
+      - 'index.html'
+      - 'app-core.js'
+      - 'malachite-business.js'
+      - 'malachite-business.css'
+      - 'sw.js'
+      - 'supabase/migrations/**'
+permissions:
+  contents: read
+concurrency:
+  group: malachite-business-candidate-validation
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run repository validation
+        run: node scripts/validate.mjs
+      - name: Check JavaScript syntax
+        run: |
+          node --check app-core.js
+          node --check malachite-business.js
