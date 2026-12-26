@@ -1817,3 +1817,32 @@ if (!sponsoredRpcIsolation.includes('grant usage on schema private to anon, auth
     !sponsoredRpcIsolation.includes('grant execute on function public.founder_record_campaign_revenue(uuid,numeric,text,text,text) to authenticated')) {
   throw new Error('Public monetization RPCs must be invoker wrappers; privileged SECURITY DEFINER implementations must stay in the private schema.');
 }
+
+
+const businessClient = fs.readFileSync('malachite-business.js', 'utf8');
+const businessCss = fs.readFileSync('malachite-business.css', 'utf8');
+const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_mal_business_staging_trial_account.sql', 'utf8');
+if (!html.includes('malachite-business.js?v=20261226-business-workspace-v24') ||
+    !html.includes('malachite-business.css?v=20261226-business-workspace-v23') ||
+    !workerSourceForAssets.includes('malachite-static-v437') ||
+    !workerSourceForAssets.includes('malachite-business.js?v=20261226-business-workspace-v24') ||
+    !coreSource.includes('business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace')) {
+  throw new Error('Business onboarding and workspace assets must be versioned, cached and reachable from the authenticated app.');
+}
+if (!businessClient.includes('mal_business_create_test_account') ||
+    !businessClient.includes('window.malBusinessBeginSignup=async function') ||
+    !businessClient.includes('window.malRenderBusinessWorkspace') ||
+    !businessClient.includes('malBusinessSelectTab') ||
+    !businessCss.includes('.mb-signup-card') ||
+    !businessCss.includes('.mb-trial-note')) {
+  throw new Error('Business demo onboarding, real workspace navigation and responsive form styles must be present.');
+}
+if (!businessMigration.includes('auth.uid()') ||
+    !businessMigration.includes('now()+interval \\'30 days\\'') ||
+    !businessMigration.includes('revoke all on function public.mal_business_create_test_account') ||
+    !businessMigration.includes('to authenticated, service_role')) {
+  throw new Error('The staging demo account RPC must be owner-scoped, time-limited and restricted to authenticated execution.');
+}
+try { new Function(businessClient); } catch (error) {
+  throw new Error('Malachite Business client must parse: ' + error.message);
+}
