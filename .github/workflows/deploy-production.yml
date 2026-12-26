@@ -4,6 +4,7 @@ name: MALACHITE production and isolated Match preview
 # Use a unique artifact name to avoid collisions with stale github-pages artifacts.
 # Controlled maintenance publication: rebuild production unchanged plus isolated Match and Business previews.
 # Business onboarding fix: clickable signup path, post-login return, and server-verified founder access.
+# Complete the post-auth handoff directly into the verified Business workspace.
 # Preview-branch pushes must never invoke the production Pages deployment workflow.
 on:
   push:
