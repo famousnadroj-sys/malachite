@@ -13,7 +13,7 @@ test("PWA update checks resume when a hidden tab becomes visible",()=>{
 test("PWA update stays user-initiated and the changed app-core asset is cache-busted",()=>{
  assert.ok(app.includes("reg.waiting.postMessage({type:'SKIP_WAITING'})"));
  assert.ok(app.includes("Never activate or reload automatically: each member chooses when to refresh."));
- assert.ok(html.includes("./app-core.js?v=20261226-startup-branding-v7"));
- assert.ok(worker.includes("./app-core.js?v=20261226-startup-branding-v7"));
+ assert.ok(html.includes("./app-core.js?v=20261226-startup-branding-v8"));
+ assert.ok(worker.includes("./app-core.js?v=20261226-startup-branding-v8"));
  assert.ok(/const CACHE = ["']malachite-static-v\d+["'];/.test(worker));
 });
