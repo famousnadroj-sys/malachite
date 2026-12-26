@@ -19,3 +19,18 @@ This change is limited to the isolated Business preview source. No production ap
 3. Confirm the Business workspace opens directly with the founder demonstration notice.
 4. Navigate through the workspace sections; attempt a write action and confirm it is blocked.
 5. Confirm the staging banner remains visible and no real account or payment is created.
+
+
+## Mobile Business navigation update
+
+The isolated preview now presents a fixed six-tab bottom navigation on mobile:
+- Actus
+- Catalogue
+- Stories
+- Messages
+- Vitrine
+- Stats
+
+The active tab is highlighted. The personal-account bottom navigation is hidden only while the Business workspace is open, so there is one clear navigation bar. The desktop horizontal tab strip remains unchanged. Content has additional bottom spacing and respects the device safe area so the last controls remain reachable.
+
+Release validation: `business-bottom-nav-v26` JavaScript and `business-bottom-nav-v24` CSS cache versions, service-worker cache `malachite-static-v409`.
