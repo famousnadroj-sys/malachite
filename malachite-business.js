@@ -58,13 +58,13 @@
     try{
       var r=await client.from("business_accounts").select("id,owner_id,business_type,plan,account_status,verification_status,subscription_status,subscription_ends_at,created_at").eq("owner_id",uid).maybeSingle();
       if(r.error)throw r.error;
-      mbState.account=r.data||null;mbState.loadedUid=uid;window.malBusinessAccount=mbState.account;
+      mbState.account=r.data||null;mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;window.malBusinessAccount=mbState.account;
       if(mbState.account){
         var p=await client.from("business_profiles").select("*").eq("business_id",mbState.account.id).maybeSingle();
         if(p.error)throw p.error;mbState.profile=p.data||null;
       }else mbState.profile=null;
       return mbState.account;
-    }catch(e){mbState.error=e.message||"Espace professionnel indisponible";console.warn("Malachite Business account lookup",e);return null}
+    }catch(e){mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;mbState.error=e.message||"Espace professionnel indisponible";console.warn("Malachite Business account lookup",e);return null}
     finally{mbState.busy=false}
   };
   async function mbSigned(path){
