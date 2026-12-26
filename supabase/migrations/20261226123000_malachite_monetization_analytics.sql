@@ -122,3 +122,56 @@ as $function$
 $function$;
 revoke all on function public.malachite_active_sponsored_campaigns(text) from public;
 grant execute on function public.malachite_active_sponsored_campaigns(text) to anon, authenticated;
+
+create or replace function public.founder_create_sponsored_campaign(
+  p_titre text,
+  p_description text,
+  p_lien text
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_id uuid;
+begin
+  if (select auth.uid()) is null or not private.is_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if char_length(trim(coalesce(p_titre,''))) not between 3 and 90
+     or char_length(trim(coalesce(p_description,''))) not between 5 and 500
+     or coalesce(p_lien,'') !~ '^https?://' then
+    raise exception 'invalid_campaign' using errcode = '22023';
+  end if;
+  insert into public.campagnes(titre,description,image_path,lien,statut,cree_par,media_type,placement,audio_enabled)
+  values (trim(p_titre),trim(p_description),'',trim(p_lien),'brouillon',(select auth.uid()),'notice','discover_top',false)
+  returning id into v_id;
+  return v_id;
+end;
+$function$;
+revoke all on function public.founder_create_sponsored_campaign(text,text,text) from public;
+grant execute on function public.founder_create_sponsored_campaign(text,text,text) to authenticated;
+
+create or replace function public.founder_set_sponsored_campaign_status(
+  p_campaign_id uuid,
+  p_status text
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if (select auth.uid()) is null or not private.is_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_status not in ('brouillon','active','pause','terminee') then
+    raise exception 'invalid_status' using errcode = '22023';
+  end if;
+  update public.campagnes
+  set statut=p_status,updated_at=now()
+  where id=p_campaign_id;
+  return found;
+end;
+$function$;
+revoke all on function public.founder_set_sponsored_campaign_status(uuid,text) from public;
+grant execute on function public.founder_set_sponsored_campaign_status(uuid,text) to authenticated;
