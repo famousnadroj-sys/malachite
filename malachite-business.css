@@ -39,3 +39,13 @@
 .mb-workspace-nav button{display:flex;align-items:center;gap:7px}.mb-workspace-nav button svg{width:15px;height:15px;flex:none;opacity:.8}
 
 .mb-public-comments{display:grid;gap:7px;margin:10px 0;padding:10px 12px;border-radius:10px;background:#f8faf8}.mb-public-comment p{margin:0;color:#4c5e53;font-size:10px;line-height:1.5;white-space:pre-wrap}.mb-public-comment small{display:block;margin-top:3px;color:#8b978f;font-size:8px}
+
+/* Business storefront identity editor */
+.mb-profile-media-edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:12px;margin:4px 0 16px}
+.mb-profile-image-field{position:relative;display:flex;min-width:0;min-height:132px;flex-direction:column;justify-content:flex-end;gap:7px;overflow:hidden;padding:10px;border:1px dashed #b9cbbd;border-radius:13px;background:#f4f8f4;color:#355a43;font-size:11px;font-weight:750}
+.mb-profile-image-field img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mb-profile-image-field>span:first-child{position:relative;z-index:1;align-self:flex-start;padding:5px 8px;border-radius:7px;background:rgba(255,255,255,.9)}
+.mb-profile-image-empty{display:grid;place-items:center;flex:1;color:#789080;font-size:11px}
+.mb-profile-image-field input{position:relative;z-index:1;width:100%;min-width:0;padding:6px;border:1px solid rgba(190,205,193,.9);border-radius:8px;background:rgba(255,255,255,.94);font-size:10px}
+.mb-workspace-cover img{display:block;width:100%;height:100%;min-height:110px;object-fit:cover;border-radius:13px}
+@media(max-width:520px){.mb-profile-media-edit{grid-template-columns:1fr}.mb-profile-image-field{min-height:112px}}
