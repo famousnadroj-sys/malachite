@@ -172,5 +172,5 @@ jobs:
           done
           grep -Fq 'MALACHITE · ESPACE BUSINESS DE TEST' /tmp/business-test.html
           grep -Fq 'noindex,nofollow' /tmp/business-test.html
-          grep -Fq 'malachite-business-test-v2' /tmp/business-test.html
+          grep -Fq 'malachite-business-test-v3' /tmp/business-test.html
           echo "Business test preview: ${PREVIEW_URL}" >> "$GITHUB_STEP_SUMMARY"
