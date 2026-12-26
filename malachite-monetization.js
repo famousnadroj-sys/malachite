@@ -1,6 +1,86 @@
 (function () {
   "use strict";
   var installed = false;
+  var campaignsLoaded = false, campaignsLoading = false, campaignsCache = [];
+  function visitorKey() {
+    try {
+      var key = sessionStorage.getItem("malachite-ad-session");
+      if (!key) {
+        key = window.crypto && crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16)});
+        sessionStorage.setItem("malachite-ad-session",key);
+      }
+      return key;
+    } catch (e) { return null; }
+  }
+  window.malTrackAdEvent = function (campaignId, eventType) {
+    if (!window.sb || !campaignId || !/^(impression|click)$/.test(eventType)) return Promise.resolve();
+    var key = visitorKey();
+    if (!key) return Promise.resolve();
+    return window.sb.rpc("track_malachite_ad_event",{p_campaign_id:campaignId,p_event_type:eventType,p_visitor_key:key})
+      .then(function(r){if(r&&r.error)console.warn("Suivi sponsorisé indisponible",r.error);})
+      .catch(function(){});
+  };
+  function safeText(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]});
+  }
+  function sponsoredHtml() {
+    if (!campaignsCache.length) return "";
+    return '<section class="mal-sponsored-feed" aria-label="Contenus sponsorisés">' +
+      campaignsCache.map(function(c){
+        var link = /^https?:\/\//i.test(c.lien || "") ? c.lien : "";
+        return '<article class="card mal-sponsored-card" data-mal-sponsored="' + safeText(c.id) + '">' +
+          '<div class="ml-auth-kicker">CONTENU SPONSORISÉ</div><h3>' + safeText(c.titre) + '</h3>' +
+          '<p>' + safeText(c.description) + '</p>' +
+          (link ? '<a href="' + safeText(link) + '" target="_blank" rel="noopener noreferrer" onclick="malTrackAdEvent(\'' + safeText(c.id) + '\',\'click\')">En savoir plus →</a>' : '') +
+        '</article>';
+      }).join("") + '</section>';
+  }
+  function observeSponsored() {
+    if (!("IntersectionObserver" in window)) return;
+    document.querySelectorAll("[data-mal-sponsored]:not([data-mal-observed])").forEach(function(el){
+      el.setAttribute("data-mal-observed","1");
+      var id=el.getAttribute("data-mal-sponsored"),timer=null;
+      var observer=new IntersectionObserver(function(entries){
+        entries.forEach(function(entry){
+          if(entry.isIntersecting && entry.intersectionRatio>=0.5 && !el.getAttribute("data-mal-impression")){
+            if(!timer) timer=window.setTimeout(function(){
+              if(el.isConnected){el.setAttribute("data-mal-impression","1");window.malTrackAdEvent(id,"impression");}
+              observer.disconnect();
+            },1000);
+          } else if(timer){window.clearTimeout(timer);timer=null;}
+        });
+      },{threshold:[0.5]});
+      observer.observe(el);
+    });
+  }
+  function loadCampaigns() {
+    if (campaignsLoaded || campaignsLoading || !window.sb) return;
+    campaignsLoading = true;
+    window.sb.rpc("malachite_active_sponsored_campaigns",{p_placement:"discover_top"})
+      .then(function(r){campaignsCache = !r.error && Array.isArray(r.data) ? r.data : [];})
+      .catch(function(){campaignsCache=[];})
+      .then(function(){
+        campaignsLoaded=true;campaignsLoading=false;
+        if(window.me && window.tab==="home" && typeof originalDraw==="function") originalDraw(true);
+      });
+  }
+  var originalHome = window.home, originalDraw = window.draw;
+  if (typeof originalHome === "function") {
+    window.home = function () {
+      var html=originalHome.apply(this,arguments),slot=sponsoredHtml();
+      if(slot) html=html.replace('<section class="mal-connection-guide"',slot+'<section class="mal-connection-guide"');
+      return html;
+    };
+  }
+  if (typeof originalDraw === "function") {
+    window.draw = function () {
+      var result=originalDraw.apply(this,arguments);
+      if(window.me && window.tab==="home" && !campaignsLoaded) loadCampaigns();
+      if(window.tab==="home") window.requestAnimationFrame(observeSponsored);
+      return result;
+    };
+  }
+
   function install() {
     if (installed || typeof window.founderDashboard !== "function") return;
     installed = true;
