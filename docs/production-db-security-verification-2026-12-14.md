@@ -308,3 +308,17 @@ This section supersedes the earlier table/bucket counts above where the Business
 ### Deployment scope
 
 This revalidation supports routine website maintenance only. It does not approve a full public launch, enable payments, alter member data, or clear legal, Auth leaked-password, backup-restore, account-deletion/retention, domain, moderation, or physical-device test requirements. **Verdict remains NO-GO for general public launch.**
+
+
+## Revalidation ciblée après durcissement du RPC fondateur et indexation Business — 26 décembre 2026
+
+Une vérification en lecture seule a été répétée après la migration de production `20261226123109_malachite_business_founder_search_path_and_fk_indexes`.
+
+- Le RPC `public.mal_business_create_founder_account(text,text,text)` a désormais un `search_path` explicitement vide. Les références aux tables et au schéma Auth sont qualifiées ; `EXECUTE` reste refusé à `anon` et accordé à `authenticated`, avec contrôle obligatoire de `auth.uid()` dans `private.admins`.
+- Les sept index couvrant les clés étrangères Business sont présents dans le catalogue. Le contrôle Performance ne signale plus de clé étrangère Business non indexée. Les index récemment créés peuvent apparaître comme inutilisés tant que les tables Business ne reçoivent pas de trafic ; ils ne doivent pas être supprimés sur cette seule base.
+- Les contrôles de sécurité précédents restent inchangés : 48/48 tables publiques avec RLS, quatre droits SELECT anon limités aux contenus Business publics et filtrés par leurs politiques RLS, aucun INSERT anon/authenticated sur `public.paiements), huit buckets Storage dont `business-media` privé, et zéro compte/profil Business créé.
+- Security Advisor : aucun finding critique ; les avertissements déjà documentés (prévisualisation publique limitée, RPC authentifiés examinés individuellement, protection des mots de passe compromis en attente du propriétaire Auth, tables internes fermées par défaut) restent suivis. Health Advisor : aucun finding.
+
+Aucune ligne de membre, donnée de paiement ou configuration Auth n'a été modifiée. Cette revalidation ne vaut pas test de parcours authentifié sur appareil réel ni approbation du lancement public général.
+
+Base d'audit de déploiement mise à jour : commit `fc941f75cf345eda0e7f006ebe1277fa753109a1`, qui contient la migration d'indexation et le durcissement du RPC vérifiés. Toute modification ultérieure de `supabase/migrations` bloquera de nouveau la publication jusqu'à une nouvelle vérification en lecture seule.
