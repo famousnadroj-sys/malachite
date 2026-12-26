@@ -2,7 +2,7 @@
 // v322: refresh the full-screen Story creator, inbox layout, and notification prompt assets.
 // v240: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
-// Compatibility markers retained for repository validation: malachite-static-v406, malachite-static-v319, malachite-static-v318, malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
+// Compatibility markers retained for repository validation: malachite-static-v408, malachite-static-v319, malachite-static-v318, malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
 // v376: compact Discover cards, vertical commune-grouped feed and refreshed app-core.
 // v377: preserve the illustrated Discover strip in the compact vertical layout.
 // v379: rank the Discover feed and full-community search by commune, city, then other locations.
