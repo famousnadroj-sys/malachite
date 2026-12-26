@@ -34,7 +34,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!/malachite-refinement\.css\?v=[^\"' ]+/.test(productionHtml) || !productionHtml.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261226-login-entry-v6') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!/malachite-refinement\.css\?v=[^\"' ]+/.test(productionHtml) || !productionHtml.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261226-startup-branding-v7') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the current app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -108,7 +108,7 @@ if (!navigation.includes('const isAppHome = url.pathname === scopePath || url.pa
 }
 
 
-const appCore = await get("app-core.js?v=20261226-login-entry-v6", "rpc('update_my_preferences'");
+const appCore = await get("app-core.js?v=20261226-startup-branding-v7", "rpc('update_my_preferences'");
 if (!appCore.includes('var coverRecovery=avatarCover?') || !appCore.includes('malRefreshAvatar(this,this.dataset.profileId)') || !appCore.includes('malRefreshProfilePhoto(this,this.dataset.profileId,0)')) throw new Error('Deployed Découvrir cards must recover expired avatar and profile-photo URLs.');
 if (!appCore.includes('function malLoadDiscoveryExtras(uid)') || !appCore.includes('async function loadMyAvis()')) throw new Error('Moi tab must defer discovery-only loading and bound its personal reviews request.');
 if (!appCore.includes('var discoveryListPromise=') || !appCore.includes('var privateDataPromise=Promise.resolve()') && !appCore.includes('var personalResults=await Promise.allSettled([') || !appCore.includes('Ton profil personnel reste accessible.')) throw new Error('Moi must load its own profile independently of the discovery feed.');
