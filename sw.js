@@ -1,6 +1,6 @@
 // v329: apply inbox scrolling and controls after the final stylesheet cascade; repair mobile inbox scrolling, notification prompt sizing, and filter visibility; compact navigation and explanatory section headers; the refined editorial design system and WhatsApp-like Story navigation.
 // v322: refresh the full-screen Story creator, inbox layout, and notification prompt assets.
-// v240: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
+// v241: publish the complete Business discovery presentation and refresh installed-app assets.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
 // Compatibility markers retained for repository validation: malachite-static-v408, malachite-static-v319, malachite-static-v318, malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
 // v415: compact horizontal Discover ribbon, swipe guidance, visible brand and startup slogan.
@@ -8,7 +8,7 @@
 // v377: preserve the illustrated Discover strip in the compact vertical layout.
 // v379: rank the Discover feed and full-community search by commune, city, then other locations.
 // v393: refresh the refined Match experience on installed clients.
-const CACHE = "malachite-static-v428";
+const CACHE = "malachite-static-v429";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261225-offer-name-labels-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-message-push.js?v=20261221-message-push-v1", "./malachite-user-experience.js?v=20261223-approved-offers-v4", "./app-core.js?v=20261226-startup-branding-v8", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-refinement.css?v=20261226-discover-gallery-v32", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-product-refinement-v24.css?v=20261225-airtel-quality-v24", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-avatar-ui.js?v=20261223-approved-offers-v2", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"];
 async function notifyUpdateProgress(percent,label){
