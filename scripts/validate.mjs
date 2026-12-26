@@ -161,7 +161,7 @@ if (!coreSource.includes("payment:offres") || !coreSource.includes('class="mal-i
 if (!coreSource.includes("function hearts(){/* Celebration stays in the dialog; no floating DOM particles. */}") ||
     !coreSource.includes("className='wel'") ||
     !coreSource.includes('MALACHITE · LUBUMBASHI') ||
-    !coreSource.includes("document.querySelectorAll('#v .mal-discover-preview-grid')") || !coreSource.includes('strip.scrollLeft-=delta*0.032')) {
+    !coreSource.includes("document.querySelectorAll('#v .mal-discover-preview-grid')") || !coreSource.includes('strip.scrollLeft-=delta*0.045')) {
   throw new Error('The original illustrated discovery experience and welcome effects must remain available.');
 }
 const shareSource = fs.readFileSync('malachite-share.js', 'utf8');
@@ -191,7 +191,7 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261226-discover-ribbon-right-v2', './calls.js?v=20261225-offer-name-labels-v1']) {
+for (const asset of ['./app-core.js?v=20261226-discover-ribbon-right-v3', './calls.js?v=20261225-offer-name-labels-v1']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
