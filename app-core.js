@@ -787,7 +787,7 @@ function malDiscoverShowMore(){
 }
 function malDiscoverGroupedCards(rows){
  // Une seule rangée horizontale, limitée aux six profils choisis par home().
- return '<div class="mal-discover-preview-grid" aria-label="Six profils à découvrir">'+rows.slice(0,6).map(discoverCard).join('')+'</div>';
+ return '<div class="mal-discover-swipe-hint" role="note"><span aria-hidden="true">↔</span> Fais défiler horizontalement pour découvrir d’autres profils</div><div class="mal-discover-preview-grid" aria-label="Six profils à découvrir">'+rows.slice(0,6).map(discoverCard).join('')+'</div>';
 }
 function discoverCard(p){
  var locked=!!p.profile_private,photos=locked?[]:(p.photoUrls||[]).filter(Boolean),avatarCover=!locked&&!!(p.avatar&&p.avatar.type==='humanforge-3d'&&p.avatar.imageUrl),cover=(avatarCover&&p.avatar.imageUrl)||photos[0]||'';
@@ -2522,7 +2522,7 @@ function malRecoverInitialSession(session){
  },0);
  return true;
 }
-function malStartupView(){var failed=malStartupMessage==='Connexion non vérifiée. Vérifie Internet puis réessaie.'||malStartupMessage==='La vérification de la session prend trop de temps.';var snap=failed?null:malReadFastHome();if(snap&&snap.html)return '<div class="mal-fast-refresh-note" role="status" style="padding:8px 12px;text-align:center;font:12px system-ui;color:#8b6075;background:#fff4f8;border-bottom:1px solid #f1d2df">Actualisation rapide · restauration de ton interface…</div>'+snap.html;var status=malStartupMessage||'Restauration de ton interface…';return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt="Malachite"><p style="text-align:center;color:#8b6075;font-size:13px">'+status+'</p>'+(failed?'<button type="button" class="b1" onclick="window.location.reload()" style="margin:10px auto;min-width:150px">Réessayer</button>':'')+'</section>'}
+function malStartupView(){var failed=malStartupMessage==='Connexion non vérifiée. Vérifie Internet puis réessaie.'||malStartupMessage==='La vérification de la session prend trop de temps.';var snap=failed?null:malReadFastHome();if(snap&&snap.html)return '<div class="mal-fast-refresh-note" role="status" style="padding:8px 12px;text-align:center;font:12px system-ui;color:#8b6075;background:#fff4f8;border-bottom:1px solid #f1d2df">Actualisation rapide · restauration de ton interface…</div>'+snap.html;var status=malStartupMessage||'Restauration de ton interface…';return '<section class="mal-startup-screen" aria-label="Chargement de Malachite"><img class="mal-startup-logo" src="icons/malachite.svg" alt=""><div class="mal-startup-brand">Malachite</div><div class="mal-startup-tagline">Des rencontres sincères</div><p class="mal-startup-status">'+status+'</p>'+(failed?'<button type="button" class="b1" onclick="window.location.reload()" style="margin:10px auto;min-width:150px">Réessayer</button>':'')+'</section>'}
 function malFailStartup(message){
  if(!malStartupPending)return;
  malStartupMessage=message||'Connexion non vérifiée. Vérifie Internet puis réessaie.';
