@@ -1,0 +1,176 @@
+name: MALACHITE isolated Business test workspace
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'app-core.js'
+      - 'index.html'
+      - 'malachite-business.js'
+      - 'malachite-business.css'
+      - 'sw.js'
+      - '.github/workflows/deploy-business-test-preview.yml'
+  push:
+    branches:
+      - preview/malachite-business-staging
+    paths:
+      - 'app-core.js'
+      - 'index.html'
+      - 'malachite-business.js'
+      - 'malachite-business.css'
+      - 'sw.js'
+      - '.github/workflows/deploy-business-test-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-business-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout unchanged production baseline
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: public-source
+
+      - name: Checkout isolated Business candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: candidate-source
+
+      - name: Validate candidate scripts
+        working-directory: candidate-source
+        run: |
+          set -euo pipefail
+          node --version
+          node --check app-core.js
+          node --check malachite-business.js
+          node scripts/validate.mjs
+          grep -q 'mal_business_create_test_account' malachite-business.js
+          grep -q 'malRenderBusinessWorkspace' malachite-business.js
+
+      - name: Build unchanged production root plus isolated Business test path
+        env:
+          PROD_SUPABASE_REF: tscsmemsvgacqioncash
+          STAGING_SUPABASE_REF: sbawknyxcjslvhknomkd
+          PROD_PUBLISHABLE_KEY: sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0
+          STAGING_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
+        run: |
+          set -euo pipefail
+          mkdir -p _site/business-test
+          rsync -a --exclude='.git' --exclude='.github' --exclude='android' --exclude='docs' --exclude='scripts' --exclude='supabase' --exclude='node_modules' public-source/ _site/
+          rsync -a --exclude='.git' --exclude='.github' --exclude='android' --exclude='docs' --exclude='scripts' --exclude='supabase' --exclude='node_modules' candidate-source/ _site/business-test/
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          root = Path("_site/business-test")
+          replacements = {
+              os.environ["PROD_SUPABASE_REF"]: os.environ["STAGING_SUPABASE_REF"],
+              os.environ["PROD_PUBLISHABLE_KEY"]: os.environ["STAGING_PUBLISHABLE_KEY"],
+          }
+          counts = {old: 0 for old in replacements}
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for old, new in replacements.items():
+                  counts[old] += content.count(old)
+                  content = content.replace(old, new)
+              path.write_text(content, encoding="utf-8")
+          if not all(counts.values()):
+              raise SystemExit("Business test preview: staging Supabase replacement was incomplete.")
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              if any(old in content for old in replacements):
+                  raise SystemExit(f"Production Supabase configuration remains in test preview: {path}")
+          html_path = root / "index.html"
+          html = html_path.read_text(encoding="utf-8")
+          noindex = '<meta name="robots" content="noindex,nofollow">'
+          pattern = r'<meta\s+name="robots"[^>]*>'
+          if re.search(pattern, html, flags=re.I):
+              html = re.sub(pattern, noindex, html, count=1, flags=re.I)
+          else:
+              html = html.replace("</head>", noindex + "</head>", 1)
+          banner = '<div id="mal-business-test-banner" role="status">MALACHITE · ESPACE BUSINESS DE TEST · DONNÉES ISOLÉES · AUCUN PAIEMENT</div>'
+          style = '<style>#mal-business-test-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:9px 12px;font:700 12px system-ui;letter-spacing:.03em}</style>'
+          if 'id="mal-business-test-banner"' not in html:
+              html = html.replace("</head>", style + "</head>", 1)
+              html, count = re.subn(r"(<body\b[^>]*>)", lambda m: m.group(1) + banner, html, count=1, flags=re.I)
+              if count != 1:
+                  raise SystemExit("Business test preview: body element not found.")
+          html_path.write_text(html, encoding="utf-8")
+          PY
+          cmp public-source/index.html _site/index.html
+          test -f _site/business-test/index.html
+          grep -Fq 'MALACHITE · ESPACE BUSINESS DE TEST' _site/business-test/index.html
+          grep -Fq 'sbawknyxcjslvhknomkd.supabase.co' _site/business-test/app-core.js
+          grep -Fq 'mal_business_create_test_account' _site/business-test/malachite-business.js
+          if grep -R -E 'tscsmemsvgacqioncash|sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0' _site/business-test; then
+            echo "Production Supabase configuration found in Business test preview."
+            exit 1
+          fi
+          echo "Production root copied unchanged; Business test path uses isolated staging Supabase."
+
+      - name: Refuse stale production baseline
+        working-directory: public-source
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          checked_out="$(git rev-parse HEAD)"
+          current_main="$(git rev-parse FETCH_HEAD)"
+          if [ "$checked_out" != "$current_main" ]; then
+            echo "Production changed during preview preparation; refusing to publish a stale root."
+            exit 1
+          fi
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload isolated Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          name: malachite-pages
+
+      - name: Publish isolated Business test path
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: malachite-pages
+
+      - name: Verify isolated Business test page
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          PREVIEW_URL="${PAGE_URL%/}/business-test/"
+          for attempt in $(seq 1 12); do
+            if curl -fsS "${PREVIEW_URL}" -o /tmp/business-test.html; then break; fi
+            sleep 5
+          done
+          grep -Fq 'MALACHITE · ESPACE BUSINESS DE TEST' /tmp/business-test.html
+          grep -Fq 'noindex,nofollow' /tmp/business-test.html
+          grep -Fq 'malachite-business-test-v3' /tmp/business-test.html
+          echo "Business test preview: ${PREVIEW_URL}" >> "$GITHUB_STEP_SUMMARY"
