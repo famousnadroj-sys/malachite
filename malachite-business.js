@@ -362,7 +362,7 @@
     try{
       var profile=mbDirectoryState.items.find(function(x){return x.business_id===id});
       if(!profile){var pr=await c.from("business_profiles").select("business_id,display_name,category,description,logo_path,cover_path,city,commune,public_phone,public_email,website_url,business_accounts!inner(business_type,verification_status,account_status,subscription_status,subscription_ends_at)").eq("business_id",id).maybeSingle();if(pr.error)throw pr.error;profile=pr.data}
-      mbDirectoryState.selectedProfile=profile;
+      mbDirectoryState.selectedProfile=profile;profile._image=profile._image||await mbSigned(profile.cover_path||profile.logo_path);
       var results=await Promise.all([
         c.from("business_posts").select("id,business_id,body,media_type,media_path,published_at,created_at").eq("business_id",id).eq("status","published").order("published_at",{ascending:false}).limit(30),
         c.from("business_stories").select("id,business_id,media_type,media_path,caption,created_at,expires_at").eq("business_id",id).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(20),
