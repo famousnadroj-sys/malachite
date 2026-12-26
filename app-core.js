@@ -2586,40 +2586,44 @@ function malSectionIntro(key){
  if(!content)return '';
  return '<section class="mal-section-intro" aria-label="'+content[0]+'"><span>'+content[0]+'</span><p>'+content[1]+'</p></section>';
 }
-var malDiscoverAutoStrip=null,malDiscoverAutoFrame=0,malDiscoverAutoLast=0,malDiscoverAutoPauseUntil=0;
+var malDiscoverAutoStrip=null,malDiscoverProfileGrid=null,malDiscoverAutoFrame=0,malDiscoverAutoLast=0,malDiscoverAutoPauseUntil=0;
 function malStopDiscoverPhotoAuto(){
  if(malDiscoverAutoFrame)cancelAnimationFrame(malDiscoverAutoFrame);
  malDiscoverAutoFrame=0;malDiscoverAutoLast=0;
 }
 function malInitDiscoverPhotoAuto(){
- var strips=Array.prototype.slice.call(document.querySelectorAll('#v .mal-discover-photo-strip, #v .mal-discover-preview-grid'));
- if(!strips.length||tab!=='home'||!me){malStopDiscoverPhotoAuto();malDiscoverAutoStrip=null;return}
- if(!malDiscoverAutoStrip||malDiscoverAutoStrip.length!==strips.length||strips.some(function(strip,i){return malDiscoverAutoStrip[i]!==strip})){
-  malStopDiscoverPhotoAuto();malDiscoverAutoStrip=strips;
-  strips.forEach(function(strip){
-   strip.style.scrollSnapType='none';
-   strip.querySelectorAll('img').forEach(function(img){img.draggable=false});
-   if(!strip.dataset.malAutoPauseBound){
+ var strip=document.querySelector('#v .mal-discover-photo-strip');
+ var profiles=Array.prototype.slice.call(document.querySelectorAll('#v .mal-discover-preview-grid'));
+ if((!strip&&!profiles.length)||tab!=='home'||!me){malStopDiscoverPhotoAuto();malDiscoverAutoStrip=null;malDiscoverProfileGrid=null;return}
+ if(malDiscoverAutoStrip!==strip||!malDiscoverProfileGrid||profiles.some(function(grid,i){return malDiscoverProfileGrid[i]!==grid})||malDiscoverProfileGrid.length!==profiles.length){
+  malStopDiscoverPhotoAuto();malDiscoverAutoStrip=strip;malDiscoverProfileGrid=profiles;
+  [strip].concat(profiles).filter(Boolean).forEach(function(el){
+   el.style.scrollSnapType='none';el.querySelectorAll('img').forEach(function(img){img.draggable=false});
+   if(!el.dataset.malAutoPauseBound){
     var pause=function(){malDiscoverAutoPauseUntil=Date.now()+3000;malDiscoverAutoLast=0};
-    strip.addEventListener('pointerdown',pause,{passive:true});
-    strip.addEventListener('touchstart',pause,{passive:true});
-    strip.addEventListener('wheel',pause,{passive:true});
-    strip.addEventListener('mouseenter',pause,{passive:true});
-    strip.addEventListener('focusin',pause);
-    strip.dataset.malAutoPauseBound='1';
+    el.addEventListener('pointerdown',pause,{passive:true});el.addEventListener('touchstart',pause,{passive:true});
+    el.addEventListener('wheel',pause,{passive:true});el.addEventListener('mouseenter',pause,{passive:true});
+    el.addEventListener('focusin',pause);el.dataset.malAutoPauseBound='1';
    }
-   strip.scrollLeft=Math.max(0,strip.scrollWidth-strip.clientWidth);
   });
+  if(strip)strip.scrollLeft=0;
+  profiles.forEach(function(grid){grid.scrollLeft=Math.max(0,grid.scrollWidth-grid.clientWidth)});
  }
  if(malDiscoverAutoFrame)return;
  var step=function(now){
-  if(!malDiscoverAutoStrip||malDiscoverAutoStrip.some(function(strip){return !strip.isConnected})||tab!=='home'||document.hidden){malStopDiscoverPhotoAuto();return}
+  if((!malDiscoverAutoStrip||!malDiscoverAutoStrip.isConnected)&&!(malDiscoverProfileGrid||[]).some(function(grid){return grid.isConnected})||tab!=='home'||document.hidden){malStopDiscoverPhotoAuto();return}
   if(!malDiscoverAutoLast)malDiscoverAutoLast=now;
   var delta=Math.min(48,now-malDiscoverAutoLast);malDiscoverAutoLast=now;
   if(Date.now()>=malDiscoverAutoPauseUntil){
-   malDiscoverAutoStrip.forEach(function(strip){
-    var max=strip.scrollWidth-strip.clientWidth;
-    if(max>2){strip.scrollLeft-=delta*0.045;if(strip.scrollLeft<=1)strip.scrollLeft=max}
+   /* Illustrations move very slowly left-to-right, independently. */
+   if(malDiscoverAutoStrip&&malDiscoverAutoStrip.isConnected){
+    var illustrationMax=malDiscoverAutoStrip.scrollWidth-malDiscoverAutoStrip.clientWidth;
+    if(illustrationMax>2){malDiscoverAutoStrip.scrollLeft+=delta*0.012;if(malDiscoverAutoStrip.scrollLeft>=illustrationMax-1)malDiscoverAutoStrip.scrollLeft=0}
+   }
+   /* Profile cards keep their separate, faster right-to-left movement. */
+   (malDiscoverProfileGrid||[]).forEach(function(grid){
+    if(!grid.isConnected)return;var max=grid.scrollWidth-grid.clientWidth;
+    if(max>2){grid.scrollLeft-=delta*0.045;if(grid.scrollLeft<=1)grid.scrollLeft=max}
    });
   }
   malDiscoverAutoFrame=requestAnimationFrame(step);
