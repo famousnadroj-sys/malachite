@@ -49,28 +49,34 @@
   };
 
   var mbSignupOpen=false;
+  var mbFounderDemo=false;
   var mbState={account:null,profile:null,posts:[],stories:[],catalogItems:[],catalogMediaUrls:{},profileMediaUrls:{logo:"",cover:""},storyViewCounts:{},conversations:[],messages:[],selectedConversation:null,tab:"feed",loadedUid:null,busy:false,error:"",reactionMap:{},commentCounts:{},postMediaUrls:{},storyMediaUrls:{}};
+  function mbOpenFounderDemo(uid){
+    mbFounderDemo=true;mbSignupOpen=false;
+    mbState.account={id:"00000000-0000-4000-8000-000000000001",owner_id:uid,business_type:"company",plan:"essential",account_status:"active",verification_status:"pending",subscription_status:"active",subscription_ends_at:"2099-12-31T23:59:59.000Z",created_at:new Date().toISOString()};
+    mbState.profile={business_id:mbState.account.id,display_name:"Malachite",category:"Plateforme numérique et communauté",description:"Espace fondateur de démonstration. Parcourez les fonctionnalités sans créer de commerce ni enregistrer de compte professionnel.",city:"Lubumbashi",commune:"",logo_path:null,cover_path:null};
+    mbState.profileMediaUrls={logo:"",cover:""};mbState.posts=[];mbState.stories=[];mbState.catalogItems=[];mbState.conversations=[];mbState.messages=[];mbState.error="";mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;window.malBusinessAccount=mbState.account;mbState.tab="feed";window.tab="business";
+    if(window.draw)window.draw(true);
+  }
   function mbRenderSignup(){
     return '<main class="mb-page"><nav class="mb-top"><button type="button" class="mb-back" onclick="malBusinessCancelSignup()">←</button><span class="mb-brand-mark">M</span><b>Malachite <i>Business</i></b><span class="mb-top-spacer"></span><span class="mb-secure">Compte Malachite</span></nav><section class="mb-signup-card"><span class="mb-kicker">CRÉATION DU COMPTE PROFESSIONNEL</span><h1>Présentons votre activité.</h1><p>Ton compte Malachite existant est utilisé. Ton espace professionnel est distinct de ton profil personnel et ne nécessite pas d’abonnement Premium.</p><form onsubmit="return malBusinessCreateTestAccount(event)"><label>Type d’activité<select id="mbSignupType" required><option value="merchant">Commerçant</option><option value="company">Entreprise</option><option value="service_provider">Prestataire de services</option></select></label><label>Nom commercial<input id="mbSignupName" maxlength="100" required placeholder="Ex. : Maison Émeraude"></label><label>Catégorie<input id="mbSignupCategory" maxlength="80" required placeholder="Ex. : Mode, restauration, beauté, réparation…"></label><div class="mb-trial-note"><b>Accès fondateur · Malachite Business</b><span>Accès direct aux fonctions professionnelles · sans paiement</span></div><button class="mb-publish-button" id="mbCreateBusinessButton" type="submit">Créer mon espace professionnel</button><p id="mbSignupFeedback" class="mb-inline-feedback" role="status"></p></form></section></main>';
   }
   window.malBusinessCancelSignup=function(){mbSignupOpen=false;if(window.draw)window.draw(true)};
   window.malBusinessBeginSignup=async function(){
     if(!window.me){window.malBusinessOpenAfterLogin=true;window.mode="in";window.msg="Connecte-toi avec ton compte Malachite existant. En tant qu’administrateur, ton espace professionnel officiel s’ouvrira automatiquement.";if(window.draw)window.draw(true);return;}
-    if(mbState.loadedUid!==window.me.id)await window.malBusinessSyncAccount(window.me.id,true);
-    if(mbState.account){window.tab="business";if(window.draw)window.draw(true);return;}
     var isBusinessPreview=window.location.pathname.indexOf("/business-preview/")>=0;
     if(!isBusinessPreview){
       var client=mbClient();
       if(client){
-        var founder=await client.rpc("mal_business_create_founder_account",{p_business_type:"company",p_display_name:"Malachite",p_category:"Plateforme numérique et communauté"});
-        if(!founder.error){
-          await window.malBusinessSyncAccount(window.me.id,true);
-          if(mbState.account){mbSignupOpen=false;mbState.tab="feed";window.tab="business";if(window.draw)window.draw(true);return;}
-        }else if(!String(founder.error.message||"").toLowerCase().includes("accès réservé")){
-          console.warn("Ouverture automatique de l’espace fondateur différée.",founder.error);
-        }
+        try{
+          var access=await client.rpc("malachite_ai_manager_is_admin");
+          if(!access.error&&access.data===true){mbOpenFounderDemo(window.me.id);return;}
+          if(access.error)console.warn("Vérification de l’accès fondateur impossible.",access.error);
+        }catch(error){console.warn("Vérification de l’accès fondateur impossible.",error);}
       }
     }
+    if(mbState.loadedUid!==window.me.id)await window.malBusinessSyncAccount(window.me.id,true);
+    if(mbState.account){window.tab="business";if(window.draw)window.draw(true);return;}
     mbSignupOpen=true;window.tab="business";if(window.draw)window.draw(true);
   };
   window.malBusinessCreateTestAccount=async function(event){
@@ -99,8 +105,9 @@
   window.malBusinessAccount=null;
   function mbEsc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function mbClient(){return window.sb||null}
-  function mbAccountActive(){return !!(mbState.account&&mbState.account.account_status==="active"&&mbState.account.subscription_status==="active"&&new Date(mbState.account.subscription_ends_at).getTime()>Date.now())}
+  function mbAccountActive(){return !!(!mbFounderDemo&&mbState.account&&mbState.account.account_status==="active"&&mbState.account.subscription_status==="active"&&new Date(mbState.account.subscription_ends_at).getTime()>Date.now())}
   window.malBusinessSyncAccount=async function(uid,force){
+    if(mbState.loadedUid!==uid)mbFounderDemo=false;
     var client=mbClient();if(!client||!uid)return null;
     if(!force&&mbState.loadedUid===uid)return mbState.account;
     if(mbState.busy)return mbState.account;
@@ -123,7 +130,7 @@
     try{var r=await c.storage.from("business-media").createSignedUrl(path,3600);return r.error?"":r.data.signedUrl}catch(e){return ""}
   }
   window.malBusinessRefresh=async function(){
-    var c=mbClient(),a=mbState.account;if(!c||!a)return;
+    var c=mbClient(),a=mbState.account;if(mbFounderDemo){mbState.error="Mode démonstration : aucune donnée professionnelle réelle n’est modifiée.";return;}if(!c||!a)return;
     mbState.error="";
     var results=await Promise.all([
       c.from("business_posts").select("id,business_id,body,media_type,media_path,status,published_at,created_at").eq("business_id",a.id).order("created_at",{ascending:false}).limit(30),
@@ -223,13 +230,13 @@
   window.malBusinessSelectTab=function(tab){mbState.tab=tab;mbState.selectedConversation=null;mbState.messages=[];if(tab==="feed"||tab==="stories"||tab==="catalog"||tab==="inbox"||tab==="stats")window.malBusinessRefresh().then(function(){if(window.draw)window.draw(true)}).catch(function(e){mbState.error=e.message||"Chargement impossible"});if(window.draw)window.draw(true)};
   window.malRenderBusinessWorkspace=function(){
     var a=mbState.account,p=mbState.profile;if(!a)return '<section class="card"><h2>Malachite Business</h2><p>Aucun compte professionnel actif n’est associé à ce profil.</p><button class="b1" type="button" onclick="mode=\'business\';draw()">Découvrir Business</button></section>';
-    var plan=/\/business-preview\//.test(window.location.pathname)?"Essentiel · accès de test gratuit (30 jours)":(a.plan==="growth"?"Croissance · $5 / 30 jours":"Essentiel · $3 / 30 jours");
+    var plan=mbFounderDemo?"Accès fondateur · démonstration sans compte commercial":(/\/business-preview\//.test(window.location.pathname)?"Essentiel · accès de test gratuit (30 jours)":(a.plan==="growth"?"Croissance · $5 / 30 jours":"Essentiel · $3 / 30 jours"));
     if(a.account_status!=="active"||a.subscription_status!=="active"||new Date(a.subscription_ends_at).getTime()<=Date.now()){
       return '<section class="mb-workspace"><header class="mb-workspace-header"><div><span class="mb-kicker">MALACHITE BUSINESS</span><h1>'+mbEsc(p&&p.display_name||"Votre activité")+'</h1><p>'+mbEsc(plan)+'</p></div>'+mbCategoryBadge()+'</header><button type="button" class="mb-return-personal" onclick="go(\'me\')">← Retour à mon espace</button><div class="mb-review-state"><span class="mb-review-icon">◷</span><h2>'+mbEsc(mbStatusLabel())+'</h2><p>'+(a.account_status==="pending_verification"?"Votre paiement est enregistré. Notre équipe vérifie les informations professionnelles avant l’ouverture de la vitrine et des publications.":a.account_status==="rejected"?"La demande nécessite une révision. Contactez l’assistance pour connaître les prochaines étapes.":a.account_status==="suspended"?"Votre espace est temporairement suspendu. Contactez l’assistance.":"Votre forfait est arrivé à échéance. Le renouvellement sera disponible lorsque le paiement professionnel sera activé.")+'</p><small>La vérification ne s’achète pas et reste indépendante du forfait.</small></div></section>';
     }
     if(!p)return '<section class="mb-workspace"><div class="mb-review-state"><h2>Votre vitrine se prépare</h2><p>Le profil professionnel n’est pas encore initialisé. Contactez le support pour finaliser la configuration.</p></div></section>';
     var panel=mbState.tab==="stories"?mbRenderStories():mbState.tab==="catalog"?mbRenderCatalog():mbState.tab==="inbox"?mbRenderInbox():mbState.tab==="profile"?mbRenderProfile():mbState.tab==="stats"?mbRenderStats():mbRenderFeed();
-    return '<main class="mb-workspace"><header class="mb-workspace-header"><div><span class="mb-kicker">VOTRE ESPACE PROFESSIONNEL</span><h1>'+mbEsc(p.display_name)+'</h1><p>'+mbEsc(p.category)+' · '+mbEsc(p.city||"")+(p.commune?" · "+mbEsc(p.commune):"")+'</p><div class="mb-workspace-badges">'+mbCategoryBadge()+(a.verification_status==="verified"?'<span class="mb-verified-seal">✓ Vérifié</span>':'')+'<span class="mb-plan-chip">'+mbEsc(plan)+'</span></div></div><div class="mb-workspace-cover">'+(mbState.profileMediaUrls&&mbState.profileMediaUrls.cover?'<img src="'+mbEsc(mbState.profileMediaUrls.cover)+'" alt="Couverture de votre vitrine">':'<img src="'+photos.workspace+'" alt="Illustration d’un espace professionnel">')+'</div><button type="button" class="mb-return-personal" onclick="go(\'me\')">← Mon espace</button></header>'+mbWorkspaceNav()+(mbState.error?'<p class="mb-inline-feedback" role="alert">'+mbEsc(mbState.error)+'</p>':'')+panel+'</main>';
+    return '<main class="mb-workspace">'+(mbFounderDemo?'<div class="mb-preview-note" role="status">MODE FONDATEUR · DÉMONSTRATION — navigation libre, sans création de commerce, paiement ni modification de données réelles.</div>':'')+'<header class="mb-workspace-header"><div><span class="mb-kicker">VOTRE ESPACE PROFESSIONNEL</span><h1>'+mbEsc(p.display_name)+'</h1><p>'+mbEsc(p.category)+' · '+mbEsc(p.city||"")+(p.commune?" · "+mbEsc(p.commune):"")+'</p><div class="mb-workspace-badges">'+mbCategoryBadge()+(a.verification_status==="verified"&&!mbFounderDemo?'<span class="mb-verified-seal">✓ Vérifié</span>':'')+'<span class="mb-plan-chip">'+mbEsc(plan)+'</span></div></div><div class="mb-workspace-cover">'+(mbState.profileMediaUrls&&mbState.profileMediaUrls.cover?'<img src="'+mbEsc(mbState.profileMediaUrls.cover)+'" alt="Couverture de votre vitrine">':'<img src="'+photos.workspace+'" alt="Illustration d’un espace professionnel">')+'</div><button type="button" class="mb-return-personal" onclick="go(\'me\')">← Mon espace</button></header>'+mbWorkspaceNav()+(mbState.error?'<p class="mb-inline-feedback" role="alert">'+mbEsc(mbState.error)+'</p>':'')+panel+'</main>';
   };
 
   window.malBusinessSharePost=async function(postId){
