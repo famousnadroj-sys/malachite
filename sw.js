@@ -25,7 +25,7 @@ async function notifyUpdateProgress(percent,label){
 // Includes the current chat photo/video presentation in the install-critical shell.
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261225-offer-name-labels-v1", "./i18n.js", "./app-core.js?v=20261226-account-choice-v9", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-refinement.css?v=20261226-discover-gallery-v32", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-business.js?v=20261226-business-founder-login-v25", "./malachite-business.css?v=20261226-business-founder-login-v1"];
+const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261225-offer-name-labels-v1", "./i18n.js", "./app-core.js?v=20261226-business-founder-login-v10", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-refinement.css?v=20261226-discover-gallery-v32", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-business.js?v=20261226-business-founder-login-v25", "./malachite-business.css?v=20261226-business-founder-login-v1"];
 
 async function fetchRequiredAsset(path) {
   let lastError;
