@@ -1758,3 +1758,30 @@ if (!firstInstallProgressSource.includes('function malAvatarForStorage(avatar)')
     !firstInstallProgressSource.includes('avatar:avatarForSave')) throw new Error('Avatar persistence must exclude temporary signed imageUrl values.');
 if (!html.includes('window.setTimeout(domReadyNow,6000)') ||
     !dependencyLoader.includes('document.addEventListener("DOMContentLoaded",domReadyNow,{once:true})')) throw new Error('Dependency loader must wait for deferred modules and retain its 6-second failsafe.');
+
+
+const monetizationClient = fs.readFileSync('malachite-monetization.js', 'utf8');
+const monetizationMigration = fs.readFileSync('supabase/migrations/20261226123000_malachite_monetization_analytics.sql', 'utf8');
+const monetizationHardening = fs.readFileSync('supabase/migrations/20261226124500_revoke_anon_malachite_founder_monetization_rpc.sql', 'utf8');
+const monetizationWorker = fs.readFileSync('sw.js', 'utf8');
+if (!html.includes('malachite-monetization.js') ||
+    !monetizationWorker.includes('malachite-monetization.js') ||
+    !monetizationClient.includes('IntersectionObserver') ||
+    !monetizationClient.includes('intersectionRatio>=0.5') ||
+    !monetizationClient.includes('CONTENU SPONSORISÉ') ||
+    !monetizationClient.includes('founder_monetization_overview') ||
+    !monetizationClient.includes('founder_create_sponsored_campaign') ||
+    !monetizationClient.includes('founder_set_sponsored_campaign_status') ||
+    !monetizationClient.includes('window.malAdminAuthorized')) {
+  throw new Error('Sponsored placements must load in the app shell, count only visible impressions, and keep founder controls gated.');
+}
+if (!monetizationMigration.includes('alter table public.malachite_ad_events enable row level security') ||
+    !monetizationMigration.includes('revoke all on public.malachite_ad_events from anon, authenticated') ||
+    !monetizationMigration.includes('if (select auth.uid()) is null or not private.is_admin()') ||
+    !monetizationMigration.includes("values (trim(p_titre),trim(p_description),'',trim(p_lien),'brouillon'") ||
+    !monetizationHardening.includes('from anon')) {
+  throw new Error('Monetization data must be private, campaign creation must default to draft, and founder RPCs must reject anonymous access.');
+}
+try { new Function(monetizationClient); } catch (error) {
+  throw new Error('Sponsored monetization client must parse: ' + error.message);
+}
