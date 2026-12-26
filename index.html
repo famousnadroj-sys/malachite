@@ -940,20 +940,24 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-
  <button type="button" aria-label="Fermer" onclick="malDismissInstall()" style="padding:6px;background:transparent">×</button>
 </aside>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D81B60"/><stop offset="1" stop-color="#FF6B9D"/></linearGradient></defs></svg><main id="v">
-<style>
-.mal-initial-brand{min-height:100svh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:30px 20px;text-align:center;color:#fff;background:radial-gradient(ellipse at 50% 38%,#ff9fc2 0%,#ed3978 48%,#c91558 100%)}
-.mal-initial-brand img{width:clamp(86px,23vw,112px);height:auto;max-height:112px;object-fit:contain;filter:drop-shadow(0 10px 22px rgba(80,0,35,.22))}
-.mal-initial-brand strong{display:block;margin-top:16px;font:800 clamp(28px,8vw,36px)/1.05 system-ui,sans-serif;letter-spacing:.12em;text-shadow:0 3px 16px rgba(90,0,35,.2)}
-.mal-initial-brand .tagline{margin-top:11px;font:700 15px/1.4 system-ui;letter-spacing:.04em}
-.mal-initial-brand .signature{margin-top:7px;font:italic 500 17px/1.1 cursive;color:#ffe2b5}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D81B60"/><stop offset="1" stop-color="#FF6B9D"/></linearGradient></defs></svg>
+<style id="mal-opening-brand-style">
+#mal-opening-brand{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px;text-align:center;color:#fff;background:radial-gradient(ellipse at 50% 38%,#ff9fc2 0%,#ed3978 48%,#c91558 100%);opacity:1;visibility:visible;transition:opacity .42s ease,visibility .42s ease}
+#mal-opening-brand.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+#mal-opening-brand img{width:clamp(88px,24vw,116px);height:auto;max-height:116px;object-fit:contain;filter:drop-shadow(0 10px 22px rgba(80,0,35,.22))}
+#mal-opening-brand strong{display:block;margin-top:18px;font:800 clamp(29px,8vw,38px)/1.05 system-ui,sans-serif;letter-spacing:.12em;text-shadow:0 3px 16px rgba(90,0,35,.2)}
+#mal-opening-brand .tagline{margin-top:12px;font:700 15px/1.4 system-ui;letter-spacing:.045em}
+#mal-opening-brand .signature{margin-top:7px;font:italic 500 18px/1.1 cursive;color:#ffe2b5}
+@media(prefers-reduced-motion:reduce){#mal-opening-brand{transition:none}}
 </style>
-<section class="mal-initial-brand" aria-label="MALACHITE — Des rencontres sincères">
+<section id="mal-opening-brand" aria-label="MALACHITE — Des rencontres sincères">
 <img src="icons/malachite.svg" alt="Logo Malachite">
 <strong>MALACHITE</strong>
 <div class="tagline">Des rencontres sincères</div>
 <div class="signature">by Famous</div>
 </section>
+<script>(function(){var s=document.getElementById('mal-opening-brand');if(!s)return;var done=false;function close(){if(done)return;done=true;s.classList.add('is-leaving');window.setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},460)}window.setTimeout(close,1900);window.addEventListener('pageshow',function(){if(!done)window.setTimeout(close,1900)},{once:true})})();</script>
+<main id="v">
 
 
 
