@@ -23,12 +23,14 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: malachite-business-preview-only
+  group: pages-production
   cancel-in-progress: false
 jobs:
   deploy-business-preview:
     runs-on: ubuntu-latest
-    environment: github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout unchanged public website baseline
         uses: actions/checkout@v4
