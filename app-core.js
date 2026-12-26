@@ -2609,14 +2609,22 @@ function malInitDiscoverPhotoAuto(){
    strip.style.scrollSnapType='none';strip.style.scrollBehavior='auto';
    strip.querySelectorAll('img').forEach(function(img){img.draggable=false;img.loading='eager'});
    if(!strip.dataset.malAutoReady){
-    var originalCount=strip.children.length;strip.dataset.malOriginalCount=String(originalCount);
-    Array.prototype.slice.call(strip.children).forEach(function(node){
+    var baseNodes=Array.prototype.slice.call(strip.children),originalCount=baseNodes.length;
+    if(!originalCount)return;
+    function addClone(node){
      var clone=node.cloneNode(true);clone.setAttribute('aria-hidden','true');clone.style.pointerEvents='none';
      clone.querySelectorAll('[id]').forEach(function(el){el.removeAttribute('id')});
      clone.querySelectorAll('button,a,[tabindex]').forEach(function(el){el.setAttribute('tabindex','-1')});
      clone.querySelectorAll('img').forEach(function(img){img.alt='';img.loading='eager';img.draggable=false});
      strip.appendChild(clone);
-    });
+    }
+    var guard=0;
+    while(strip.scrollWidth<strip.clientWidth*1.35&&guard<24){
+     baseNodes.forEach(addClone);guard++;
+    }
+    originalCount=strip.children.length;
+    strip.dataset.malOriginalCount=String(originalCount);
+    Array.prototype.slice.call(strip.children).forEach(addClone);
     strip.dataset.malAutoReady='1';
     var pause=function(){malDiscoverAutoPauseUntil=Date.now()+3000;malDiscoverAutoLast=0};
     strip.addEventListener('pointerdown',pause,{passive:true});
@@ -2636,10 +2644,10 @@ function malInitDiscoverPhotoAuto(){
    malDiscoverAutoStrip.forEach(function(strip){
     var originalCount=Number(strip.dataset.malOriginalCount)||0;
     var first=strip.children[0],firstClone=originalCount&&strip.children[originalCount];
-    var loopWidth=first&&firstClone?firstClone.getBoundingClientRect().left-first.getBoundingClientRect().left:strip.scrollWidth/2;
-    if(loopWidth>strip.clientWidth+2){
+    var loopWidth=first&&firstClone?firstClone.getBoundingClientRect().left-first.getBoundingClientRect().left:0;
+    if(loopWidth>0&&strip.scrollWidth>=loopWidth*1.8){
      if(!strip.dataset.malAutoDirectionReady){strip.scrollLeft=loopWidth;strip.dataset.malAutoDirectionReady='1'}
-     strip.scrollLeft-=delta*0.032;
+     strip.scrollLeft-=delta*0.045;
      if(strip.scrollLeft<=0)strip.scrollLeft+=loopWidth;
     }
    });
