@@ -107,6 +107,7 @@
   function mbClient(){return window.sb||null}
   function mbAccountActive(){return !!(!mbFounderDemo&&mbState.account&&mbState.account.account_status==="active"&&mbState.account.subscription_status==="active"&&new Date(mbState.account.subscription_ends_at).getTime()>Date.now())}
   window.malBusinessSyncAccount=async function(uid,force){
+    if(mbState.loadedUid!==uid)mbFounderDemo=false;
     var client=mbClient();if(!client||!uid)return null;
     if(!force&&mbState.loadedUid===uid)return mbState.account;
     if(mbState.busy)return mbState.account;
