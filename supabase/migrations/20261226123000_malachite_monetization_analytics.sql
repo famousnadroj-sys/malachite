@@ -27,7 +27,7 @@ as $function$
 declare
   v_inserted bigint;
 begin
-  if p_campaign_id is null or p_visitor_key is null
+  if p_campaign_id is null or p_visitor_key is null or p_event_type is null
      or p_event_type not in ('impression','click') then
     return false;
   end if;
@@ -99,3 +99,26 @@ end;
 $function$;
 revoke all on function public.founder_monetization_overview(timestamptz,timestamptz) from public;
 grant execute on function public.founder_monetization_overview(timestamptz,timestamptz) to authenticated;
+
+create or replace function public.malachite_active_sponsored_campaigns(
+  p_placement text default 'discover_top'
+) returns table (
+  id uuid, titre text, description text, image_path text, lien text,
+  media_type text, duration_seconds smallint, audio_enabled boolean
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select c.id,c.titre,c.description,c.image_path,c.lien,c.media_type,c.duration_seconds,c.audio_enabled
+  from public.campagnes c
+  where c.statut='active'
+    and c.debut <= now()
+    and (c.fin is null or c.fin > now())
+    and c.placement = p_placement
+  order by c.created_at desc
+  limit 3;
+$function$;
+revoke all on function public.malachite_active_sponsored_campaigns(text) from public;
+grant execute on function public.malachite_active_sponsored_campaigns(text) to anon, authenticated;
