@@ -1833,7 +1833,7 @@ if (!html.includes('malachite-business.js?v=20261227-business-discover-render-v3
 if (!businessClient.includes('onclick="mode=\\\'business\\\';draw(true)">Découvrir Malachite Business →') ||
     !businessClient.includes('window.malBusinessPendingOpen=true;') ||
     !businessClient.includes('window.sb.rpc("malachite_ai_manager_is_admin")') ||
-    !coreSource.includes("var openBusinessAfterAuth=!!window.malBusinessPendingOpen;if(openBusinessAfterAuth)tab='business';") || !coreSource.includes('window.malBusinessBeginSignup().catch(function(error){')) || !coreSource.includes('if(!me&&!window.malBusinessFounderDemoActive)malPageHTML=authView();') || !businessClient.includes('window.malBusinessFounderDemoActive=true;') {
+    !coreSource.includes("var openBusinessAfterAuth=!!window.malBusinessPendingOpen;if(openBusinessAfterAuth)tab='business';") || !coreSource.includes('window.malBusinessBeginSignup().catch(function(error){')) || !coreSource.includes('if(!me&&!window.malBusinessFounderDemoActive)malPageHTML=authView();') || !businessClient.includes('window.malBusinessFounderDemoActive=true;')) {
   throw new Error('Business signup must be actionable, return to Business after authentication, and open the founder workspace only after server-side admin verification.');
 }
 if (!businessClient.includes('mal_business_create_test_account') ||
