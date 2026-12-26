@@ -117,7 +117,7 @@ jobs:
           style = '<style>#mal-business-test-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:9px 12px;font:700 12px system-ui;letter-spacing:.03em}</style>'
           if 'id="mal-business-test-banner"' not in html:
               html = html.replace("</head>", style + "</head>", 1)
-              html, count = re.subn(r"(<body\\b[^>]*>)", lambda m: m.group(1) + banner, html, count=1, flags=re.I)
+              html, count = re.subn(r"(<body\b[^>]*>)", lambda m: m.group(1) + banner, html, count=1, flags=re.I)
               if count != 1:
                   raise SystemExit("Business test preview: body element not found.")
           html_path.write_text(html, encoding="utf-8")
