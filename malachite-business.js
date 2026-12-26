@@ -194,7 +194,7 @@
   };
   window.malBusinessSendMessage=async function(){
     var input=document.getElementById("mbMessageBody"),body=input?input.value.trim():"",id=mbState.selectedConversation;if(!body||!id)return;
-    var r=await mbClient().from("business_messages").insert({conversation_id:id,sender_id:window.me.id,body:body});if(r.error)return alert("Message non envoyé : "+r.error.message);
+    var r=await mbClient().from("business_messages").insert({conversation_id:id,sender_id:window.me.id,body:body});if(r.error)return alert("Message non envoyé : "+r.error.message);await mbClient().from("business_conversations").update({updated_at:new Date().toISOString()}).eq("id",id);
     await window.malBusinessOpenConversation(id);
   };
   window.malBusinessSaveProfile=async function(ev){
