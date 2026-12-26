@@ -43,6 +43,11 @@ jobs:
         with:
           ref: preview/malachite-match-staging-clean
           path: preview-source
+      - name: Checkout isolated Business preview source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/business-accounts-foundation
+          path: business-source
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -61,6 +66,16 @@ jobs:
           grep -Eq '^const CACHE = "malachite-match-preview-static-[a-zA-Z0-9-]+";' sw.js
           grep -Fq 'key.startsWith("malachite-match-preview-static-")' sw.js
           echo "Dedicated Match screen validated."
+      - name: Validate isolated Business frontend
+        working-directory: business-source
+        run: |
+          set -euo pipefail
+          node scripts/validate.mjs
+          test -f malachite-business.js
+          test -f malachite-business.css
+          grep -Fq 'malachite-business.js' index.html
+          grep -Fq 'malachite-business.css' index.html
+          echo "Dedicated Business experience validated."
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -228,6 +243,70 @@ jobs:
             exit 1
           fi
           echo "Production root and isolated Match preview validated."
+          # Build the Business candidate in its own path, never into the production root.
+          mkdir -p _site/business-preview/icons
+          cp business-source/index.html business-source/*.js business-source/*.html business-source/*.css business-source/manifest.webmanifest business-source/sw.js business-source/.nojekyll _site/business-preview/
+          cp -a business-source/assets _site/business-preview/
+          cp business-source/icons/malachite.svg _site/business-preview/icons/
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          root = Path("_site/business-preview")
+          replacements = {
+              os.environ["PROD_SUPABASE_REF"]: os.environ["STAGING_SUPABASE_REF"],
+              os.environ["PROD_PUBLISHABLE_KEY"]: os.environ["STAGING_PUBLISHABLE_KEY"],
+          }
+          counts = {old: 0 for old in replacements}
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for old, new in replacements.items():
+                  counts[old] += content.count(old)
+                  content = content.replace(old, new)
+              path.write_text(content, encoding="utf-8")
+          if not all(counts.values()):
+              raise SystemExit("Business preview build failed: production Supabase configuration was not fully replaced.")
+          for path in root.rglob("*"):
+              if path.is_file():
+                  try:
+                      content = path.read_text(encoding="utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  if any(old in content for old in replacements):
+                      raise SystemExit(f"Production Supabase configuration remains in Business preview: {path}")
+          html_path = root / "index.html"
+          html = html_path.read_text(encoding="utf-8")
+          robots_meta = '<meta name="robots" content="noindex,nofollow">'
+          robots_pattern = r'<meta\s+name=["\']robots["\'][^>]*>'
+          if re.search(robots_pattern, html, flags=re.I):
+              html = re.sub(robots_pattern, robots_meta, html, count=1, flags=re.I)
+          else:
+              html = html.replace("</head>", robots_meta + "</head>", 1)
+          banner = '<div id="mal-business-test-banner" role="status">MALACHITE · ESPACE BUSINESS · ENVIRONNEMENT DE TEST · DONNÉES DE TEST UNIQUEMENT</div>'
+          style = '<style>#mal-business-test-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:9px 12px;font:700 12px system-ui;letter-spacing:.03em}</style>'
+          if 'id="mal-business-test-banner"' not in html:
+              html = html.replace("</head>", style + "</head>", 1)
+              html, inserted = re.subn(r"(<body\b[^>]*>)", lambda match: match.group(1) + banner, html, count=1, flags=re.I)
+              if inserted != 1:
+                  raise SystemExit("Business preview build failed: body element not found.")
+          if 'name="robots" content="noindex,nofollow"' not in html:
+              raise SystemExit("Business preview must remain noindex.")
+          html_path.write_text(html, encoding="utf-8")
+          PY
+          test -f _site/business-preview/index.html
+          test -f _site/business-preview/malachite-business.js
+          test -f _site/business-preview/malachite-business.css
+          grep -Fq 'MALACHITE · ESPACE BUSINESS · ENVIRONNEMENT DE TEST' _site/business-preview/index.html
+          grep -Fq 'sbawknyxcjslvhknomkd.supabase.co' _site/business-preview/app-core.js
+          if grep -R -E 'tscsmemsvgacqioncash|sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0' _site/business-preview; then
+            echo "Production Supabase configuration found in Business preview artifact."
+            exit 1
+          fi
+          echo "Business preview is isolated from production and targets staging only."
       - name: Smoke-test the complete artifact before publishing
         working-directory: production-source
         run: |
@@ -351,8 +430,14 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: malachite-pages-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Smoke-test deployed production and isolated Match preview
+      - name: Smoke-test deployed production, Match and Business previews
         working-directory: production-source
         env:
           SITE_URL: ${{ steps.deployment.outputs.page_url }}
-        run: node scripts/smoke-deployed-site.mjs
+        run: |
+          set -euo pipefail
+          node scripts/smoke-deployed-site.mjs
+          curl -fsS "${SITE_URL%/}/business-preview/" | grep -Fq 'MALACHITE · ESPACE BUSINESS · ENVIRONNEMENT DE TEST'
+          curl -fsS "${SITE_URL%/}/business-preview/" | grep -Fq 'noindex,nofollow'
+          curl -fsS "${SITE_URL%/}/business-preview/malachite-business.js" | grep -Fq 'malBusiness'
+          echo "Production root, Match preview and Business staging preview verified."
