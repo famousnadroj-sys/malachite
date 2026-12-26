@@ -1471,6 +1471,10 @@ if (!installShellSource.includes('"./app-core.js?v=20261226-business-founder-log
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
+if (!installShellSource.includes('"./malachite-business.js?v=20261226-business-founder-login-v25"') ||
+    !installShellSource.includes('"./malachite-business.css?v=20261226-business-founder-login-v1"')) {
+  throw new Error('Fresh PWA installations must precache the Malachite Business workspace assets.');
+}
 
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('var malUpdateState=null;') || fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY') || !fastRefreshSource.includes("data.type!=='MAL_UPDATE_PROGRESS'") || !fastRefreshSource.includes("data.type==='MAL_UPDATE_FAILED'") || /malUpdateProgress(?:Step|Complete)\((?:45|58|68|76)|malUpdateProgressComplete\('Session vérifiée/.test(fastRefreshSource)) throw new Error('Update progress must be isolated from session restoration and driven by service-worker download events.');
 if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id))") ||
