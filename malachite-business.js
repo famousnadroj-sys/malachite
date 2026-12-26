@@ -169,7 +169,7 @@
   };
 
   function mbRenderStats(){
-    var followers=0;return '<section class="mb-workspace-panel"><div class="mb-panel-heading"><div><span class="mb-kicker">VOTRE ACTIVITÉ</span><h2>Statistiques</h2><p>Les chiffres seront alimentés par vos interactions réelles.</p></div></div><div class="mb-stat-grid"><article><small>Publications</small><b>'+mbState.posts.length+'</b><span>Contenus publiés</span></article><article><small>Stories actives</small><b>'+mbState.stories.length+'</b><span>Visibles actuellement</span></article><article><small>Conversations</small><b>'+mbState.conversations.length+'</b><span>Demandes reçues</span></article></div><p class="mb-preview-note">Les vues, la portée et les conversions seront affichées après activation du suivi analytique vérifié.</p></section>';
+    var followers=0;return '<section class="mb-workspace-panel"><div class="mb-panel-heading"><div><span class="mb-kicker">VOTRE ACTIVITÉ</span><h2>Statistiques</h2><p>Suivez les contenus et demandes de votre activité.</p></div></div><div class="mb-stat-grid"><article><small>Publications</small><b>'+mbState.posts.filter(function(x){return x.status==="published"}).length+'</b><span>Contenus publiés</span></article><article><small>Stories actives</small><b>'+mbState.stories.length+'</b><span>Visibles actuellement</span></article><article><small>Catalogue</small><b>'+mbState.catalogItems.length+'</b><span>Produits et services</span></article><article><small>Conversations</small><b>'+mbState.conversations.length+'</b><span>Demandes reçues</span></article></div><p class="mb-preview-note">Les vues, la portée et les conversions seront affichées après activation du suivi analytique vérifié.</p></section>';
   }
   window.malBusinessSelectTab=function(tab){mbState.tab=tab;mbState.selectedConversation=null;mbState.messages=[];if(tab==="feed"||tab==="stories"||tab==="catalog"||tab==="inbox"||tab==="stats")window.malBusinessRefresh().then(function(){if(window.draw)window.draw(true)}).catch(function(e){mbState.error=e.message||"Chargement impossible"});if(window.draw)window.draw(true)};
   window.malRenderBusinessWorkspace=function(){
@@ -373,8 +373,9 @@
       var ids=mbDirectoryState.publicPosts.map(function(x){return x.id});
       mbDirectoryState.publicReactions={};mbDirectoryState.publicComments={};mbDirectoryState.publicMedia={};mbDirectoryState.publicStoryMedia={};mbDirectoryState.publicCatalogMedia={};
       if(ids.length){
+        var reactionSelect=window.me&&window.me.id?"post_id,user_id,reaction":"post_id,reaction";
         var extras=await Promise.all([
-          c.from("business_post_reactions").select("post_id,user_id,reaction").in("post_id",ids),
+          c.from("business_post_reactions").select(reactionSelect).in("post_id",ids),
           c.from("business_post_comments").select("post_id").in("post_id",ids)
         ]);
         (extras[0].data||[]).forEach(function(x){if(!mbDirectoryState.publicReactions[x.post_id])mbDirectoryState.publicReactions[x.post_id]=[];mbDirectoryState.publicReactions[x.post_id].push(x)});
