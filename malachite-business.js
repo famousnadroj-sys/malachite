@@ -137,6 +137,7 @@
     try{var r=await c.storage.from("business-media").createSignedUrl(path,3600);return r.error?"":r.data.signedUrl}catch(e){return ""}
   }
   window.malBusinessRefresh=async function(){
+    if(mbFounderDemo)return;
     var c=mbClient(),a=mbState.account;if(!c||!a)return;
     mbState.error="";
     var results=await Promise.all([
