@@ -144,9 +144,9 @@ Never call impressions, clicks, leads or an unverified order "revenue received".
 
 ## Payments and financial controls
 
-The founder has personal Airtel Money and Orange Money numbers. Do not silently repurpose them as merchant endpoints. Before charging businesses:
+Payment-channel setup is deliberately deferred until the business registration and settlement arrangements are ready. The founder will not use a personal phone number for Malachite payments. The current plan is to use a dedicated Airtel SIM for the Airtel Money merchant application and the separate Orange SIM intended for Malachite; a bank account may also be considered later. Do not publish or integrate either number until the founder confirms the dedicated line, account ownership, merchant approval and settlement details. Before charging businesses:
 - confirm provider requirements for merchant/business accounts, settlement, fees, limits and refund handling;
-- use dedicated merchant identifiers/accounts where available and reconcile them separately;
+- use dedicated merchant identifiers/accounts and reconcile them separately;
 - show payment destination, amount, currency, plan, period and reference before confirmation;
 - verify payment server-side using provider callbacks/API or a controlled reconciliation workflow; never grant paid entitlements based only on a screenshot or client-side success;
 - store immutable transaction references, amount, currency, payer, product, status, timestamps, refunds and reconciliation evidence;
