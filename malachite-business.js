@@ -192,7 +192,7 @@
     }).join("");
     return '<section class="mb-workspace-panel"><div class="mb-panel-heading"><div><span class="mb-kicker">VOTRE OFFRE</span><h2>Catalogue</h2><p>Présentez vos produits et services avec leurs prix. Les clients pourront les découvrir dans votre vitrine.</p></div></div><form class="mb-catalog-form" onsubmit="return malBusinessCatalogCreate(event)"><div class="mb-form-two"><label>Type<select id="mbCatalogType"><option value="product">Produit</option><option value="service">Service</option></select></label><label>Nom<input id="mbCatalogName" maxlength="120" required placeholder="Ex. : Robe de soirée"></label></div><label>Description<textarea id="mbCatalogDescription" maxlength="1200" rows="3" placeholder="Décrivez votre produit ou service…"></textarea></label><div class="mb-form-two"><label>Prix (facultatif)<input id="mbCatalogPrice" type="number" min="0" step="0.01" placeholder="Ex. : 25"></label><label>Devise<select id="mbCatalogCurrency"><option value="USD">USD ($)</option><option value="CDF">CDF (FC)</option></select></label></div><label>Précision sur le prix<input id="mbCatalogPriceLabel" maxlength="50" placeholder="Ex. : À partir de"></label><label class="mb-upload-control">＋ Ajouter une photo<input id="mbCatalogImage" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="submit" class="mb-publish-button">Ajouter au catalogue</button><p id="mbCatalogFeedback" class="mb-inline-feedback"></p></form><div class="mb-catalog-grid">'+(rows||'<div class="mb-empty"><img class="mb-empty-illustration" src="'+photos.product+'" alt="Produit présenté dans un catalogue"><b>Votre catalogue est encore vide.</b><p>Ajoutez votre premier produit ou service pour aider les clients à faire leur choix.</p></div>')+'</div></section>';
   }
-  window.malBusinessCatalogCreate=async function(event){
+  window.malBusinessCatalogCreate=async function(event){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     if(event&&event.preventDefault)event.preventDefault();
     var c=mbClient(),a=mbState.account;if(!c||!a||!mbAccountActive())return false;
     var name=(document.getElementById("mbCatalogName")||{}).value||"",type=(document.getElementById("mbCatalogType")||{}).value||"product",desc=(document.getElementById("mbCatalogDescription")||{}).value||"",priceText=(document.getElementById("mbCatalogPrice")||{}).value||"",currency=(document.getElementById("mbCatalogCurrency")||{}).value||"USD",label=(document.getElementById("mbCatalogPriceLabel")||{}).value||"",input=document.getElementById("mbCatalogImage"),file=input&&input.files&&input.files[0],price=priceText.trim()===""?null:Number(priceText);
@@ -202,11 +202,11 @@
     if(r.error){if(path)await c.storage.from("business-media").remove([path]);return alert("Ajout impossible : "+r.error.message)}
     await window.malBusinessRefresh();if(window.draw)window.draw(true);return false;
   };
-  window.malBusinessCatalogToggle=async function(id,value){
+  window.malBusinessCatalogToggle=async function(id,value){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     var r=await mbClient().from("business_catalog_items").update({is_available:!!value,updated_at:new Date().toISOString()}).eq("id",id).eq("business_id",mbState.account.id);
     if(r.error)return alert("Mise à jour impossible : "+r.error.message);await window.malBusinessRefresh();if(window.draw)window.draw(true);
   };
-  window.malBusinessCatalogDelete=async function(id){
+  window.malBusinessCatalogDelete=async function(id){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     if(!confirm("Supprimer définitivement cet élément du catalogue ?"))return;
     var item=mbState.catalogItems.find(function(x){return x.id===id});var r=await mbClient().from("business_catalog_items").delete().eq("id",id).eq("business_id",mbState.account.id);
     if(r.error)return alert("Suppression impossible : "+r.error.message);
@@ -237,7 +237,7 @@
       prompt("Copiez ce lien pour partager :",url);
     }catch(e){if(e&&e.name!=="AbortError")alert("Partage indisponible sur cet appareil.");}
   };
-  window.malBusinessPublishPost=async function(){
+  window.malBusinessPublishPost=async function(){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     var c=mbClient(),a=mbState.account;if(!c||!a||!mbAccountActive())return alert("Votre espace doit être actif pour publier.");
     var body=(document.getElementById("mbPostBody")||{}).value||"",input=document.getElementById("mbPostMedia"),file=input&&input.files&&input.files[0],path=null,type="none";
     if(!body.trim()&&!file)return alert("Ajoutez un texte, une photo ou une vidéo.");
@@ -250,7 +250,7 @@
     if(r.error){if(path)await c.storage.from("business-media").remove([path]);return alert("Publication impossible : "+r.error.message)}
     await window.malBusinessRefresh();if(window.draw)window.draw(true);
   };
-  window.malBusinessPublishStory=async function(){
+  window.malBusinessPublishStory=async function(){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     var c=mbClient(),a=mbState.account,input=document.getElementById("mbStoryMedia"),file=input&&input.files&&input.files[0];if(!c||!a||!mbAccountActive())return alert("Votre espace doit être actif pour publier une Story.");if(!file)return alert("Choisissez une photo ou une vidéo.");
     var video=file.type.indexOf("video/")===0;if((video&&file.size>80*1024*1024)||(!video&&file.size>12*1024*1024))return alert("Vidéo : 80 Mo maximum. Photo : 12 Mo maximum.");
     var path=a.id+"/"+window.me.id+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_"),up=await c.storage.from("business-media").upload(path,file,{upsert:false,contentType:file.type});if(up.error)return alert("Envoi impossible : "+up.error.message);
@@ -258,20 +258,20 @@
     if(r.error){await c.storage.from("business-media").remove([path]);return alert("Story impossible : "+r.error.message)}
     await window.malBusinessRefresh();if(window.draw)window.draw(true);
   };
-  window.malBusinessReact=async function(postId){
+  window.malBusinessReact=async function(postId){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     var c=mbClient(),uid=window.me&&window.me.id;if(!c||!uid)return;
     var existing=(mbState.reactionMap[postId]||[]).find(function(x){return x.user_id===uid});
     var r=existing?await c.from("business_post_reactions").delete().eq("post_id",postId).eq("user_id",uid):await c.from("business_post_reactions").insert({post_id:postId,user_id:uid,reaction:"like"});
     if(r.error)return alert("Réaction non enregistrée : "+r.error.message);await window.malBusinessRefresh();if(window.draw)window.draw(true);
   };
-  window.malBusinessComment=async function(postId){
+  window.malBusinessComment=async function(postId){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     var body=prompt("Votre commentaire :");if(body===null)return;body=body.trim();if(!body||body.length>1200)return alert("Le commentaire doit contenir entre 1 et 1 200 caractères.");
     var r=await mbClient().from("business_post_comments").insert({post_id:postId,author_id:window.me.id,body:body});if(r.error)return alert("Commentaire non envoyé : "+r.error.message);await window.malBusinessRefresh();if(window.draw)window.draw(true);
   };
-  window.malBusinessDeletePost=async function(id){
+  window.malBusinessDeletePost=async function(id){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     if(!confirm("Supprimer cette publication ?"))return;var p=mbState.posts.find(function(x){return x.id===id});var r=await mbClient().from("business_posts").delete().eq("id",id);if(r.error)return alert("Suppression impossible : "+r.error.message);if(p&&p.media_path)await mbClient().storage.from("business-media").remove([p.media_path]);await window.malBusinessRefresh();if(window.draw)window.draw(true);
   };
-  window.malBusinessDeleteStory=async function(id){
+  window.malBusinessDeleteStory=async function(id){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     if(!confirm("Supprimer cette Story ?"))return;var p=mbState.stories.find(function(x){return x.id===id});var r=await mbClient().from("business_stories").delete().eq("id",id);if(r.error)return alert("Suppression impossible : "+r.error.message);if(p&&p.media_path)await mbClient().storage.from("business-media").remove([p.media_path]);await window.malBusinessRefresh();if(window.draw)window.draw(true);
   };
   window.malBusinessOpenConversation=async function(id){
@@ -279,12 +279,12 @@
     if(id){var r=await mbClient().from("business_messages").select("id,conversation_id,sender_id,body,created_at,read_at").eq("conversation_id",id).order("created_at",{ascending:true}).limit(150);if(r.error)mbState.error=r.error.message;else mbState.messages=r.data||[]}
     if(window.draw)window.draw(true);
   };
-  window.malBusinessSendMessage=async function(){
+  window.malBusinessSendMessage=async function(){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     var input=document.getElementById("mbMessageBody"),body=input?input.value.trim():"",id=mbState.selectedConversation;if(!body||!id)return;
     var r=await mbClient().from("business_messages").insert({conversation_id:id,sender_id:window.me.id,body:body});if(r.error)return alert("Message non envoyé : "+r.error.message);await mbClient().from("business_conversations").update({updated_at:new Date().toISOString()}).eq("id",id);
     await window.malBusinessOpenConversation(id);
   };
-  window.malBusinessSaveProfile=async function(ev){
+  window.malBusinessSaveProfile=async function(ev){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     if(ev)ev.preventDefault();var c=mbClient(),a=mbState.account,p=mbState.profile||{},feedback=document.getElementById("mbProfileFeedback");
     if(!c||!a||!mbAccountActive())return false;
     var patch={display_name:document.getElementById("mbProfileName").value.trim(),category:document.getElementById("mbProfileCategory").value.trim(),description:document.getElementById("mbProfileDescription").value.trim(),city:document.getElementById("mbProfileCity").value.trim(),commune:document.getElementById("mbProfileCommune").value.trim()||null,public_phone:document.getElementById("mbProfilePhone").value.trim()||null,public_email:document.getElementById("mbProfileEmail").value.trim()||null,website_url:document.getElementById("mbProfileWebsite").value.trim()||null,updated_at:new Date().toISOString()};
