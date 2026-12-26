@@ -53,7 +53,7 @@
   var mbFounderDemo=false;
   var mbState={account:null,profile:null,posts:[],stories:[],catalogItems:[],catalogMediaUrls:{},profileMediaUrls:{logo:"",cover:""},storyViewCounts:{},conversations:[],messages:[],selectedConversation:null,tab:"feed",loadedUid:null,busy:false,error:"",reactionMap:{},commentCounts:{},postMediaUrls:{},storyMediaUrls:{}};
   function mbOpenFounderDemo(){
-    mbFounderDemo=true;window.malBusinessFounderDemoActive=true;mbSignupOpen=false;
+    mbFounderDemo=true;window.malBusinessFounderDemoActive=/\/business-preview\//.test(window.location.pathname);mbSignupOpen=false;
     mbState.account={id:"00000000-0000-4000-8000-000000000001",owner_id:"founder-demo",business_type:"company",plan:"essential",account_status:"active",verification_status:"pending",subscription_status:"active",subscription_ends_at:"2099-12-31T23:59:59.000Z",created_at:new Date().toISOString()};
     mbState.profile={business_id:mbState.account.id,display_name:"Malachite",category:"Plateforme numérique et communauté",description:"Espace fondateur de démonstration. Navigation libre, sans création de commerce ni enregistrement de données.",city:"Lubumbashi",commune:"",logo_path:null,cover_path:null};
     mbState.profileMediaUrls={logo:"",cover:""};mbState.posts=[];mbState.stories=[];mbState.catalogItems=[];mbState.conversations=[];mbState.messages=[];mbState.error="";mbState.loadedUid="founder-demo";window.malBusinessLoadedUid="founder-demo";window.malBusinessAccount=mbState.account;mbState.tab="feed";window.tab="business";
