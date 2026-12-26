@@ -1850,7 +1850,7 @@ if (!businessGrantHardening.toLowerCase().includes('revoke all privileges on tab
     !businessGrantHardening.toLowerCase().includes('from authenticated')) {
   throw new Error('Business catalogue grants must deny anonymous writes and non-RLS table privileges to authenticated clients.');
 }
-if (!businessClient.includes('window.malBusinessRefresh=async function(){\\n    if(mbFounderDemo)return;')) {
+if (!businessClient.includes('window.malBusinessRefresh=async function(){\n    if(mbFounderDemo)return;')) {
   throw new Error('Founder demo tab changes must not query Supabase with synthetic demo identifiers.');
 }
 if (!businessMigration.includes('auth.uid()') ||
