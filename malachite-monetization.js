@@ -115,7 +115,8 @@
     window.malFounderCreateCampaign = async function () {
       var title=document.getElementById("malSponsorTitle"),description=document.getElementById("malSponsorDescription"),link=document.getElementById("malSponsorLink");
       if(!title||!description||!link)return;
-      if(!title.value.trim()||!description.value.trim()||!/^https?:\\/\\//i.test(link.value.trim())){alert("Complète le titre, la description et un lien https:// valide.");return;}
+      var parsedLink; try { parsedLink = new URL(link.value.trim()); } catch (e) { parsedLink = null; }
+      if(!title.value.trim()||!description.value.trim()||!parsedLink||!/^https?:$/.test(parsedLink.protocol)){alert("Complète le titre, la description et un lien https:// valide.");return;}
       try{
         var r=await window.sb.rpc("founder_create_sponsored_campaign",{p_titre:title.value.trim(),p_description:description.value.trim(),p_lien:link.value.trim()});
         if(r.error)throw r.error;
@@ -155,7 +156,7 @@
           return '<article class="card" style="margin-top:8px"><b>' + escapeHtml(c.title || "Campagne") + '</b>' +
             '<p class="note">' + escapeHtml(c.status || "") + ' · ' + Number(c.impressions || 0).toLocaleString("fr-FR") +
             ' impressions · ' + Number(c.clicks || 0).toLocaleString("fr-FR") + ' clics</p>' +
-            '<button type="button" onclick="malFounderSetCampaignStatus(\\'' + escapeHtml(c.id) + '\\',\\'' + (c.status === "active" ? "pause" : "active") + '\\')">' +
+            '<button type="button" data-id="' + escapeHtml(c.id) + '" data-status="' + (c.status === "active" ? "pause" : "active") + '" onclick="malFounderSetCampaignStatus(this.dataset.id,this.dataset.status)">' +
             (c.status === "active" ? "Mettre en pause" : "Activer") + '</button></article>';
         }).join("") : '<p class="note">Aucune campagne sponsorisée enregistrée pour le moment.</p>';
         target.innerHTML =
