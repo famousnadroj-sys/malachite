@@ -1785,3 +1785,21 @@ if (!monetizationMigration.includes('alter table public.malachite_ad_events enab
 try { new Function(monetizationClient); } catch (error) {
   throw new Error('Sponsored monetization client must parse: ' + error.message);
 }
+
+
+const sponsoredRevenueMigration = fs.readFileSync('supabase/migrations/20261226130000_malachite_sponsored_revenue_ledger.sql', 'utf8');
+if (!sponsoredRevenueMigration.includes('founder_record_campaign_revenue') ||
+    !sponsoredRevenueMigration.includes("'campaign_revenue','campagnes'") ||
+    !sponsoredRevenueMigration.includes("'confirmed',p_amount,0,0,p_amount") ||
+    !sponsoredRevenueMigration.includes('duplicate_campaign_payment_reference') ||
+    !sponsoredRevenueMigration.includes('private.founder_finance_ledger') ||
+    !sponsoredRevenueMigration.includes("'confirmed_revenue'") ||
+    !sponsoredRevenueMigration.includes('from public, anon')) {
+  throw new Error('Partner revenue must enter the existing founder ledger only after owner verification, with duplicate references blocked.');
+}
+if (!monetizationClient.includes('malFounderRecordCampaignRevenue') ||
+    !monetizationClient.includes('founder_record_campaign_revenue') ||
+    !monetizationClient.includes('p_reference: reference.value.trim()') ||
+    !monetizationClient.includes('Recettes sponsorisées confirmées')) {
+  throw new Error('The founder panel must record verified partner receipts and display confirmed revenue separately from impressions and clicks.');
+}
