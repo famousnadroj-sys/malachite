@@ -31,7 +31,7 @@
   }
   function mbIsIsolatedPreview(){
     var host=String(window.location.hostname||"").toLowerCase();
-    return /\/business-preview\/?$/.test(window.location.pathname||"")||/^malachite-call-preview-[a-z0-9-]+\.vercel\.app$/.test(host);
+    return (host==="famousnadroj-sys.github.io"&&/^\/malachite\/business-preview\/?$/.test(window.location.pathname||""))||/^malachite-call-preview-[a-z0-9-]+\.vercel\.app$/.test(host);
   }
   window.malBusinessTab=function(key){
     var host=document.getElementById("mbPreviewPanel");
