@@ -63,9 +63,9 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   const appCoreKey = './app-core.js?v=20261226-account-choice-v9';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261226-startup-branding-v8'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261226-account-choice-v9'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261226-startup-branding-v8'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261226-account-choice-v9'), 'artifact smoke missing current app-core URL');
   for (const file of [
     './malachite-user-experience.js?v=20261223-approved-offers-v4',
     './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
