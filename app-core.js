@@ -808,7 +808,7 @@ function home(){
  var o=malDiscoverOrderedProfiles(),count=profileListStatus==='ready'?Math.min(o.length,6):'—';
  var visible=o.slice(0,6);
  var profileCards=profileListStatus==='error'?'<div class="box mal-empty-state"><b>Profils momentanément indisponibles</b><p class="note">Vérifie ta connexion puis réessaie.</p><button class="b1" type="button" onclick="load().then(function(){draw(true)})">Réessayer</button></div>':profileListStatus==='ready'?(o.length?malDiscoverGroupedCards(visible):'<div class="box mal-empty-state"><b>La communauté se développe.</b><p class="note">Il n’y a pas encore de profil disponible. Reviens bientôt ou élargis ta recherche.</p><button type="button" onclick="qreset()">Ouvrir la recherche</button></div>'):'<div class="box mal-empty-state"><b>Chargement des profils…</b><p class="note">Les membres disponibles apparaîtront ici.</p></div>';
- return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · LUBUMBASHI</span><h1>Les rencontres commencent <i>ici.</i></h1><p>Notre communauté commence à Lubumbashi. Découvre d’abord les personnes proches de toi, puis explore les autres villes.</p></div><div class="mal-discover-count"><b>'+count+'</b><small>'+(profileListStatus==='ready'?'membres visibles':profileListStatus==='error'?'à recharger':'chargement')+'</small></div></section><section class="mal-connection-guide" aria-label="Comment faire connaissance"><div class="mal-connection-guide-head"><span>EN TROIS ÉTAPES</span><h2>À toi de faire le premier pas.</h2><p>Tu n’as pas besoin d’attendre un Match pour écrire.</p></div><div class="mal-connection-steps"><article><b>01</b><strong>Découvrir</strong><p>Ouvre le profil d’une personne qui t’intéresse.</p></article><article><b>02</b><strong>Écrire ou aimer</strong><p>Envoie un premier message, ou clique sur J’aime.</p></article><article><b>03</b><strong>Se choisir</strong><p>Si chacun clique sur J’aime, vous obtenez un Match. Les appels se débloquent après ce choix mutuel.</p></article></div><div class="mal-connection-guide-actions"><button type="button" onclick="go(\'match\')">Découvrir Match <span>→</span></button><button type="button" onclick="go(\'chat\')">Ouvrir Messages</button></div></section><button type="button" class="mal-discover-search-link" onclick="qreset()"><span>⌕</span><span>Rechercher une personne, une ville ou une passion…</span><b>→</b></button><div class="mal-invite-row"><div><b>Fais grandir la communauté</b><small>Invite une personne de confiance à découvrir Malachite.</small></div><button type="button" onclick="if(window.malShareOpen)window.malShareOpen()">Inviter</button></div><div class="mal-discover-section-head"><div><span class="ml-auth-kicker">SÉLECTION POUR TOI</span><h2>Quelques profils à découvrir</h2><p>Un aperçu léger, avec priorité aux membres de ta commune et de ta ville.</p></div></div>'+profileCards+'<div class="mal-discover-all"><div><b>Envie d’explorer davantage ?</b><small>Retrouve tous les profils accessibles et affine ta recherche.</small></div><button type="button" class="b1" onclick="qreset()">Voir tous les profils <span aria-hidden="true">→</span></button></div><div class="mal-discover-footer"><span>La sélection reste courte sur cette page.</span><span>La recherche complète parcourt les profils accessibles, par pages.</span></div>';
+ return '<section class="mal-discover-top"><div><span class="ml-auth-kicker">MALACHITE · LUBUMBASHI</span><h1>Les rencontres commencent <i>ici.</i></h1><p>Notre communauté commence à Lubumbashi. Découvre d’abord les personnes proches de toi, puis explore les autres villes.</p></div><div class="mal-discover-count"><b>'+count+'</b><small>'+(profileListStatus==='ready'?'membres visibles':profileListStatus==='error'?'à recharger':'chargement')+'</small></div></section><section class="mal-connection-guide" aria-label="Comment faire connaissance"><div class="mal-connection-guide-head"><span>EN TROIS ÉTAPES</span><h2>À toi de faire le premier pas.</h2><p>Tu n’as pas besoin d’attendre un Match pour écrire.</p></div><div class="mal-connection-steps"><article><b>01</b><strong>Découvrir</strong><p>Ouvre le profil d’une personne qui t’intéresse.</p></article><article><b>02</b><strong>Écrire ou aimer</strong><p>Envoie un premier message, ou clique sur J’aime.</p></article><article><b>03</b><strong>Se choisir</strong><p>Si chacun clique sur J’aime, vous obtenez un Match. Les appels se débloquent après ce choix mutuel.</p></article></div><div class="mal-connection-guide-actions"><button type="button" onclick="go(\'match\')">Découvrir Match <span>→</span></button><button type="button" onclick="go(\'chat\')">Ouvrir Messages</button></div></section><button type="button" class="mal-discover-search-link" onclick="qreset()"><span>⌕</span><span>Rechercher une personne, une ville ou une passion…</span><b>→</b></button><div class="mal-invite-row"><div><b>Fais grandir la communauté</b><small>Invite une personne de confiance à découvrir Malachite.</small></div><button type="button" onclick="if(window.malShareOpen)window.malShareOpen()">Inviter</button></div><section class="mal-discover-gallery" aria-label="Illustrations MALACHITE"><div class="mal-discover-gallery-intro"><span class="ml-auth-kicker">L’ESPRIT MALACHITE</span><p>Rencontres, complicité, amitié et famille.</p></div><div class="mal-discover-photo-strip"></div></section><div class="mal-discover-section-head"><div><span class="ml-auth-kicker">SÉLECTION POUR TOI</span><h2>Quelques profils à découvrir</h2><p>Un aperçu léger, avec priorité aux membres de ta commune et de ta ville.</p></div></div>'+profileCards+'<div class="mal-discover-all"><div><b>Envie d’explorer davantage ?</b><small>Retrouve tous les profils accessibles et affine ta recherche.</small></div><button type="button" class="b1" onclick="qreset()">Voir tous les profils <span aria-hidden="true">→</span></button></div><div class="mal-discover-footer"><span>La sélection reste courte sur cette page.</span><span>La recherche complète parcourt les profils accessibles, par pages.</span></div>';
 }
 function matchPage(){return '<section class="mal-discover-top mal-match-page-head"><div><span class="ml-auth-kicker">MALACHITE · RENCONTRES</span><h1>Et si une belle rencontre <i>commençait ici ?</i></h1><p>Découvre des personnes qui partagent tes envies. Un Match apparaît lorsque chacun clique sur J’aime. Pour écrire sans attendre, ouvre un profil dans Découvrir et touche « Écrire ».</p></div></section>'+matchExperience()+'<p class="mal-match-privacy-note">Tes préférences et tes choix restent liés à ton compte.</p>';}
 function prof(id){return profs.filter(function(p){return p.id==id})[0]}
@@ -2601,13 +2601,13 @@ function malStopDiscoverPhotoAuto(){
  malDiscoverAutoFrame=0;malDiscoverAutoLast=0;
 }
 function malInitDiscoverPhotoAuto(){
- var strips=Array.prototype.slice.call(document.querySelectorAll('#v .mal-discover-preview-grid'));
+ var strips=Array.prototype.slice.call(document.querySelectorAll('#v .mal-discover-photo-strip'));
  if(!strips.length||tab!=='home'||!me){malStopDiscoverPhotoAuto();malDiscoverAutoStrip=null;return}
  if(!malDiscoverAutoStrip||malDiscoverAutoStrip.length!==strips.length||strips.some(function(strip,i){return malDiscoverAutoStrip[i]!==strip})){
   malStopDiscoverPhotoAuto();malDiscoverAutoStrip=strips;
   strips.forEach(function(strip){
-   strip.style.scrollSnapType='none';strip.style.scrollBehavior='auto';
-   strip.querySelectorAll('img').forEach(function(img){img.draggable=false;img.loading='eager'});
+   strip.style.scrollSnapType='none';
+   strip.querySelectorAll('img').forEach(function(img){img.draggable=false});
    if(!strip.dataset.malAutoPauseBound){
     var pause=function(){malDiscoverAutoPauseUntil=Date.now()+3000;malDiscoverAutoLast=0};
     strip.addEventListener('pointerdown',pause,{passive:true});
@@ -2617,6 +2617,7 @@ function malInitDiscoverPhotoAuto(){
     strip.addEventListener('focusin',pause);
     strip.dataset.malAutoPauseBound='1';
    }
+   strip.scrollLeft=Math.max(0,strip.scrollWidth-strip.clientWidth);
   });
  }
  if(malDiscoverAutoFrame)return;
@@ -2627,10 +2628,7 @@ function malInitDiscoverPhotoAuto(){
   if(Date.now()>=malDiscoverAutoPauseUntil){
    malDiscoverAutoStrip.forEach(function(strip){
     var max=strip.scrollWidth-strip.clientWidth;
-    if(max>2){
-     strip.scrollLeft+=delta*0.045;
-     if(strip.scrollLeft>=max-1)strip.scrollLeft=0;
-    }
+    if(max>2){strip.scrollLeft-=delta*0.045;if(strip.scrollLeft<=1)strip.scrollLeft=max}
    });
   }
   malDiscoverAutoFrame=requestAnimationFrame(step);
