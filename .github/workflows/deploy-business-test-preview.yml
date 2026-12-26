@@ -1,0 +1,147 @@
+name: MALACHITE Business isolated test preview
+on:
+  push:
+    branches:
+      - feature/business-accounts-foundation
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: malachite-controlled-pages
+  cancel-in-progress: false
+jobs:
+  deploy-business-preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout unchanged public production baseline
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: public-source
+      - name: Checkout Business candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: candidate-source
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate candidate JavaScript
+        working-directory: candidate-source
+        run: node scripts/validate.mjs
+      - name: Build unchanged public root and isolated Business preview
+        env:
+          PROD_SUPABASE_REF: tscsmemsvgacqioncash
+          STAGING_SUPABASE_REF: sbawknyxcjslvhknomkd
+          PROD_PUBLISHABLE_KEY: sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0
+          STAGING_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
+        run: |
+          set -euo pipefail
+          mkdir -p _site/icons _site/android _site/business-preview/icons
+          cp public-source/index.html public-source/*.js public-source/*.html public-source/*.css public-source/manifest.webmanifest public-source/sw.js public-source/.nojekyll _site/
+          cp -a public-source/assets _site/
+          cp public-source/icons/malachite.svg _site/icons/
+          cp public-source/android/latest.json _site/android/latest.json
+          cp public-source/robots.txt public-source/sitemap.xml _site/
+          cp candidate-source/index.html candidate-source/*.js candidate-source/*.html candidate-source/*.css candidate-source/manifest.webmanifest candidate-source/sw.js candidate-source/.nojekyll _site/business-preview/
+          cp -a candidate-source/assets _site/business-preview/
+          cp candidate-source/icons/malachite.svg _site/business-preview/icons/
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          root = Path("_site/business-preview")
+          replacements = {
+              os.environ["PROD_SUPABASE_REF"]: os.environ["STAGING_SUPABASE_REF"],
+              os.environ["PROD_PUBLISHABLE_KEY"]: os.environ["STAGING_PUBLISHABLE_KEY"],
+          }
+          counts = {old: 0 for old in replacements}
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for old, new in replacements.items():
+                  counts[old] += content.count(old)
+                  content = content.replace(old, new)
+              path.write_text(content, encoding="utf-8")
+          if not all(counts.values()):
+              raise SystemExit("Business preview build failed: production Supabase config was not fully replaced.")
+          for path in root.rglob("*"):
+              if path.is_file():
+                  try:
+                      content = path.read_text(encoding="utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  if any(old in content for old in replacements):
+                      raise SystemExit(f"Production Supabase config remains in preview: {path}")
+          html_path = root / "index.html"
+          html = html_path.read_text(encoding="utf-8")
+          robots = '<meta name="robots" content="noindex,nofollow">'
+          pattern = r'<meta\\s+name=["\\']robots["\\'][^>]*>'
+          if re.search(pattern, html, flags=re.I):
+              html = re.sub(pattern, robots, html, count=1, flags=re.I)
+          else:
+              html = html.replace("</head>", robots + "</head>", 1)
+          banner = '<div id="mal-business-test-banner" role="status">MALACHITE · ESPACE BUSINESS · ENVIRONNEMENT DE TEST · DONNÉES DE TEST UNIQUEMENT</div>'
+          style = '<style>#mal-business-test-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:9px 12px;font:700 12px system-ui;letter-spacing:.03em}</style>'
+          if 'id="mal-business-test-banner"' not in html:
+              html = html.replace("</head>", style + "</head>", 1)
+              html, inserted = re.subn(r"(<body\\b[^>]*>)", lambda m: m.group(1) + banner, html, count=1, flags=re.I)
+              if inserted != 1:
+                  raise SystemExit("Business preview build failed: body element not found.")
+          if 'name="robots" content="noindex,nofollow"' not in html:
+              raise SystemExit("Business preview must remain noindex.")
+          html_path.write_text(html, encoding="utf-8")
+          PY
+          test -f _site/index.html
+          test -f _site/business-preview/index.html
+          test -f _site/business-preview/malachite-business.js
+          grep -Fq 'MALACHITE · ESPACE BUSINESS · ENVIRONNEMENT DE TEST' _site/business-preview/index.html
+          grep -Fq 'sbawknyxcjslvhknomkd.supabase.co' _site/business-preview/app-core.js
+          if grep -R -E 'tscsmemsvgacqioncash|sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0' _site/business-preview; then
+            echo "Production Supabase config found in Business preview."
+            exit 1
+          fi
+          echo "Production root preserved; Business candidate isolated on staging Supabase."
+      - name: Refuse stale public baseline
+        working-directory: public-source
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" || {
+            echo "::error::Production baseline changed while preparing preview; refusing stale publication."
+            exit 1
+          }
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload isolated preview artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: malachite-business-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: _site
+      - name: Publish isolated Business preview
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: malachite-business-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify Business preview is live
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          PREVIEW_URL="${PAGE_URL%/}/business-preview/"
+          for attempt in {1..12}; do
+            if curl -fsS "$PREVIEW_URL" -o /tmp/business-preview.html; then break; fi
+            sleep 5
+          done
+          grep -Fq 'MALACHITE · ESPACE BUSINESS · ENVIRONNEMENT DE TEST' /tmp/business-preview.html
+          grep -Fq 'noindex,nofollow' /tmp/business-preview.html
+          curl -fsS "${PREVIEW_URL}malachite-business.js" | grep -Fq 'malBusiness'
+          echo "Business test preview: $PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"
