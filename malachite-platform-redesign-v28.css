@@ -1,0 +1,211 @@
+/* MALACHITE — platform-wide visual redesign v28.
+   Visual-only cascade. Keeps routes, controls, data, profile imagery and media geometry intact. */
+:root{
+  --mal28-ink:#30212b;
+  --mal28-muted:#786873;
+  --mal28-line:#eadde4;
+  --mal28-rose:#c43d72;
+  --mal28-rose-deep:#8f244d;
+  --mal28-blush:#fff2f7;
+  --mal28-paper:#fffdfd;
+  --mal28-shadow:0 12px 32px rgba(53,28,43,.075);
+  --mal28-shadow-soft:0 5px 18px rgba(53,28,43,.045);
+}
+html{background:#fbf7f8}
+body{
+  color:var(--mal28-ink);
+  background:linear-gradient(180deg,#fbf5f7 0,#fff 320px,#fff 100%);
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+body>header{
+  min-height:62px;
+  padding:10px clamp(14px,3vw,28px);
+  background:linear-gradient(112deg,#54283f 0%,#8f3158 54%,#bd4775 100%)!important;
+  border:0!important;
+  box-shadow:0 10px 28px rgba(76,30,53,.18)!important;
+}
+body>header .brand{
+  color:#fff;
+  font-size:21px;
+  font-weight:850;
+  letter-spacing:-.055em;
+}
+body>header .tag2{
+  color:#fff!important;
+  background:rgba(255,255,255,.13)!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+  border-radius:999px!important;
+  padding:6px 11px!important;
+}
+body .mal-share-row{padding-top:10px!important}
+body #malachite-share-header{
+  border:1px solid rgba(255,255,255,.22)!important;
+  border-radius:999px!important;
+  background:linear-gradient(135deg,#a82d60,#d65c89)!important;
+  box-shadow:0 7px 18px rgba(150,35,82,.16)!important;
+}
+body #malInstallBanner{
+  border:1px solid #efd7e1!important;
+  border-radius:17px!important;
+  background:linear-gradient(115deg,#fff0f6,#fffafc)!important;
+  box-shadow:var(--mal28-shadow-soft)!important;
+}
+body main#v{
+  max-width:1120px;
+  padding-top:clamp(14px,2.5vw,25px);
+  padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
+}
+body main#v :where(h1,h2,h3,h4){
+  color:var(--mal28-ink);
+  font-family:Inter,system-ui,sans-serif;
+  letter-spacing:-.04em;
+  text-wrap:balance;
+}
+body main#v h1{font-size:clamp(27px,5vw,42px);line-height:1.09;font-weight:820}
+body main#v h2{font-size:clamp(21px,3.7vw,29px);line-height:1.15;font-weight:780}
+body main#v :where(p,.note,.sub,.muted,.hint){color:var(--mal28-muted);line-height:1.65}
+body main#v :where(.card,.box,.panel,.plan,.wall,.settings-card,.offer-card,
+ .mal-profile-card,.mal-own-profile,.mal-account-identity,.mal-payment-card,
+ .mal-privacy-box,.mal-match-experience,.mal-connection-guide,.mal-discover-group,
+ .mal-offer-intro,.mal-offer-wizard,.mal-admin,.mal-notif-panel,.mal-empty-state,
+ .mal-section-intro,.ml-search-box){
+  border-color:var(--mal28-line)!important;
+  border-radius:20px!important;
+  box-shadow:var(--mal28-shadow-soft)!important;
+}
+body main#v :where(.card,.box,.panel,.plan,.settings-card,.offer-card,
+ .mal-profile-card,.mal-own-profile,.mal-account-identity,.mal-payment-card,
+ .mal-match-experience,.mal-discover-group,.mal-offer-intro,.mal-offer-wizard,
+ .mal-admin,.mal-notif-panel,.mal-section-intro,.ml-search-box){
+  background:var(--mal28-paper);
+}
+body main#v :where(button,.btn,.b1,a[role="button"]){
+  border-radius:13px;
+  font-weight:720;
+  letter-spacing:-.015em;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease;
+}
+body main#v :where(button,.btn,.b1):active:not(:disabled){transform:translateY(1px)}
+body main#v :where(.b1,.btn,.mal-primary-action,.ml-public-primary){
+  box-shadow:0 7px 17px rgba(189,53,105,.17);
+}
+body main#v :where(input,select,textarea){
+  border:1px solid #e6d5de;
+  border-radius:13px;
+  background:#fff;
+  color:var(--mal28-ink);
+  box-shadow:inset 0 1px 2px rgba(48,30,42,.025);
+}
+body main#v :where(input,select,textarea):focus{
+  border-color:#c87595;
+  box-shadow:0 0 0 3px rgba(196,61,114,.13);
+  outline:0;
+}
+body main#v :where(.mal-discover-top,.mal-match-page-head,.mal-section-intro,.mal-settings-intro){
+  position:relative;
+  overflow:hidden;
+  padding:clamp(18px,3vw,28px);
+  border:1px solid #f0dce5;
+  border-radius:23px;
+  background:linear-gradient(130deg,#fff4f8 0%,#fff 65%,#fff9fb 100%);
+  box-shadow:var(--mal28-shadow-soft);
+}
+body main#v :where(.mal-discover-top,.mal-match-page-head) p{max-width:68ch}
+body main#v .mal-connection-guide{
+  background:linear-gradient(145deg,#fff 0%,#fff8fb 100%);
+  border-color:#efdae4!important;
+  padding:clamp(16px,3vw,24px);
+}
+body main#v :where(.mal-discover-section-head,.mal-discover-group-head,.mal-offer-intro){
+  margin-top:clamp(16px,3vw,25px);
+}
+body main#v :where(.mal-profile-card,.mal-discover-card,.mal-own-profile){
+  overflow:hidden;
+}
+body main#v .mal-profile-card,
+body main#v .mal-discover-card{
+  box-shadow:0 9px 24px rgba(53,28,43,.075)!important;
+}
+body main#v :where(.mal-offer-card,.offer-card,.mal-payment-card){
+  background:linear-gradient(150deg,#fff 0%,#fff9fb 100%);
+}
+body main#v :where(.mal-offer-card,.offer-card) :where(h2,h3){font-weight:800}
+body main#v .mal-empty-state{
+  background:linear-gradient(135deg,#fff6fa,#fff)!important;
+  border-style:dashed!important;
+}
+body nav#nav{
+  background:rgba(255,253,254,.94)!important;
+  border-top:1px solid #eadde4!important;
+  box-shadow:0 -9px 28px rgba(53,28,43,.09)!important;
+  -webkit-backdrop-filter:blur(20px);
+  backdrop-filter:blur(20px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+body nav#nav button{
+  border-radius:14px!important;
+  font-weight:680!important;
+  transition:color .18s ease,background .18s ease;
+}
+body nav#nav button.on{
+  color:var(--mal28-rose-deep)!important;
+  background:linear-gradient(180deg,#fff0f6,#fff8fb)!important;
+  font-weight:820!important;
+}
+body nav#nav button.on :is(svg,i){filter:drop-shadow(0 2px 4px rgba(196,61,114,.15))}
+body.mal-chat-inbox-mode main#v,
+body.mal-chat-mode main#v{max-width:none;padding-top:10px}
+body.mal-chat-inbox-mode main#v .mal-chat-list-head{
+  padding:12px 0 16px;
+}
+body.mal-chat-inbox-mode main#v .mal-stories{
+  border:1px solid #efdce5!important;
+  border-radius:20px!important;
+  background:linear-gradient(130deg,#fff3f8,#fff 72%)!important;
+  box-shadow:var(--mal28-shadow-soft)!important;
+}
+body.mal-chat-inbox-mode main#v .mal-chat-search{
+  border:1px solid #eadde4!important;
+  border-radius:14px!important;
+  background:#fff!important;
+}
+body.mal-chat-inbox-mode main#v .mal-chat-conversations .conv{
+  border:1px solid #eee2e8!important;
+  border-radius:17px!important;
+  box-shadow:0 4px 14px rgba(53,28,43,.045)!important;
+}
+body.mal-chat-mode main#v .chtop{
+  border-bottom:1px solid #eadde4!important;
+  box-shadow:0 5px 18px rgba(53,28,43,.055)!important;
+}
+body.mal-chat-mode main#v .sendbar{
+  border-top:1px solid #eadde4!important;
+  box-shadow:0 -5px 18px rgba(53,28,43,.055)!important;
+}
+body.mal-chat-mode main#v .sendbar .send input{border-radius:999px!important}
+body :where(button,a,input,select,textarea):focus-visible{
+  outline:2px solid rgba(196,61,114,.45);
+  outline-offset:2px;
+}
+@media(hover:hover){
+ body main#v :where(.card,.box,.panel,.plan,.settings-card,.offer-card,
+  .mal-profile-card,.mal-discover-card,.mal-own-profile):hover{
+  border-color:#dfbfd0!important;
+  box-shadow:0 14px 32px rgba(53,28,43,.095)!important;
+ }
+}
+@media(max-width:600px){
+ body>header{min-height:58px;padding:9px 14px}
+ body>header .brand{font-size:19px}
+ body main#v{padding-left:13px;padding-right:13px}
+ body main#v :where(.card,.box,.panel,.plan,.settings-card,.offer-card,
+  .mal-profile-card,.mal-own-profile,.mal-payment-card){border-radius:17px!important}
+ body main#v :where(.mal-discover-top,.mal-match-page-head,.mal-section-intro,.mal-settings-intro){
+  padding:17px;border-radius:19px;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ body *{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
