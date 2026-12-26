@@ -124,6 +124,36 @@
         window.malFounderMonetizationRefresh();
       }catch(e){alert("Impossible d’enregistrer cette annonce. Vérifie les champs et réessaie.");}
     };
+    window.malFounderRecordCampaignRevenue = async function () {
+      if (!window.me || !window.me.id || !window.malAdminAuthorized || !window.sb) return;
+      var campaign = document.getElementById("malSponsorPaymentCampaign");
+      var amount = document.getElementById("malSponsorPaymentAmount");
+      var currency = document.getElementById("malSponsorPaymentCurrency");
+      var reference = document.getElementById("malSponsorPaymentReference");
+      var notes = document.getElementById("malSponsorPaymentNotes");
+      if (!campaign || !amount || !currency || !reference) return;
+      var numericAmount = Number(amount.value);
+      if (!campaign.value || !Number.isFinite(numericAmount) || numericAmount <= 0 || reference.value.trim().length < 3) {
+        alert("Choisis une campagne, indique le montant réellement reçu et sa référence de paiement.");
+        return;
+      }
+      try {
+        var result = await window.sb.rpc("founder_record_campaign_revenue", {
+          p_campaign_id: campaign.value,
+          p_amount: numericAmount,
+          p_currency: currency.value,
+          p_reference: reference.value.trim(),
+          p_notes: notes ? notes.value.trim() : ""
+        });
+        if (result.error) throw result.error;
+        amount.value = "";
+        reference.value = "";
+        if (notes) notes.value = "";
+        window.malFounderMonetizationRefresh();
+      } catch (error) {
+        alert("Paiement non enregistré. Vérifie la référence (non déjà utilisée) et réessaie.");
+      }
+    };
     window.malFounderSetCampaignStatus = async function (id,status) {
       if(!window.me||!window.malAdminAuthorized)return;
       try{
@@ -152,20 +182,41 @@
         var data = response.data, campaigns = Array.isArray(data.campaigns) ? data.campaigns : [];
         var impressions = Number(data.impressions || 0), clicks = Number(data.clicks || 0);
         var ctr = impressions ? (clicks / impressions * 100).toFixed(2) + " %" : "0 %";
+        var revenue = Array.isArray(data.confirmed_revenue) ? data.confirmed_revenue : [];
+        var revenueLabel = revenue.length ? revenue.map(function (r) {
+          return escapeHtml(r.currency) + " " + Number(r.amount || 0).toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2});
+        }).join(" · ") : "Aucun paiement sponsorisé confirmé";
+        var campaignOptions = campaigns.map(function (c) {
+          return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.title || "Campagne") + '</option>';
+        }).join("");
         var rows = campaigns.length ? campaigns.map(function (c) {
+          var paid = Array.isArray(c.confirmed_revenue) ? c.confirmed_revenue.map(function (r) {
+            return escapeHtml(r.currency) + " " + Number(r.amount || 0).toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2});
+          }).join(" · ") : "Aucun paiement confirmé";
           return '<article class="card" style="margin-top:8px"><b>' + escapeHtml(c.title || "Campagne") + '</b>' +
             '<p class="note">' + escapeHtml(c.status || "") + ' · ' + Number(c.impressions || 0).toLocaleString("fr-FR") +
             ' impressions · ' + Number(c.clicks || 0).toLocaleString("fr-FR") + ' clics</p>' +
+            '<p class="note">Recettes confirmées : ' + paid + '</p>' +
             '<button type="button" data-id="' + escapeHtml(c.id) + '" data-status="' + (c.status === "active" ? "pause" : "active") + '" onclick="malFounderSetCampaignStatus(this.dataset.id,this.dataset.status)">' +
             (c.status === "active" ? "Mettre en pause" : "Activer") + '</button></article>';
         }).join("") : '<p class="note">Aucune campagne sponsorisée enregistrée pour le moment.</p>';
+        var paymentForm = campaigns.length ?
+          '<section class="card" style="margin:12px 0"><b>Enregistrer un paiement partenaire reçu</b>' +
+          '<p class="note">À utiliser uniquement après vérification de l’encaissement réel.</p>' +
+          '<label>Campagne <select id="malSponsorPaymentCampaign">' + campaignOptions + '</select></label>' +
+          '<div class="g2"><label>Montant reçu <input id="malSponsorPaymentAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></label>' +
+          '<label>Devise <select id="malSponsorPaymentCurrency"><option value="USD">USD</option><option value="CDF">CDF</option></select></label></div>' +
+          '<label>Référence du paiement <input id="malSponsorPaymentReference" maxlength="100" placeholder="Référence bancaire ou reçu"></label>' +
+          '<label>Note (facultatif) <input id="malSponsorPaymentNotes" maxlength="500" placeholder="Partenaire, période…"></label>' +
+          '<button type="button" class="b1" style="width:100%;margin-top:8px" onclick="malFounderRecordCampaignRevenue()">Confirmer le paiement reçu</button></section>' : "";
         target.innerHTML =
           '<div class="g2">' +
             '<article class="card"><span class="note">Campagnes actives</span><h2>' + Number(data.active_campaigns || 0) + '</h2></article>' +
             '<article class="card"><span class="note">Impressions</span><h2>' + impressions.toLocaleString("fr-FR") + '</h2></article>' +
             '<article class="card"><span class="note">Clics</span><h2>' + clicks.toLocaleString("fr-FR") + '</h2></article>' +
             '<article class="card"><span class="note">Taux de clics</span><h2>' + ctr + '</h2></article>' +
-          '</div><h4>Campagnes</h4>' + rows +
+          '</div><section class="card" style="margin:12px 0"><span class="note">Recettes sponsorisées confirmées</span><h3>' + revenueLabel + '</h3></section>' +
+          paymentForm + '<h4>Campagnes</h4>' + rows +
           '<p class="note" style="margin-top:12px">' + escapeHtml(data.revenue_note || "") + '</p>';
       } catch (error) {
         target.innerHTML = '<p class="err">Statistiques indisponibles. Vérifie que la migration de monétisation est installée.</p>';
