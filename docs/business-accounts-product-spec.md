@@ -193,3 +193,24 @@ Preserve the current Malachite personal experience. Business experience: deep ma
 - No production database migration or deployment in this specification update.
 - No live business payment collection before prices and merchant settlement are approved.
 - No fabricated business verification, reviews, customers, revenue or analytics.
+
+## Implementation status — 26 December 2026
+
+Completed on the feature branch:
+- Public Business introduction page with responsive visual assets and concise pricing explanation.
+- Business entry point from the public welcome/login screens and from the signed-in personal profile; personal bottom navigation remains unchanged.
+- Separate workspace route for a provisioned Business owner, with dashboard, storefront editor, text/photo/video posts, 24-hour Stories, reactions, comments, separate inbox and basic activity counts.
+- Distinct category badge colors; the verified seal remains a separate, non-purchasable trust mark.
+- Supabase schema created only on isolated staging project `malachite-match-test` (`sbawknyxcjslvhknomkd`): business accounts/subscriptions, profiles, posts, Stories, reactions, comments, follows, Story views/reactions and separate business conversations/messages.
+- Private `business-media` bucket for photos/videos, with owner upload and published-content read policies.
+- RLS enabled and explicit table grants narrowed; direct client creation or modification of business accounts/subscriptions is not granted.
+- Block/suspension checks added to key social interactions and business inbox creation.
+- JavaScript syntax parsed successfully for `app-core.js` and `malachite-business.js`.
+
+Not yet completed:
+- The real checkout/provider connection and merchant settlement identifiers are not configured. The founder's personal payment numbers must not be reused as merchant endpoints.
+- The server-side payment confirmation and trusted post-payment account provisioning flow are not implemented. No Business account can be created from the public page yet.
+- The application form, verification review console, public professional directory/search, customer-side follow/contact entry points, and complete end-to-end tests with a provisioned staging account remain to be built.
+- No production Supabase migration, production deployment, or PR merge has been performed.
+
+Release gate: keep the PR in draft until payment-before-account-creation, owner verification, RLS, upload limits, social interactions, separate messaging, mobile layout and personal-account regression have been exercised on isolated staging. Existing personal offers and personal account flows remain unchanged.
