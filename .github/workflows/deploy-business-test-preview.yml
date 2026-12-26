@@ -28,9 +28,7 @@ concurrency:
 jobs:
   deploy-business-preview:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    environment: github-pages
     steps:
       - name: Checkout unchanged public website baseline
         uses: actions/checkout@v4
