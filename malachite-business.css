@@ -134,3 +134,61 @@
   .mb-workspace-header,.mb-workspace-panel,.mb-directory,.mb-public-profile{width:100%;min-width:0}
   .mb-workspace-panel *,.mb-directory *,.mb-public-profile *{min-width:0}
 }
+
+
+/* Mobile viewport repair: unlock the application root as well as the Business panels.
+   The shared app shell can otherwise keep #v at a fixed height and clip the final controls
+   above the persistent Malachite navigation. */
+@media(max-width:760px){
+  html:has(.mb-workspace),body:has(.mb-workspace),
+  html:has(.mb-directory),body:has(.mb-directory),
+  html:has(.mb-public-profile),body:has(.mb-public-profile){
+    height:auto!important;
+    min-height:100%!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:auto!important;
+  }
+  body:has(.mb-workspace) main#v,
+  body:has(.mb-directory) main#v,
+  body:has(.mb-public-profile) main#v{
+    position:relative!important;
+    inset:auto!important;
+    display:block!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:100dvh!important;
+    max-height:none!important;
+    overflow:visible!important;
+    padding-top:env(safe-area-inset-top,0px)!important;
+    padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;
+    touch-action:pan-y!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  body:has(.mb-workspace) nav#nav,
+  body:has(.mb-directory) nav#nav,
+  body:has(.mb-public-profile) nav#nav{
+    position:fixed!important;
+    z-index:10001!important;
+    bottom:0!important;
+  }
+  .mb-workspace,.mb-directory,.mb-public-profile,
+  .mb-workspace-panel,.mb-workspace-header{
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:visible!important;
+  }
+  .mb-workspace{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+  .mb-workspace-panel,.mb-directory,.mb-public-profile{
+    padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))!important;
+  }
+  .mb-workspace-nav{
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    max-width:100%!important;
+    touch-action:pan-x!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  .mb-workspace-nav button{flex:0 0 auto!important}
+}
