@@ -2461,7 +2461,7 @@ function restoreMalView(){
  try{
   var raw=sessionStorage.getItem(MAL_VIEW_STATE_KEY),saved=raw?JSON.parse(raw):null;
   if(saved&&me&&saved.uid===me.id&&allowed.indexOf(saved.tab)>=0){
-   tab=saved.tab;
+   tab=saved.tab;if(tab==='business'&&!window.malBusinessAccount)tab='home';
    open=tab==='chat'&&saved.open&&saved.open!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(saved.open))?String(saved.open):null;
    return true;
   }
@@ -2649,7 +2649,7 @@ else{
  try{malPageContent=malPageFn()}catch(renderError){
   console.error('Rendu de la page Malachite impossible',tab,renderError);
   var failedTab=tab;
-  var failedLabel=({home:'Découvrir',match:'Match',search:'Recherche',chat:'Messages',calls:'Appels',rdv:'Rendez-vous',offres:'Offres',me:'Mon espace',adm:'Administration'})[failedTab]||'Cette rubrique';
+  var failedLabel=({home:'Découvrir',match:'Match',search:'Recherche',chat:'Messages',calls:'Appels',rdv:'Rendez-vous',offres:'Offres',me:'Mon espace',adm:'Administration',business:'Espace professionnel'})[failedTab]||'Cette rubrique';
   malPageContent='<section class="card" role="alert"><h2>'+esc(failedLabel)+'</h2><p>Cette interface a rencontré une erreur pendant son affichage. Les autres rubriques restent accessibles.</p><button class="b1" type="button" onclick="go(\''+esc(failedTab)+'\',true)">Réessayer</button></section>';
  }
  malPageHTML=((tab==='chat'&&open)?'':banner()+malSectionIntro(tab))+malPageContent;
