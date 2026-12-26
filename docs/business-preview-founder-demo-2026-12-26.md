@@ -34,3 +34,10 @@ The isolated preview now presents a fixed six-tab bottom navigation on mobile:
 The active tab is highlighted. The personal-account bottom navigation is hidden only while the Business workspace is open, so there is one clear navigation bar. The desktop horizontal tab strip remains unchanged. Content has additional bottom spacing and respects the device safe area so the last controls remain reachable.
 
 Release validation: `business-bottom-nav-v26` JavaScript and `business-bottom-nav-v24` CSS cache versions, service-worker cache `malachite-static-v409`.
+
+
+## Mobile navigation swipe refinement — 2026-12-26
+
+The isolated Business preview keeps the fixed bottom navigation and now uses consistent 78px touch targets for each of its six sections, guaranteeing horizontal overflow and finger-swipe navigation on narrow phones. The tabs are Actus, Catalogue, Stories, Messages, Profil and Stats. Only the Business preview source is updated; the personal account and production Business logic are unchanged.
+
+Release assets: `business-bottom-nav-v26` JavaScript, `business-swipe-tabs-v25` CSS, service-worker cache `malachite-static-v439`.
