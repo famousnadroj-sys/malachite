@@ -205,4 +205,116 @@
   };
   window.malBusinessOpenConversationList=async function(){mbState.selectedConversation=null;mbState.messages=[];await window.malBusinessRefresh();if(window.draw)window.draw(true)};
 
+
+  var mbDirectoryState={items:[],followed:{},query:"",type:"all",key:"",loading:false,error:"",timer:null,clientConversations:[],clientProfiles:{},clientMessages:[],clientSelected:null,inboxLoaded:false,inboxLoading:false};
+  function mbDirectoryKey(){return mbDirectoryState.type+"|"+mbDirectoryState.query.trim().toLowerCase()}
+  window.malBusinessEnsureDirectory=function(){
+    if(mbDirectoryState.loading)return;
+    if(mbDirectoryState.key!==mbDirectoryKey()||!mbDirectoryState.key)window.malBusinessLoadDirectory(true);
+  };
+  window.malBusinessLoadDirectory=async function(force){
+    var c=mbClient(),uid=window.me&&window.me.id;if(!c)return;
+    var key=mbDirectoryKey();if(mbDirectoryState.loading)return;
+    if(!force&&mbDirectoryState.key===key)return;
+    mbDirectoryState.loading=true;mbDirectoryState.error="";
+    try{
+      var q=c.from("business_profiles").select("business_id,display_name,category,description,logo_path,cover_path,city,commune,public_phone,public_email,website_url,business_accounts!inner(business_type,verification_status,subscription_ends_at,account_status,subscription_status)")
+        .eq("business_accounts.account_status","active").eq("business_accounts.subscription_status","active").gt("business_accounts.subscription_ends_at",new Date().toISOString()).order("display_name").limit(60);
+      if(mbDirectoryState.type!=="all")q=q.eq("business_accounts.business_type",mbDirectoryState.type);
+      var term=mbDirectoryState.query.trim().replace(/[^\p{L}\p{N}\s-]/gu,"").slice(0,60);
+      if(term)q=q.or("display_name.ilike.%"+term+"%,category.ilike.%"+term+"%,description.ilike.%"+term+"%,city.ilike.%"+term+"%");
+      var r=await q;if(r.error)throw r.error;
+      mbDirectoryState.items=r.data||[];mbDirectoryState.key=key;mbDirectoryState.followed={};
+      if(uid&&mbDirectoryState.items.length){
+        var ids=mbDirectoryState.items.map(function(x){return x.business_id});
+        var f=await c.from("business_follows").select("business_id").eq("follower_id",uid).in("business_id",ids);
+        if(!f.error)(f.data||[]).forEach(function(x){mbDirectoryState.followed[x.business_id]=true});
+      }
+      await Promise.all(mbDirectoryState.items.map(async function(x){x._image=await mbSigned(x.cover_path||x.logo_path)}));
+    }catch(e){mbDirectoryState.error=e.message||"Le répertoire est momentanément indisponible"}
+    finally{mbDirectoryState.loading=false}
+  };
+  window.malBusinessDirectorySearch=function(value){
+    mbDirectoryState.query=String(value||"");
+    if(mbDirectoryState.timer)clearTimeout(mbDirectoryState.timer);
+    mbDirectoryState.timer=setTimeout(function(){window.malBusinessLoadDirectory(true).then(function(){if(window.draw&&window.me&&window.tab==="search"&&window.malSearchMode==="business")window.draw(true)})},320);
+  };
+  window.malBusinessDirectoryType=function(value){
+    mbDirectoryState.type=value||"all";
+    window.malBusinessLoadDirectory(true).then(function(){if(window.draw)window.draw(true)});
+  };
+  function mbDirectoryBadge(type){
+    var map={merchant:["Commerçant","merchant"],company:["Entreprise","company"],service_provider:["Prestataire","service"]},x=map[type]||["Professionnel","merchant"];
+    return '<span class="mb-category-badge mb-badge-'+x[1]+'">'+x[0]+'</span>';
+  }
+  function mbRenderDirectory(){
+    var cards=mbDirectoryState.items.map(function(x){
+      var account=Array.isArray(x.business_accounts)?x.business_accounts[0]:x.business_accounts||{},image=x._image|| (account.business_type==="service_provider"?photos.service:account.business_type==="company"?photos.workspace:photos.shop);
+      return '<article class="mb-directory-card"><img src="'+mbEsc(image)+'" alt="Vitrine de '+mbEsc(x.display_name)+'" loading="lazy"><div class="mb-directory-info"><div class="mb-directory-tags">'+mbDirectoryBadge(account.business_type)+(account.verification_status==="verified"?'<span class="mb-verified-seal">✓ Vérifié</span>':'')+'</div><h3>'+mbEsc(x.display_name)+'</h3><b>'+mbEsc(x.category)+'</b><p>'+mbEsc(x.description||"Découvrez les produits et services de cette activité.")+'</p><small>'+mbEsc(x.city||"")+(x.commune?" · "+mbEsc(x.commune):"")+'</small><div class="mb-directory-actions"><button type="button" class="'+(mbDirectoryState.followed[x.business_id]?"following":"")+'" onclick="malBusinessToggleFollow(\''+x.business_id+'\')">'+(mbDirectoryState.followed[x.business_id]?"✓ Suivi":"＋ Suivre")+'</button><button type="button" class="primary" onclick="malBusinessStartConversation(\''+x.business_id+'\')">Contacter</button></div></div></article>';
+    }).join("");
+    return '<section class="mb-directory"><div class="mb-directory-heading"><div><span class="mb-kicker">MALACHITE · PROFESSIONNELS</span><h2>Découvrir les professionnels</h2><p>Commerces, entreprises et prestataires près de chez vous.</p></div><button type="button" onclick="malSetSearchMode(\\'business-inbox\\')">Messages pro</button></div><div class="mb-directory-filters"><input type="search" value="'+mbEsc(mbDirectoryState.query)+'" placeholder="Nom, produit, service, catégorie…" oninput="malBusinessDirectorySearch(this.value)"><select onchange="malBusinessDirectoryType(this.value)"><option value="all" '+(mbDirectoryState.type==="all"?"selected":"")+'>Toutes les activités</option><option value="merchant" '+(mbDirectoryState.type==="merchant"?"selected":"")+'>Commerçants</option><option value="company" '+(mbDirectoryState.type==="company"?"selected":"")+'>Entreprises</option><option value="service_provider" '+(mbDirectoryState.type==="service_provider"?"selected":"")+'>Prestataires</option></select></div>'+(mbDirectoryState.loading?'<div class="mb-directory-empty">Recherche des professionnels…</div>':mbDirectoryState.error?'<div class="mb-directory-empty">'+mbEsc(mbDirectoryState.error)+' <button type="button" onclick="malBusinessLoadDirectory(true)">Réessayer</button></div>':cards?'<div class="mb-directory-grid">'+cards+'</div>':'<div class="mb-directory-empty"><b>Aucun professionnel trouvé pour le moment.</b><p>Essayez une autre catégorie ou un autre mot-clé.</p></div>')+'</section>';
+  }
+  window.malBusinessEnsureClientInbox=function(){
+    if(!mbDirectoryState.inboxLoaded&&!mbDirectoryState.inboxLoading)window.malBusinessLoadClientInbox();
+  };
+  window.malBusinessLoadClientInbox=async function(){
+    var c=mbClient(),uid=window.me&&window.me.id;if(!c||!uid)return;
+    if(mbDirectoryState.inboxLoading)return;
+    mbDirectoryState.inboxLoading=true;
+    try{
+      var r=await c.from("business_conversations").select("id,business_id,customer_id,created_at,updated_at").eq("customer_id",uid).order("updated_at",{ascending:false}).limit(60);
+      if(r.error)throw r.error;
+      mbDirectoryState.clientConversations=r.data||[];mbDirectoryState.clientProfiles={};
+      var ids=mbDirectoryState.clientConversations.map(function(x){return x.business_id});
+      if(ids.length){var p=await c.from("business_profiles").select("business_id,display_name,category").in("business_id",ids);if(!p.error)(p.data||[]).forEach(function(x){mbDirectoryState.clientProfiles[x.business_id]=x})}
+      mbDirectoryState.inboxLoaded=true;
+    }catch(e){mbDirectoryState.error=e.message||"Impossible de charger les messages professionnels"}
+    finally{mbDirectoryState.inboxLoading=false}
+  };
+  window.malBusinessStartConversation=async function(businessId){
+    var c=mbClient(),uid=window.me&&window.me.id;if(!c||!uid)return;
+    var r=await c.from("business_conversations").insert({business_id:businessId,customer_id:uid}).select("id").single();
+    var id=r.data&&r.data.id;
+    if(r.error){
+      if(r.error.code==="23505"){
+        var existing=await c.from("business_conversations").select("id").eq("business_id",businessId).eq("customer_id",uid).maybeSingle();
+        if(existing.error||!existing.data)return alert("Conversation indisponible : "+r.error.message);
+        id=existing.data.id;
+      }else return alert("Impossible de contacter ce professionnel : "+r.error.message);
+    }
+    mbDirectoryState.clientSelected=id;await window.malBusinessLoadClientInbox();await window.malBusinessOpenClientConversation(id);if(window.malSetSearchMode)window.malSetSearchMode("business-inbox");
+  };
+  window.malBusinessOpenClientConversation=async function(id){
+    mbDirectoryState.clientSelected=id;mbDirectoryState.clientMessages=[];
+    if(id){var r=await mbClient().from("business_messages").select("id,conversation_id,sender_id,body,created_at").eq("conversation_id",id).order("created_at",{ascending:true}).limit(150);if(r.error)mbDirectoryState.error=r.error.message;else mbDirectoryState.clientMessages=r.data||[]}
+    if(window.draw)window.draw(true);
+  };
+  window.malBusinessClientSendMessage=async function(){
+    var input=document.getElementById("mbClientMessageBody"),body=input?input.value.trim():"",id=mbDirectoryState.clientSelected;if(!body||!id)return;
+    var r=await mbClient().from("business_messages").insert({conversation_id:id,sender_id:window.me.id,body:body});
+    if(r.error)return alert("Message non envoyé : "+r.error.message);
+    await mbClient().from("business_conversations").update({updated_at:new Date().toISOString()}).eq("id",id);
+    await window.malBusinessOpenClientConversation(id);
+  };
+  window.malBusinessToggleFollow=async function(businessId){
+    var c=mbClient(),uid=window.me&&window.me.id;if(!c||!uid)return;
+    var exists=!!mbDirectoryState.followed[businessId];
+    var r=exists?await c.from("business_follows").delete().eq("business_id",businessId).eq("follower_id",uid):await c.from("business_follows").insert({business_id:businessId,follower_id:uid});
+    if(r.error)return alert("Action impossible : "+r.error.message);
+    await window.malBusinessLoadDirectory(true);if(window.draw)window.draw(true);
+  };
+  function mbRenderClientInbox(){
+    var selected=mbDirectoryState.clientSelected;
+    if(selected){
+      var conv=mbDirectoryState.clientConversations.find(function(x){return x.id===selected}),profile=conv&&mbDirectoryState.clientProfiles[conv.business_id];
+      return '<section class="mb-directory"><button type="button" class="mb-back-inbox" onclick="malBusinessOpenClientConversation(null)">← Toutes mes conversations</button><div class="mb-panel-heading"><div><span class="mb-kicker">MESSAGES PROFESSIONNELS</span><h2>'+mbEsc(profile&&profile.display_name||"Professionnel")+'</h2><p>Conversation dédiée à votre demande professionnelle.</p></div></div><div class="mb-thread">'+(mbDirectoryState.clientMessages.length?mbDirectoryState.clientMessages.map(function(m){var own=window.me&&m.sender_id===window.me.id;return '<div class="mb-thread-message '+(own?'own':'')+'"><p>'+mbEsc(m.body)+'</p><small>'+new Date(m.created_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+'</small></div>'}).join(""):'<div class="mb-empty"><b>Votre conversation commence ici.</b><p>Posez votre question au professionnel.</p></div>')+'</div><div class="mb-thread-compose"><input id="mbClientMessageBody" maxlength="3000" placeholder="Écrire un message…"><button type="button" onclick="malBusinessClientSendMessage()">Envoyer</button></div></section>';
+    }
+    var rows=mbDirectoryState.clientConversations.map(function(x){var p=mbDirectoryState.clientProfiles[x.business_id]||{};return '<button type="button" class="mb-conversation-row" onclick="malBusinessOpenClientConversation(\''+x.id+'\')"><span class="mb-conversation-avatar">●</span><span><b>'+mbEsc(p.display_name||"Professionnel")+'</b><small>'+mbEsc(p.category||"Conversation professionnelle")+'</small></span><span>→</span></button>'}).join("");
+    return '<section class="mb-directory"><div class="mb-directory-heading"><div><span class="mb-kicker">VOS ÉCHANGES</span><h2>Messages professionnels</h2><p>Vos demandes aux entreprises restent séparées des conversations personnelles.</p></div><button type="button" onclick="malSetSearchMode(\\'business\\')">Découvrir</button></div><div class="mb-conversation-list">'+(mbDirectoryState.inboxLoading?"Chargement…":rows||'<div class="mb-empty"><b>Aucune conversation pour le moment.</b><p>Découvrez un professionnel et contactez-le directement.</p></div>')+'</div></section>';
+  }
+  window.malBusinessDiscoveryView=function(){
+    if(window.malSearchMode==="business-inbox")return mbRenderClientInbox();
+    return mbRenderDirectory();
+  };
+
 })();
