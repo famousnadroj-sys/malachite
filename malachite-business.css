@@ -293,3 +293,17 @@
   }
   .mb-workspace-nav button.active svg{stroke-width:2.1!important}
 }
+
+/* Ensure the Business bottom tabs genuinely overflow and swipe on every phone width. */
+@media(max-width:760px){
+  body:has(.mb-workspace) .mb-workspace-nav{
+    display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;
+    overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x!important;
+    overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;
+    scroll-snap-type:x proximity!important;gap:4px!important;
+  }
+  body:has(.mb-workspace) .mb-workspace-nav button{
+    flex:0 0 78px!important;width:78px!important;min-width:78px!important;
+    scroll-snap-align:start!important;
+  }
+}
