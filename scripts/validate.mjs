@@ -1803,3 +1803,14 @@ if (!monetizationClient.includes('malFounderRecordCampaignRevenue') ||
     !monetizationClient.includes('Recettes sponsorisées confirmées')) {
   throw new Error('The founder panel must record verified partner receipts and display confirmed revenue separately from impressions and clicks.');
 }
+
+
+const sponsoredRpcIsolation = fs.readFileSync('supabase/migrations/20261226131500_move_sponsored_rpc_helpers_private.sql', 'utf8');
+if (!sponsoredRpcIsolation.includes('grant usage on schema private to anon, authenticated') ||
+    !sponsoredRpcIsolation.includes('language sql security invoker') ||
+    !sponsoredRpcIsolation.includes('private.founder_record_campaign_revenue') ||
+    !sponsoredRpcIsolation.includes('private.founder_monetization_overview') ||
+    !sponsoredRpcIsolation.includes('revoke all on function public.founder_record_campaign_revenue') ||
+    !sponsoredRpcIsolation.includes('grant execute on function public.founder_record_campaign_revenue(uuid,numeric,text,text,text) to authenticated')) {
+  throw new Error('Public monetization RPCs must be invoker wrappers; privileged SECURITY DEFINER implementations must stay in the private schema.');
+}
