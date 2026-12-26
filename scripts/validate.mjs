@@ -1822,10 +1822,10 @@ if (!sponsoredRpcIsolation.includes('grant usage on schema private to anon, auth
 const businessClient = fs.readFileSync('malachite-business.js', 'utf8');
 const businessCss = fs.readFileSync('malachite-business.css', 'utf8');
 const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_mal_business_staging_trial_account.sql', 'utf8');
-if (!html.includes('malachite-business.js?v=20261226-business-workspace-v24') ||
+if (!html.includes('malachite-business.js?v=20261226-founder-demo-v25') ||
     !html.includes('malachite-business.css?v=20261226-business-workspace-v23') ||
     !workerSourceForAssets.includes('malachite-static-v437') ||
-    !workerSourceForAssets.includes('malachite-business.js?v=20261226-business-workspace-v24') ||
+    !workerSourceForAssets.includes('malachite-business.js?v=20261226-founder-demo-v25') ||
     !coreSource.includes('business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace')) {
   throw new Error('Business onboarding and workspace assets must be versioned, cached and reachable from the authenticated app.');
 }
