@@ -3137,37 +3137,7 @@ body.mal-chat-mode main#v .sendbar{
 }
 
 
-/* v30 — horizontal Discover profile cards; preserve existing card and photo dimensions. */
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid{
-  display:flex;flex-flow:row nowrap;align-items:stretch;gap:11px;width:100%;
-  min-width:0;overflow-x:auto;overflow-y:hidden;
-  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
-  scroll-snap-type:x proximity;padding:2px 1px 10px;
-}
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid .mal-discover-card{
-  flex:0 0 calc((100% - 11px)/2);width:calc((100% - 11px)/2);min-width:0;
-  scroll-snap-align:start;
-}
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid::-webkit-scrollbar{
-  width:0;height:0;background:transparent;
-}
-
-
-/* Découvrir: une seule rangée horizontale, sans cloner ni répéter les profils. */
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid{
- display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;
- gap:10px!important;width:100%!important;min-width:0!important;
- overflow-x:auto!important;overflow-y:hidden!important;
- overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;
- scrollbar-width:none!important;
-}
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid::-webkit-scrollbar{display:none!important}
-body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid .mal-discover-card{
- flex:0 0 calc((100% - 10px)/2)!important;width:calc((100% - 10px)/2)!important;
- min-width:0!important;
-}
-@media(min-width:700px){
- body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid .mal-discover-card{
-  flex-basis:calc((100% - 20px)/3)!important;width:calc((100% - 20px)/3)!important;
- }
-}
+/* Découvrir: la galerie illustrative défile seule; les cartes de profils gardent leur grille et leurs dimensions. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-gallery{margin:12px 0 18px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-gallery-intro{margin:0 2px 7px}
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-gallery-intro p{margin:3px 0;color:#81717b;font-size:12px}
