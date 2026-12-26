@@ -1580,14 +1580,14 @@ function initSW(){
   return !!((call&&call.getClientRects().length>0)||(active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)));
  }
  function applyWaitingUpdate(reg){
-  if(applying||!reg||!reg.waiting||!navigator.serviceWorker.controller)return false;
+  if(applying||!reg||!reg.waiting)return false;
   if(isBusy())return false;
   applying=true;malUpdateProgressBegin();malUpdateProgressStep(92,'Nouvelle version téléchargée · activation…');
   var notice=document.getElementById('malSwUpdateNotice');if(notice)notice.remove();
   reg.waiting.postMessage({type:'SKIP_WAITING'});return true;
  }
  function offerUpdate(reg){
-  if(!reg||!reg.waiting||!navigator.serviceWorker.controller)return;
+  if(!reg||!reg.waiting)return;
   waitingRegistration=reg;
   if(!noticeShown){
    noticeShown=true;var notice=document.createElement('aside');notice.id='malSwUpdateNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
