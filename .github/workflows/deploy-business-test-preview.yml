@@ -1,6 +1,16 @@
 name: MALACHITE isolated Business test workspace
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'app-core.js'
+      - 'index.html'
+      - 'malachite-business.js'
+      - 'malachite-business.css'
+      - 'sw.js'
+      - '.github/workflows/deploy-business-test-preview.yml'
   push:
     branches:
       - preview/malachite-business-staging
