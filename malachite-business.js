@@ -206,7 +206,7 @@
   window.malBusinessOpenConversationList=async function(){mbState.selectedConversation=null;mbState.messages=[];await window.malBusinessRefresh();if(window.draw)window.draw(true)};
 
 
-  var mbDirectoryState={items:[],followed:{},query:"",type:"all",key:"",loading:false,error:"",timer:null,directoryUid:null,clientUid:null,clientConversations:[],clientProfiles:{},clientMessages:[],clientSelected:null,inboxLoaded:false,inboxLoading:false};
+  var mbDirectoryState={items:[],followed:{},query:"",type:"all",key:"",loading:false,error:"",timer:null,directoryUid:null,clientUid:null,clientConversations:[],clientProfiles:{},clientMessages:[],clientSelected:null,inboxLoaded:false,inboxLoading:false,selectedBusiness:null,publicPosts:[],publicStories:[],publicReactions:{},publicComments:{},publicMedia:{},publicStoryMedia:{},selectedStory:null,publicLoading:false};
   function mbDirectoryKey(){return (window.me&&window.me.id||"guest")+"|"+mbDirectoryState.type+"|"+mbDirectoryState.query.trim().toLowerCase()}
   window.malBusinessEnsureDirectory=function(){
     if(mbDirectoryState.loading)return;
@@ -315,8 +315,85 @@
     return '<section class="mb-directory"><div class="mb-directory-heading"><div><span class="mb-kicker">VOS ÉCHANGES</span><h2>Messages professionnels</h2><p>Vos demandes aux entreprises restent séparées des conversations personnelles.</p></div><button type="button" onclick="malSetSearchMode(\'business\')">Découvrir</button></div><div class="mb-conversation-list">'+(mbDirectoryState.inboxLoading?"Chargement…":rows||'<div class="mb-empty"><b>Aucune conversation pour le moment.</b><p>Découvrez un professionnel et contactez-le directement.</p></div>')+'</div></section>';
   }
   window.malBusinessDiscoveryView=function(){
+    if(mbDirectoryState.selectedBusiness)return mbRenderPublicBusinessProfile()+(mbDirectoryState.selectedStory?mbRenderPublicStoryViewer():"");
     if(window.malSearchMode==="business-inbox")return mbRenderClientInbox();
     return mbRenderDirectory();
   };
+
+
+  window.malBusinessOpenPublicProfile=async function(id){
+    var c=mbClient();if(!c)return;
+    mbDirectoryState.selectedBusiness=id;mbDirectoryState.selectedStory=null;mbDirectoryState.publicLoading=true;
+    if(window.draw)window.draw(true);
+    try{
+      var profile=mbDirectoryState.items.find(function(x){return x.business_id===id});
+      if(!profile){var pr=await c.from("business_profiles").select("business_id,display_name,category,description,logo_path,cover_path,city,commune,public_phone,public_email,website_url,business_accounts!inner(business_type,verification_status,account_status,subscription_status,subscription_ends_at)").eq("business_id",id).maybeSingle();if(pr.error)throw pr.error;profile=pr.data}
+      mbDirectoryState.selectedProfile=profile;
+      var results=await Promise.all([
+        c.from("business_posts").select("id,business_id,body,media_type,media_path,published_at,created_at").eq("business_id",id).eq("status","published").order("published_at",{ascending:false}).limit(30),
+        c.from("business_stories").select("id,business_id,media_type,media_path,caption,created_at,expires_at").eq("business_id",id).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(20)
+      ]);
+      if(results[0].error)throw results[0].error;
+      mbDirectoryState.publicPosts=results[0].data||[];mbDirectoryState.publicStories=results[1].error?[]:(results[1].data||[]);
+      var ids=mbDirectoryState.publicPosts.map(function(x){return x.id});
+      mbDirectoryState.publicReactions={};mbDirectoryState.publicComments={};mbDirectoryState.publicMedia={};mbDirectoryState.publicStoryMedia={};
+      if(ids.length){
+        var extras=await Promise.all([
+          c.from("business_post_reactions").select("post_id,user_id,reaction").in("post_id",ids),
+          c.from("business_post_comments").select("post_id").in("post_id",ids)
+        ]);
+        (extras[0].data||[]).forEach(function(x){if(!mbDirectoryState.publicReactions[x.post_id])mbDirectoryState.publicReactions[x.post_id]=[];mbDirectoryState.publicReactions[x.post_id].push(x)});
+        (extras[1].data||[]).forEach(function(x){mbDirectoryState.publicComments[x.post_id]=(mbDirectoryState.publicComments[x.post_id]||0)+1});
+      }
+      await Promise.all(mbDirectoryState.publicPosts.filter(function(x){return x.media_path}).map(async function(x){mbDirectoryState.publicMedia[x.id]=await mbSigned(x.media_path)}));
+      await Promise.all(mbDirectoryState.publicStories.map(async function(x){mbDirectoryState.publicStoryMedia[x.id]=await mbSigned(x.media_path)}));
+    }catch(e){mbDirectoryState.error=e.message||"Vitrine indisponible"}
+    finally{mbDirectoryState.publicLoading=false;if(window.draw)window.draw(true)}
+  };
+  window.malBusinessBackToDirectory=function(){mbDirectoryState.selectedBusiness=null;mbDirectoryState.selectedStory=null;mbDirectoryState.error="";if(window.draw)window.draw(true)};
+  window.malBusinessPublicReact=async function(postId){
+    var uid=window.me&&window.me.id,c=mbClient();if(!uid||!c)return;
+    var rows=mbDirectoryState.publicReactions[postId]||[],mine=rows.find(function(x){return x.user_id===uid});
+    var r=mine?await c.from("business_post_reactions").delete().eq("post_id",postId).eq("user_id",uid):await c.from("business_post_reactions").insert({post_id:postId,user_id:uid,reaction:"like"});
+    if(r.error)return alert("Réaction impossible : "+r.error.message);
+    await window.malBusinessOpenPublicProfile(mbDirectoryState.selectedBusiness);
+  };
+  window.malBusinessPublicComment=async function(postId){
+    var body=prompt("Votre commentaire :");if(body===null)return;body=body.trim();if(!body||body.length>1200)return alert("Le commentaire doit contenir entre 1 et 1 200 caractères.");
+    var r=await mbClient().from("business_post_comments").insert({post_id:postId,author_id:window.me.id,body:body});
+    if(r.error)return alert("Commentaire impossible : "+r.error.message);
+    await window.malBusinessOpenPublicProfile(mbDirectoryState.selectedBusiness);
+  };
+  window.malBusinessOpenPublicStory=async function(id){
+    var story=mbDirectoryState.publicStories.find(function(x){return x.id===id});if(!story)return;
+    mbDirectoryState.selectedStory=id;
+    try{var r=await mbClient().from("business_story_views").insert({story_id:id,viewer_id:window.me.id});if(r.error&&r.error.code!=="23505")console.warn("Story view not recorded",r.error)}catch(e){}
+    if(window.draw)window.draw(true);
+  };
+  window.malBusinessClosePublicStory=function(){mbDirectoryState.selectedStory=null;if(window.draw)window.draw(true)};
+  window.malBusinessReactPublicStory=async function(id){
+    var existing=await mbClient().from("business_story_reactions").select("story_id").eq("story_id",id).eq("user_id",window.me.id).maybeSingle();
+    var r=existing.data?await mbClient().from("business_story_reactions").delete().eq("story_id",id).eq("user_id",window.me.id):await mbClient().from("business_story_reactions").insert({story_id:id,user_id:window.me.id,reaction:"love"});
+    if(r.error)return alert("Réaction non enregistrée : "+r.error.message);
+    if(window.draw)window.draw(true);
+  };
+  function mbRenderPublicBusinessProfile(){
+    var p=mbDirectoryState.selectedProfile,a=p&&(Array.isArray(p.business_accounts)?p.business_accounts[0]:p.business_accounts)||{};
+    if(!p)return '<div class="mb-directory-empty">Chargement de la vitrine…</div>';
+    if(mbDirectoryState.publicLoading)return '<div class="mb-directory-empty">Ouverture de la vitrine…</div>';
+    var cover=mbDirectoryState.publicMedia.cover||p._image||photos.shop;
+    var stories=mbDirectoryState.publicStories.map(function(x){var u=mbDirectoryState.publicStoryMedia[x.id]||photos.service;return '<button type="button" class="mb-public-story" onclick="malBusinessOpenPublicStory(\''+x.id+'\')"><img src="'+mbEsc(u)+'" alt="Story de '+mbEsc(p.display_name)+'"><span>'+mbEsc(x.caption||"Story")+'</span></button>'}).join("");
+    var posts=mbDirectoryState.publicPosts.map(function(x){
+      var rows=mbDirectoryState.publicReactions[x.id]||[],mine=window.me&&rows.find(function(y){return y.user_id===window.me.id}),u=mbDirectoryState.publicMedia[x.id]||"";
+      var media=u?(x.media_type==="video"?'<video controls playsinline preload="metadata" src="'+mbEsc(u)+'"></video>':'<img loading="lazy" src="'+mbEsc(u)+'" alt="Publication de '+mbEsc(p.display_name)+'">'):"";
+      return '<article class="mb-post-card"><div class="mb-post-head"><span class="mb-post-mark">'+mbEsc((p.display_name||"M")[0])+'</span><div><b>'+mbEsc(p.display_name)+'</b><small>'+new Date(x.published_at||x.created_at).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"})+'</small></div></div>'+(x.body?'<p class="mb-post-body">'+mbEsc(x.body)+'</p>':"")+(media?'<div class="mb-post-media">'+media+'</div>':"")+'<div class="mb-post-actions"><button type="button" class="'+(mine?'liked':'')+'" onclick="malBusinessPublicReact(\''+x.id+'\')">♡ '+rows.length+' J’aime</button><button type="button" onclick="malBusinessPublicComment(\''+x.id+'\')">Commenter · '+(mbDirectoryState.publicComments[x.id]||0)+'</button></div></article>';
+    }).join("");
+    return '<section class="mb-public-profile"><button type="button" class="mb-back-inbox" onclick="malBusinessBackToDirectory()">← Retour aux professionnels</button><div class="mb-public-cover"><img src="'+mbEsc(cover)+'" alt="Vitrine de '+mbEsc(p.display_name)+'"></div><div class="mb-public-profile-head"><div><div class="mb-directory-tags">'+mbDirectoryBadge(a.business_type)+(a.verification_status==="verified"?'<span class="mb-verified-seal">✓ Vérifié</span>':'')+'</div><h2>'+mbEsc(p.display_name)+'</h2><b>'+mbEsc(p.category)+'</b><p>'+mbEsc(p.description||"")+'</p><small>'+mbEsc(p.city||"")+(p.commune?" · "+mbEsc(p.commune):"")+'</small></div><div class="mb-public-profile-actions"><button type="button" onclick="malBusinessToggleFollow(\''+p.business_id+'\')">'+(mbDirectoryState.followed[p.business_id]?"✓ Suivi":"＋ Suivre")+'</button><button type="button" class="primary" onclick="malBusinessStartConversation(\''+p.business_id+'\')">Contacter</button></div></div>'+(stories?'<section class="mb-public-stories"><span class="mb-kicker">STORIES · 24 H</span><div>'+stories+'</div></section>':'')+'<section class="mb-public-posts"><div class="mb-panel-heading"><div><span class="mb-kicker">ACTUALITÉS</span><h2>Publications</h2></div></div>'+(posts||'<div class="mb-empty"><b>Pas encore de publication.</b><p>Revenez bientôt découvrir les actualités de cette activité.</p></div>')+'</section></section>';
+  }
+  function mbRenderPublicStoryViewer(){
+    var story=mbDirectoryState.publicStories.find(function(x){return x.id===mbDirectoryState.selectedStory});if(!story)return "";
+    var p=mbDirectoryState.selectedProfile||{},u=mbDirectoryState.publicStoryMedia[story.id]||"",media=u?(story.media_type==="video"?'<video autoplay controls playsinline src="'+mbEsc(u)+'"></video>':'<img src="'+mbEsc(u)+'" alt="Story professionnelle">'):"";
+    return '<div class="mb-public-story-viewer" role="dialog" aria-modal="true"><button type="button" class="mb-public-story-close" onclick="malBusinessClosePublicStory()">×</button><div class="mb-public-story-brand"><b>'+mbEsc(p.display_name||"Professionnel")+'</b><small>Story · '+new Date(story.created_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+'</small></div><div class="mb-public-story-media">'+media+'</div><div class="mb-public-story-bottom"><span>'+mbEsc(story.caption||"")+'</span><button type="button" onclick="malBusinessReactPublicStory(\''+story.id+'\')">♡ J’aime</button></div></div>';
+  }
 
 })();
