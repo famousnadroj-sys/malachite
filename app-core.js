@@ -2658,7 +2658,7 @@ var malPageHTML;
 if(!me)malPageHTML=authView();
 else if(malFastHomeUse)malPageHTML=banner()+malFastHomeSnapshot.html;
 else{
- var malPageFn={home:home,match:matchPage,search:search,chat:chat,calls:function(){return window.malRenderCallCenter?window.malRenderCallCenter():'<section class="card"><h2>Appels</h2><p>Le centre d’appels se charge…</p></section>'},rdv:rdv,payment:offres,offres:offres,me:moi,adm:admin,founder:founderDashboard,business:function(){return window.malRenderBusinessWorkspace?window.malRenderBusinessWorkspace():'<section class="card"><h2>Malachite Business</h2><p>Chargement de l’espace professionnel…</p></section>'}}[tab];
+ var malPageFn={home:home,match:matchPage,search:search,chat:chat,calls:function(){return window.malRenderCallCenter?window.malRenderCallCenter():'<section class="card"><h2>Appels</h2><p>Le centre d’appels se charge…</p></section>'},rdv:rdv,payment:offres,offres:offres,me:moi,adm:admin,founder:founderDashboard,business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace?window.malRenderBusinessWorkspace():(window.malBusinessLanding?window.malBusinessLanding():'<section class="card"><h2>Malachite Business</h2><p>Chargement de l’espace professionnel…</p></section>')}}[tab];
  var malPageContent;
  try{malPageContent=malPageFn()}catch(renderError){
   console.error('Rendu de la page Malachite impossible',tab,renderError);
