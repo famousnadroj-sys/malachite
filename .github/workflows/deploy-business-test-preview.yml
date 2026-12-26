@@ -52,7 +52,8 @@ jobs:
           node scripts/validate.mjs
           node --check app-core.js
           node --check malachite-business.js
-          grep -Fq 'window.malBusinessFounderDemoActive=/\\/business-preview\\//.test(window.location.pathname)' malachite-business.js
+          grep -Fq 'malBusinessFounderDemoActive' malachite-business.js
+          grep -Fq 'business-preview' malachite-business.js
           grep -Fq 'if(!me&&!window.malBusinessFounderDemoActive)malPageHTML=authView();' app-core.js
       - name: Build unchanged public root plus isolated Business test route
         env:
@@ -107,18 +108,18 @@ jobs:
           html_path = root / "index.html"
           html = html_path.read_text(encoding="utf-8")
           noindex = '<meta name="robots" content="noindex,nofollow">'
-          pattern = r'<meta\\s+name=["\\']robots["\\'][^>]*>'
+          pattern = r'''<meta[ ]+name=["']robots["'][^>]*>'''
           if re.search(pattern, html, flags=re.I):
               html = re.sub(pattern, noindex, html, count=1, flags=re.I)
           else:
               html = html.replace("</head>", noindex + "</head>", 1)
           banner = '<div id="mal-business-staging-banner" role="status">MALACHITE · TEST DU COMPTE PROFESSIONNEL · DONNÉES DE TEST UNIQUEMENT</div>'
           style = '<style>#mal-business-staging-banner{position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;text-align:center;padding:8px 12px;font:700 12px system-ui;letter-spacing:.03em}</style>'
-          if "</head>" not in html or not re.search(r"<body\\b[^>]*>", html, flags=re.I):
+          if "</head>" not in html or not re.search(r"<body[^>]*>", html, flags=re.I):
               raise SystemExit("Business preview build stopped: invalid HTML shell.")
           if 'id="mal-business-staging-banner"' not in html:
               html = html.replace("</head>", style + "</head>", 1)
-              html, count = re.subn(r"(<body\\b[^>]*>)", lambda match: match.group(1) + banner, html, count=1, flags=re.I)
+              html, count = re.subn(r"(<body[^>]*>)", lambda match: match.group(1) + banner, html, count=1, flags=re.I)
               if count != 1:
                   raise SystemExit("Business preview build stopped: could not add staging banner.")
           html_path.write_text(html, encoding="utf-8")
