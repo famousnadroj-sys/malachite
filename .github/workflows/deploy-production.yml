@@ -437,7 +437,9 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/smoke-deployed-site.mjs
-          curl -fsS "${SITE_URL%/}/business-preview/" | grep -Fq 'MALACHITE · ESPACE BUSINESS · ENVIRONNEMENT DE TEST'
-          curl -fsS "${SITE_URL%/}/business-preview/" | grep -Fq 'noindex,nofollow'
-          curl -fsS "${SITE_URL%/}/business-preview/malachite-business.js" | grep -Fq 'malBusiness'
+          curl -fsS "${SITE_URL%/}/business-preview/" -o /tmp/mal-business-preview.html
+          grep -Fq 'MALACHITE · ESPACE BUSINESS · ENVIRONNEMENT DE TEST' /tmp/mal-business-preview.html
+          grep -Fq 'noindex,nofollow' /tmp/mal-business-preview.html
+          curl -fsS "${SITE_URL%/}/business-preview/malachite-business.js" -o /tmp/mal-business-preview.js
+          grep -Fq 'malBusiness' /tmp/mal-business-preview.js
           echo "Production root, Match preview and Business staging preview verified."
