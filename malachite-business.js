@@ -206,15 +206,15 @@
   window.malBusinessOpenConversationList=async function(){mbState.selectedConversation=null;mbState.messages=[];await window.malBusinessRefresh();if(window.draw)window.draw(true)};
 
 
-  var mbDirectoryState={items:[],followed:{},query:"",type:"all",key:"",loading:false,error:"",timer:null,clientConversations:[],clientProfiles:{},clientMessages:[],clientSelected:null,inboxLoaded:false,inboxLoading:false};
-  function mbDirectoryKey(){return mbDirectoryState.type+"|"+mbDirectoryState.query.trim().toLowerCase()}
+  var mbDirectoryState={items:[],followed:{},query:"",type:"all",key:"",loading:false,error:"",timer:null,directoryUid:null,clientUid:null,clientConversations:[],clientProfiles:{},clientMessages:[],clientSelected:null,inboxLoaded:false,inboxLoading:false};
+  function mbDirectoryKey(){return (window.me&&window.me.id||"guest")+"|"+mbDirectoryState.type+"|"+mbDirectoryState.query.trim().toLowerCase()}
   window.malBusinessEnsureDirectory=function(){
     if(mbDirectoryState.loading)return;
-    if(mbDirectoryState.key!==mbDirectoryKey()||!mbDirectoryState.key)window.malBusinessLoadDirectory(true);
+    if(mbDirectoryState.key!==mbDirectoryKey()||!mbDirectoryState.key)window.malBusinessLoadDirectory(true).then(function(){if(window.draw&&window.me&&window.tab==="search"&&window.malSearchMode==="business")window.draw(true)});
   };
   window.malBusinessLoadDirectory=async function(force){
     var c=mbClient(),uid=window.me&&window.me.id;if(!c)return;
-    var key=mbDirectoryKey();if(mbDirectoryState.loading)return;
+    var key=mbDirectoryKey();if(mbDirectoryState.loading)return;mbDirectoryState.directoryUid=uid;
     if(!force&&mbDirectoryState.key===key)return;
     mbDirectoryState.loading=true;mbDirectoryState.error="";
     try{
@@ -255,10 +255,12 @@
     return '<section class="mb-directory"><div class="mb-directory-heading"><div><span class="mb-kicker">MALACHITE · PROFESSIONNELS</span><h2>Découvrir les professionnels</h2><p>Commerces, entreprises et prestataires près de chez vous.</p></div><button type="button" onclick="malSetSearchMode(\'business-inbox\')">Messages pro</button></div><div class="mb-directory-filters"><input type="search" value="'+mbEsc(mbDirectoryState.query)+'" placeholder="Nom, produit, service, catégorie…" oninput="malBusinessDirectorySearch(this.value)"><select onchange="malBusinessDirectoryType(this.value)"><option value="all" '+(mbDirectoryState.type==="all"?"selected":"")+'>Toutes les activités</option><option value="merchant" '+(mbDirectoryState.type==="merchant"?"selected":"")+'>Commerçants</option><option value="company" '+(mbDirectoryState.type==="company"?"selected":"")+'>Entreprises</option><option value="service_provider" '+(mbDirectoryState.type==="service_provider"?"selected":"")+'>Prestataires</option></select></div>'+(mbDirectoryState.loading?'<div class="mb-directory-empty">Recherche des professionnels…</div>':mbDirectoryState.error?'<div class="mb-directory-empty">'+mbEsc(mbDirectoryState.error)+' <button type="button" onclick="malBusinessLoadDirectory(true)">Réessayer</button></div>':cards?'<div class="mb-directory-grid">'+cards+'</div>':'<div class="mb-directory-empty"><b>Aucun professionnel trouvé pour le moment.</b><p>Essayez une autre catégorie ou un autre mot-clé.</p></div>')+'</section>';
   }
   window.malBusinessEnsureClientInbox=function(){
-    if(!mbDirectoryState.inboxLoaded&&!mbDirectoryState.inboxLoading)window.malBusinessLoadClientInbox();
+    var uid=window.me&&window.me.id;if(mbDirectoryState.clientUid!==uid){mbDirectoryState.clientUid=uid;mbDirectoryState.clientConversations=[];mbDirectoryState.clientProfiles={};mbDirectoryState.clientMessages=[];mbDirectoryState.clientSelected=null;mbDirectoryState.inboxLoaded=false}
+    if(!mbDirectoryState.inboxLoaded&&!mbDirectoryState.inboxLoading)window.malBusinessLoadClientInbox().then(function(){if(window.draw&&window.me&&window.tab==="search"&&window.malSearchMode==="business-inbox")window.draw(true)});
   };
   window.malBusinessLoadClientInbox=async function(){
     var c=mbClient(),uid=window.me&&window.me.id;if(!c||!uid)return;
+    if(mbDirectoryState.clientUid!==uid){mbDirectoryState.clientUid=uid;mbDirectoryState.clientConversations=[];mbDirectoryState.clientProfiles={};mbDirectoryState.clientMessages=[];mbDirectoryState.clientSelected=null;mbDirectoryState.inboxLoaded=false}
     if(mbDirectoryState.inboxLoading)return;
     mbDirectoryState.inboxLoading=true;
     try{
