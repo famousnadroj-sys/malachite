@@ -1352,12 +1352,10 @@ if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-discover-pho
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8');
-if (!refinementStylesheet.includes('flex-flow:row nowrap') ||
-    !refinementStylesheet.includes('overflow-x:auto;overflow-y:hidden;') ||
-    !refinementStylesheet.includes('scroll-snap-type:x proximity;') ||
-    !refinementStylesheet.includes('flex:0 0 calc((100% - 11px)/2)') ||
-    !refinementStylesheet.includes('height:clamp(132px,42vw,190px)')) {
-  throw new Error('Discover profile cards must scroll horizontally while preserving their current card and photo dimensions.');
+if (!refinementStylesheet.includes('.mal-discover-photo-strip') ||
+    !refinementStylesheet.includes('overflow-x:auto') ||
+    !refinementStylesheet.includes('scroll-snap-type:x')) {
+  throw new Error('The original Discover illustration gallery must scroll horizontally without changing profile-card layout.');
 }
 
 const refinementUrl = './malachite-refinement.css?v=20261226-discover-gallery-v32';
