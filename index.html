@@ -970,17 +970,19 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-
 (function(){
  "use strict";
  window.malFastAuthNavigate=function(target){
+  var root=document.getElementById("v");
   if(target==="choice"){
    window.mode="up";window.malSignupChoiceResolved=false;
-   var root=document.getElementById("v");
-   if(root&&typeof window.malBusinessSignupChoice==="function"){root.innerHTML=window.malBusinessSignupChoice();window.scrollTo(0,0);return;}
-   if(typeof window.draw==="function"){window.draw(true);return;}
-   if(root)root.innerHTML='<main class="ml-auth-wrap"><section class="box"><h2>Créer mon compte</h2><p>Préparation de l’espace d’inscription…</p></section></main>';
+   if(root){
+    var couplePhoto="https://images.unsplash.com/photo-1644042282339-767092de616b?auto=format&fit=crop&crop=faces&w=1200&h=900&q=88";
+    var professionalPhoto="https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=1200&h=900&fit=crop&auto=format&q=85";
+    root.innerHTML='<main class="mb-page mb-choice-page"><nav class="mb-top"><button type="button" class="mb-back" onclick="window.mode=\'landing\';window.location.hash=\'\';window.location.reload()">←</button><span class="mb-brand-mark">M</span><b>Malachite</b><span class="mb-top-spacer"></span><span class="mb-secure">Inscription sécurisée</span></nav><section class="mb-choice-intro"><span class="mb-kicker">BIENVENUE SUR MALACHITE</span><h1>Deux espaces, deux univers.</h1><p>Choisis celui qui correspond à ta présence sur Malachite. Tes espaces personnel et professionnel restent séparés.</p></section><section class="mb-choice-grid"><article class="mb-choice-card mb-choice-personal"><div class="mb-choice-visual"><img src="'+couplePhoto+'" alt="Couple partageant un moment tendre"><span class="mb-choice-photo-label">RENCONTRES · COMPLICITÉ · PARTAGE</span></div><div class="mb-choice-content"><span class="mb-kicker">AMOUR · AMITIÉ · RENCONTRES</span><h2>Crée ton compte de rencontre</h2><p>Rencontre de nouvelles personnes, trouve une belle complicité, fais-toi des amis et laisse place aux histoires sincères.</p><ul><li>Rencontres et affinités</li><li>Amour, amitié et échanges</li><li>Messages, appels et moments à partager</li></ul><button type="button" onclick="window.malContinuePersonalSignup?window.malContinuePersonalSignup():(window.mode=\'up\',window.malSignupChoiceResolved=true,window.draw&&window.draw(true))">Créer mon compte de rencontre →</button></div></article><article class="mb-choice-card mb-choice-professional"><div class="mb-choice-visual"><img src="'+professionalPhoto+'" alt="Équipe professionnelle travaillant ensemble"><span class="mb-choice-photo-label">ENTREPRISES · COMMERCES · SERVICES</span></div><div class="mb-choice-content"><span class="mb-kicker">ENTREPRISE · COMMERCE · SERVICES</span><h2>Crée ton compte professionnel</h2><p>Donne de la visibilité à ton entreprise, présente tes produits ou services et trouve de nouveaux clients.</p><ul><li>Vitrine et catalogue de produits</li><li>Publications, photos et vidéos</li><li>Demandes clients et messagerie business</li></ul><div class="mb-choice-price"><b>À partir de $3</b><small> / 30 jours · sans Premium personnel</small></div><button type="button" onclick="window.mode=\'business\';window.draw&&window.draw(true)">Découvrir Malachite Business →</button></div></article></section><p class="mb-choice-foot">Les deux espaces ont leurs propres fonctionnalités. Tu pourras découvrir les conditions professionnelles avant toute souscription.</p><div class="mb-choice-bottom-actions"><button class="mb-choice-return" type="button" onclick="window.mode=\'landing\';window.draw&&window.draw(true)">⌂ Retour sur Malachite</button></div></main>';
+    window.scrollTo(0,0);
+   }
    return;
   }
   window.mode="in";window.msg="";
   if(typeof window.draw==="function"){window.draw(true);return;}
-  var root=document.getElementById("v");
   if(root)root.innerHTML='<main class="ml-auth-wrap"><section class="box"><h2>Connexion à Malachite</h2><p>Préparation du formulaire sécurisé…</p></section></main>';
  };
 })();
