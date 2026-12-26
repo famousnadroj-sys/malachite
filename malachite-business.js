@@ -89,6 +89,7 @@
   window.malBusinessCreateTestAccount=async function(event){
     if(event&&event.preventDefault)event.preventDefault();
     var c=mbClient(),uid=window.me&&window.me.id,button=document.getElementById("mbCreateBusinessButton"),feedback=document.getElementById("mbSignupFeedback");
+    if(!mbIsIsolatedPreview()){if(feedback)feedback.textContent="La création des comptes professionnels est temporairement fermée. Aucun compte ni paiement ne sera créé depuis cet espace.";return false;}
     if(!c||!uid){if(feedback)feedback.textContent="Votre session a expiré. Reconnectez-vous puis recommencez.";return false;}
     var type=(document.getElementById("mbSignupType")||{}).value||"",name=((document.getElementById("mbSignupName")||{}).value||"").trim(),category=((document.getElementById("mbSignupCategory")||{}).value||"").trim();
     if(name.length<2||name.length>100||category.length<2||category.length>80){if(feedback)feedback.textContent="Vérifiez le nom commercial et la catégorie.";return false;}
@@ -100,7 +101,7 @@
       await window.malBusinessSyncAccount(uid,true);
       if(!mbState.account)throw new Error(mbState.error||"Le compte a été créé mais son chargement a échoué. Actualisez la page.");
       await window.malBusinessRefresh();
-      mbState.tab="feed";mbSignupOpen=false;window.tab="business";
+      mbState.tab="discover";mbSignupOpen=false;window.tab="business";
       if(window.draw)window.draw(true);
     }catch(error){
       if(feedback)feedback.textContent=error&&error.message?error.message:"La création du compte a échoué. Réessayez.";
