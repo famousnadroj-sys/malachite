@@ -2654,6 +2654,19 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header .logo path:first-child
 @media(max-width:380px){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid .mal-discover-card{flex-basis:138px!important;width:138px!important}}
 @media(prefers-reduced-motion:reduce){body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-grid{scroll-behavior:auto!important}}
 
+
+/* Discover illustrative images: reduce every thumbnail, including oversized first tile. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img,
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img:first-child{
+ flex:0 0 17%!important;width:17%!important;height:48px!important;min-height:48px!important;max-height:48px!important;
+ border-radius:8px!important;box-shadow:0 2px 7px rgba(53,31,43,.07)!important
+}
+@media(max-width:600px){
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img,
+ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-photo-strip>img:first-child{
+  flex-basis:18%!important;width:18%!important;height:46px!important;min-height:46px!important;max-height:46px!important
+ }
+}
 </style>
 
 
