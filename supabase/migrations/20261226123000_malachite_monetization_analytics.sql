@@ -71,26 +71,29 @@ begin
     'period',jsonb_build_object('from',p_from,'to',p_to),
     'active_campaigns',(select count(*) from public.campagnes c
       where c.statut='active' and c.debut <= now() and (c.fin is null or c.fin > now())),
-    'impressions',count(*) filter (where e.event_type='impression'),
-    'clicks',count(*) filter (where e.event_type='click'),
-    'campaigns',coalesce(jsonb_agg(jsonb_build_object(
-      'id',c.id,'title',c.titre,'status',c.statut,
-      'impressions',coalesce(s.impressions,0),'clicks',coalesce(s.clicks,0)
-    ) order by c.created_at desc) filter (where c.id is not null),'[]'::jsonb),
+    'impressions',(select count(*) from public.malachite_ad_events e
+      where e.event_type='impression' and (p_from is null or e.created_at >= p_from)
+        and (p_to is null or e.created_at < p_to)),
+    'clicks',(select count(*) from public.malachite_ad_events e
+      where e.event_type='click' and (p_from is null or e.created_at >= p_from)
+        and (p_to is null or e.created_at < p_to)),
+    'campaigns',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id',c.id,'title',c.titre,'status',c.statut,
+        'impressions',coalesce(s.impressions,0),'clicks',coalesce(s.clicks,0)
+      ) order by c.created_at desc)
+      from public.campagnes c
+      left join lateral (
+        select count(*) filter (where e.event_type='impression') as impressions,
+               count(*) filter (where e.event_type='click') as clicks
+        from public.malachite_ad_events e
+        where e.campaign_id=c.id
+          and (p_from is null or e.created_at >= p_from)
+          and (p_to is null or e.created_at < p_to)
+      ) s on true
+    ),'[]'::jsonb),
     'revenue_note','Les impressions et clics ne sont pas des recettes. Les revenus ne sont comptabilisés qu’après confirmation réelle du paiement annonceur.'
-  ) into v_result
-  from public.campagnes c
-  left join lateral (
-    select count(*) filter (where event_type='impression') as impressions,
-           count(*) filter (where event_type='click') as clicks
-    from public.malachite_ad_events e
-    where e.campaign_id=c.id
-      and (p_from is null or e.created_at >= p_from)
-      and (p_to is null or e.created_at < p_to)
-  ) s on true
-  left join public.malachite_ad_events e on e.campaign_id=c.id
-    and (p_from is null or e.created_at >= p_from)
-    and (p_to is null or e.created_at < p_to);
+  ) into v_result;
   return v_result;
 end;
 $function$;
