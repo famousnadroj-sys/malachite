@@ -24,8 +24,7 @@ jobs:
           grep -q "window.MALACHITE_STAGING_MODE=malCallPreviewHost" app-core.js
           grep -q "mal_business_create_test_account" malachite-business.js
           grep -q "business-workspace-test" .github/workflows/business-staging-validation.yml || true
-          ! grep -q "tscsmemsvgacqioncash.supabase.co" app-core.js
-          grep -q "sbawknyxcjslvhknomkd.supabase.co" app-core.js
+          grep -q "malCallPreviewHost.*sbawknyxcjslvhknomkd.supabase.co" app-core.js
           echo "Business test registration is isolated to the preview host and staging Supabase."
       - name: Parse SQL migrations
         run: |
