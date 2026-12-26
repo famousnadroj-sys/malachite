@@ -2127,8 +2127,6 @@ var malSearchMode='members';
 function malSetSearchMode(next){
  malSearchMode=['members','business','business-inbox'].indexOf(next)>=0?next:'members';
  draw(true);
- if(malSearchMode==='business'&&window.malBusinessLoadDirectory)window.malBusinessLoadDirectory(true).then(function(){if(tab==='search'&&malSearchMode==='business')draw(true)});
- if(malSearchMode==='business-inbox'&&window.malBusinessLoadClientInbox)window.malBusinessLoadClientInbox().then(function(){if(tab==='search'&&malSearchMode==='business-inbox')draw(true)});
 }
 function malBusinessSearchSwitcher(){
  return '<div class="mal-business-search-switch" role="tablist" aria-label="Type de recherche"><button type="button" role="tab" aria-selected="'+(malSearchMode==='members'?'true':'false')+'" class="'+(malSearchMode==='members'?'active':'')+'" onclick="malSetSearchMode(\'members\')">Membres</button><button type="button" role="tab" aria-selected="'+(malSearchMode==='business'?'true':'false')+'" class="'+(malSearchMode==='business'?'active':'')+'" onclick="malSetSearchMode(\'business\')">Professionnels</button><button type="button" role="tab" aria-selected="'+(malSearchMode==='business-inbox'?'true':'false')+'" class="'+(malSearchMode==='business-inbox'?'active':'')+'" onclick="malSetSearchMode(\'business-inbox\')">Messages pro</button></div>';
