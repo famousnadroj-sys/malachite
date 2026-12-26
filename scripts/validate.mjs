@@ -1849,7 +1849,7 @@ if (!businessMigration.includes('auth.uid()') ||
     !businessMigration.includes('to authenticated, service_role')) {
   throw new Error('The staging demo account RPC must be owner-scoped, time-limited and restricted to authenticated execution.');
 }
-if (!businessClient.includes('tab:"discover"') || !businessClient.includes('mbState.tab="discover"') || !businessClient.includes(':mbRenderFeed();') || businessClient.includes('mbRenderDiscover()')) {
+if (!businessClient.includes('tab:"discover"') || !businessClient.includes('mbState.tab="discover"') || !businessClient.includes(':mbRenderFeed();') || businessClient.includes('mbRenderDiscover()') || !businessClient.includes('host==="famousnadroj-sys.github.io"') || !businessClient.includes('malachite-call-preview-[a-z0-9-]+\\.vercel\\.app')) {
   throw new Error('Business workspace must open on its real Discover renderer with a matching active tab.');
 }
 try { new Function(businessClient); } catch (error) {
