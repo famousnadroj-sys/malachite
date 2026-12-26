@@ -94,3 +94,43 @@
 .mb-top>b{color:#321522!important}
 .mb-top .mb-secure svg{color:#d81b60!important}
 .mb-choice-professional button{background:#174d3d!important;color:#fff!important}
+
+
+/* Mobile safe-area: keep the last Business controls above Malachite's fixed bottom navigation. */
+@media(max-width:760px){
+  .mb-workspace{
+    padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;
+    min-height:0!important;
+    height:auto!important;
+    overflow:visible!important;
+  }
+  .mb-workspace-panel,.mb-directory,.mb-public-profile{
+    padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important;
+    min-height:0!important;
+    overflow:visible!important;
+  }
+  .mb-workspace-nav{
+    max-width:100%!important;
+    padding-bottom:12px!important;
+    scroll-padding-inline:14px;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-x pan-y;
+  }
+  .mb-workspace-nav button{min-height:40px!important}
+  .mb-thread{
+    max-height:calc(100dvh - 300px)!important;
+    padding-bottom:18px!important;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .mb-thread-compose{padding-bottom:4px}
+  .mb-catalog-form,.mb-profile-form,.mb-composer,.mb-story-create{scroll-margin-bottom:120px}
+  .mb-public-story-viewer{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
+  .mb-public-story-bottom{bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
+  .mb-public-story-close{top:calc(12px + env(safe-area-inset-top,0px))!important}
+}
+@media(max-width:650px){
+  .mb-workspace{padding-left:12px!important;padding-right:12px!important}
+  .mb-workspace-header,.mb-workspace-panel,.mb-directory,.mb-public-profile{width:100%;min-width:0}
+  .mb-workspace-panel *,.mb-directory *,.mb-public-profile *{min-width:0}
+}
