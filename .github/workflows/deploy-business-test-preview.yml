@@ -1,5 +1,6 @@
 name: MALACHITE Business isolated preview
 on:
+  workflow_dispatch:
   push:
     branches:
       - feature/business-accounts-foundation
@@ -22,7 +23,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages-production
+  group: malachite-business-preview-only
   cancel-in-progress: false
 jobs:
   deploy-business-preview:
