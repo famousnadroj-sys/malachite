@@ -55,9 +55,22 @@
   }
   window.malBusinessCancelSignup=function(){mbSignupOpen=false;if(window.draw)window.draw(true)};
   window.malBusinessBeginSignup=async function(){
-    if(!window.me){window.malBusinessOpenAfterLogin=true;window.mode="in";window.msg="Connecte-toi avec ton compte Malachite existant pour ouvrir ton espace professionnel.";if(window.draw)window.draw(true);return;}
+    if(!window.me){window.malBusinessOpenAfterLogin=true;window.mode="in";window.msg="Connecte-toi avec ton compte Malachite existant. En tant qu’administrateur, ton espace professionnel officiel s’ouvrira automatiquement.";if(window.draw)window.draw(true);return;}
     if(mbState.loadedUid!==window.me.id)await window.malBusinessSyncAccount(window.me.id,true);
     if(mbState.account){window.tab="business";if(window.draw)window.draw(true);return;}
+    var isBusinessPreview=window.location.pathname.indexOf("/business-preview/")>=0;
+    if(!isBusinessPreview){
+      var client=mbClient();
+      if(client){
+        var founder=await client.rpc("mal_business_create_founder_account",{p_business_type:"company",p_display_name:"Malachite",p_category:"Plateforme numérique et communauté"});
+        if(!founder.error){
+          await window.malBusinessSyncAccount(window.me.id,true);
+          if(mbState.account){mbSignupOpen=false;mbState.tab="feed";window.tab="business";if(window.draw)window.draw(true);return;}
+        }else if(!String(founder.error.message||"").toLowerCase().includes("accès réservé")){
+          console.warn("Ouverture automatique de l’espace fondateur différée.",founder.error);
+        }
+      }
+    }
     mbSignupOpen=true;window.tab="business";if(window.draw)window.draw(true);
   };
   window.malBusinessCreateTestAccount=async function(event){
