@@ -1471,7 +1471,7 @@ if (!installShellSource.includes('"./app-core.js?v=20261226-business-founder-log
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
-if (!installShellSource.includes('"./malachite-business.js?v=20261226-business-founder-login-v25"') ||
+if (!installShellSource.includes('""./malachite-business.js?v=20261226-founder-demo-v27""') ||
     !installShellSource.includes('"./malachite-business.css?v=20261226-business-founder-login-v1"')) {
   throw new Error('Fresh PWA installations must precache the Malachite Business workspace assets.');
 }
