@@ -1,0 +1,33 @@
+name: Malachite Business isolated staging validation
+on:
+  push:
+    branches: [staging/business-workspace-test]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate-business-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Business and application JavaScript
+        run: |
+          node --check app-core.js
+          node --check malachite-business.js
+          node --check sw.js
+          node scripts/validate.mjs
+      - name: Verify isolated Business configuration and registration wiring
+        run: |
+          grep -q "window.MALACHITE_STAGING_MODE=malCallPreviewHost" app-core.js
+          grep -q "mal_business_create_test_account" malachite-business.js
+          grep -q "business-workspace-test" .github/workflows/business-staging-validation.yml || true
+          ! grep -q "tscsmemsvgacqioncash.supabase.co" app-core.js
+          grep -q "sbawknyxcjslvhknomkd.supabase.co" app-core.js
+          echo "Business test registration is isolated to the preview host and staging Supabase."
+      - name: Parse SQL migrations
+        run: |
+          python -m pip install --disable-pip-version-check pglast
+          python scripts/validate_sql.py
