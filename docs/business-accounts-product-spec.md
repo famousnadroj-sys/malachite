@@ -35,6 +35,7 @@ Malachite Business must work as a two-sided discovery system: businesses need to
 - A map/list toggle for businesses that choose to publish a location. Never reveal a private home address by default.
 - Search result cards with authentic business image, name, category, short description, area, current offer and verification state. No fabricated ratings or availability.
 - Public, shareable storefront URL and QR code so a business can bring existing customers from posters, packaging, social networks and in-person visits.
+- A separate professional feed and discovery surfaces for business posts and Stories, with controls to follow/unfollow, hide, report and manage notifications.
 - Relevant recommendations based on the customer's chosen search and interactions; do not use private dating, message or sensitive profile data for business targeting.
 
 ### How businesses attract and convert customers
@@ -42,6 +43,10 @@ Malachite Business must work as a two-sided discovery system: businesses need to
 - Clear actions: ask a question, request a quote, call, open directions, save business, share storefront or visit external booking/order page.
 - Business inbox for customer inquiries, with response status and optional saved replies. Customer contact details are visible only to the business handling that inquiry and only as needed.
 - Promotions with explicit start/end dates, conditions and stock/availability details.
+- Professional Stories: photo/video updates that expire after 24 hours by default, with clear audience controls and optional saved highlights.
+- A professional publishing feed for text, single photos, photo albums and video posts; customers can like/react, comment, share and follow the business.
+- A business profile tab bringing together storefront, catalogue, Stories, posts, offers, reviews and contact actions.
+- Follower/subscriber counts and notifications for new followers, reactions, comments and inquiries, with user controls and anti-spam limits.
 - Shareable QR code, storefront link and downloadable promotional card.
 - Basic analytics: storefront views, search appearances, product views, clicks, inquiries and contact actions. Distinguish views from unique people where measurement allows; never present clicks as sales.
 - Paid sponsored placement is separate from the subscription. It must be labelled "Sponsorisé" and targeted by category/area/context, not by private dating data.
@@ -50,10 +55,13 @@ Malachite Business must work as a two-sided discovery system: businesses need to
 
 ### Trust and safety
 - Business verification is a review process, not a paid badge. A paid subscription cannot buy verification.
-- Show verification scope and date/status clearly; distinguish identity/business-document review from quality endorsement.
+- Assign a distinct category badge after approval: green for Commerçant, blue for Entreprise, champagne/bronze for Prestataire. These are category identifiers, not trust marks.
+- Add a separate verification seal only after document/business checks. Its appearance must be visually distinct from category badges; show verification scope and status clearly and do not imply an endorsement of quality.
 - Provide report, block, moderation, business suspension and appeal paths.
 - Do not expose private member profiles, match data, personal photos, personal conversations or unrelated member lists to businesses.
 - No unsolicited bulk messaging. Businesses may reply to customer-initiated inquiries and use only consented marketing channels.
+- Moderate Stories, posts, videos, comments and reactions; provide report, block, takedown and appeal flows. Enforce copyright/consent rules, upload limits, file-size and duration limits, rate limits, spam detection and age-appropriate content controls.
+- Business posts and Stories must not automatically appear as personal dating content. Keep business followers and personal matches/conversations separate.
 
 ## Pre-registration visual storytelling and illustrations
 
@@ -72,12 +80,12 @@ Use diverse, natural Congolese/African business contexts where possible, with re
 
 1. Visitor chooses Personnel or Professionnel.
 2. For Professionnel, show the full explanation, customer-acquisition demonstration, plans and exact prices first.
-3. User selects one plan (Free is the default if offered), then creates credentials and enters business details.
-4. Collect business category, public name, contact details, area, description and optional evidence. Ask separately whether exact address, phone and external links should be public.
-5. Persist account type and business ownership server-side; never trust editable client metadata.
-6. New businesses start pending verification. Do not display a verified badge before documented approval.
-7. The business can complete its storefront while review is pending, but restricted trust/advertising capabilities remain unavailable until approval.
-8. Failed/abandoned registration must not create partially privileged records.
+3. User selects Business Essentiel ($3/30 days) or Business Croissance ($5/30 days); there is no free professional account at launch.
+4. Collect business category, public name, contact details, area, description and appropriate evidence. Ask separately whether exact address, phone and external links should be public.
+5. Collect payment and verify it server-side before creating/activating the professional account. A client screenshot or client-side success is never proof of payment. Show the full amount, currency, period, destination and refund terms before confirmation.
+6. After confirmed payment, create the account in pending-verification status. Persist account type and business ownership server-side; never trust editable client metadata.
+7. Review the business evidence independently of payment. Do not display the verified seal before documented approval. If verification is refused, apply the published refund policy and provide an appeal path.
+8. Once payment is confirmed and the business is approved, activate its paid workspace and all core professional capabilities. Failed/abandoned payment must not create a privileged or billable account.
 
 ## Professional workspace
 
@@ -86,6 +94,9 @@ Dedicated responsive workspace, separate from personal navigation:
 - Ma vitrine
 - Produits
 - Services
+- Publications et vidéos
+- Stories
+- Abonnés et interactions
 - Demandes / clients
 - Messages professionnels
 - Statistiques
@@ -97,26 +108,28 @@ Dashboard onboarding should guide the business through profile completion and fi
 
 ## Public business profile
 
-Business name, logo, cover, category, description, verification state, optional public area/address, opening hours, approved contact methods, products/services with prices and availability, promotions and moderated reviews. Businesses control which contact details and location precision are public.
+Business name, logo, cover, category, description, category badge, separately earned verification seal, optional public area/address, opening hours, approved contact methods, products/services with prices and availability, Stories, posts/videos, follower count, promotions and moderated reviews. Businesses control which contact details and location precision are public.
 
-## Recommended launch pricing — proposal for founder approval, not yet active
+## Approved launch pricing — founder decision, not yet active
 
-Keep account creation free so Malachite can build supply and customer choice. Charge for enhanced business tools, not for merely registering or being listed.
+The founder has approved the two proposed professional subscription prices and the paid-before-account-creation rule. These prices must be reflected consistently in the Business introduction and checkout. Billing remains inactive until merchant settlement, server-side verification, refunds and staging tests are ready.
 
-| Plan | Proposed price | Included value |
+| Plan | Price | Access |
 |---|---:|---|
-| **Découverte** | **$0** | Public basic listing, business name/category/area, short description, up to 5 photos, up to 5 products or services, customer inquiries, shareable storefront link and basic monthly stats. |
-| **Essentiel** | **$3 / 30 days** | Everything in Découverte, expanded catalogue (up to 30 items), richer storefront, opening hours, QR code, promotions, inquiry management and more detailed stats. |
-| **Croissance** | **$8 / 30 days** | Everything in Essentiel, expanded catalogue (up to 100 items), advanced analytics, multiple staff seats when team access is ready, campaign tools and enhanced discovery eligibility. No guaranteed ranking or sales. |
+| **Business Essentiel** | **$3 / 30 days** | Access to every core professional feature: public storefront, full professional profile, catalogue, products/services, Stories, photo/video/text posts, likes/reactions, comments, sharing, followers, professional inbox, customer inquiries, QR code, promotions, basic analytics and notifications. |
+| **Business Croissance** | **$5 / 30 days** | Every feature in Essentiel, plus higher catalogue/media capacity, more detailed analytics, team/staff access when ready, and expanded campaign-management capacity. |
 
-Pricing principles:
-- Prices are launch hypotheses for a Lubumbashi pilot, not market-validated facts and not approved for billing until the founder confirms them.
-- Show USD price and the exact payable CDF equivalent calculated at checkout using the disclosed exchange-rate source and timestamp; do not silently change a price after checkout starts.
-- No automatic renewal at launch. A plan expires after 30 days unless the owner explicitly renews it. If recurring billing is introduced later, obtain clear consent and provide cancellation controls.
-- Keep the free plan genuinely useful. No payment is required to create an account or appear in basic discovery.
-- Verification is free and independent of subscription tier.
-- Sponsored placements, if offered, are optional and separately priced with campaign duration, audience/area, delivery definition and reporting. A subscription must not silently include paid ads spend.
-- Do not change existing personal offers or their prices: Premium, Calls, Boost, Rencontre and Spotlight remain separate.
+Pricing and entitlement principles:
+- No free professional account at launch. Payment must be confirmed server-side before a professional account is created.
+- Both paid plans include the complete core Business experience. Do not lock Stories, posts, video, comments, messaging, customer inquiries, storefront or other essential Business capabilities behind the higher tier.
+- Croissance differentiates by capacity and management scale, not by withholding essential functionality.
+- Business subscriptions are independent of personal Premium, Calls, Boost, Malachite Rencontre and Spotlight. A Business subscriber must never need to buy personal offers to use professional features.
+- The two prices are for 30 days; no automatic renewal at launch. Expiry and manual renewal must be clearly explained.
+- Verification is free and independent of subscription tier. Payment does not buy a badge or guarantee approval.
+- Publish a clear refusal/refund and appeal policy before accepting payment. If a paid application is rejected after review, apply that policy transparently.
+- Show USD price and exact payable CDF equivalent at checkout using a disclosed exchange-rate source and timestamp.
+- Sponsored placements are optional, separately priced and labelled; subscription payment does not silently purchase ad spend.
+- Existing personal offer prices remain unchanged.
 
 ## Revenue beyond subscriptions
 
