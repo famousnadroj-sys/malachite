@@ -786,17 +786,8 @@ function malDiscoverShowMore(){
  draw(true);
 }
 function malDiscoverGroupedCards(rows){
- var groups=[],byKey=Object.create(null);
- rows.forEach(function(p){
-  var city=String(p.ville||'Ville non précisée').trim()||'Ville non précisée';
-  var area=String(p.commune||p.quartier||'Secteur non précisé').trim()||'Secteur non précisé';
-  var key=city.toLocaleLowerCase()+'|'+area.toLocaleLowerCase();
-  if(!byKey[key]){byKey[key]={city:city,area:area,profiles:[]};groups.push(byKey[key])}
-  byKey[key].profiles.push(p);
- });
- return groups.map(function(group){
-  return '<section class="mal-discover-group"><div class="mal-discover-group-head"><div><span>COMMUNAUTÉ LOCALE</span><b>'+esc(group.area)+'</b><small>'+esc(group.city)+'</small></div><i>'+group.profiles.length+' membre'+(group.profiles.length>1?'s':'')+'</i></div><div class="mal-discover-preview-grid">'+group.profiles.map(discoverCard).join('')+'</div></section>';
- }).join('');
+ // Une seule rangée horizontale, limitée aux six profils choisis par home().
+ return '<div class="mal-discover-preview-grid" aria-label="Six profils à découvrir">'+rows.slice(0,6).map(discoverCard).join('')+'</div>';
 }
 function discoverCard(p){
  var locked=!!p.profile_private,photos=locked?[]:(p.photoUrls||[]).filter(Boolean),avatarCover=!locked&&!!(p.avatar&&p.avatar.type==='humanforge-3d'&&p.avatar.imageUrl),cover=(avatarCover&&p.avatar.imageUrl)||photos[0]||'';
