@@ -1822,7 +1822,7 @@ if (!sponsoredRpcIsolation.includes('grant usage on schema private to anon, auth
 const businessClient = fs.readFileSync('malachite-business.js', 'utf8');
 const businessCss = fs.readFileSync('malachite-business.css', 'utf8');
 const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_mal_business_staging_trial_account.sql', 'utf8');
-const businessGrantHardening = fs.readFileSync('supabase/migrations/20261227000100_mal_business_catalog_privilege_hardening.sql', 'utf8');
+const businessGrantHardening = fs.readFileSync('supabase/migrations/20261226223500_mal_business_catalog_privilege_hardening.sql', 'utf8');
 if (!html.includes('malachite-business.js?v=20261227-business-discover-render-v32') ||
     !html.includes('malachite-business.css?v=20261226-business-bottom-tabs-v29') ||
     !workerSourceForAssets.includes('malachite-static-v449') ||
