@@ -1036,7 +1036,7 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-
       }
       var business=document.createElement("script");business.src="./malachite-business.js?v=20261226-business-visual-v1";business.async=false;
       business.onerror=function(){console.error("L’espace de présentation MALACHITE Business n’a pas pu être chargé.");loadCallRuntime();};
-      business.onload=loadCallRuntime;
+      business.onload=function(){loadCallRuntime();if(window.mode==='business'&&window.draw)window.draw();};
       document.head.appendChild(business);
     };
     core.onerror=function(){if(window.malShowStartupRecovery)window.malShowStartupRecovery("Le fichier principal de MALACHITE n’a pas pu être chargé. Réessaie après avoir vérifié ta connexion.");};
