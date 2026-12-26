@@ -97,7 +97,7 @@ begin
   return v_result;
 end;
 $function$;
-revoke all on function public.founder_monetization_overview(timestamptz,timestamptz) from public;
+revoke all on function public.founder_monetization_overview(timestamptz,timestamptz) from public, anon;
 grant execute on function public.founder_monetization_overview(timestamptz,timestamptz) to authenticated;
 
 create or replace function public.malachite_active_sponsored_campaigns(
@@ -149,7 +149,7 @@ begin
   return v_id;
 end;
 $function$;
-revoke all on function public.founder_create_sponsored_campaign(text,text,text) from public;
+revoke all on function public.founder_create_sponsored_campaign(text,text,text) from public, anon;
 grant execute on function public.founder_create_sponsored_campaign(text,text,text) to authenticated;
 
 create or replace function public.founder_set_sponsored_campaign_status(
@@ -173,5 +173,5 @@ begin
   return found;
 end;
 $function$;
-revoke all on function public.founder_set_sponsored_campaign_status(uuid,text) from public;
+revoke all on function public.founder_set_sponsored_campaign_status(uuid,text) from public, anon;
 grant execute on function public.founder_set_sponsored_campaign_status(uuid,text) to authenticated;
