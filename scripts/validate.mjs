@@ -191,12 +191,12 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261226-account-choice-v9', './calls.js?v=20261225-offer-name-labels-v1']) {
+for (const asset of ['./app-core.js?v=20261226-business-founder-login-v10', './calls.js?v=20261225-offer-name-labels-v1']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261226-account-choice-v9" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261226-business-founder-login-v10" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261225-offer-name-labels-v1" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -358,7 +358,7 @@ if (manualRefreshHandler < 0 || nativeUpdateRequest < manualRefreshHandler ||
   throw new Error('Manual refresh must request a native Android update check when the bridge exists, then keep the browser refresh fallback.');
 }
 
-const frontendFiles = ['app-core.js', 'call-runtime.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js', 'malachite-user-experience.js'];
+const frontendFiles = ['app-core.js', 'malachite-business.js', 'call-runtime.js', 'calls.js', 'malachite-avatar-ui.js', 'malachite-chat-ui.js', 'malachite-avatar-helper.js', 'malachite-living-engine.js', 'malachite-premium-profiles.js', 'malachite-user-experience.js'];
 const frontendScripts = frontendFiles.map((file) => fs.readFileSync(file, 'utf8'));
 const frontend = [html, ...frontendScripts].join('\n');
 const runtimeSource = fs.readFileSync('call-runtime.js', 'utf8');
@@ -978,7 +978,7 @@ if (!navDraw.includes("if(me&&tab=='search'){if(pageChanged)fqr();res()}") ||
 const navigationGo = appCoreSource.slice(appCoreSource.indexOf('function go('), appCoreSource.indexOf('sb.auth.onAuthStateChange'));
 if (appCoreSource.includes('malNavigationRenderHold') ||
     appCoreSource.includes('malNavigationReleaseTimer') ||
-    !navigationGo.includes("var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;") ||
+    !navigationGo.includes("var coalesceRender=['home','search','me','match','rdv','adm','business'].indexOf(t)>=0;") ||
     !navigationGo.includes('if(coalesceRender)draw(true);') ||
     !navigationGo.includes('if(tab===t&&generation===malNavigationGeneration)draw(true);') ||
     !appCoreSource.includes('Opening a conversation marks every currently synchronized incoming message as read,') ||
@@ -1467,9 +1467,13 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
 const installShellEnd = fastRefreshWorker.indexOf('];', installShellStart);
 const installShellSource = installShellStart >= 0 && installShellEnd > installShellStart ? fastRefreshWorker.slice(installShellStart, installShellEnd) : '';
-if (!installShellSource.includes('"./app-core.js?v=20261226-account-choice-v9"') ||
+if (!installShellSource.includes('"./app-core.js?v=20261226-business-founder-login-v10"') ||
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
+}
+if (!installShellSource.includes('"./malachite-business.js?v=20261226-business-founder-login-v25"') ||
+    !installShellSource.includes('"./malachite-business.css?v=20261226-business-founder-login-v1"')) {
+  throw new Error('Fresh PWA installations must precache the Malachite Business workspace assets.');
 }
 
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('var malUpdateState=null;') || fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY') || !fastRefreshSource.includes("data.type!=='MAL_UPDATE_PROGRESS'") || !fastRefreshSource.includes("data.type==='MAL_UPDATE_FAILED'") || /malUpdateProgress(?:Step|Complete)\((?:45|58|68|76)|malUpdateProgressComplete\('Session vérifiée/.test(fastRefreshSource)) throw new Error('Update progress must be isolated from session restoration and driven by service-worker download events.');
@@ -1502,7 +1506,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('function malRefreshDiscoveryPhotos(uid)') || !fastRefreshSource.includes('Promise.resolve(othersPhotos).catch(function(error)') || fastRefreshSource.includes('await Promise.allSettled([othersPhotos])') || !fastRefreshSource.includes('Promise.allSettled([loadAns(),loadMatchData()])') || fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('Secondary data must remain failure-isolated, photos must not block discovery, and Match requests must remain lazy-loaded only when its tab opens.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(me&&me.id===uid&&callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261226-account-choice-v9"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261226-business-founder-login-v10"')) {
   throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
 }
 

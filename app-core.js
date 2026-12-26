@@ -1,6 +1,6 @@
 
 
-var malCallPreviewHost=(window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/'))||(window.location.hostname==='malachite-call-preview.vercel.app'||(window.location.hostname.startsWith('malachite-call-preview-')&&window.location.hostname.endsWith('.vercel.app')));
+var malCallPreviewHost=(window.location.hostname==='famousnadroj-sys.github.io'&&(window.location.pathname.startsWith('/malachite/match-preview/')||window.location.pathname.startsWith('/malachite/business-preview/')))||(window.location.hostname==='malachite-call-preview.vercel.app'||(window.location.hostname.startsWith('malachite-call-preview-')&&window.location.hostname.endsWith('.vercel.app')));
 var malSupabaseUrl=malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co';
 var malSupabaseAnonKey=malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0';
 var sb=supabase.createClient(malSupabaseUrl,malSupabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
@@ -2446,13 +2446,13 @@ function malRenderNavigation(){
 var MAL_VIEW_STATE_KEY='malachite:view:v1';
 function persistMalView(){
  if(!me)return;
- var allowed=['home','match','search','chat','calls','rdv','offres','me','adm'];
+ var allowed=['home','match','search','chat','calls','rdv','offres','me','adm','business'];
  var savedTab=allowed.indexOf(tab)>=0?tab:'home';
  var savedOpen=savedTab==='chat'&&open&&open!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(open))?String(open):null;
  try{sessionStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify({uid:me.id,tab:savedTab,open:savedOpen,at:Date.now()}))}catch(e){}
 }
 function restoreMalView(){
- var allowed=['home','match','search','chat','calls','rdv','offres','me','adm'];
+ var allowed=['home','match','search','chat','calls','rdv','offres','me','adm','business'];
  // Restore a conversation opened from a system push notification after authentication.
  try{
   var params=new URLSearchParams(window.location.search||'');
@@ -2644,17 +2644,17 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pageshow',function(){
  if(!document.hidden&&tab==='home'&&me)requestAnimationFrame(malInitDiscoverPhotoAuto);
 });
-function draw(keep){if(!me){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){if(malAdminLastConfirmedFor!==me.id)malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v');if(root)root.innerHTML=malStartupView();malRenderNavigation();return}malRenderNavigation();var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'));document.body.classList.toggle('mal-chat-inbox-mode',!!(me&&tab==='chat'&&!open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
+function draw(keep){if(me&&window.malBusinessSyncAccount&&window.malBusinessLoadedUid!==me.id&&window.malBusinessSyncPendingFor!==me.id){var mbUid=me.id;window.malBusinessSyncPendingFor=mbUid;window.malBusinessSyncAccount(mbUid).then(function(){if(window.me&&window.me.id===mbUid){window.malBusinessSyncPendingFor=null;draw(true)}})}if(!me){malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;}else if(malAdminCheckedFor!==me.id&&Date.now()>=malAdminRetryAfter){if(malAdminLastConfirmedFor!==me.id)malAdminAuthorized=false;if(!malAdminCheckPromise||malAdminCheckFor!==me.id)malCheckAdminAccess()}if(!me&&malReferralId)malLoadReferralPreview();if(malStartupPending){document.body.classList.remove('mal-chat-mode');var root=$('v');if(root)root.innerHTML=malStartupView();malRenderNavigation();return}malRenderNavigation();var oldMsgs=$('msgs'),nearBottom=!oldMsgs||oldMsgs.scrollHeight-oldMsgs.scrollTop-oldMsgs.clientHeight<140,oldTop=oldMsgs?oldMsgs.scrollTop:0;document.body.classList.toggle('mal-chat-mode',!!(me&&tab==='chat'));document.body.classList.toggle('mal-chat-inbox-mode',!!(me&&tab==='chat'&&!open));var y=scrollY,tv=$('mi')?$('mi').value:'';var malFastHomeUse=!!(malFastHomePending&&me&&tab==='home'&&malFastHomeSnapshot&&malFastHomeSnapshot.uid===me.id);
 var malPageHTML;
 if(!me)malPageHTML=authView();
 else if(malFastHomeUse)malPageHTML=banner()+malFastHomeSnapshot.html;
 else{
- var malPageFn={home:home,match:matchPage,search:search,chat:chat,calls:function(){return window.malRenderCallCenter?window.malRenderCallCenter():'<section class="card"><h2>Appels</h2><p>Le centre d’appels se charge…</p></section>'},rdv:rdv,payment:offres,offres:offres,me:moi,adm:admin,founder:founderDashboard}[tab];
+ var malPageFn={home:home,match:matchPage,search:search,chat:chat,calls:function(){return window.malRenderCallCenter?window.malRenderCallCenter():'<section class="card"><h2>Appels</h2><p>Le centre d’appels se charge…</p></section>'},rdv:rdv,payment:offres,offres:offres,me:moi,adm:admin,founder:founderDashboard,business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace?window.malRenderBusinessWorkspace():(window.malBusinessLanding?window.malBusinessLanding():'<section class="card"><h2>Malachite Business</h2><p>Chargement de l’espace professionnel…</p></section>')}}[tab];
  var malPageContent;
  try{malPageContent=malPageFn()}catch(renderError){
   console.error('Rendu de la page Malachite impossible',tab,renderError);
   var failedTab=tab;
-  var failedLabel=({home:'Découvrir',match:'Match',search:'Recherche',chat:'Messages',calls:'Appels',rdv:'Rendez-vous',offres:'Offres',me:'Mon espace',adm:'Administration'})[failedTab]||'Cette rubrique';
+  var failedLabel=({home:'Découvrir',match:'Match',search:'Recherche',chat:'Messages',calls:'Appels',rdv:'Rendez-vous',offres:'Offres',me:'Mon espace',adm:'Administration',business:'Espace professionnel'})[failedTab]||'Cette rubrique';
   malPageContent='<section class="card" role="alert"><h2>'+esc(failedLabel)+'</h2><p>Cette interface a rencontré une erreur pendant son affichage. Les autres rubriques restent accessibles.</p><button class="b1" type="button" onclick="go(\''+esc(failedTab)+'\',true)">Réessayer</button></section>';
  }
  malPageHTML=((tab==='chat'&&open)?'':banner()+malSectionIntro(tab))+malPageContent;
@@ -2675,7 +2675,7 @@ function go(t,forceRefresh){
  // Les photos personnelles sont déjà résolues une seule fois par load().
  // Chat failures are contained so they cannot interrupt the navigation lifecycle.
  // Coalesce rapid network-driven paints, but never let a slow request lock navigation.
- var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;
+ var coalesceRender=['home','search','me','match','rdv','adm','business'].indexOf(t)>=0;
  if(coalesceRender)draw(true);
  if(t==='chat'){
   refreshTask=Promise.resolve(loadChat());
@@ -2735,7 +2735,7 @@ function malAvatarForStorage(avatar){
  return clean;
 }
 var malAuthRevision=0;
-sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malResetMatchViewState();malResetSearchState();malResetChatListState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(identityChanged&&typeof window.malSyncMessagePushForCurrentUser==='function')window.malSyncMessagePushForCurrentUser();if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
+sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malResetMatchViewState();malResetSearchState();malResetChatListState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(identityChanged&&typeof window.malSyncMessagePushForCurrentUser==='function')window.malSyncMessagePushForCurrentUser();if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();if(window.malBusinessOpenAfterLogin)tab='business';malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(window.malBusinessOpenAfterLogin){window.malBusinessOpenAfterLogin=false;if(typeof window.malBusinessBeginSignup==='function'){await window.malBusinessBeginSignup();return}}if(tab==='chat')loadChat();else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){
  if(malResumeBusy||!malAuthBooted||document.hidden||Date.now()-malResumeAt<1500)return;
