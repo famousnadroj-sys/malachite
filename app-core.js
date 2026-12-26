@@ -1,6 +1,6 @@
 
 
-var malCallPreviewHost=(window.location.hostname==='famousnadroj-sys.github.io'&&(window.location.pathname.startsWith('/malachite/match-preview/')||window.location.pathname.startsWith('/malachite/business-preview/')))||(window.location.hostname==='malachite-call-preview.vercel.app'||(window.location.hostname.startsWith('malachite-call-preview-')&&window.location.hostname.endsWith('.vercel.app')));
+var malCallPreviewHost=(window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/'))||(window.location.hostname==='malachite-call-preview.vercel.app'||(window.location.hostname.startsWith('malachite-call-preview-')&&window.location.hostname.endsWith('.vercel.app')));
 var malSupabaseUrl=malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co';
 var malSupabaseAnonKey=malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0';
 var sb=supabase.createClient(malSupabaseUrl,malSupabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
