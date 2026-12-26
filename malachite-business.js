@@ -62,7 +62,7 @@
       if(mbState.account){
         var p=await client.from("business_profiles").select("*").eq("business_id",mbState.account.id).maybeSingle();
         if(p.error)throw p.error;mbState.profile=p.data||null;mbState.profileMediaUrls={logo:mbState.profile&&mbState.profile.logo_path?await mbSigned(mbState.profile.logo_path):"",cover:mbState.profile&&mbState.profile.cover_path?await mbSigned(mbState.profile.cover_path):""};
-      }else mbState.profile=null;
+      }else{mbState.profile=null;mbState.profileMediaUrls={logo:"",cover:""};}
       return mbState.account;
     }catch(e){mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;mbState.error=e.message||"Espace professionnel indisponible";console.warn("Malachite Business account lookup",e);return null}
     finally{mbState.busy=false}
