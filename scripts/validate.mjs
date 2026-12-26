@@ -1829,6 +1829,12 @@ if (!html.includes('malachite-business.js?v=20261226-business-onboarding-v28') |
     !coreSource.includes('business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace')) {
   throw new Error('Business onboarding and workspace assets must be versioned, cached and reachable from the authenticated app.');
 }
+if (!businessClient.includes('onclick="malBusinessBeginSignup()">Créer mon compte professionnel →') ||
+    !businessClient.includes('window.malBusinessPendingOpen=true;') ||
+    !businessClient.includes('window.sb.rpc("malachite_ai_manager_is_admin")') ||
+    !coreSource.includes("if(window.malBusinessPendingOpen){tab='business';window.malBusinessPendingOpen=false;}")) {
+  throw new Error('Business signup must be actionable, return to Business after authentication, and open the founder workspace only after server-side admin verification.');
+}
 if (!businessClient.includes('mal_business_create_test_account') ||
     !businessClient.includes('window.malBusinessBeginSignup=async function') ||
     !businessClient.includes('window.malRenderBusinessWorkspace') ||
