@@ -1758,3 +1758,59 @@ if (!firstInstallProgressSource.includes('function malAvatarForStorage(avatar)')
     !firstInstallProgressSource.includes('avatar:avatarForSave')) throw new Error('Avatar persistence must exclude temporary signed imageUrl values.');
 if (!html.includes('window.setTimeout(domReadyNow,6000)') ||
     !dependencyLoader.includes('document.addEventListener("DOMContentLoaded",domReadyNow,{once:true})')) throw new Error('Dependency loader must wait for deferred modules and retain its 6-second failsafe.');
+
+
+const monetizationClient = fs.readFileSync('malachite-monetization.js', 'utf8');
+const monetizationMigration = fs.readFileSync('supabase/migrations/20261226123000_malachite_monetization_analytics.sql', 'utf8');
+const monetizationHardening = fs.readFileSync('supabase/migrations/20261226124500_revoke_anon_malachite_founder_monetization_rpc.sql', 'utf8');
+const monetizationWorker = fs.readFileSync('sw.js', 'utf8');
+if (!html.includes('malachite-monetization.js') ||
+    !monetizationWorker.includes('malachite-monetization.js') ||
+    !monetizationClient.includes('IntersectionObserver') ||
+    !monetizationClient.includes('intersectionRatio>=0.5') ||
+    !monetizationClient.includes('CONTENU SPONSORISÉ') ||
+    !monetizationClient.includes('founder_monetization_overview') ||
+    !monetizationClient.includes('founder_create_sponsored_campaign') ||
+    !monetizationClient.includes('founder_set_sponsored_campaign_status') ||
+    !monetizationClient.includes('window.malAdminAuthorized')) {
+  throw new Error('Sponsored placements must load in the app shell, count only visible impressions, and keep founder controls gated.');
+}
+if (!monetizationMigration.includes('alter table public.malachite_ad_events enable row level security') ||
+    !monetizationMigration.includes('revoke all on public.malachite_ad_events from anon, authenticated') ||
+    !monetizationMigration.includes('if (select auth.uid()) is null or not private.is_admin()') ||
+    !monetizationMigration.includes("values (trim(p_titre),trim(p_description),'',trim(p_lien),'brouillon'") ||
+    !monetizationHardening.includes('from anon')) {
+  throw new Error('Monetization data must be private, campaign creation must default to draft, and founder RPCs must reject anonymous access.');
+}
+try { new Function(monetizationClient); } catch (error) {
+  throw new Error('Sponsored monetization client must parse: ' + error.message);
+}
+
+
+const sponsoredRevenueMigration = fs.readFileSync('supabase/migrations/20261226130000_malachite_sponsored_revenue_ledger.sql', 'utf8');
+if (!sponsoredRevenueMigration.includes('founder_record_campaign_revenue') ||
+    !sponsoredRevenueMigration.includes("'campaign_revenue','campagnes'") ||
+    !sponsoredRevenueMigration.includes("'confirmed',p_amount,0,0,p_amount") ||
+    !sponsoredRevenueMigration.includes('duplicate_campaign_payment_reference') ||
+    !sponsoredRevenueMigration.includes('private.founder_finance_ledger') ||
+    !sponsoredRevenueMigration.includes("'confirmed_revenue'") ||
+    !sponsoredRevenueMigration.includes('from public, anon')) {
+  throw new Error('Partner revenue must enter the existing founder ledger only after owner verification, with duplicate references blocked.');
+}
+if (!monetizationClient.includes('malFounderRecordCampaignRevenue') ||
+    !monetizationClient.includes('founder_record_campaign_revenue') ||
+    !monetizationClient.includes('p_reference: reference.value.trim()') ||
+    !monetizationClient.includes('Recettes sponsorisées confirmées')) {
+  throw new Error('The founder panel must record verified partner receipts and display confirmed revenue separately from impressions and clicks.');
+}
+
+
+const sponsoredRpcIsolation = fs.readFileSync('supabase/migrations/20261226131500_move_sponsored_rpc_helpers_private.sql', 'utf8');
+if (!sponsoredRpcIsolation.includes('grant usage on schema private to anon, authenticated') ||
+    !sponsoredRpcIsolation.includes('language sql security invoker') ||
+    !sponsoredRpcIsolation.includes('private.founder_record_campaign_revenue') ||
+    !sponsoredRpcIsolation.includes('private.founder_monetization_overview') ||
+    !sponsoredRpcIsolation.includes('revoke all on function public.founder_record_campaign_revenue') ||
+    !sponsoredRpcIsolation.includes('grant execute on function public.founder_record_campaign_revenue(uuid,numeric,text,text,text) to authenticated')) {
+  throw new Error('Public monetization RPCs must be invoker wrappers; privileged SECURITY DEFINER implementations must stay in the private schema.');
+}
