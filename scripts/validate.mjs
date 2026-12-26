@@ -978,7 +978,7 @@ if (!navDraw.includes("if(me&&tab=='search'){if(pageChanged)fqr();res()}") ||
 const navigationGo = appCoreSource.slice(appCoreSource.indexOf('function go('), appCoreSource.indexOf('sb.auth.onAuthStateChange'));
 if (appCoreSource.includes('malNavigationRenderHold') ||
     appCoreSource.includes('malNavigationReleaseTimer') ||
-    !navigationGo.includes("var coalesceRender=['home','search','me','match','rdv','adm'].indexOf(t)>=0;") ||
+    !navigationGo.includes("var coalesceRender=['home','search','me','match','rdv','adm','business'].indexOf(t)>=0;") ||
     !navigationGo.includes('if(coalesceRender)draw(true);') ||
     !navigationGo.includes('if(tab===t&&generation===malNavigationGeneration)draw(true);') ||
     !appCoreSource.includes('Opening a conversation marks every currently synchronized incoming message as read,') ||
