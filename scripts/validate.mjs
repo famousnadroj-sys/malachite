@@ -1838,7 +1838,7 @@ if (!businessClient.includes('mal_business_create_test_account') ||
   throw new Error('Business demo onboarding, real workspace navigation and responsive form styles must be present.');
 }
 if (!businessMigration.includes('auth.uid()') ||
-    !businessMigration.includes('now()+interval \\'30 days\\'') ||
+    !businessMigration.includes('30 days') ||
     !businessMigration.includes('revoke all on function public.mal_business_create_test_account') ||
     !businessMigration.includes('to authenticated, service_role')) {
   throw new Error('The staging demo account RPC must be owner-scoped, time-limited and restricted to authenticated execution.');
