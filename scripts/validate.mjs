@@ -1825,7 +1825,7 @@ const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_ma
 if (!html.includes('malachite-business.js?v=20261226-business-swipe-tabs-v27') ||
     !html.includes('malachite-business.css?v=20261226-business-bottom-tabs-v28') ||
     !workerSourceForAssets.includes('malachite-static-v443') ||
-    !workerSourceForAssets.includes('malachite-business.js?v=20261226-business-bottom-nav-v26') ||
+    !workerSourceForAssets.includes('malachite-business.js?v=20261226-business-swipe-tabs-v27') ||
     !coreSource.includes('business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace')) {
   throw new Error('Business onboarding and workspace assets must be versioned, cached and reachable from the authenticated app.');
 }
