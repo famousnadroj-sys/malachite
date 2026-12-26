@@ -58,7 +58,7 @@
     if(!window.me){alert("Connectez-vous d’abord à Malachite. Vous pourrez ensuite créer votre espace professionnel sans modifier votre compte personnel.");window.mode="in";if(window.draw)window.draw(true);return;}
     if(mbState.loadedUid!==window.me.id)await window.malBusinessSyncAccount(window.me.id,true);
     if(mbState.account){window.tab="business";if(window.draw)window.draw(true);return;}
-    mbSignupOpen=true;if(window.draw)window.draw(true);
+    mbSignupOpen=true;window.tab="business";if(window.draw)window.draw(true);
   };
   window.malBusinessCreateTestAccount=async function(event){
     if(event&&event.preventDefault)event.preventDefault();
