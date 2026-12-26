@@ -247,7 +247,6 @@ jobs:
           mkdir -p _site/business-preview/icons
           cp business-source/index.html business-source/*.js business-source/*.html business-source/*.css business-source/manifest.webmanifest business-source/sw.js business-source/.nojekyll _site/business-preview/
           cp -a business-source/assets _site/business-preview/
-          cp business-source/business-preview-entry.html _site/business-preview/index.html
           cp business-source/icons/malachite.svg _site/business-preview/icons/
           python3 - <<'PY'
           import os, re
