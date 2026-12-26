@@ -277,3 +277,34 @@ Une vérification en lecture seule du projet de production `tscsmemsvgacqioncash
 - Le registre `supabase_migrations.schema_migrations` ne contient pas de version `20261225120000` dans l'état relu. Le schéma et le code du RPC sont présents et correspondent aux effets attendus, mais ne pas rejouer cette migration automatiquement avant réconciliation de l'historique de migrations.
 
 Cette revalidation couvre les changements SQL de découverte introduits après la base auditée précédente. Elle ne modifie pas le verdict de lancement général du 14 décembre : les validations légales, récupération/restauration, suppression de compte, Auth propriétaire et tests physiques d'appels restent des prérequis distincts. Aucun lancement commercial complet ni activation des paiements n'est autorisé par cette note.
+
+
+## Read-only revalidation after Business schema rollout — 26 December 2026
+
+This section supersedes the earlier table/bucket counts above where the Business migrations added new public-facing resources. It was prepared from live read-only catalog queries and the Supabase Security, Performance and Health checks. No SQL migration, Auth setting, table row, Storage object, or payment configuration was changed during this revalidation.
+
+### Production schema and API exposure
+
+- The production migration ledger contains the Business schema and hardening migrations through `20261226122443_malachite_business_founder_full_access`; the repository SQL migrations parsed successfully in CI.
+- 48 public tables were checked: all 48 have RLS enabled; none has RLS disabled.
+- Four Business tables intentionally permit anonymous SELECT for public Business discovery: `business_profiles`, `business_catalog_items`, `business_posts`, and `business_stories`. Their anon grants are column-scoped to public-facing profile/catalog/post/story fields. RLS restricts rows to active, in-term Business accounts; catalog rows must be available, posts published, and stories unexpired.
+- No anonymous INSERT, UPDATE, or DELETE table grants were found. The `paiements` table has no INSERT grant for anon or authenticated users; payment intake remains closed.
+- Eight Storage buckets exist: seven private and one public. `business-media` is private and has owner-scoped upload/delete/update plus authenticated reads for published Business media and public profile assets. The pre-existing `malachite-campaign-media` bucket remains marked public and contains three objects; its Storage object policies restrict metadata reads, uploads and updates to authenticated admins, but public-bucket downloads are inherently public by object path. It was left unchanged to avoid disrupting existing media; owner review of those three legacy campaign assets remains outstanding.
+
+### Business founder RPC and new SECURITY DEFINER review
+
+- `public.mal_business_create_founder_account(text,text,text)` is SECURITY DEFINER with an explicit restricted search path. EXECUTE is denied to `anon` and granted to `authenticated`; its body requires `auth.uid()` to exist in `private.admins`, validates business type/name/category, and creates or returns only the caller's own founder Business account. It does not accept an arbitrary owner ID.
+- The other Business-related SECURITY DEFINER functions introduced/reviewed in this period were checked: `create_story` binds creation and media paths to `auth.uid()` and validates audience membership; `my_story_match_candidates` returns only the signed-in member's reciprocal Matches after block/suspension filtering; `founder_business_overview` requires an authenticated admin.
+- The live Supabase linter reports 30 public SECURITY DEFINER functions in total: one anon-executable referral-preview RPC and 17 authenticated-executable application RPCs. The founder RPC is not anon-executable. The existing referral preview and authenticated RPC warnings are retained for per-function review; no blanket revocation was applied.
+- The founder admin allowlist contains one row. Production currently has zero Business accounts and zero Business profiles; no account was created during this audit.
+
+### Current advisor results and retained findings
+
+- Security check completed with no critical findings. Warnings remain for disabled leaked-password protection, the intentionally limited anon referral-preview RPC, and authenticated application SECURITY DEFINER RPCs described in the earlier review and above.
+- Health check completed with no findings.
+- Informational findings include 17 RLS-enabled tables without policies (internal/operational tables intentionally closed by default) and 41 currently unused indexes. No policy or index was changed as part of this audit.
+- The public campaign-media bucket with three existing objects is an explicit follow-up item; it is not represented as a private bucket or as anonymous-RLS access.
+
+### Deployment scope
+
+This revalidation supports routine website maintenance only. It does not approve a full public launch, enable payments, alter member data, or clear legal, Auth leaked-password, backup-restore, account-deletion/retention, domain, moderation, or physical-device test requirements. **Verdict remains NO-GO for general public launch.**
