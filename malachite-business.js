@@ -159,7 +159,7 @@
     return '<span class="mb-category-badge mb-badge-'+item[1]+'">'+item[0]+'</span>';
   }
   function mbWorkspaceNav(){
-    var tabs=[["feed","Actus","camera"],["catalog","Catalogue","store"],["stories","Stories","camera"],["inbox","Messages","message"],["profile","Vitrine","briefcase"],["stats","Stats","chart"]];
+    var tabs=[["feed","Actus","camera"],["catalog","Catalogue","store"],["stories","Stories","camera"],["inbox","Messages","message"],["profile","Profil","briefcase"],["stats","Stats","chart"]];
     return '<nav class="mb-workspace-nav" role="tablist" aria-label="Navigation professionnelle">'+tabs.map(function(x){return '<button type="button" role="tab" aria-selected="'+(mbState.tab===x[0]?'true':'false')+'" class="'+(mbState.tab===x[0]?'active':'')+'" aria-label="'+x[1]+'" title="'+x[1]+'" onclick="malBusinessSelectTab(\''+x[0]+'\')">'+icon(x[2])+'<span>'+x[1]+'</span></button>'}).join("")+'</nav>';
   }
   function mbPostCard(p){
