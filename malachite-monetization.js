@@ -97,6 +97,12 @@
           '<span class="ml-auth-kicker">MONÉTISATION · ESPACE FONDATEUR</span>' +
           '<h3 style="margin:6px 0">Publicités et partenariats</h3>' +
           '<p class="note">Suivi des campagnes sponsorisées, sans publicité dans les conversations privées. Les chiffres ci-dessous mesurent les événements, pas les paiements reçus.</p>' +
+          '<div class="card" style="margin:12px 0"><b>Créer une annonce partenaire</b>' +
+          '<label>Titre <input id="malSponsorTitle" maxlength="90" placeholder="Ex. Restaurant partenaire"></label>' +
+          '<label>Description <textarea id="malSponsorDescription" maxlength="500" rows="3" placeholder="Présentez brièvement le partenaire"></textarea></label>' +
+          '<label>Lien du partenaire <input id="malSponsorLink" type="url" placeholder="https://..."></label>' +
+          '<button class="b1" style="width:100%;margin-top:8px" onclick="malFounderCreateCampaign()">Enregistrer en brouillon</button>' +
+          '<p class="note">Une annonce reste en brouillon jusqu’à son activation manuelle après accord avec le partenaire.</p></div>' +
           '<div class="g2" style="margin:12px 0">' +
             '<label>Du <input type="date" id="malMonetizationFrom"></label>' +
             '<label>Au <input type="date" id="malMonetizationTo"></label>' +
@@ -104,6 +110,26 @@
           '<button class="b1 big" style="width:100%" onclick="malFounderMonetizationRefresh()">Actualiser les statistiques</button>' +
           '<div id="malFounderMonetizationResults" aria-live="polite" style="margin-top:12px"><p class="note">Chargement des statistiques…</p></div>' +
         '</section>';
+    };
+
+    window.malFounderCreateCampaign = async function () {
+      var title=document.getElementById("malSponsorTitle"),description=document.getElementById("malSponsorDescription"),link=document.getElementById("malSponsorLink");
+      if(!title||!description||!link)return;
+      if(!title.value.trim()||!description.value.trim()||!/^https?:\\/\\//i.test(link.value.trim())){alert("Complète le titre, la description et un lien https:// valide.");return;}
+      try{
+        var r=await window.sb.rpc("founder_create_sponsored_campaign",{p_titre:title.value.trim(),p_description:description.value.trim(),p_lien:link.value.trim()});
+        if(r.error)throw r.error;
+        title.value="";description.value="";link.value="";
+        window.malFounderMonetizationRefresh();
+      }catch(e){alert("Impossible d’enregistrer cette annonce. Vérifie les champs et réessaie.");}
+    };
+    window.malFounderSetCampaignStatus = async function (id,status) {
+      if(!window.me||!window.malAdminAuthorized)return;
+      try{
+        var r=await window.sb.rpc("founder_set_sponsored_campaign_status",{p_campaign_id:id,p_status:status});
+        if(r.error)throw r.error;
+        window.malFounderMonetizationRefresh();
+      }catch(e){alert("Impossible de modifier le statut de cette annonce.");}
     };
     window.malFounderMonetizationRefresh = async function () {
       var target = document.getElementById("malFounderMonetizationResults");
@@ -128,7 +154,9 @@
         var rows = campaigns.length ? campaigns.map(function (c) {
           return '<article class="card" style="margin-top:8px"><b>' + escapeHtml(c.title || "Campagne") + '</b>' +
             '<p class="note">' + escapeHtml(c.status || "") + ' · ' + Number(c.impressions || 0).toLocaleString("fr-FR") +
-            ' impressions · ' + Number(c.clicks || 0).toLocaleString("fr-FR") + ' clics</p></article>';
+            ' impressions · ' + Number(c.clicks || 0).toLocaleString("fr-FR") + ' clics</p>' +
+            '<button type="button" onclick="malFounderSetCampaignStatus(\\'' + escapeHtml(c.id) + '\\',\\'' + (c.status === "active" ? "pause" : "active") + '\\')">' +
+            (c.status === "active" ? "Mettre en pause" : "Activer") + '</button></article>';
         }).join("") : '<p class="note">Aucune campagne sponsorisée enregistrée pour le moment.</p>';
         target.innerHTML =
           '<div class="g2">' +
