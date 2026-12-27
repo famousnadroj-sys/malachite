@@ -1216,7 +1216,16 @@ async function sendVideo(el){
  var path=me.id+'/'+target+'/video-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.'+ext;
  clear();sendChatMediaFast(f,{path:path,type:'video',mime:mime,text:'🎬 Vidéo',progressText:'Envoi de la vidéo…'});
 }
-function banner(){if(!me)return '';var nb=(tab=='home'&&'Notification' in window&&Notification.permission=='default')?'<div class="wall pop">🔔 <b>Active les notifications</b> pour ne rater aucun message ni rendez-vous.<button class="b1" style="width:100%;margin-top:8px" onclick="askNotif()">Activer</button></div>':'';var t=new Date().toDateString();return nb+rdvs.filter(function(x){return x.statut=='confirme'&&new Date(x.quand).toDateString()==t}).map(function(x){var p=prof(x.de==me.id?x.a:x.de)||{};return '<div class="wall pop">🔔 <b>Aujourd’hui</b> : rendez-vous avec '+esc(p.prenom||'ton match')+' à '+new Date(x.quand).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+esc(x.lieu)+'</div>'}).join('')}
+function banner(){
+ if(!me)return '';
+ var pushReady=!!(window.malMessagePushEnabledForCurrentUser&&window.malMessagePushEnabledForCurrentUser());
+ var permission=('Notification' in window)?Notification.permission:'unsupported',optedOut=false,promptDismissed=false;
+ try{optedOut=localStorage.getItem('mal-message-push:'+me.id)==='off';promptDismissed=localStorage.getItem('mal-notif-prompt-dismissed:'+me.id)==='1'}catch(e){}
+ var needsPush=!optedOut&&!promptDismissed&&(permission==='default'||(permission==='granted'&&!pushReady));
+ var nb=(tab==='home'&&needsPush)?'<div class="wall pop" id="malNotifActivationPrompt">🔔 <b>Active les notifications</b> pour ne rater aucun message ni rendez-vous.<button class="b1" style="width:100%;margin-top:8px" onclick="askNotif(this)">Activer</button></div>':'';
+ var t=new Date().toDateString();
+ return nb+rdvs.filter(function(x){return x.statut=='confirme'&&new Date(x.quand).toDateString()==t}).map(function(x){var p=prof(x.de==me.id?x.a:x.de)||{};return '<div class="wall pop">🔔 <b>Aujourd’hui</b> : rendez-vous avec '+esc(p.prenom||'ton match')+' à '+new Date(x.quand).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+esc(x.lieu)+'</div>'}).join('');
+}
 function ics(id){var x=rdvs.filter(function(y){return y.id==id})[0];if(!x)return;var d=new Date(x.quand),e=new Date(+d+36e5),f=function(z){return z.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'};var t='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:malachite-'+id+'@malachite\r\nDTSTAMP:'+f(new Date())+'\r\nDTSTART:'+f(d)+'\r\nDTEND:'+f(e)+'\r\nSUMMARY:Rendez-vous Malachite\r\nLOCATION:'+String(x.lieu).replace(/[,;\r\n]/g,' ')+'\r\nBEGIN:VALARM\r\nTRIGGER:-PT2H\r\nACTION:DISPLAY\r\nDESCRIPTION:Rendez-vous Malachite\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR';var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='rendez-vous.ics';a.click()}
 var admLoadPromise=null,admLoadQueued=false,admLoadedFor=null;
 // UI hint only: the server must re-authorize every admin operation after restart.
@@ -1687,7 +1696,21 @@ function initSW(){
 }
 initSW();
 
-function askNotif(){if(!('Notification' in window)){alert('Ton navigateur ne gère pas les notifications.');return}Notification.requestPermission().then(function(){draw(true)})}
+async function askNotif(button){
+ var uid=me&&me.id;if(!uid)return false;
+ if(!('Notification' in window)){alert('Ton navigateur ne gère pas les notifications.');return false}
+ var enabled=false;
+ try{
+  if(typeof window.malActivateMessagePushFromChat!=='function')throw new Error('Le module de notifications n’est pas encore prêt. Réessaie dans un instant.');
+  enabled=await window.malActivateMessagePushFromChat(null);
+ }catch(error){alert(error&&error.message?error.message:'Activation des notifications impossible.')}
+ finally{
+  if(me&&me.id===uid){try{localStorage.setItem('mal-notif-prompt-dismissed:'+uid,'1')}catch(e){}}
+  var prompt=button&&button.closest?button.closest('#malNotifActivationPrompt'):document.getElementById('malNotifActivationPrompt');
+  if(prompt)prompt.remove();
+ }
+ draw(true);return enabled===true;
+}
 function rdvEvents(){var cur={},now=Date.now();rdvs.forEach(function(x){cur[x.id]=x.statut});if(rseen)rdvs.forEach(function(x){if(rseen[x.id]===undefined&&x.a==me.id)notify('📅 Invitation à un rendez-vous',((prof(x.de)||{}).prenom||'Quelqu’un')+' · '+x.lieu,'rdv','rdv-'+x.id);else if(rseen[x.id]==='attente'&&x.statut=='confirme'&&x.de==me.id)notify('✅ Rendez-vous confirmé',((prof(x.a)||{}).prenom||'Ton match')+' a confirmé','rdv','rdv-'+x.id)});rseen=cur;rdvs.forEach(function(x){var t=new Date(x.quand)-now;if(x.statut=='confirme'&&t>0&&t<3*36e5&&!notified['r'+x.id]){notified['r'+x.id]=1;notify('🔔 Rappel : rendez-vous bientôt','Dans '+Math.round(t/6e4)+' min · '+x.lieu,'rdv','reminder-rdv-'+x.id)}})}
 var pollBusy=false,rdvPolledAt=0;
 async function poll(){
