@@ -45,9 +45,22 @@ $privileges$;
 -- The trusted RPC must still be able to create all profile rows after direct
 -- authenticated INSERT/UPDATE privileges have been revoked.
 select public.save_my_profile(
-  '{"id":"30000000-0000-0000-0000-000000000001","username":"adult_user","prenom":"Adulte","age":25,"profile_private":false,"avatar":{}}'::jsonb,
+  '{"id":"30000000-0000-0000-0000-000000000001","username":"adult_user","prenom":"Adulte","age":25,"profile_private":false,"ville":"Kinshasa","commune":"Gombe","avatar":{}}'::jsonb,
   '{"nom_complet":"Adulte","profile_age":25,"prefs":{"profile_private":{"age":25,"bio":"privé"}}}'::jsonb
 );
+
+do $location_persistence$
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id='30000000-0000-0000-0000-000000000001'
+      and ville='Kinshasa'
+      and commune='Gombe'
+  ) then
+    raise exception 'profile_city_or_commune_not_persisted';
+  end if;
+end
+$location_persistence$;
 
 do $direct_profile_update$
 begin
