@@ -234,3 +234,16 @@ test('Story reaction notifications deep-link from Push and inbox to the exact ac
   assert.ok(experience.includes("row.action_type === 'story' && row.action_id"), 'notification inbox must open the linked Story');
   assert.ok(worker.includes('action_type: data.action_type || null') && worker.includes('action_id: data.action_id || null'), 'service worker must preserve Story action data');
 });
+
+
+test('national RDC location catalog loads before app-core and is cached for installed clients', () => {
+  const key = './malachite-locations.js?v=20261228-drc-location-catalog-v1';
+  const catalog = read('malachite-locations.js');
+  assert.ok(html.includes(key), 'HTML must preload the national location catalog');
+  assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
+  assert.ok(worker.includes('malachite-static-v451'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(html.includes('locations.onload=loadCore'), 'app-core must wait for the location catalog before initializing');
+  assert.ok(catalog.includes('CD10') && catalog.includes('CD92'), 'catalog must include the eastern and western province ranges');
+  assert.ok(catalog.includes('CD83-CITY-LUMUMBAVILLE'), 'catalog must include Lumumbaville in Sankuru');
+  assert.ok(catalog.includes('areaName:function') === false, 'catalog public helpers must remain explicit and stable');
+});
