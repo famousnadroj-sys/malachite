@@ -148,6 +148,15 @@ Deno.serve(async (req: Request) => {
     call_session_id: session.id,
     image: callerImage || undefined,
   });
+  const { data: dispatchClaimed, error: dispatchClaimError } = await admin.rpc("claim_call_push_dispatch", {
+    p_session_id: session.id,
+    p_caller_id: auth.user.id,
+  });
+  if (dispatchClaimError) return reply({ error: "call_push_dispatch_claim_failed" }, 503);
+  if (dispatchClaimed !== true) {
+    return reply({ ok: true, sent: 0, removed, failed: 0, reason: "already_sent_or_rate_limited" });
+  }
+
   let sent = 0, failed = 0;
   await Promise.all(safeSubscriptions.map(async (sub: any) => {
     try {
@@ -168,6 +177,13 @@ Deno.serve(async (req: Request) => {
       }
     }
   }));
+  if (sent > 0) {
+    const { error: markSentError } = await admin.from("call_sessions")
+      .update({ push_sent_at: new Date().toISOString() })
+      .eq("id", session.id)
+      .eq("caller_id", auth.user.id);
+    if (markSentError) console.error("Incoming call push sent marker failed");
+  }
   console.info('[Malachite call push] provider result', { subscriptionCount: subscriptions.length, sent, removed, failed });
   return reply({ ok: true, sent, removed, failed });
 });
