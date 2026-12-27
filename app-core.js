@@ -1830,7 +1830,7 @@ async function openLinkedMessage(userId,messageId){
 window.openLinkedMessage=openLinkedMessage;
 
 function closeConv(){closeTypingChannel();chatDetailsOpen=false;open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig='';go('chat')}
-function malSyncNavigationState(){var nav=$('nav');if(!nav)return;Array.from(nav.querySelectorAll('button[data-k]')).forEach(function(button){var active=button.getAttribute('data-k')===tab;button.classList.toggle('on',active);button.setAttribute('aria-current',active?'page':'false');button.setAttribute('aria-pressed',active?'true':'false')})}
+function malSyncNavigationState(){var nav=$('nav');if(!nav)return;Array.from(nav.querySelectorAll('button[data-k]')).forEach(function(button){var key=button.getAttribute('data-k'),active=key===tab||(key==='more'&&['search','calls','rdv','adm','business'].indexOf(tab)>=0);button.classList.toggle('on',active);button.setAttribute('aria-current',active?'page':'false');button.setAttribute('aria-pressed',active?'true':'false')})}
 function goTab(k){if(!k||!me||malStartupPending)return;if(k==='chat'){open=null;chatCursor=null;chatCursorId=0;chatBeforeId=0;chatHasOlder=false;chatCursorFor=null;chatInitialLoading=false;msgs=[];lastSig=''}go(k);malSyncNavigationState()}
 // One delegated click path only: native touch already produces a click.
 // Avoid competing touchend/pointerup/click handlers that can trigger two renders.
