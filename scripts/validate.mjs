@@ -1908,8 +1908,10 @@ const visualAppStart = visualCacheSource.indexOf('const APP_SHELL = [');
 const visualAppEnd = visualCacheSource.indexOf('];', visualAppStart);
 const visualAppShell = visualAppStart >= 0 && visualAppEnd > visualAppStart ? visualCacheSource.slice(visualAppStart, visualAppEnd) : '';
 for (const asset of ['./malachite-visual-refinement-v26.css','./malachite-sitewide-visual-system-v27.css']) {
-  if (!visualInstallShell.includes(asset) || !visualAppShell.includes(asset)) {
-    throw new Error('The latest visual system stylesheets must be precached for first install and normal app refresh.');
+  const appCount = visualAppShell.split(asset).length - 1;
+  const installCount = visualInstallShell.split(asset).length - 1;
+  if (appCount !== 1 || installCount !== 1) {
+    throw new Error('The latest visual system stylesheets must be precached exactly once for first install and normal app refresh.');
   }
 }
 
