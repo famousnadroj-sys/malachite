@@ -60,12 +60,12 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 });
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261228-profile-prompt-onboarding-v12';
+  const appCoreKey = './app-core.js?v=20261228-drc-national-location-v13';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261228-profile-prompt-onboarding-v12'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261228-drc-national-location-v13'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-profile-prompt-onboarding-v12'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-drc-national-location-v13'), 'artifact smoke missing current app-core URL');
   for (const file of [
     './malachite-user-experience.js?v=20261228-story-push-deep-link-v5',
     './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
@@ -241,9 +241,15 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v451'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v452'), 'the PWA cache must be invalidated for the new location asset');
   assert.ok(html.includes('locations.onload=loadCore'), 'app-core must wait for the location catalog before initializing');
   assert.ok(catalog.includes('CD10') && catalog.includes('CD92'), 'catalog must include the eastern and western province ranges');
   assert.ok(catalog.includes('CD83-CITY-LUMUMBAVILLE'), 'catalog must include Lumumbaville in Sankuru');
-  assert.ok(catalog.includes('areaName:function') === false, 'catalog public helpers must remain explicit and stable');
+  assert.ok(catalog.includes('function areaName(id)') && catalog.includes('function findProvinceByName(name)'), 'catalog must expose explicit area and province lookups');
+  const catalogData = catalog.match(/var data=(\{[\s\S]*?\});\n function normalize/);
+  assert.ok(catalogData, 'catalog data must remain a parseable static object');
+  const parsedCatalog = JSON.parse(catalogData[1]);
+  assert.equal(parsedCatalog.provinces.length, 26, 'all 26 RDC provinces must be represented');
+  assert.equal(parsedCatalog.areas.length, 169, 'all currently verified city/territory options must be represented');
+  assert.ok(parsedCatalog.areas.every(area => parsedCatalog.provinces.some(province => province.id === area.provinceId)), 'every city/territory must belong to a known province');
 });
