@@ -5,7 +5,7 @@ begin
   if position('not_authenticated' in lower(v_definition))=0 then
     raise exception 'entitlement_expiry_rpc_must_require_authentication';
   end if;
-  if position('p.user_id=(selectauth.uid())' in regexp_replace(lower(v_definition), '\\s+', '', 'g'))=0 then
+  if position('p.user_id=(selectauth.uid())' in regexp_replace(lower(v_definition), '\s+', '', 'g'))=0 then
     raise exception 'entitlement_expiry_rpc_must_be_scoped_to_current_user';
   end if;
   if position('3 USD' in v_definition)>0 or position('2 USD' in v_definition)>0
