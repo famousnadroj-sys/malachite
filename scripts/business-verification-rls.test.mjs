@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const migration = readFileSync('supabase/migrations/20261227193324_business_public_visibility_requires_verification.sql', 'utf8');
+const visibilityHardening = readFileSync('supabase/migrations/20261227234438_hide_suspended_and_expired_business_owners.sql', 'utf8');
 
 test('public Business visibility requires active, verified, subscribed and non-suspended owners', () => {
-  const helper = migration.slice(
-    migration.indexOf('create or replace function private.business_is_publicly_verified'),
-    migration.indexOf('revoke all on function private.business_is_publicly_verified')
+  const helper = visibilityHardening.slice(
+    visibilityHardening.indexOf('create or replace function private.business_is_publicly_verified'),
+    visibilityHardening.indexOf('revoke all on function private.business_is_publicly_verified')
   );
   assert.match(helper, /b\.account_status = 'active'/);
   assert.match(helper, /b\.verification_status = 'verified'/);
