@@ -17,13 +17,15 @@ const sw = read('sw.js');
 test('Stories appear above Messages and the Vercel preview is routed to isolated staging', () => {
   assert.ok(/const CACHE = ["']malachite-static-v\d+["'];/.test(sw));
   assert.ok(sw.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2'));
-  assert.ok(sw.includes('malachite-stories.js?v=20261223-story-composer-v6'));
+  const storyJsAsset = html.match(/malachite-stories\.js\?v=[^"' ]+/)?.[0];
+  assert.ok(storyJsAsset, 'the HTML shell must declare a versioned Stories module');
+  assert.ok(sw.includes(storyJsAsset), 'the service worker must precache the exact Stories module version from the HTML shell');
   assert.ok(app.includes('<div id="malStoriesMount"><section class="mal-stories"'));
   assert.ok(app.includes("if(me&&tab==='chat'&&!open&&window.malStoriesMount)window.malStoriesMount();"));
   assert.ok(app.includes("window.location.hostname.startsWith('malachite-call-preview-')"));
   assert.ok(app.includes("https://sbawknyxcjslvhknomkd.supabase.co"));
   assert.ok(html.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2'));
-  assert.ok(html.includes('malachite-stories.js?v=20261223-story-composer-v6'));
+  assert.ok(html.includes(storyJsAsset));
   assert.ok(js.includes("document.getElementById('malStoriesMount')"));
 });
 
