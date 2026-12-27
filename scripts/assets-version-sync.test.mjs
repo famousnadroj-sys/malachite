@@ -61,12 +61,12 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 });
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261227-owner-preview-admin-claim-v5';
+  const appCoreKey = './app-core.js?v=20261227-staging-safety-hardening-v5';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261227-owner-preview-admin-claim-v5'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261227-staging-safety-hardening-v5'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261227-owner-preview-admin-claim-v5'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261227-staging-safety-hardening-v5'), 'artifact smoke missing current app-core URL');
   for (const file of [
     './malachite-user-experience.js?v=20261227-unified-notification-activation-v6',
     './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
