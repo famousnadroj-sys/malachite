@@ -1,4 +1,4 @@
-// PWA release cache generation 473 includes the refreshed app-core runtime v6.
+// PWA release cache generation 473 includes app-core v6 and the call-push retry guard.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
