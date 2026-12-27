@@ -1187,8 +1187,8 @@ if (!memberExperience.includes('button.parentNode !== header') ||
   throw new Error('Settings icon must be restored in the live header and navigation SVGs must remain visible with a clear active state.');
 }
 
-if (!html.includes('malachite-user-experience.js?v=20261223-approved-offers-v4') ||
-    !sw.includes('./malachite-user-experience.js?v=20261223-approved-offers-v4') ||
+if (!html.includes('malachite-user-experience.js?v=20261228-story-push-deep-link-v5') ||
+    !sw.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v5') ||
     !sw.includes('malachite-static-v319')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
@@ -1213,8 +1213,8 @@ if (callsSource.includes('class="mal-call-entry"') || !callsSource.includes('win
   throw new Error('Call controls must not duplicate a large Match panel and must remain connected to the secure call provider.');
 }
 
-if (!html.includes('./malachite-user-experience.js?v=20261223-approved-offers-v4') ||
-    !sw.includes('./malachite-user-experience.js?v=20261223-approved-offers-v4')) {
+if (!html.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v5') ||
+    !sw.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v5')) {
   throw new Error('The mobile header layout fix must be loaded and cached under its current asset version.');
 }
 if (!memberExperience.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
@@ -1348,7 +1348,7 @@ if (!currentCacheMatch || Number(currentCacheMatch[1]) < 359 ||
     !/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker)) {
   throw new Error('Service worker must declare an advanced static cache version for this release.');
 }
-if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || !updateServiceWorker.includes('malachite-stories.js?v=20261223-story-composer-v6')) {
+if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || !updateServiceWorker.includes('malachite-stories.js?v=20261228-story-push-deep-link-v7')) {
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8');
