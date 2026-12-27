@@ -1825,3 +1825,14 @@ if (!html.includes(profileOnboardingAsset) ||
     !serviceWorker.includes('malachite-static-v448')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
+
+
+// Renewal reminders must remain scheduled in staging; production already owns the same named job.
+const entitlementExpiryCronMigration = fs.readFileSync('supabase/migrations/20261227222556_align_entitlement_expiry_notifications_cron.sql', 'utf8').toLowerCase();
+if (!entitlementExpiryCronMigration.includes("if not exists") ||
+    !entitlementExpiryCronMigration.includes("malachite-entitlement-expiry-notifications") ||
+    !entitlementExpiryCronMigration.includes("cron.schedule") ||
+    !entitlementExpiryCronMigration.includes("'*/5 * * * *'") ||
+    !entitlementExpiryCronMigration.includes("select private.process_expired_entitlements()")) {
+  throw new Error('Entitlement expiry notifications must be scheduled idempotently for renewal visibility.');
+}
