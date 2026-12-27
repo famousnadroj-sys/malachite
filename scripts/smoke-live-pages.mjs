@@ -34,6 +34,13 @@ if (isPullRequest) {
     throw new Error("PR candidate premium profile viewer must recover expired signed photo URLs and use a versioned asset URL.");
   }
   const app = readFileSync("app-core.js", "utf8");
+  const locationCatalog = readFileSync("malachite-locations.js", "utf8");
+  const locationAsset = "./malachite-locations.js?v=20261228-drc-location-catalog-v1";
+  if (!html.includes(locationAsset) || !worker.includes(locationAsset) ||
+      !app.includes("malCollectLocation('su')") || !app.includes("Q.province_id") ||
+      !app.includes("location_area_id") || !locationCatalog.includes("CD83-CITY-LUMUMBAVILLE")) {
+    throw new Error("PR candidate must load the national province/area catalog and use it in signup, profile and discovery.");
+  }
   if (!app.includes("var coverRecovery=avatarCover?") || !app.includes("malRefreshAvatar(this,this.dataset.profileId)") || !app.includes("malRefreshProfilePhoto(this,this.dataset.profileId,0)")) {
     throw new Error("PR candidate Découvrir cards must recover expired avatar and profile-photo URLs.");
   }
@@ -62,7 +69,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261228-profile-prompt-onboarding-v12") ||
+  if (!html.includes("./app-core.js?v=20261228-drc-national-location-v13") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -148,7 +155,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261228-profile-prompt-onboarding-v12";
+const appCoreAsset = "app-core.js?v=20261228-drc-national-location-v13";
 const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
 const financeAsset = "malachite-founder-finance.js?v=20261222-push-prompt-v2";
 const html = await get("", "./" + appCoreAsset, true);
@@ -225,7 +232,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261228-profile-prompt-onboarding-v12")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261228-drc-national-location-v13")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
