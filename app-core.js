@@ -769,7 +769,7 @@ async function auth(){
    if(!Number.isInteger(age)||age<18||age>100)return showFieldError('suAge','Malachite est réservé aux personnes de 18 ans et plus.');
    if(!d.consent)return showFieldError('malConsent','Tu dois accepter les conditions pour créer ton compte.');
    pendingSignupEmail=d.email;pendingProfileFile=pendingSignupPhoto;pendingProfilePreview=pendingSignupPreview;
-   var metadata={prenom:d.prenom,username:d.username,nom_complet:d.prenom,telephone:d.telephone||'',age:age,profession:d.profession||'',genre:d.genre||'H',commune:d.commune||'Lubumbashi',quartier:'',bio:d.bio||'',prompts:d.prompts||[],profile_visibility:'public',relation_pref:d.relation||'Amour',malachite_consent:true,referrer_id:malReferralId||null};
+   var metadata={prenom:d.prenom,username:d.username,nom_complet:d.prenom,telephone:d.telephone||'',age:age,profession:d.profession||'',genre:d.genre||'H',province_id:d.province_id||null,location_area_id:d.location_area_id||null,ville:d.ville||'',commune:d.commune||'',quartier:d.quartier||'',bio:d.bio||'',prompts:d.prompts||[],profile_visibility:'public',relation_pref:d.relation||'Amour',malachite_consent:true,referrer_id:malReferralId||null};
    var r=await malBoundedRequest(sb.auth.signUp({email:d.email,password:d.password,options:{data:metadata}}),15000,'Création du compte');
    if(r.error)throw r.error;
    if(!r.data.session){
