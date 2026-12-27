@@ -192,13 +192,13 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261227-six-tab-icon-polish-v4', './calls.js?v=20261225-offer-name-labels-v1']) {
+for (const asset of ['./app-core.js?v=20261227-six-tab-icon-polish-v4', './calls.js?v=20261227-unified-notification-activation-v2']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
 if (!html.includes('href="./app-core.js?v=20261227-six-tab-icon-polish-v4" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261225-offer-name-labels-v1" fetchpriority="low"')) {
+    !html.includes('href="./calls.js?v=20261227-unified-notification-activation-v2" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const updateAppCore = fs.readFileSync('app-core.js', 'utf8');
@@ -679,7 +679,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261225-offer-name-labels-v1"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261227-unified-notification-activation-v2"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes('malNativeAudio(') ||
     calls.includes('malPrepareNativeCallAudio(') ||
     calls.includes('setAudioInputDevice(') ||
@@ -1191,9 +1191,9 @@ if (!memberExperience.includes('button.parentNode !== header') ||
   throw new Error('Settings icon must be restored in the live header and navigation SVGs must remain visible with a clear active state.');
 }
 
-if (!html.includes('malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
-    !sw.includes('./malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
-    !sw.includes('malachite-static-v469')) {
+if (!html.includes('malachite-user-experience.js?v=20261227-unified-notification-activation-v6') ||
+    !sw.includes('./malachite-user-experience.js?v=20261227-unified-notification-activation-v6') ||
+    !sw.includes('malachite-static-v470')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1217,8 +1217,8 @@ if (callsSource.includes('class="mal-call-entry"') || !callsSource.includes('win
   throw new Error('Call controls must not duplicate a large Match panel and must remain connected to the secure call provider.');
 }
 
-if (!html.includes('./malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
-    !sw.includes('./malachite-user-experience.js?v=20261227-notification-feedback-v5')) {
+if (!html.includes('./malachite-user-experience.js?v=20261227-unified-notification-activation-v6') ||
+    !sw.includes('./malachite-user-experience.js?v=20261227-unified-notification-activation-v6')) {
   throw new Error('The mobile header layout fix must be loaded and cached under its current asset version.');
 }
 if (!memberExperience.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
@@ -1825,7 +1825,7 @@ const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_ma
 const businessGrantHardening = fs.readFileSync('supabase/migrations/20261226223500_mal_business_catalog_privilege_hardening.sql', 'utf8');
 if (!html.includes('malachite-business.js?v=20261227-business-icon-polish-v34') ||
     !html.includes('malachite-business.css?v=20261227-business-bottom-tabs-v31') ||
-    !workerSourceForAssets.includes('malachite-static-v469') ||
+    !workerSourceForAssets.includes('malachite-static-v470') ||
     !workerSourceForAssets.includes('malachite-business.js?v=20261227-business-icon-polish-v34') ||
     !coreSource.includes('business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace')) {
   throw new Error('Business onboarding and workspace assets must be versioned, cached and reachable from the authenticated app.');
@@ -1938,13 +1938,13 @@ if (!pushExperienceSource.includes("else if (typeof toast === 'function') toast(
     !notificationActivationSource.includes("if(prompt)prompt.remove();")) {
   throw new Error('Push activation failures must remain visible and a delayed response must not dismiss a different account’s notification prompt.');
 }
-if (!html.includes('malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
-    !workerSourceForAssets.includes('malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
-    !workerSourceForAssets.includes('malachite-static-v469')) {
+if (!html.includes('malachite-user-experience.js?v=20261227-unified-notification-activation-v6') ||
+    !workerSourceForAssets.includes('malachite-user-experience.js?v=20261227-unified-notification-activation-v6') ||
+    !workerSourceForAssets.includes('malachite-static-v470')) {
   throw new Error('The notification activation UX must be versioned and refreshed through the PWA cache.');
 }
 
-const installPushAssets = ['./malachite-message-push.js?v=20261221-message-push-v2','./malachite-user-experience.js?v=20261227-notification-feedback-v5','./admin-push.js?v=20261227-project-vapid-v2'];
+const installPushAssets = ['./malachite-message-push.js?v=20261221-message-push-v2','./malachite-user-experience.js?v=20261227-unified-notification-activation-v6','./admin-push.js?v=20261227-project-vapid-v2'];
 for (const asset of installPushAssets) {
   const appCount = visualAppShell.split(asset).length - 1;
   const installCount = visualInstallShell.split(asset).length - 1;
