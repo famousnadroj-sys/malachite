@@ -224,3 +224,13 @@ test('Découvrir profile cards use a compact responsive editorial layout without
   assert.ok(html.includes(asset));
   assert.ok(worker.includes(asset));
 });
+
+
+test('Story reaction notifications deep-link from Push and inbox to the exact active Story', () => {
+  const stories = read('malachite-stories.js');
+  const experience = read('malachite-user-experience.js');
+  assert.ok(stories.includes('window.malStoriesOpenStoryById=async function(storyId)'), 'Story module must expose a guarded viewer opener');
+  assert.ok(stories.includes("url.searchParams.get('open_story')"), 'Story module must consume the Push deep-link after authentication');
+  assert.ok(experience.includes("row.action_type === 'story' && row.action_id"), 'notification inbox must open the linked Story');
+  assert.ok(worker.includes('action_type: data.action_type || null') && worker.includes('action_id: data.action_id || null'), 'service worker must preserve Story action data');
+});
