@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const callPush = readFileSync("supabase/functions/malachite-call-push/index.ts", "utf8");
 const callsClient = readFileSync("calls.js", "utf8");
+const dispatchMigration = readFileSync("supabase/migrations/20261227280000_rate_limit_call_push_dispatch.sql", "utf8");
 
 test("incoming call push can only be sent by the owner of a pending, unexpired call session", () => {
   assert.match(callPush, /body\.action !== "notify"/);
@@ -26,4 +27,12 @@ test("call push uses the active project's VAPID keys and validates endpoints", (
   assert.match(callPush, /isAllowedWebPushEndpoint/);
   assert.match(callPush, /status === 404 \|\| status === 410/);
   assert.match(callPush, /isStagingPreviewOrigin/);
+});
+
+test("incoming call push is rate-limited and marked sent to prevent duplicate rings", () => {
+  assert.match(dispatchMigration, /push_attempts < 3/);
+  assert.match(dispatchMigration, /interval '30 seconds'/);
+  assert.match(callPush, /claim_call_push_dispatch/);
+  assert.match(callPush, /push_sent_at/);
+  assert.match(callPush, /already_sent_or_rate_limited/);
 });
