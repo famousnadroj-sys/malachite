@@ -11,7 +11,8 @@
 // v393: refresh the refined Match experience on installed clients.
 // v448: version the optional signup conversation prompt and profile-completion update.
 // v449: route member system and renewal Push notifications with the right actions and preferences.
-const CACHE = "malachite-static-v449";
+// v450: preserve Story notification action data for direct viewer deep-links.
+const CACHE = "malachite-static-v450";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261225-offer-name-labels-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-message-push.js?v=20261221-message-push-v1", "./malachite-user-experience.js?v=20261223-approved-offers-v4", "./app-core.js?v=20261228-profile-prompt-onboarding-v12", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-refinement.css?v=20261226-discover-gallery-v32", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-product-refinement-v24.css?v=20261225-airtel-quality-v24", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-avatar-ui.js?v=20261223-approved-offers-v2", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "./malachite-business.js?v=20261226-founder-demo-v29", "./malachite-business.css?v=20261226-business-six-tabs-v8", "./malachite-visual-refinement-v26.css?v=20261225-complete-visual-v26", "./malachite-sitewide-visual-system-v27.css?v=20261226-sitewide-v27"];
 async function notifyUpdateProgress(percent,label){
@@ -253,7 +254,7 @@ self.addEventListener("push", (event) => {
       renotify: true,
       silent: (isMessage || isNotification) ? data.silent === true : false,
       requireInteraction: isCall,
-      data: { url: data.url || "./", payment_id: data.payment_id || null, notification_id: data.notification_id || null, notification_kind: data.notification_kind || null, type: data.type || "general", call_session_id: data.call_session_id || null, sender_id: data.sender_id || null, message_id: data.message_id || null },
+      data: { url: data.url || "./", payment_id: data.payment_id || null, notification_id: data.notification_id || null, notification_kind: data.notification_kind || null, action_type: data.action_type || null, action_id: data.action_id || null, type: data.type || "general", call_session_id: data.call_session_id || null, sender_id: data.sender_id || null, message_id: data.message_id || null },
       actions: isCall
         ? [{ action: "answer", title: "Répondre" }, { action: "reject", title: "Refuser" }]
         : isMessage
