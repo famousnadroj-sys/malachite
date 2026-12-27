@@ -2458,7 +2458,7 @@ function malToggleMoreMenu(){
  malMoreMenuOpen=true;
  var routes=[['search','Recherche','Affiner les profils'],['calls','Appels','Appels audio et vidéo'],['rdv','Rendez-vous','Organiser une rencontre']];
  if(window.malBusinessAccount||tab==='business')routes.push(['business','Espace professionnel','Gérer ton activité']);
- if(malAdminAuthorized||malHasAdminHint(me&&me.id))routes.push(['adm','Administration','Gestion générale de Malachite']);
+ if(tab!=='business'&&(malAdminAuthorized||malHasAdminHint(me&&me.id)))routes.push(['adm','Administration générale','Gestion des comptes et de Malachite']);
  var menu=document.createElement('div');menu.id='malMoreMenu';menu.className='mal-more-menu';menu.setAttribute('role','menu');menu.setAttribute('aria-label','Autres rubriques');
  menu.innerHTML='<div class="mal-more-menu-heading"><b>Autres espaces</b><span>Choisis où continuer</span></div>'+routes.map(function(item){return '<button type="button" role="menuitem" data-mal-route="'+item[0]+'" '+(tab===item[0]?'aria-current="page"':'')+'><span class="mal-more-menu-icon">'+ico(item[0]==='adm'?'adm':item[0]==='search'?'search':item[0]==='calls'?'calls':item[0]==='rdv'?'rdv':'business')+'</span><span><b>'+item[1]+'</b><small>'+item[2]+'</small></span><span class="mal-more-menu-arrow">›</span></button>'}).join('');
  nav.appendChild(menu);
