@@ -1193,7 +1193,7 @@ if (!memberExperience.includes('button.parentNode !== header') ||
 
 if (!html.includes('malachite-user-experience.js?v=20261227-unified-notification-activation-v6') ||
     !sw.includes('./malachite-user-experience.js?v=20261227-unified-notification-activation-v6') ||
-    !sw.includes('malachite-static-v470')) {
+    !sw.includes('malachite-static-v471')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
@@ -1823,10 +1823,10 @@ const businessClient = fs.readFileSync('malachite-business.js', 'utf8');
 const businessCss = fs.readFileSync('malachite-business.css', 'utf8');
 const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_mal_business_staging_trial_account.sql', 'utf8');
 const businessGrantHardening = fs.readFileSync('supabase/migrations/20261226223500_mal_business_catalog_privilege_hardening.sql', 'utf8');
-if (!html.includes('malachite-business.js?v=20261227-business-icon-polish-v34') ||
-    !html.includes('malachite-business.css?v=20261227-business-bottom-tabs-v31') ||
-    !workerSourceForAssets.includes('malachite-static-v470') ||
-    !workerSourceForAssets.includes('malachite-business.js?v=20261227-business-icon-polish-v34') ||
+if (!html.includes('malachite-business.js?v=20261227-business-verification-status-v35') ||
+    !html.includes('malachite-business.css?v=20261227-business-verification-status-v32') ||
+    !workerSourceForAssets.includes('malachite-static-v471') ||
+    !workerSourceForAssets.includes('malachite-business.js?v=20261227-business-verification-status-v35') ||
     !coreSource.includes('business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace')) {
   throw new Error('Business onboarding and workspace assets must be versioned, cached and reachable from the authenticated app.');
 }
@@ -1940,7 +1940,7 @@ if (!pushExperienceSource.includes("else if (typeof toast === 'function') toast(
 }
 if (!html.includes('malachite-user-experience.js?v=20261227-unified-notification-activation-v6') ||
     !workerSourceForAssets.includes('malachite-user-experience.js?v=20261227-unified-notification-activation-v6') ||
-    !workerSourceForAssets.includes('malachite-static-v470')) {
+    !workerSourceForAssets.includes('malachite-static-v471')) {
   throw new Error('The notification activation UX must be versioned and refreshed through the PWA cache.');
 }
 
