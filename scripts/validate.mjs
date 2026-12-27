@@ -1852,3 +1852,20 @@ for (const required of [
     throw new Error('Premium entitlement inheritance or expiry notifications are missing: ' + required);
   }
 }
+
+
+// Remind active members before entitlement expiry; avoid separate reminders for Premium-included benefits.
+const renewalReminderMigration = fs.readFileSync('supabase/migrations/20261227223752_entitlement_renewal_reminders.sql', 'utf8').toLowerCase();
+for (const required of [
+  "entitlement_renewal_reminder",
+  "p.entitlement_expires_at <= pg_catalog.now() + interval '3 days'",
+  "private.entitlement_is_active(p.user_id,p.offre)",
+  "p.offre = 'premium' or not private.entitlement_is_active(p.user_id,'premium')",
+  "malachite-entitlement-renewal-reminders",
+  "cron.schedule",
+  "revoke all on function private.process_entitlement_renewal_reminders() from public, anon, authenticated"
+]) {
+  if (!renewalReminderMigration.includes(required)) {
+    throw new Error('Automated pre-expiry renewal reminder is incomplete or not safely scoped: ' + required);
+  }
+}
