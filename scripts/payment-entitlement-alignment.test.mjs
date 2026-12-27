@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync("supabase/migrations/20261227270000_align_boost_premium_entitlements.sql", "utf8");
+const migration = readFileSync("supabase/migrations/20261227201107_align_boost_premium_entitlements.sql", "utf8");
 
 test("Boost lasts 30 days and Premium prevents separate Boost or call charges", () => {
   assert.match(migration, /interval '30 days'/);
