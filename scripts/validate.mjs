@@ -1930,3 +1930,15 @@ if (!pushFoundationMigration.includes("where name = 'malachite_push_project_url'
     pushRoutingMigration.includes('sbawknyxcjslvhknomkd.supabase.co')) {
   throw new Error('Message push database triggers must route through each environment’s own Vault project URL, never a hardcoded staging endpoint.');
 }
+
+const pushExperienceSource = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (!pushExperienceSource.includes("else if (typeof toast === 'function') toast('Activation des notifications impossible', message)") ||
+    !notificationActivationSource.includes("if(me&&me.id===uid){\n   try{localStorage.setItem('mal-notif-prompt-dismissed:'+uid,'1')}") ||
+    !notificationActivationSource.includes("if(prompt)prompt.remove();")) {
+  throw new Error('Push activation failures must remain visible and a delayed response must not dismiss a different account’s notification prompt.');
+}
+if (!html.includes('malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
+    !workerSourceForAssets.includes('malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
+    !workerSourceForAssets.includes('malachite-static-v463')) {
+  throw new Error('The notification activation UX must be versioned and refreshed through the PWA cache.');
+}
