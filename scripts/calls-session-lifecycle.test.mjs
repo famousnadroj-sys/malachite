@@ -111,3 +111,18 @@ test('call-center refreshes queued during an old account request are retried for
   assert.match(source, /if\(callCenterBusy\)\{callCenterQueued=true;return\}/);
   assert.match(source, /finally\{callCenterBusy=false;if\(callCenterQueued&&me&&tab==='calls'\)\{callCenterQueued=false;window\.setTimeout\(loadCallCenter,0\)\}\}/);
 });
+
+
+test('call lifecycle migration keeps server-owned expiry and idempotent status transitions', () => {
+  const migration = readFileSync('supabase/migrations/20261227214440_align_call_session_lifecycle_with_production.sql', 'utf8');
+  const start = migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION public.start_call_session'), migration.indexOf('CREATE OR REPLACE FUNCTION public.update_my_call_session_status'));
+  const update = migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION public.update_my_call_session_status'));
+  assert.match(start, /v_server_expires_at := clock_timestamp\(\) \+ interval '90 seconds'/);
+  assert.match(start, /values\(p_id,v_uid,p_callee_id,p_room,p_mode,'pending',v_server_expires_at\)/);
+  assert.doesNotMatch(start, /coalesce\(p_expires_at/);
+  assert.match(update, /v_session\.status in \('rejected','ended','expired'\) then return v_session/);
+  assert.match(update, /if v_session\.status='accepted' then return v_session/);
+  assert.match(update, /v_session\.expires_at<=clock_timestamp\(\)/);
+  assert.match(migration, /revoke all on function public\.start_call_session\(uuid,uuid,text,text,timestamptz\) from public, anon/);
+  assert.match(migration, /revoke all on function public\.update_my_call_session_status\(uuid,text\) from public, anon/);
+});
