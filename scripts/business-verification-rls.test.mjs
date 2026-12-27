@@ -44,7 +44,7 @@ test('pending owners retain private workspace access while public storage reads 
 });
 
 
-const triggerPermissions = readFileSync('supabase/migrations/20261227230000_revoke_client_execute_on_private_trigger_functions.sql', 'utf8');
+const triggerPermissions = readFileSync('supabase/migrations/20261227215706_revoke_client_execute_on_private_trigger_functions.sql', 'utf8');
 
 test('private trigger functions are not directly executable by API client roles', () => {
   for (const fn of [
