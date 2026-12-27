@@ -83,3 +83,15 @@ test('navigation fits narrow mobile screens and each main tab has a short guide'
     assert.ok(app.includes(key+':['), 'missing section guide: '+key);
   }
 });
+
+test('chat detail actions use a consistent outline icon set', () => {
+  const start = app.indexOf('<section class="mal-chat-details">');
+  const end = app.indexOf('</section>', start);
+  const menu = start >= 0 && end > start ? app.slice(start, end) : '';
+  assert.ok(menu.includes('<svg viewBox="0 0 24 24"'));
+  assert.ok(menu.includes('Voir le profil'));
+  assert.ok(menu.includes('Fond de discussion'));
+  assert.ok(menu.includes('Bloquer / débloquer'));
+  assert.ok(menu.includes('Activer les alertes d’appel'));
+  assert.ok(!/[👤🎨🚫🔔]/u.test(menu), 'chat details should not mix emoji and outline icons');
+});
