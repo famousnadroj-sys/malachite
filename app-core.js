@@ -1852,13 +1852,16 @@ function malActivateNavigation(event){
  if(button.disabled||malStartupPending||!me)return;
  var key=button.getAttribute('data-k');if(!key)return;
  event.preventDefault();event.stopPropagation();
- goTab(key);
+ if(key==='more'){malToggleMoreMenu();return}
+ malCloseMoreMenu();goTab(key);
 }
 function malBindStableNavigation(){
  // Window capture survives nav replacement and catches SVG/text taps on Android WebView.
  if(!window.__malStableNavigationBound){
   window.__malStableNavigationBound=true;
   window.addEventListener('click',malActivateNavigation,true);
+  window.addEventListener('click',malHandleMoreMenuClick,true);
+  window.addEventListener('keydown',function(event){if(event.key==='Escape')malCloseMoreMenu()});
  }
  // Keep a second, local route on the live nav as a fallback if a host/WebView
  // drops the window-level click while restoring a page after service-worker reload.
@@ -2447,23 +2450,35 @@ var MAL_FAST_HOME_VERSION='20261211-nav-stability-v3',malFastHomeSnapshot=null,m
 function malReadFastHome(){try{var raw=sessionStorage.getItem('malachite:fast-home:v2');if(!raw)return null;var snap=JSON.parse(raw);if(!snap||snap.version!==MAL_FAST_HOME_VERSION||!snap.uid||!snap.html||snap.html.length>350000||Date.now()-snap.at>43200000)return null;return snap}catch(e){return null}}
 function malSaveFastHome(html){if(!me||tab!=='home'||!html||html.length>350000)return;try{var snap={version:MAL_FAST_HOME_VERSION,uid:me.id,at:Date.now(),html:html};sessionStorage.setItem('malachite:fast-home:v2',JSON.stringify(snap));malFastHomeSnapshot=snap}catch(e){}}
 function malStartupNav(){return ''}
+var malMoreMenuOpen=false;
+function malCloseMoreMenu(){if(!malMoreMenuOpen)return;malMoreMenuOpen=false;var menu=$('malMoreMenu');if(menu)menu.remove();var more=$('nav')&&$('nav').querySelector('[data-k="more"]');if(more)more.setAttribute('aria-expanded','false')}
+function malToggleMoreMenu(){
+ var nav=$('nav');if(!nav)return;
+ if(malMoreMenuOpen){malCloseMoreMenu();return}
+ malMoreMenuOpen=true;
+ var routes=[['search','Recherche','Affiner les profils'],['calls','Appels','Appels audio et vidéo'],['rdv','Rendez-vous','Organiser une rencontre']];
+ if(window.malBusinessAccount||tab==='business')routes.push(['business','Espace professionnel','Gérer ton activité']);
+ if(malAdminAuthorized||malHasAdminHint(me&&me.id))routes.push(['adm','Administration','Gestion générale de Malachite']);
+ var menu=document.createElement('div');menu.id='malMoreMenu';menu.className='mal-more-menu';menu.setAttribute('role','menu');menu.setAttribute('aria-label','Autres rubriques');
+ menu.innerHTML='<div class="mal-more-menu-heading"><b>Autres espaces</b><span>Choisis où continuer</span></div>'+routes.map(function(item){return '<button type="button" role="menuitem" data-mal-route="'+item[0]+'" '+(tab===item[0]?'aria-current="page"':'')+'><span class="mal-more-menu-icon">'+ico(item[0]==='adm'?'adm':item[0]==='search'?'search':item[0]==='calls'?'calls':item[0]==='rdv'?'rdv':'business')+'</span><span><b>'+item[1]+'</b><small>'+item[2]+'</small></span><span class="mal-more-menu-arrow">›</span></button>'}).join('');
+ nav.appendChild(menu);
+ var more=nav.querySelector('[data-k="more"]');if(more)more.setAttribute('aria-expanded','true');
+}
+function malHandleMoreMenuClick(event){
+ var route=event.target&&event.target.closest?event.target.closest('#malMoreMenu button[data-mal-route]'):null;
+ if(route){event.preventDefault();event.stopPropagation();var key=route.getAttribute('data-mal-route');malCloseMoreMenu();goTab(key);return}
+ if(malMoreMenuOpen&&! (event.target&&event.target.closest&&event.target.closest('#malMoreMenu')) && !(event.target&&event.target.closest&&event.target.closest('#nav [data-k="more"]')))malCloseMoreMenu();
+}
 function malRenderNavigation(){
  var nav=$('nav');if(!nav)return;
  nav.setAttribute('aria-label','Navigation principale');
- if(malStartupPending||!me){if(nav.querySelectorAll('button[data-k]').length)nav.innerHTML='';return}
- var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['offres','Offres'],['me','Moi']];
- var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id));
- if(malAdminAuthorized||malAdminPending)items.push(['adm','Administration']);
- // Keep the same button nodes between page renders. Replacing the whole nav on
- // every data refresh caused mobile tap/focus jitter even with delegated clicks.
- var existing=Array.from(nav.querySelectorAll('button[data-k]'));
- var same=existing.length===items.length&&items.every(function(item,index){
-  var button=existing[index],pending=item[0]==='adm'&&!malAdminAuthorized;
-  return button&&button.getAttribute('data-k')===item[0]&&button.disabled===pending;
- });
+ if(malStartupPending||!me){if(nav.querySelectorAll('button[data-k]').length)nav.innerHTML='';malCloseMoreMenu();return}
+ var items=[['home','Découvrir'],['match','Match'],['chat','Messages'],['offres','Offres'],['me','Mon espace'],['more','Plus']];
+ var same=Array.from(nav.querySelectorAll('button[data-k]')).length===items.length&&items.every(function(item,index){var button=nav.querySelectorAll('button[data-k]')[index];return button&&button.getAttribute('data-k')===item[0]});
  if(!same){
-  nav.innerHTML=items.map(function(x){var pending=x[0]==='adm'&&!malAdminAuthorized,active=tab===x[0];return '<button type="button" data-k="'+x[0]+'" class="'+(active?'on':'')+'" '+(pending?'disabled aria-disabled="true" title="Vérification des droits en cours" ':'')+'aria-current="'+(active?'page':'false')+'" aria-pressed="'+(active?'true':'false')+'"><span aria-hidden="true">'+ico(x[0]==='payment'?'offres':x[0])+bdg(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('');
+  nav.innerHTML=items.map(function(x){var active=x[0]==='more'?['search','calls','rdv','adm','business'].indexOf(tab)>=0:tab===x[0];var icon=x[0]==='more'?'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>':ico(x[0]);return '<button type="button" data-k="'+x[0]+'" class="'+(active?'on':'')+'" aria-current="'+(active?'page':'false')+'" aria-pressed="'+(active?'true':'false')+'" '+(x[0]==='more'?'aria-haspopup="menu" aria-expanded="false"':'')+'><span aria-hidden="true">'+icon+bdg(x[0])+'</span><small>'+x[1]+'</small></button>'}).join('');
  }
+ if(malMoreMenuOpen)malToggleMoreMenu();
  malBindStableNavigation();
  malSyncNavigationState();
 }
