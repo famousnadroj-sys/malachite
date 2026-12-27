@@ -22,6 +22,7 @@ function setup() {
   const window = { __malStableNavigationBound: false, addEventListener(type, handler, capture) { handlers[type] = { handler, capture }; } };
   const context = {
     document, window, me: { id: 'member' }, malStartupPending: false,
+    malMoreMenuOpen: false, malHandleMoreMenuClick() {}, malCloseMoreMenu() {},
     go: (key) => calls.push(key), $: () => nav,
     Date: { now: () => 1000 }
   };
