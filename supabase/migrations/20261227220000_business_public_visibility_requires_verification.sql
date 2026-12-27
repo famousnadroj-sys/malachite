@@ -15,6 +15,7 @@ as $function$
       and b.verification_status = 'verified'
       and b.subscription_status = 'active'
       and b.subscription_ends_at > pg_catalog.now()
+      and not private.is_suspended(b.owner_id)
   );
 $function$;
 revoke all on function private.business_is_publicly_verified(uuid) from public, anon, authenticated;
