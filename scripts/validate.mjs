@@ -1386,6 +1386,21 @@ for (const selector of ['body:not(.mal-chat-mode)>header',' #malUserMenuTrigger'
 const appShellStart = serviceWorker.indexOf('const APP_SHELL = [');
 const appShellEnd = serviceWorker.indexOf('];', appShellStart);
 const appShellSource = appShellStart >= 0 && appShellEnd > appShellStart ? serviceWorker.slice(appShellStart, appShellEnd) : '';
+
+const visualSystemAssets = [
+  './malachite-visual-refinement-v26.css?v=20261225-complete-visual-v26',
+  './malachite-sitewide-visual-system-v27.css?v=20261226-sitewide-v27'
+];
+const installShellStartForVisuals = serviceWorker.indexOf('const INSTALL_SHELL = [');
+const installShellEndForVisuals = serviceWorker.indexOf('];', installShellStartForVisuals);
+const installShellForVisuals = installShellStartForVisuals >= 0 && installShellEndForVisuals > installShellStartForVisuals
+  ? serviceWorker.slice(installShellStartForVisuals, installShellEndForVisuals)
+  : '';
+for (const asset of visualSystemAssets) {
+  if (!html.includes(asset) || !appShellSource.includes(asset) || !installShellForVisuals.includes(asset)) {
+    throw new Error('The complete visual stylesheet system must be included in the HTML, runtime cache and first-install PWA shell: ' + asset);
+  }
+}
 if (!appShellSource.includes('"./malachite-share.js"') ||
     !appShellSource.includes('"./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"')) {
   throw new Error('First-party share and founder finance entry scripts must be included in the versioned app shell cache.');
