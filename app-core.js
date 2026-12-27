@@ -1718,9 +1718,11 @@ async function askNotif(button){
   enabled=await window.malActivateMessagePushFromChat(null);
  }catch(error){alert(error&&error.message?error.message:'Activation des notifications impossible.')}
  finally{
-  if(me&&me.id===uid){try{localStorage.setItem('mal-notif-prompt-dismissed:'+uid,'1')}catch(e){}}
-  var prompt=button&&button.closest?button.closest('#malNotifActivationPrompt'):document.getElementById('malNotifActivationPrompt');
-  if(prompt)prompt.remove();
+  if(me&&me.id===uid){
+   try{localStorage.setItem('mal-notif-prompt-dismissed:'+uid,'1')}catch(e){}
+   var prompt=button&&button.closest?button.closest('#malNotifActivationPrompt'):document.getElementById('malNotifActivationPrompt');
+   if(prompt)prompt.remove();
+  }
  }
  draw(true);return enabled===true;
 }
