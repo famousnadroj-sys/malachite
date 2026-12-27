@@ -76,6 +76,7 @@
       return;
     }
     window.mode="business";window.tab="business";
+    if(typeof window.persistMalView==="function")window.persistMalView();
     var founder=false;
     try{
       var access=await window.sb.rpc("malachite_ai_manager_is_admin");
@@ -102,6 +103,7 @@
       if(!mbState.account)throw new Error(mbState.error||"Le compte a été créé mais son chargement a échoué. Actualisez la page.");
       await window.malBusinessRefresh();
       mbState.tab="discover";mbSignupOpen=false;window.tab="business";
+      if(typeof window.persistMalView==="function")window.persistMalView();
       if(window.draw)window.draw(true);
     }catch(error){
       if(feedback)feedback.textContent=error&&error.message?error.message:"La création du compte a échoué. Réessayez.";
