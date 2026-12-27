@@ -193,6 +193,15 @@ BEGIN
   IF v_count<>1 THEN
     RAISE EXCEPTION 'visible Story reaction must create one owner notification';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.user_notifications
+    WHERE user_id='10000000-0000-4000-8000-000000000001'
+      AND kind='story_reaction'
+      AND action_type='story'
+      AND action_id='20000000-0000-4000-8000-000000000001'
+  ) THEN
+    RAISE EXCEPTION 'Story reaction notification must deep-link to the exact Story';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM public.user_notifications
     WHERE kind='story_reaction'
