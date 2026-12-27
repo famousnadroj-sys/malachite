@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync('calls.js', 'utf8');
+const expiryMigration = readFileSync('supabase/migrations/20261227200000_call_session_expiry_server_authoritative.sql', 'utf8');
 
 test('push subscription registration is bound to the initiating account', () => {
   assert.match(source, /async function saveCallPushSubscription\(subscription,expectedUid\)/);
@@ -110,4 +111,18 @@ test('call-center refreshes queued during an old account request are retried for
   assert.match(source, /var callCenterBusy=false,callCenterQueued=false/);
   assert.match(source, /if\(callCenterBusy\)\{callCenterQueued=true;return\}/);
   assert.match(source, /finally\{callCenterBusy=false;if\(callCenterQueued&&me&&tab==='calls'\)\{callCenterQueued=false;window\.setTimeout\(loadCallCenter,0\)\}\}/);
+});
+
+test('outgoing call expiry is assigned by the database and the caller timer follows the returned timestamp', () => {
+  assert.match(source, /p_expires_at:null/);
+  assert.match(source, /if\(!created\|\|!created\.id\|\|!created\.expires_at\)/);
+  assert.match(source, /var pendingExpiryAt=Date\.parse\(created\.expires_at\)/);
+  assert.match(source, /expires_at:created\.expires_at/);
+  assert.match(source, /Math\.max\(1000,pendingExpiryAt-Date\.now\(\)\+500\)/);
+});
+
+test('database assigns a server-clock 90-second expiry when the caller sends null', () => {
+  assert.match(expiryMigration, /v_expires_at := coalesce\(p_expires_at, pg_catalog\.clock_timestamp\(\) \+ interval '90 seconds'\)/);
+  assert.match(expiryMigration, /values\s*\(p_id, v_uid, p_callee_id, p_room, p_mode, 'pending', v_expires_at\)/);
+  assert.match(expiryMigration, /v_expires_at > pg_catalog\.clock_timestamp\(\) \+ interval '90 seconds'/);
 });

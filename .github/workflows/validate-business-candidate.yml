@@ -1,0 +1,77 @@
+name: MALACHITE Business candidate validation
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/business-accounts-foundation
+    paths:
+      - '.github/workflows/validate-business-candidate.yml'
+      - 'scripts/validate.mjs'
+      - 'scripts/**/*.test.mjs'
+      - 'scripts/*.test.mjs'
+      - 'calls.js'
+      - '.github/workflows/deploy-business-test-preview.yml'
+      - 'scripts/navigation-direct-binding.test.mjs'
+      - 'index.html'
+      - 'app-core.js'
+      - 'malachite-business.js'
+      - 'malachite-business.css'
+      - 'sw.js'
+      - 'supabase/migrations/**'
+      - 'supabase/functions/**'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/validate-business-candidate.yml'
+      - 'scripts/validate.mjs'
+      - 'scripts/**/*.test.mjs'
+      - 'scripts/*.test.mjs'
+      - 'calls.js'
+      - '.github/workflows/deploy-business-test-preview.yml'
+      - 'scripts/navigation-direct-binding.test.mjs'
+      - 'index.html'
+      - 'app-core.js'
+      - 'malachite-business.js'
+      - 'malachite-business.css'
+      - 'sw.js'
+      - 'supabase/migrations/**'
+# 2026-12-27: validate staging push and six-tab refinements.
+# 2026-12-27: navigation test listener model v2.
+# 2026-12-27: align the Business icon and cache validation.
+permissions:
+  contents: read
+concurrency:
+  group: malachite-business-candidate-validation
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run repository validation
+        run: node scripts/validate.mjs
+      - name: Run regression tests
+        run: node --test scripts/*.test.mjs
+      - name: Check JavaScript syntax
+        run: |
+          node --check app-core.js
+          node --check malachite-business.js
+          node --check calls.js
+          node --check call-runtime.js
+          node --check sw.js
+          node --check malachite-stories.js
+          node --check malachite-user-experience.js
+          node --check malachite-message-push.js
+          node --check admin-push.js
+          node --check malachite-chat-ui.js
+          node --check malachite-avatar-ui.js
+          node --check malachite-performance.js

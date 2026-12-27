@@ -59,3 +59,18 @@ test('push timeout rejects stalled work and aborts when the operation supports A
   await assert.rejects(sandbox.runBounded(stalled, 5, 'Test push'), /Test push a expiré/);
   assert.equal(aborted, true);
 });
+
+test('admin push activation loads the VAPID key from the authenticated project and rotates mismatched subscriptions', () => {
+  assert.doesNotMatch(adminPush, /MAL_VAPID_PUBLIC_KEY/);
+  assert.match(adminPush, /action:"public-key"/);
+  assert.match(adminPush, /sameVapidKey\(subscription\.options\.applicationServerKey,publicKeyBytes\)/);
+  assert.match(adminPush, /subscription\.unsubscribe\(\)/);
+  assert.match(adminPush, /applicationServerKey:publicKeyBytes/);
+});
+
+test('admin call push activation also loads the project-scoped key and rotates mismatched subscriptions', () => {
+  assert.match(adminPush, /action:"public-key"/);
+  assert.match(adminPush, /malachite-call-push.*action:"public-key"/);
+  assert.match(adminPush, /sameVapidKey\(subscription\.options\.applicationServerKey,publicKeyBytes\)/);
+  assert.doesNotMatch(adminPush, /MAL_VAPID_PUBLIC_KEY/);
+});

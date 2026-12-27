@@ -2,15 +2,31 @@
 // v322: refresh the full-screen Story creator, inbox layout, and notification prompt assets.
 // v240: harden profile data rendering, bound optional personal requests, and prefer current network assets with cached offline fallback.
 // Persistent click-delegated navigation and quiet UI ship with the v201 shell.
-// Compatibility markers retained for repository validation: malachite-static-v408, malachite-static-v319, malachite-static-v318, malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
+// Compatibility markers retained for repository validation: malachite-static-v409, malachite-static-v319, malachite-static-v318, malachite-static-v88, malachite-static-v62, malachite-static-v121, malachite-static-v122, malachite-static-v124 and malachite-static-v124, malachite-static-v168.
 // v415: compact horizontal Discover ribbon, swipe guidance, visible brand and startup slogan.
 // v376: compact Discover cards, vertical commune-grouped feed and refreshed app-core.
 // v377: preserve the illustrated Discover strip in the compact vertical layout.
 // v379: rank the Discover feed and full-community search by commune, city, then other locations.
 // v393: refresh the refined Match experience on installed clients.
-const CACHE = "malachite-static-v429";
+// v457: install the real push-activation flow with a fresh cache and app-core asset.
+// v458: keep other open tabs on manual refresh after a service-worker activation.
+// v459: correct the six-tab layout and refine the navigation icon set.
+// v460: precache the two latest sitewide visual-system stylesheets for installed PWA clients.
+// v461: refresh the professional workspace icon set with consistent vector geometry.
+// v462: deduplicate the runtime visual CSS shell and include both stylesheets in first-install precache.
+// v463: report push activation failures and avoid dismissing another account's prompt.
+// v464: precache message, settings and admin push clients on first install.
+// v465: remove the obsolete duplicate message-push cache key.
+// v466: refresh administrator push client with project-scoped VAPID key retrieval.
+// v467: include the final admin/call subscription key rotation flow.
+// v468: remove the legacy eight/nine-column bottom navigation override.
+// v469: precache the same versioned admin push client on first install and update.
+// v470: activate message and incoming-call push together after one permission grant.
+// v471: show Business verification status and keep unverified storefronts private.
+// v472: refresh the final staging safety, navigation and notification refinements.
+const CACHE = "malachite-static-v474";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
-const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261225-offer-name-labels-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-message-push.js?v=20261221-message-push-v1", "./malachite-user-experience.js?v=20261223-approved-offers-v4", "./app-core.js?v=20261226-startup-branding-v8", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-refinement.css?v=20261226-discover-gallery-v32", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-product-refinement-v24.css?v=20261225-airtel-quality-v24", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-avatar-ui.js?v=20261223-approved-offers-v2", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "./malachite-monetization.js?v=20261226-monetization-v1"];
+const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261227-unified-notification-activation-v2", "./malachite-message-push.js?v=20261221-message-push-v2", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js?v=20261227-project-vapid-v2", "./malachite-user-experience.js?v=20261227-unified-notification-activation-v7", "./app-core.js?v=20261227-staging-safety-hardening-v6", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-refinement.css?v=20261227-six-tab-nav-v33", "./malachite-visual-refinement-v26.css", "./malachite-sitewide-visual-system-v27.css", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-product-refinement-v24.css?v=20261225-airtel-quality-v24", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-avatar-ui.js?v=20261223-approved-offers-v2", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "./malachite-monetization.js?v=20261226-monetization-v1", "./malachite-business.css?v=20261227-business-verification-status-v32", "./malachite-business.js?v=20261227-business-verification-status-v35"];
 async function notifyUpdateProgress(percent,label){
  try{
   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
@@ -24,7 +40,7 @@ async function notifyUpdateProgress(percent,label){
 // Includes the current chat photo/video presentation in the install-critical shell.
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261225-offer-name-labels-v1", "./i18n.js", "./app-core.js?v=20261226-startup-branding-v8", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-refinement.css?v=20261226-discover-gallery-v32", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-monetization.js?v=20261226-monetization-v1"];
+const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261227-unified-notification-activation-v2", "./admin-push.js?v=20261227-project-vapid-v2", "./malachite-user-experience.js?v=20261227-unified-notification-activation-v7", "./malachite-message-push.js?v=20261221-message-push-v2", "./i18n.js", "./app-core.js?v=20261227-staging-safety-hardening-v6", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-refinement.css?v=20261227-six-tab-nav-v33", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-visual-refinement-v26.css", "./malachite-sitewide-visual-system-v27.css", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-monetization.js?v=20261226-monetization-v1", "./malachite-business.css?v=20261227-business-verification-status-v32", "./malachite-business.js?v=20261227-business-verification-status-v35"];
 
 async function fetchRequiredAsset(path) {
   let lastError;

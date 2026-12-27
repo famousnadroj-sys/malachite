@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261225-offer-name-labels-v1";
+const callCacheKey = "20261227-unified-notification-activation-v2";
 const publicCallCacheKey = callCacheKey;
 
 // Production smoke checks also need the cache version from the checked-out release.
@@ -38,11 +38,11 @@ if (isPullRequest) {
     throw new Error("PR candidate Découvrir cards must recover expired avatar and profile-photo URLs.");
   }
   const ux = readFileSync("malachite-user-experience.js", "utf8");
-  if (!app.includes("var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['offres','Offres'],['me','Moi']]") || app.includes("['payment','Paiement']")) {
-    throw new Error("PR candidate must expose eight compact member tabs and remove the duplicate Payment tab.");
+  if (!app.includes("var items=[['home','Découvrir'],['match','Match'],['chat','Messages'],['offres','Offres'],['me','Mon espace'],['more','Plus']]") || app.includes("['payment','Paiement']")) {
+    throw new Error("PR candidate must expose five primary destinations and the Plus menu without a duplicate Payment tab.");
   }
-  if (!html.includes("malachite-fixed-bottom-navigation-v1") || !html.includes("overflow-x:hidden!important")) {
-    throw new Error("PR candidate must render all member tabs in one non-scrollable bottom navigation row.");
+  if (!html.includes('id="malachite-navigation-quiet-v3"') || !html.includes("grid-template-columns:repeat(6,minmax(0,1fr))") || !html.includes("overflow-x:hidden!important")) {
+    throw new Error("PR candidate must render six stable primary navigation destinations without horizontal scrolling.");
   }
   if (!ux.includes("mal-user-menu-icon svg") || !ux.includes("mal-call-icon") || !ux.includes("--mal-text-scale")) {
     throw new Error("PR candidate must use refined vector icons and apply display preferences throughout conversations.");
@@ -62,7 +62,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261226-startup-branding-v8") ||
+  if (!html.includes("./app-core.js?v=20261227-staging-safety-hardening-v6") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -73,7 +73,7 @@ if (isPullRequest) {
     throw new Error("Moi profile rendering must isolate optional sections and ignore malformed profile, blocked-member and feedback values.");
   }
   if (!app.includes('function malLoadDiscoveryExtras(uid)') || !app.includes('async function loadMyAvis()') || !app.includes("tab==='me')return") ||
-      !app.includes("var existing=Array.from(nav.querySelectorAll('button[data-k]'))") ||
+      !app.includes("var same=Array.from(nav.querySelectorAll('button[data-k]'))") ||
       !app.includes("if(!same){") ||
       !html.includes('id="malachite-navigation-quiet-v3"') ||
       !html.includes("nav#nav,nav#nav *{animation:none!important;transition:none!important;transform:none!important") ||
@@ -90,7 +90,7 @@ if (isPullRequest) {
       !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
     throw new Error("PR candidate navigation must use one persistent delegated listener and preserve restored-tab behavior.");
   }
-  if (!html.includes("malachite-user-experience.js?v=20261223-approved-offers-v4") ||
+  if (!html.includes("malachite-user-experience.js?v=20261227-unified-notification-activation-v7") ||
       !ux.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
       ux.includes("padding-right:112px!important") ||
       !html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
@@ -118,7 +118,7 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
   if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("ensureMediaUnmuted") || !calls.includes("callDiag('microphone-auto-unmute-result'")) throw new Error("PR candidate is missing guarded microphone auto-unmute or direct Videobridge startup.");
-  console.log(`MALACHITE PR CANDIDATE CHECK PASSED: app-core v18, calls v199, call-runtime v8 and static cache ${staticCacheMarker} are aligned; authenticated provider gate retained.`);
+  console.log(`MALACHITE PR CANDIDATE CHECK PASSED: current app-core, calls and call-runtime assets and static cache ${staticCacheMarker} are aligned; authenticated provider gate retained.`);
   process.exit(0);
 }
 
@@ -148,12 +148,12 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261226-startup-branding-v8";
+const appCoreAsset = "app-core.js?v=20261227-staging-safety-hardening-v6";
 const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
-const financeAsset = "malachite-founder-finance.js?v=20261222-push-prompt-v2";
+const financeAsset = "malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1";
 const html = await get("", "./" + appCoreAsset, true);
-if (!html.includes("./malachite-refinement.css?v=20261226-discover-gallery-v32")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
-await get("malachite-refinement.css?v=20261226-discover-gallery-v32", "MALACHITE v24 — complete product-surface refinement");
+if (!html.includes("./malachite-refinement.css?v=20261227-six-tab-nav-v33")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
+await get("malachite-refinement.css?v=20261227-six-tab-nav-v33", "MALACHITE v24 — complete product-surface refinement");
 if (!html.includes("./" + premiumProfilesAsset)) throw new Error("Live homepage is not referencing the current premium profile viewer asset.");
 const premiumProfiles = await get(premiumProfilesAsset, "img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}");
 if (!premiumProfiles.includes("function malMakeUnavailableProfile(id,profiles)") || !premiumProfiles.includes("p=malMakeUnavailableProfile(id,profs)")) {
@@ -225,7 +225,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261226-startup-branding-v8")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261227-staging-safety-hardening-v6")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
@@ -240,7 +240,7 @@ if (!worker.includes('const INSTALL_SHELL = ["./", "./decouvrir.html"') ||
 }
 if (!isPullRequest && (!worker.includes("client.postMessage({") || !worker.includes("malachite-call-notification-action"))) throw new Error("Live service worker is not preserving active call pages for notification actions.");
 if (!isPullRequest) {
-  const ux = await get("malachite-user-experience.js?v=20261223-approved-offers-v4", "display:flex!important;align-items:center!important;justify-content:space-between!important");
+  const ux = await get("malachite-user-experience.js?v=20261227-unified-notification-activation-v7", "display:flex!important;align-items:center!important;justify-content:space-between!important");
   if (!ux.includes("action: 'checkForUpdates'") || !ux.includes("window.MalachiteAudio.postMessage") || !ux.includes("malCheckForServiceWorkerUpdate")) {
     throw new Error("Live manual refresh must invoke the native Android update checker when available.");
   }

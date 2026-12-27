@@ -51,21 +51,42 @@
     var user = currentUser();
     return !!(user && messagePushOwnerId === user.id && messagePushEnabled && window.__malMessagePushReadyUserId === user.id);
   };
+  window.malChatPushPromptDismissedForCurrentUser = function () {
+    var user = currentUser();
+    return !!(user && safeLocalStorage.getItem('mal-chat-push-prompt-dismissed:' + user.id) === '1');
+  };
   window.malActivateMessagePushFromChat = async function (button) {
     var user = currentUser();
     if (!user || typeof window.malEnableMessagePush !== 'function') return false;
+    // Dismiss the one-time chat banner as soon as the member acts. If browser permission
+    // is denied or temporarily unavailable, notification controls remain available in Settings.
+    if (button) {
+      safeLocalStorage.setItem('mal-chat-push-prompt-dismissed:' + user.id, '1');
+      var chatPrompt = button.closest ? button.closest('.mal-chat-push-prompt') : null;
+      if (chatPrompt) chatPrompt.remove();
+    }
     var status = document.getElementById('malChatPushPromptStatus');
     if (button) { button.disabled = true; button.textContent = 'Activation…'; }
     if (status) status.textContent = 'Autorisation du navigateur en cours…';
     var enabled = false;
     try { enabled = await window.malEnableMessagePush(false); }
-    catch (error) { if (status) status.textContent = error && error.message ? error.message : 'Activation impossible.'; }
+    catch (error) {
+      var message = error && error.message ? error.message : 'Activation impossible.';
+      if (status) status.textContent = message;
+      else if (typeof toast === 'function') toast('Activation des notifications impossible', message);
+    }
     if (!currentUser() || currentUser().id !== user.id) return false;
     messagePushOwnerId = user.id;
     messagePushEnabled = enabled === true;
     safeLocalStorage.setItem('mal-message-push:' + user.id, messagePushEnabled ? 'on' : 'off');
     if (messagePushEnabled) {
       persistAppSettings();
+      // The permission just granted for messages can also enable incoming-call alerts.
+      if (typeof window.malSyncCallPushSubscription === 'function') {
+        Promise.resolve(window.malSyncCallPushSubscription()).catch(function (error) {
+          console.warn('Synchronisation des notifications d’appel indisponible', error);
+        });
+      }
       var prompt = button && button.closest ? button.closest('.mal-chat-push-prompt') : document.querySelector('.mal-chat-push-prompt');
       if (prompt) prompt.remove();
     } else {

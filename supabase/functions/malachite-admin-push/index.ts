@@ -4,9 +4,13 @@ import { readBodyLimited } from "../_shared/request-body.ts";
 import { isAllowedWebPushEndpoint } from "../_shared/push-endpoint.ts";
 
 const ALLOWED_ORIGIN = "https://famousnadroj-sys.github.io";
+const isStagingPreviewOrigin = (origin: string | null | undefined) =>
+  Deno.env.get("SUPABASE_URL") === "https://sbawknyxcjslvhknomkd.supabase.co" &&
+  !!origin && /^https:\/\/malachite-call-preview-[a-z0-9-]+-malachite4\.vercel\.app$/.test(origin);
+const isAllowedOrigin = (origin: string | null | undefined) => !!origin && (origin === ALLOWED_ORIGIN || isStagingPreviewOrigin(origin));
 const json = (status: number, body: Record<string, unknown>, origin?: string | null) => {
   const headers: Record<string, string> = { "Content-Type": "application/json", "Cache-Control": "no-store", "Vary": "Origin" };
-  if (origin === ALLOWED_ORIGIN) headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN;
+  if (isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin!;
   return new Response(JSON.stringify(body), { status, headers });
 };
 function safeEqual(a: string, b: string) {
@@ -17,9 +21,9 @@ function safeEqual(a: string, b: string) {
 }
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
-  if (origin && origin !== ALLOWED_ORIGIN) return json(403, { error: "origin_not_allowed" }, origin);
+  if (origin && !isAllowedOrigin(origin)) return json(403, { error: "origin_not_allowed" }, origin);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin! : ALLOWED_ORIGIN,
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-malachite-hook",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400", "Vary": "Origin"
@@ -156,6 +160,13 @@ Deno.serve(async (req: Request) => {
   if (authError || !auth.user) return json(401, { error: "invalid_session" }, origin);
   const { data: isAdmin, error: adminError } = await userClient.rpc("malachite_ai_manager_is_admin");
   if (adminError || isAdmin !== true) return json(403, { error: "admin_only" }, origin);
+
+  if (body.action === "public-key") {
+    const { data: secrets, error: secretError } = await adminClient.rpc("get_malachite_push_secrets");
+    const publicKey = String(secrets?.malachite_vapid_public || "");
+    if (secretError || !publicKey) return json(503, { error: "vapid_public_key_unavailable" }, origin);
+    return json(200, { ok: true, publicKey }, origin);
+  }
 
   if (body.action === "test") {
     const { data: secrets, error: secretError } = await adminClient.rpc("get_malachite_push_secrets");

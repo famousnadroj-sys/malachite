@@ -59,7 +59,7 @@ test('unread inbox indicators stay synchronized when opening and paging conversa
 
 test('service worker cache is advanced so mobile clients receive the consolidated skin', () => {
   assert.match(worker, /const CACHE = "malachite-static-v\d+";/);
-  assert.ok(worker.includes('./app-core.js?v=20261226-startup-branding-v8'));
+  assert.ok(worker.includes('./app-core.js?v=20261227-staging-safety-hardening-v6'));
 });
 
 test('mobile inbox remains vertically scrollable with visible filters and a compact alert action', () => {
@@ -82,4 +82,16 @@ test('navigation fits narrow mobile screens and each main tab has a short guide'
   for (const key of ['home','match','search','chat','calls','rdv','offres','me','adm']) {
     assert.ok(app.includes(key+':['), 'missing section guide: '+key);
   }
+});
+
+test('chat detail actions use a consistent outline icon set', () => {
+  const start = app.indexOf('<section class="mal-chat-details">');
+  const end = app.indexOf('</section>', start);
+  const menu = start >= 0 && end > start ? app.slice(start, end) : '';
+  assert.ok(menu.includes('<svg viewBox="0 0 24 24"'));
+  assert.ok(menu.includes('Voir le profil'));
+  assert.ok(menu.includes('Fond de discussion'));
+  assert.ok(menu.includes('Bloquer / débloquer'));
+  assert.ok(menu.includes('Activer les alertes d’appel'));
+  assert.ok(!/[👤🎨🚫🔔]/u.test(menu), 'chat details should not mix emoji and outline icons');
 });

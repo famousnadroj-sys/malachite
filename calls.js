@@ -191,6 +191,11 @@ function dismissIncoming(id){
    if(Notification.permission!=='granted'){callDiag('push-sync-skipped',{permission:Notification.permission,reason:'permission-not-granted'});return false}
    try{var reg=await malCallBoundedRequest(navigator.serviceWorker.ready,10000,'Service Worker des notifications d’appel');if(!me||me.id!==uid)return false;var sub=await malCallBoundedRequest(reg.pushManager.getSubscription(),8000,'Lecture de la souscription push');if(!me||me.id!==uid)return false;callDiag('push-subscription-state',{permission:Notification.permission,subscriptionPresent:!!sub});if(!sub)return false;await saveCallPushSubscription(sub,uid);return !!me&&me.id===uid}catch(error){callDiag('push-subscription-sync-error',{errorName:error&&typeof error.name==='string'?error.name:'unknown'});console.warn('Réactualisation de la souscription push d’appel impossible',error);return false}
   }
+  // Allows the general notification opt-in to register incoming-call alerts too.
+  window.malSyncCallPushSubscription=function(){
+   if(!CALL_PROVIDER_ENABLED)return Promise.resolve(false);
+   return syncCallPushSubscription();
+  };
   window.malEnableCallNotifications=async function(){
    var uid=me&&me.id;
    try{
@@ -289,6 +294,35 @@ function dismissIncoming(id){
   if(!me||me.id!==uid)return false;if(r.error)throw r.error;var now=Date.now();return !!(r.data||[]).some(function(x){var until=x.entitlement_expires_at||((x.reviewed_at||x.created_at)?new Date(x.reviewed_at||x.created_at).getTime()+7*86400000:0);return until>now});
  }
  function subscribeReady(ch){return new Promise(function(resolve,reject){var done=false,t=setTimeout(function(){if(!done){done=true;reject(new Error('Le service temps réel ne répond pas.'))}},12000);ch.subscribe(function(status,error){if(done)return;if(status==='SUBSCRIBED'){done=true;clearTimeout(t);resolve()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){done=true;clearTimeout(t);reject(error||new Error('Connexion Realtime impossible'))}})})}
+ function dispatchIncomingCallPushWithRetry(sessionId,uid,expiresAt,attempt){
+  attempt=Number(attempt)||1;
+  var expiry=Date.parse(expiresAt);
+  if(!me||me.id!==uid||!callState||callState.id!==sessionId||callState.status!=='pending'||!Number.isFinite(expiry)||expiry<=Date.now())return;
+  sb.functions.invoke('malachite-call-push',{body:{action:'notify',session_id:sessionId}})
+   .then(function(push){
+    if(!me||me.id!==uid||!callState||callState.id!==sessionId||callState.status!=='pending')return;
+    if(push&&push.error){
+     var status=Number(push.error.context&&push.error.context.status||push.error.status||0);
+     console.warn('Notification push de l’appel non envoyée',push.error);
+     if(attempt<3&&(status===0||status===408||status===429||status>=500)){
+      window.setTimeout(function(){dispatchIncomingCallPushWithRetry(sessionId,uid,expiresAt,attempt+1)},31000);
+     }
+     return;
+    }
+    var data=push&&push.data||{},sent=Number(data.sent||0),failed=Number(data.failed||0);
+    callDiag('push-provider-result',{attempt:attempt,sent:sent,removed:Number(data.removed||0),failed:failed,reason:typeof data.reason==='string'?data.reason:'none'});
+    // The database allows three attempts, at least 30 seconds apart. Retry only
+    // when every provider delivery failed, so a successful device is never rung twice.
+    if(failed>0&&sent===0&&attempt<3){
+     window.setTimeout(function(){dispatchIncomingCallPushWithRetry(sessionId,uid,expiresAt,attempt+1)},31000);
+    }
+   })
+   .catch(function(error){
+    if(!me||me.id!==uid||!callState||callState.id!==sessionId||callState.status!=='pending')return;
+    console.warn('Notification push de l’appel indisponible',error);
+    if(attempt<3)window.setTimeout(function(){dispatchIncomingCallPushWithRetry(sessionId,uid,expiresAt,attempt+1)},31000);
+   });
+ }
  async function startCall(mode){
   var uid=me&&me.id;unlockCallAudio();
   if(!uid){alert('Connecte-toi pour passer un appel.');return}
@@ -315,12 +349,11 @@ function dismissIncoming(id){
    var ins=await malCallBoundedRequest(sb.rpc('start_call_session',{p_id:id,p_callee_id:target,p_room:room,p_mode:mode,p_expires_at:null}),12000,'Création de la session d’appel');
    if(!me||me.id!==uid){try{sb.removeChannel(ch)}catch(e){}if(sessionChannel===ch)sessionChannel=null;throw new Error('La session a changé pendant la création de l’appel.')}if(ins.error)throw ins.error;
    var created=Array.isArray(ins.data)?ins.data[0]:ins.data;
-   if(!created||!created.id)throw new Error('La base n’a pas confirmé la création de l’appel.');
-   callState={id:created.id,caller:true,caller_id:created.caller_id,callee_id:created.callee_id,mode:created.mode,room:created.room,status:created.status};
+   if(!created||!created.id||!created.expires_at)throw new Error('La base n’a pas confirmé la création et l’expiration de l’appel.');
+   var pendingExpiryAt=Date.parse(created.expires_at);if(!Number.isFinite(pendingExpiryAt)||pendingExpiryAt<=Date.now())throw new Error('La session d’appel a expiré avant sa confirmation.');
+   callState={id:created.id,caller:true,caller_id:created.caller_id,callee_id:created.callee_id,mode:created.mode,room:created.room,status:created.status,expires_at:created.expires_at};
    startCallStatusPolling(id);
-   sb.functions.invoke('malachite-call-push',{body:{action:'notify',session_id:created.id}})
-    .then(function(push){if(push.error)console.warn('Notification push de l’appel non envoyée',push.error);else callDiag('push-provider-result',{sent:Number(push.data&&push.data.sent||0),removed:Number(push.data&&push.data.removed||0),failed:Number(push.data&&push.data.failed||0),reason:typeof(push.data&&push.data.reason)==='string'?push.data.reason:'none'})})
-    .catch(function(error){console.warn('Notification push de l’appel indisponible',error)});
+   dispatchIncomingCallPushWithRetry(created.id,uid,created.expires_at,1);
    var targetPhoto=targetProfile.photoUrls&&targetProfile.photoUrls[0]||'',targetAvatar=targetPhoto?'<div id="malOutgoingAvatar" class="mal-caller-avatar"><img src="'+esc(targetPhoto)+'" alt=""></div>':'<div id="malOutgoingAvatar" class="mal-caller-avatar">'+esc((targetProfile.prenom||'M').slice(0,1).toUpperCase())+'</div>';overlay(mode==='video'?'Appel vidéo en cours':'Appel audio en cours',targetAvatar+'<div class="mal-call-person"><h2 class="mal-caller-name">'+esc(targetProfile.prenom||'Ton match')+'</h2><div class="mal-call-subtitle">Malachite · Appel sécurisé</div><div class="mal-call-statusline"><span id="malCallStatus">Appel sortant · En attente de réponse…</span></div></div>','<button class="hangup" onclick="malHangup()">Annuler l’appel</button>',false);hydrateCallAvatar('malOutgoingAvatar',targetProfile);var outgoingOverlay=document.getElementById('malCallOverlay');if(outgoingOverlay)outgoingOverlay.classList.add('mal-audio-mode');startRingtone(false);
    var expirePendingCall=async function(){
     if(!me||me.id!==uid||!callState||callState.id!==id||callState.finishing||callState.status!=='pending')return;
@@ -342,7 +375,7 @@ function dismissIncoming(id){
      if(callState&&callState.id===id&&!callState.finishing)callState.timeout=setTimeout(expirePendingCall,3000);
     }
    };
-   callState.timeout=setTimeout(expirePendingCall,90000);
+   callState.timeout=setTimeout(expirePendingCall,Math.max(1000,pendingExpiryAt-Date.now()+500));
   }catch(e){if(!me||me.id!==uid){if(sessionChannel){try{sb.removeChannel(sessionChannel)}catch(error){}sessionChannel=null}return}console.error('Appel Malachite',e);var em=e&&e.message?e.message:'erreur inconnue';if(em.indexOf('call_entitlement_required')>=0)em='Les appels nécessitent Premium actif ou un Pass Appels validé.';else if(em.indexOf('mutual_match_required')>=0)em='Appel impossible : ce membre ne figure pas comme match réciproque dans la base. Ouvre un match confirmé.';else if(em.indexOf('call_already_active')>=0)em='Un appel est déjà en cours pour toi ou ce membre. Termine-le avant de recommencer.';else if(em.indexOf('row-level security')>=0||em.indexOf('42501')>=0)em='La base a refusé la création de l’appel. Réessaie après reconnexion.';alert('Appel impossible : '+em);if(sessionChannel){sb.removeChannel(sessionChannel);sessionChannel=null}callState=null;callAcceptStartedAt=0;callFirstAudioRtpLogged=false}
   finally{callBusy=false}
  }

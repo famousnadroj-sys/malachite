@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(path, 'utf8');
 const html = read('index.html');
+const previewEntry = read('business-preview-entry.html');
 const worker = read('sw.js');
 const validation = read('scripts/validate.mjs');
 const liveSmoke = read('scripts/smoke-live-pages.mjs');
@@ -60,14 +61,14 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 });
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261226-startup-branding-v8';
+  const appCoreKey = './app-core.js?v=20261227-staging-safety-hardening-v6';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261226-startup-branding-v8'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261227-staging-safety-hardening-v6'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261226-startup-branding-v8'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261227-staging-safety-hardening-v6'), 'artifact smoke missing current app-core URL');
   for (const file of [
-    './malachite-user-experience.js?v=20261223-approved-offers-v4',
+    './malachite-user-experience.js?v=20261227-unified-notification-activation-v7',
     './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
   ]) {
     assert.ok(html.includes(file), 'HTML missing ' + file);
@@ -75,7 +76,7 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
     assert.ok(validation.includes(file), 'validation missing ' + file);
     assert.ok(artifactSmoke.includes(file.replace('./', '')), 'artifact smoke test missing ' + file);
   }
-  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261223-approved-offers-v4'));
+  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261227-unified-notification-activation-v7'));
   const financeKey = './malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1';
   assert.ok(html.includes(financeKey), 'HTML missing current founder finance URL');
   assert.ok(worker.includes(financeKey), 'service worker missing current founder finance URL');
@@ -117,7 +118,7 @@ test('AI Manager timeout release is versioned in HTML and service worker', () =>
 });
 
 test('offer cards use compact integrated Malachite visuals with synchronized cache keys', () => {
-  const offerKey = '20261225-offer-name-labels-v1';
+  const offerKey = '20261227-unified-notification-activation-v2';
   const calls = read('calls.js');
   assert.ok(html.includes('./calls.js?v=' + offerKey), 'HTML missing compact offer visual URL');
   assert.ok(worker.includes('./calls.js?v=' + offerKey), 'service worker missing compact offer visual URL');
@@ -210,4 +211,15 @@ test('Découvrir profile cards use a compact responsive editorial layout without
   assert.ok(appCore.includes('function discoverCard(p)') && appCore.includes('talk('), 'profile rendering and message action must remain in the renderer');
   assert.ok(html.includes(asset));
   assert.ok(worker.includes(asset));
+});
+
+test('Business verification status assets are synchronized across page, preview entry and both service-worker shells', () => {
+  const businessJs = 'malachite-business.js?v=20261227-business-verification-status-v35';
+  const businessCss = 'malachite-business.css?v=20261227-business-verification-status-v32';
+  assert.ok(html.includes(businessJs));
+  assert.ok(html.includes(businessCss));
+  assert.ok(previewEntry.includes(businessJs));
+  assert.ok(previewEntry.includes(businessCss));
+  assert.equal((worker.match(new RegExp(businessJs.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length, 2);
+  assert.equal((worker.match(new RegExp(businessCss.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length, 2);
 });
