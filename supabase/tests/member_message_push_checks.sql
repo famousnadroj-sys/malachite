@@ -96,3 +96,72 @@ BEGIN
   END IF;
 END;
 $exclusions$;
+
+
+DO $notification_security$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class WHERE oid='public.user_notification_push_queue'::regclass AND relrowsecurity
+  ) THEN RAISE EXCEPTION 'user notification push queue must have RLS enabled'; END IF;
+  IF has_table_privilege('anon','public.user_notification_push_queue','SELECT')
+     OR has_table_privilege('authenticated','public.user_notification_push_queue','SELECT') THEN
+    RAISE EXCEPTION 'API roles must not read user notification push queue';
+  END IF;
+  IF has_function_privilege('anon','public.claim_user_notification_push(bigint)','EXECUTE')
+     OR has_function_privilege('authenticated','public.claim_user_notification_push(bigint)','EXECUTE') THEN
+    RAISE EXCEPTION 'API roles must not claim user notification push queue rows';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.claim_user_notification_push(bigint)','EXECUTE') THEN
+    RAISE EXCEPTION 'service role must be able to claim user notification push queue rows';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname='malachite-member-notification-push-retry') THEN
+    RAISE EXCEPTION 'member notification push retry job was not scheduled';
+  END IF;
+END
+$notification_security$;
+
+INSERT INTO public.user_notifications(user_id,kind,title,body)
+VALUES ('10000000-0000-4000-8000-000000000002','system_notice','Alerte de test','Une notification importante est disponible.');
+
+DO $notification_queue$
+DECLARE v_id bigint; v_claim boolean; v_second_claim boolean; v_requests integer;
+BEGIN
+  SELECT id INTO v_id FROM public.user_notifications ORDER BY id DESC LIMIT 1;
+  IF (SELECT count(*) FROM public.user_notification_push_queue WHERE notification_id=v_id)<>1 THEN
+    RAISE EXCEPTION 'user notification insert did not create exactly one Push queue row';
+  END IF;
+  SELECT count(*) INTO v_requests FROM net.requests;
+  IF v_requests<>3 THEN
+    RAISE EXCEPTION 'user notification insert did not dispatch the first Push request';
+  END IF;
+  IF (SELECT request_body->>'action' FROM net.requests ORDER BY id DESC LIMIT 1)<>'notification'
+     OR (SELECT (request_body->>'notification_id')::bigint FROM net.requests ORDER BY id DESC LIMIT 1)<>v_id THEN
+    RAISE EXCEPTION 'notification Push dispatch payload is incorrect';
+  END IF;
+  SELECT public.claim_user_notification_push(v_id) INTO v_claim;
+  SELECT public.claim_user_notification_push(v_id) INTO v_second_claim;
+  IF v_claim IS DISTINCT FROM true OR v_second_claim IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'notification Push claim must be idempotent';
+  END IF;
+  UPDATE public.user_notification_push_queue SET processing_at=NULL WHERE notification_id=v_id;
+  PERFORM private.dispatch_pending_member_notification_push();
+  SELECT count(*) INTO v_requests FROM net.requests;
+  IF v_requests<>4 THEN
+    RAISE EXCEPTION 'pending notification Push was not retried';
+  END IF;
+END
+$notification_queue$;
+
+INSERT INTO public.user_notifications(user_id,kind,title,body)
+VALUES ('10000000-0000-4000-8000-000000000002','message_received','Message reçu','Un membre t’a envoyé un message.');
+
+DO $notification_exclusion$
+BEGIN
+  IF (SELECT count(*) FROM public.user_notification_push_queue)<>1 THEN
+    RAISE EXCEPTION 'message_received must not duplicate the dedicated message Push path';
+  END IF;
+  IF (SELECT count(*) FROM net.requests)<>4 THEN
+    RAISE EXCEPTION 'message_received must not dispatch a duplicate generic notification Push';
+  END IF;
+END
+$notification_exclusion$;
