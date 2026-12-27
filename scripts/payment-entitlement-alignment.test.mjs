@@ -11,3 +11,11 @@ test("Boost lasts 30 days and Premium prevents separate Boost or call charges", 
   assert.match(migration, /private\.is_admin\(\)/);
   assert.match(migration, /interval '7 days'/);
 });
+
+const notificationMigration = readFileSync("supabase/migrations/20261227205828_align_payment_notifications_with_offer_durations.sql", "utf8");
+
+test("payment notifications match the approved Premium and Boost durations", () => {
+  assert.match(notificationMigration, /Boost est activé pour 30 jours/);
+  assert.match(notificationMigration, /Premium est activé pour 30 jours/);
+  assert.match(notificationMigration, /Malachite Rencontre et Spotlight/);
+});
