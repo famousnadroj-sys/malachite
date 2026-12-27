@@ -1999,9 +1999,9 @@ const updateNoticeContract = [
   "Une autre fenêtre a installé une nouvelle version.",
   "Actualiser cet onglet"
 ];
+const skipWaitingCalls = workerSourceForAssets.match(/self\.skipWaiting\(\)/g) || [];
 if (updateNoticeContract.some((part) => !coreSource.includes(part)) ||
-    (workerSourceForAssets.match(/self\\.skipWaiting\\(\\)/g) || []).length !== 1 ||
-    !workerSourceForAssets.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();') ||
-    workerSourceForAssets.includes('self.skipWaiting();\\n  })())')) {
+    skipWaitingCalls.length !== 1 ||
+    !workerSourceForAssets.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();')) {
   throw new Error('PWA updates must require an explicit tap, protect active calls/forms, and leave other open tabs on a manual refresh button.');
 }
