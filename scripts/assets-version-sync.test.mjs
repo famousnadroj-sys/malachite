@@ -60,12 +60,12 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 });
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261226-business-founder-login-v11';
+  const appCoreKey = './app-core.js?v=20261228-profile-prompt-onboarding-v12';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261226-business-founder-login-v11'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261228-profile-prompt-onboarding-v12'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261226-business-founder-login-v11'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-profile-prompt-onboarding-v12'), 'artifact smoke missing current app-core URL');
   for (const file of [
     './malachite-user-experience.js?v=20261223-approved-offers-v4',
     './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
@@ -80,6 +80,19 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(html.includes(financeKey), 'HTML missing current founder finance URL');
   assert.ok(worker.includes(financeKey), 'service worker missing current founder finance URL');
   assert.ok(validation.includes(financeKey), 'validation missing current founder finance URL');
+});
+
+test('signup captures an optional conversation prompt and profile completion rewards profile content rather than private phone disclosure', () => {
+  assert.ok(appCore.includes('id="suPromptQuestion"'), 'signup must offer a prompt question');
+  assert.ok(appCore.includes('id="suPromptAnswer"'), 'signup must collect the prompt answer');
+  assert.ok(appCore.includes('prompts:d.prompts||[]'), 'signup must preserve the answer in auth metadata');
+  assert.ok(appCore.includes('prompts:initialPrompts'), 'initial profile creation must persist validated prompt content');
+  assert.ok(appCore.includes('function qaHtml(p)'), 'member prompts must be visible on profile cards and profile details');
+  const meterStart = appCore.indexOf('function meter()');
+  const meterEnd = appCore.indexOf('function cands()', meterStart);
+  const meter = appCore.slice(meterStart, meterEnd);
+  assert.ok(meter.includes('(m.prompts||[]).length'), 'profile completion must reward conversation prompts');
+  assert.equal(meter.includes('priv.telephone'), false, 'private phone disclosure must not be required for profile completion');
 });
 
 test('message notification prompt disappears only after activation succeeds', () => {
