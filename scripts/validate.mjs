@@ -1899,6 +1899,8 @@ for (const required of [
   'claim_user_notification_push',
   'message_push_enabled !== true',
   'notification_kind: notification.kind',
+  'notification.action_type === "story"',
+  'open_story=',
   'temporary_notification_push_delivery_failure'
 ]) {
   if (!memberPushFunctionSource.includes(required)) {
