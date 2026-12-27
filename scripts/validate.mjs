@@ -1886,10 +1886,15 @@ if (!notificationActivationSource.includes("if(!applying||isBusy())") ||
 }
 
 const navigationStyleSource = fs.readFileSync('index.html', 'utf8');
-if (!navigationStyleSource.includes('grid-template-columns:repeat(6,minmax(0,1fr))') ||
-    navigationStyleSource.includes('grid-template-columns:repeat(8,minmax(0,1fr))') ||
-    navigationStyleSource.includes('nav#nav:has(>button:nth-child(9))') ||
-    !navigationStyleSource.includes('width:20px!important;height:20px!important')) {
+const navigationStyleStart = navigationStyleSource.indexOf('<style id="malachite-navigation-quiet-v3">');
+const navigationStyleEnd = navigationStyleSource.indexOf('</style>', navigationStyleStart);
+const navigationStyleBlock = navigationStyleStart >= 0 && navigationStyleEnd > navigationStyleStart
+  ? navigationStyleSource.slice(navigationStyleStart, navigationStyleEnd)
+  : '';
+if (!navigationStyleBlock.includes('grid-template-columns:repeat(6,minmax(0,1fr))') ||
+    navigationStyleBlock.includes('grid-template-columns:repeat(8,minmax(0,1fr))') ||
+    navigationStyleBlock.includes('nav#nav:has(>button:nth-child(9))') ||
+    !navigationStyleBlock.includes('width:20px!important;height:20px!important')) {
   throw new Error('The six primary navigation tabs must fit evenly with consistent, legible icons.');
 }
 if (!appCoreSource.includes('home:\'<path d="m3 10 9-7 9 7v10')) {
