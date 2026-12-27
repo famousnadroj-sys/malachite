@@ -1,8 +1,5 @@
 name: MALACHITE full-site isolated staging preview
 on:
-  push:
-    branches:
-      - feature/business-accounts-foundation
   workflow_dispatch:
 permissions:
   contents: read
