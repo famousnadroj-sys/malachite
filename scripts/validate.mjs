@@ -1834,6 +1834,13 @@ if (!html.includes(nationalLocationAsset) ||
   throw new Error('National RDC location catalog must be versioned, loaded before app-core and included in the PWA shell.');
 }
 
+const businessVisibilityHardening = 'supabase/migrations/20261227234438_hide_suspended_and_expired_business_owners.sql';
+if (!fs.existsSync(businessVisibilityHardening) ||
+    !fs.readFileSync(businessVisibilityHardening,'utf8').includes('not private.is_suspended(b.owner_id)') ||
+    !fs.readFileSync(businessVisibilityHardening,'utf8').includes("b.subscription_status = 'active'")) {
+  throw new Error('Public Business visibility must exclude suspended owners and expired subscriptions.');
+}
+
 const nationalLocationMigration = 'supabase/migrations/20261227232112_drc_national_location_reference_and_profile_fields.sql';
 const legacyLocationMigration = 'supabase/migrations/20261227233138_preserve_private_location_for_legacy_profile_clients.sql';
 if (!fs.existsSync(nationalLocationMigration) ||
