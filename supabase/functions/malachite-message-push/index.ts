@@ -2,9 +2,13 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
 
 const ORIGIN = "https://famousnadroj-sys.github.io";
+const isStagingPreviewOrigin = (origin: string | null | undefined) =>
+  Deno.env.get("SUPABASE_URL") === "https://sbawknyxcjslvhknomkd.supabase.co" &&
+  !!origin && /^https:\/\/malachite-call-preview-[a-z0-9-]+-malachite4\.vercel\.app$/.test(origin);
+const isAllowedOrigin = (origin: string | null | undefined) => !!origin && (origin === ORIGIN || isStagingPreviewOrigin(origin));
 const json = (body: Record<string, unknown>, status = 200, origin?: string | null) => {
   const headers: Record<string, string> = { "Content-Type": "application/json", "Cache-Control": "no-store", "Vary": "Origin" };
-  if (origin === ORIGIN) headers["Access-Control-Allow-Origin"] = ORIGIN;
+  if (isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin!;
   return new Response(JSON.stringify(body), { status, headers });
 };
 function safeEqual(a: string, b: string) {
@@ -45,9 +49,9 @@ function isAllowedWebPushEndpoint(value: string): boolean {
 }
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
-  if (origin && origin !== ORIGIN) return json({ error: "origin_not_allowed" }, 403, origin);
+  if (origin && !isAllowedOrigin(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: {
-    "Access-Control-Allow-Origin": ORIGIN,
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin! : ORIGIN,
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-malachite-hook",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400", "Vary": "Origin"
