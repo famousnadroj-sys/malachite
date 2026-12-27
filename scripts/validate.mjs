@@ -1912,3 +1912,8 @@ for (const asset of ['./malachite-visual-refinement-v26.css','./malachite-sitewi
     throw new Error('The latest visual system stylesheets must be precached for first install and normal app refresh.');
   }
 }
+
+const businessIconSource = fs.readFileSync('malachite-business.js', 'utf8');
+if (!businessIconSource.includes('stroke-width="1.85"') || !businessIconSource.includes('focusable="false"') || !businessIconSource.includes('paths[name]||paths.store')) {
+  throw new Error('Business workspace icons must use the shared accessible vector treatment.');
+}
