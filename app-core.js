@@ -1647,9 +1647,22 @@ function initSW(){
  var hadController=!!navigator.serviceWorker.controller;
  function reloadAfterSwUpdate(){
   if(window.__malControllerReloadStarted)return;
-  if(isBusy()){
+  // Only the tab where the member accepted the update may reload automatically.
+  // Other open tabs receive their own explicit refresh button.
+  if(!applying||isBusy()){
    var notice=document.getElementById('malSwActivatedNotice');
-   if(!notice){notice=document.createElement('aside');notice.id='malSwActivatedNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.innerHTML='<div class="mal-update-copy"><b>Mise à jour prête</b><span>Termine ton appel ou ton édition ; Malachite redémarrera ensuite.</span></div><button type="button" class="b1">Redémarrer</button>';notice.querySelector('button').addEventListener('click',function(){if(isBusy()){alert('Termine ton appel ou ferme ton champ de saisie avant de redémarrer.');return}window.__malControllerReloadStarted=true;malUpdateProgressComplete('Mise à jour terminée · redémarrage…');setTimeout(function(){window.location.reload()},450)});document.body.appendChild(notice)}
+   if(!notice){
+    notice=document.createElement('aside');notice.id='malSwActivatedNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
+    var message=applying?'Termine ton appel ou ferme ton champ de saisie ; tu pourras ensuite actualiser.':'Une autre fenêtre a installé une nouvelle version. Actualise cet onglet quand tu es prêt.';
+    notice.innerHTML='<div class="mal-update-copy"><b>Mise à jour prête</b><span>'+message+'</span></div><button type="button" class="b1">Actualiser cet onglet</button>';
+    notice.querySelector('button').addEventListener('click',function(){
+     if(isBusy()){alert('Termine ton appel ou ferme ton champ de saisie avant de redémarrer.');return}
+     window.__malControllerReloadStarted=true;
+     if(applying)malUpdateProgressComplete('Mise à jour terminée · redémarrage…');
+     setTimeout(function(){window.location.reload()},450);
+    });
+    document.body.appendChild(notice);
+   }
    return;
   }
   window.__malControllerReloadStarted=true;
