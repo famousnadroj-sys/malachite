@@ -1973,3 +1973,12 @@ for (const path of stagingCorsFiles) {
     throw new Error('Vercel preview CORS must be enabled only for the isolated staging Supabase project: ' + path);
   }
 }
+
+const adminPushClientSource = fs.readFileSync('admin-push.js', 'utf8');
+if (adminPushClientSource.includes('MAL_VAPID_PUBLIC_KEY') ||
+    !adminPushClientSource.includes('malachite-admin-push",{body:{action:"public-key"}}') ||
+    !adminPushClientSource.includes('malachite-call-push",{body:{action:"public-key"}}') ||
+    !adminPushClientSource.includes('sameVapidKey(subscription.options.applicationServerKey,publicKeyBytes)') ||
+    !adminPushFunction.includes('body.action === "public-key"')) {
+  throw new Error('Administrator and call push subscriptions must use the active project VAPID key and rotate mismatched subscriptions.');
+}
