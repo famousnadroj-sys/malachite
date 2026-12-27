@@ -292,9 +292,32 @@
   window.malBusinessDeleteStory=async function(id){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
     if(!confirm("Supprimer cette Story ?"))return;var p=mbState.stories.find(function(x){return x.id===id});var r=await mbClient().from("business_stories").delete().eq("id",id);if(r.error)return alert("Suppression impossible : "+r.error.message);if(p&&p.media_path)await mbClient().storage.from("business-media").remove([p.media_path]);await window.malBusinessRefresh();if(window.draw)window.draw(true);
   };
+  function mbBusinessConversationHistory(active){
+    try{
+      var state=window.history.state&&typeof window.history.state==="object"?Object.assign({},window.history.state):{};
+      if(active){
+        if(!state.malBusinessConversation){state.malBusinessConversation=true;window.history.pushState(state,"","#business-conversation");}
+      }else if(state.malBusinessConversation){
+        delete state.malBusinessConversation;window.history.replaceState(state,"",window.location.href.split("#")[0]+window.location.hash);
+      }
+    }catch(error){/* Navigation history is an enhancement; the visible back control remains available. */}
+  }
+  window.addEventListener("popstate",function(){
+    if(mbState.selectedConversation){
+      mbState.selectedConversation=null;mbState.messages=[];mbState.error="";
+      if(window.draw)window.draw(true);
+    }
+  });
   window.malBusinessOpenConversation=async function(id){
+    if(!id&&window.history.state&&window.history.state.malBusinessConversation){
+      window.history.back();return;
+    }
     mbState.selectedConversation=id;mbState.messages=[];
-    if(id){var r=await mbClient().from("business_messages").select("id,conversation_id,sender_id,body,created_at,read_at").eq("conversation_id",id).order("created_at",{ascending:true}).limit(150);if(r.error)mbState.error=r.error.message;else mbState.messages=r.data||[]}
+    if(id){
+      mbBusinessConversationHistory(true);
+      var r=await mbClient().from("business_messages").select("id,conversation_id,sender_id,body,created_at,read_at").eq("conversation_id",id).order("created_at",{ascending:true}).limit(150);
+      if(r.error)mbState.error=r.error.message;else mbState.messages=r.data||[];
+    }else{mbBusinessConversationHistory(false);}
     if(window.draw)window.draw(true);
   };
   window.malBusinessSendMessage=async function(){if(mbFounderDemo){alert("Mode démonstration : cette action ne modifie aucune donnée réelle.");return false;}
