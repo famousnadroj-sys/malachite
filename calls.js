@@ -191,6 +191,11 @@ function dismissIncoming(id){
    if(Notification.permission!=='granted'){callDiag('push-sync-skipped',{permission:Notification.permission,reason:'permission-not-granted'});return false}
    try{var reg=await malCallBoundedRequest(navigator.serviceWorker.ready,10000,'Service Worker des notifications d’appel');if(!me||me.id!==uid)return false;var sub=await malCallBoundedRequest(reg.pushManager.getSubscription(),8000,'Lecture de la souscription push');if(!me||me.id!==uid)return false;callDiag('push-subscription-state',{permission:Notification.permission,subscriptionPresent:!!sub});if(!sub)return false;await saveCallPushSubscription(sub,uid);return !!me&&me.id===uid}catch(error){callDiag('push-subscription-sync-error',{errorName:error&&typeof error.name==='string'?error.name:'unknown'});console.warn('Réactualisation de la souscription push d’appel impossible',error);return false}
   }
+  // Allows the general notification opt-in to register incoming-call alerts too.
+  window.malSyncCallPushSubscription=function(){
+   if(!CALL_PROVIDER_ENABLED)return Promise.resolve(false);
+   return syncCallPushSubscription();
+  };
   window.malEnableCallNotifications=async function(){
    var uid=me&&me.id;
    try{
