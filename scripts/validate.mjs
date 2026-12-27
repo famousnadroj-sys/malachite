@@ -1919,3 +1919,14 @@ const businessIconSource = fs.readFileSync('malachite-business.js', 'utf8');
 if (!businessIconSource.includes('stroke-width="1.85"') || !businessIconSource.includes('focusable="false"') || !businessIconSource.includes('paths[name]||paths.store')) {
   throw new Error('Business workspace icons must use the shared accessible vector treatment.');
 }
+
+const pushFoundationMigration = fs.readFileSync('supabase/migrations/20261227170044_malachite_push_notifications_foundation.sql', 'utf8');
+const pushRoutingMigration = fs.readFileSync('supabase/migrations/20261227171946_malachite_push_project_url_routing.sql', 'utf8');
+if (!pushFoundationMigration.includes("where name = 'malachite_push_project_url'") ||
+    !pushFoundationMigration.includes("rtrim(project_url, '/')") ||
+    !pushRoutingMigration.includes("where name = 'malachite_push_project_url'") ||
+    !pushRoutingMigration.includes("rtrim(project_url, '/')") ||
+    pushFoundationMigration.includes('sbawknyxcjslvhknomkd.supabase.co') ||
+    pushRoutingMigration.includes('sbawknyxcjslvhknomkd.supabase.co')) {
+  throw new Error('Message push database triggers must route through each environment’s own Vault project URL, never a hardcoded staging endpoint.');
+}
