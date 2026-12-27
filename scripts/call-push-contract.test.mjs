@@ -19,7 +19,8 @@ test("incoming call notification uses the recipient's call subscription and acti
   assert.match(callPush, /call_session_id: session\.id/);
   assert.match(callPush, /incoming_call=/);
   assert.match(callPush, /webpush\.sendNotification/);
-  assert.match(callsClient, /action:'notify',session_id:created\.id/);
+  assert.match(callsClient, /dispatchIncomingCallPushWithRetry\(created\.id,uid,created\.expires_at,1\)/);
+  assert.match(callsClient, /action:'notify',session_id:sessionId/);
 });
 
 test("call push uses the active project's VAPID keys and validates endpoints", () => {
