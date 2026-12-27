@@ -165,3 +165,50 @@ BEGIN
   END IF;
 END
 $notification_exclusion$;
+
+
+INSERT INTO public.stories(id,owner_id,expires_at)
+VALUES
+  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',now()+interval '1 hour'),
+  ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001',now()-interval '1 hour');
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+INSERT INTO public.story_reactions(story_id,reactor_id,emoji)
+VALUES
+  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','❤️'),
+  ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','🔥');
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+INSERT INTO public.story_reactions(story_id,reactor_id,emoji)
+VALUES ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','👏');
+
+DO $story_notification$
+DECLARE v_count integer; v_requests integer;
+BEGIN
+  SELECT count(*)::integer INTO v_count
+  FROM public.user_notifications
+  WHERE user_id='10000000-0000-4000-8000-000000000001'
+    AND kind='story_reaction'
+    AND related_user_id='10000000-0000-4000-8000-000000000002'
+    AND announcement_key='story_reaction:20000000-0000-4000-8000-000000000001:10000000-0000-4000-8000-000000000002';
+  IF v_count<>1 THEN
+    RAISE EXCEPTION 'visible Story reaction must create one owner notification';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.user_notifications
+    WHERE kind='story_reaction'
+      AND announcement_key IN (
+        'story_reaction:20000000-0000-4000-8000-000000000002:10000000-0000-4000-8000-000000000002',
+        'story_reaction:20000000-0000-4000-8000-000000000001:10000000-0000-4000-8000-000000000001'
+      )
+  ) THEN
+    RAISE EXCEPTION 'expired Stories and self-reactions must not notify the owner';
+  END IF;
+  IF (SELECT count(*) FROM public.user_notification_push_queue)<>2 THEN
+    RAISE EXCEPTION 'Story reaction must enqueue exactly one member Push notification';
+  END IF;
+  SELECT count(*) INTO v_requests FROM net.requests;
+  IF v_requests<>5 THEN
+    RAISE EXCEPTION 'Story reaction must dispatch one generic member Push request';
+  END IF;
+END
+$story_notification$;
