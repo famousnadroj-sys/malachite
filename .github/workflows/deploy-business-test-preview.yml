@@ -1,23 +1,6 @@
 name: MALACHITE Business isolated preview
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/business-accounts-foundation
-    paths:
-      - '.github/workflows/deploy-business-test-preview.yml'
-      - 'index.html'
-      - 'app-core.js'
-      - 'malachite-business.js'
-      - 'malachite-business.css'
-      - 'sw.js'
-      - 'scripts/validate.mjs'
-      - '*.js'
-      - '*.css'
-      - '*.html'
-      - 'assets/**'
-      - 'icons/**'
-      - 'app/**'
 permissions:
   contents: read
   pages: write
