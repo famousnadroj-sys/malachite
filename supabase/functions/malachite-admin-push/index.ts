@@ -161,6 +161,13 @@ Deno.serve(async (req: Request) => {
   const { data: isAdmin, error: adminError } = await userClient.rpc("malachite_ai_manager_is_admin");
   if (adminError || isAdmin !== true) return json(403, { error: "admin_only" }, origin);
 
+  if (body.action === "public-key") {
+    const { data: secrets, error: secretError } = await adminClient.rpc("get_malachite_push_secrets");
+    const publicKey = String(secrets?.malachite_vapid_public || "");
+    if (secretError || !publicKey) return json(503, { error: "vapid_public_key_unavailable" }, origin);
+    return json(200, { ok: true, publicKey }, origin);
+  }
+
   if (body.action === "test") {
     const { data: secrets, error: secretError } = await adminClient.rpc("get_malachite_push_secrets");
     if (secretError || !secrets?.malachite_vapid_public || !secrets?.malachite_vapid_private) return json(503, { error: "vapid_keys_missing" }, origin);
