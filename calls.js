@@ -294,6 +294,35 @@ function dismissIncoming(id){
   if(!me||me.id!==uid)return false;if(r.error)throw r.error;var now=Date.now();return !!(r.data||[]).some(function(x){var until=x.entitlement_expires_at||((x.reviewed_at||x.created_at)?new Date(x.reviewed_at||x.created_at).getTime()+7*86400000:0);return until>now});
  }
  function subscribeReady(ch){return new Promise(function(resolve,reject){var done=false,t=setTimeout(function(){if(!done){done=true;reject(new Error('Le service temps réel ne répond pas.'))}},12000);ch.subscribe(function(status,error){if(done)return;if(status==='SUBSCRIBED'){done=true;clearTimeout(t);resolve()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){done=true;clearTimeout(t);reject(error||new Error('Connexion Realtime impossible'))}})})}
+ function dispatchIncomingCallPushWithRetry(sessionId,uid,expiresAt,attempt){
+  attempt=Number(attempt)||1;
+  var expiry=Date.parse(expiresAt);
+  if(!me||me.id!==uid||!callState||callState.id!==sessionId||callState.status!=='pending'||!Number.isFinite(expiry)||expiry<=Date.now())return;
+  sb.functions.invoke('malachite-call-push',{body:{action:'notify',session_id:sessionId}})
+   .then(function(push){
+    if(!me||me.id!==uid||!callState||callState.id!==sessionId||callState.status!=='pending')return;
+    if(push&&push.error){
+     var status=Number(push.error.context&&push.error.context.status||push.error.status||0);
+     console.warn('Notification push de l’appel non envoyée',push.error);
+     if(attempt<3&&(status===0||status===408||status===429||status>=500)){
+      window.setTimeout(function(){dispatchIncomingCallPushWithRetry(sessionId,uid,expiresAt,attempt+1)},31000);
+     }
+     return;
+    }
+    var data=push&&push.data||{},sent=Number(data.sent||0),failed=Number(data.failed||0);
+    callDiag('push-provider-result',{attempt:attempt,sent:sent,removed:Number(data.removed||0),failed:failed,reason:typeof data.reason==='string'?data.reason:'none'});
+    // The database allows three attempts, at least 30 seconds apart. Retry only
+    // when every provider delivery failed, so a successful device is never rung twice.
+    if(failed>0&&sent===0&&attempt<3){
+     window.setTimeout(function(){dispatchIncomingCallPushWithRetry(sessionId,uid,expiresAt,attempt+1)},31000);
+    }
+   })
+   .catch(function(error){
+    if(!me||me.id!==uid||!callState||callState.id!==sessionId||callState.status!=='pending')return;
+    console.warn('Notification push de l’appel indisponible',error);
+    if(attempt<3)window.setTimeout(function(){dispatchIncomingCallPushWithRetry(sessionId,uid,expiresAt,attempt+1)},31000);
+   });
+ }
  async function startCall(mode){
   var uid=me&&me.id;unlockCallAudio();
   if(!uid){alert('Connecte-toi pour passer un appel.');return}
@@ -324,9 +353,7 @@ function dismissIncoming(id){
    var pendingExpiryAt=Date.parse(created.expires_at);if(!Number.isFinite(pendingExpiryAt)||pendingExpiryAt<=Date.now())throw new Error('La session d’appel a expiré avant sa confirmation.');
    callState={id:created.id,caller:true,caller_id:created.caller_id,callee_id:created.callee_id,mode:created.mode,room:created.room,status:created.status,expires_at:created.expires_at};
    startCallStatusPolling(id);
-   sb.functions.invoke('malachite-call-push',{body:{action:'notify',session_id:created.id}})
-    .then(function(push){if(push.error)console.warn('Notification push de l’appel non envoyée',push.error);else callDiag('push-provider-result',{sent:Number(push.data&&push.data.sent||0),removed:Number(push.data&&push.data.removed||0),failed:Number(push.data&&push.data.failed||0),reason:typeof(push.data&&push.data.reason)==='string'?push.data.reason:'none'})})
-    .catch(function(error){console.warn('Notification push de l’appel indisponible',error)});
+   dispatchIncomingCallPushWithRetry(created.id,uid,created.expires_at,1);
    var targetPhoto=targetProfile.photoUrls&&targetProfile.photoUrls[0]||'',targetAvatar=targetPhoto?'<div id="malOutgoingAvatar" class="mal-caller-avatar"><img src="'+esc(targetPhoto)+'" alt=""></div>':'<div id="malOutgoingAvatar" class="mal-caller-avatar">'+esc((targetProfile.prenom||'M').slice(0,1).toUpperCase())+'</div>';overlay(mode==='video'?'Appel vidéo en cours':'Appel audio en cours',targetAvatar+'<div class="mal-call-person"><h2 class="mal-caller-name">'+esc(targetProfile.prenom||'Ton match')+'</h2><div class="mal-call-subtitle">Malachite · Appel sécurisé</div><div class="mal-call-statusline"><span id="malCallStatus">Appel sortant · En attente de réponse…</span></div></div>','<button class="hangup" onclick="malHangup()">Annuler l’appel</button>',false);hydrateCallAvatar('malOutgoingAvatar',targetProfile);var outgoingOverlay=document.getElementById('malCallOverlay');if(outgoingOverlay)outgoingOverlay.classList.add('mal-audio-mode');startRingtone(false);
    var expirePendingCall=async function(){
     if(!me||me.id!==uid||!callState||callState.id!==id||callState.finishing||callState.status!=='pending')return;
