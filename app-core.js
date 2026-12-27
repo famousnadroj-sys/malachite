@@ -2154,28 +2154,30 @@ function avisBox(){return '<div id="avb">'+avisInner()+'</div>'}
 async function sendAvis(){var uid=me&&me.id;if(!uid)return;if(!star){$('fbm').textContent='Choisis une note de 1 à 5 étoiles.';return}var c=document.querySelector('.fcat:checked'),row={note:star,categorie:c?c.value:null,message:$('fm').value.trim()};try{var r=await malBoundedRequest(sb.from('avis_site').insert(row),12000,'Envoi de ton avis');if(!me||me.id!==uid)return;if(r.error)throw r.error;row.created_at=new Date().toISOString();myAvis.unshift(row);star=0;hearts();$('avb').innerHTML=avisInner();var n=$('fbm');if(n)n.textContent='Merci pour ton avis ! 💌'}catch(error){if(!me||me.id!==uid)return;var n=$('fbm');if(n)n.textContent='Avis non envoyé : '+(error&&error.message||'réessaie.')}}
 var IC={home:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',match:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/><path d="M18 2v4M16 4h4"/>',calls:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.14 4.18 2 2 0 0 1 4.13 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7a2 2 0 0 1 1.73 2.04z"/>',chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',rdv:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',offres:'<path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7L12 17.8 5.7 21.3l1.6-7L2 9.6 9 9z"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',adm:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>'};
 function ico(k){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(IC[k]||'')+'</svg>'}
-var Q={t:'',name:'',job:'',area:'',passion:'',city:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'};
+var Q={t:'',name:'',job:'',area:'',passion:'',city:'',province_id:'',location_area_id:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'};
 var malSearchFiltersOpen=false;
 var searchCursor=null,searchHasMore=false,searchLoadBusy=false,searchLoadError=false,searchLoadedUid=null,malSearchObserver=null;
 var malSearchResults=[],malSearchCursor=null,malSearchHasMore=false,malSearchBusy=false,malSearchError=false,malSearchUid=null,malSearchKey='',malSearchSeq=0,malSearchDebounce=null;var malSearchPhase=2,malSearchPhaseCursors=[null,null,null];
-function malResetSearchState(){searchCursor=null;searchHasMore=false;searchLoadBusy=false;searchLoadError=false;searchLoadedUid=null;malSearchSeq++;if(malSearchDebounce!==null)window.clearTimeout(malSearchDebounce);malSearchDebounce=null;malSearchResults=[];malSearchCursor=null;malSearchHasMore=false;malSearchBusy=false;malSearchError=false;malSearchUid=null;malSearchKey='';malSearchPhase=2;malSearchPhaseCursors=[null,null,null];malSearchFiltersOpen=false;Q={t:'',name:'',job:'',area:'',passion:'',city:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'}}
+function malResetSearchState(){searchCursor=null;searchHasMore=false;searchLoadBusy=false;searchLoadError=false;searchLoadedUid=null;malSearchSeq++;if(malSearchDebounce!==null)window.clearTimeout(malSearchDebounce);malSearchDebounce=null;malSearchResults=[];malSearchCursor=null;malSearchHasMore=false;malSearchBusy=false;malSearchError=false;malSearchUid=null;malSearchKey='';malSearchPhase=2;malSearchPhaseCursors=[null,null,null];malSearchFiltersOpen=false;Q={t:'',name:'',job:'',area:'',passion:'',city:'',province_id:'',location_area_id:'',g:'',c:'',a:18,b:99,ints:[],on:false,ver:false,ph:false,sort:'rel'}}
 function nz(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function malDiscoveryLaunchCity(value){var city=String(value||'').trim();var key=nz(city).replace(/[\s_-]+/g,'');return key==='katanga'||key==='hautkatanga'?'Lubumbashi':city}
 function qp(l,o,fn){return '<button class="pill'+(o?' on':'')+'" onclick="'+fn+'">'+l+'</button>'}
-function search(){return '<section class="ml-search-intro"><span class="ml-auth-kicker">MALACHITE · COMMUNAUTÉ</span><h2>Qui aimerais-tu découvrir ?</h2><p>Recherche simplement par prénom, ville, commune, métier ou passion. Ouvre un profil puis touche « Écrire » pour envoyer un premier message, même sans Match.</p></section><div class="ml-search-box"><div class="sbar"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="qt" placeholder="Nom, ville, commune, métier, passion…" value="'+esc(Q.t)+'" oninput="Q.t=this.value;res()" autocomplete="off" aria-label="Rechercher dans tous les profils"><button type="button" class="ml-search-clear" onclick="malClearSearchTerm()" aria-label="Effacer la recherche">×</button></div><button type="button" id="malSearchFiltersToggle" class="ml-search-filter-toggle" onclick="malToggleSearchFilters()" aria-expanded="'+(malSearchFiltersOpen?'true':'false')+'"><span>Affiner la recherche</span><span class="ml-search-filter-chevron" aria-hidden="true">'+(malSearchFiltersOpen?'−':'+')+'</span></button></div><div id="fq"></div><div id="rc" class="list ml-results-grid"></div>'}
+function search(){return '<section class="ml-search-intro"><span class="ml-auth-kicker">MALACHITE · COMMUNAUTÉ</span><h2>Qui aimerais-tu découvrir ?</h2><p>Recherche par province, ville ou territoire, commune, secteur, métier ou passion. Ouvre un profil puis touche « Écrire » pour envoyer un premier message, même sans Match.</p></section><div class="ml-search-box"><div class="sbar"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="qt" placeholder="Nom, ville, commune, métier, passion…" value="'+esc(Q.t)+'" oninput="Q.t=this.value;res()" autocomplete="off" aria-label="Rechercher dans tous les profils"><button type="button" class="ml-search-clear" onclick="malClearSearchTerm()" aria-label="Effacer la recherche">×</button></div><button type="button" id="malSearchFiltersToggle" class="ml-search-filter-toggle" onclick="malToggleSearchFilters()" aria-expanded="'+(malSearchFiltersOpen?'true':'false')+'"><span>Affiner la recherche</span><span class="ml-search-filter-chevron" aria-hidden="true">'+(malSearchFiltersOpen?'−':'+')+'</span></button></div><div id="fq"></div><div id="rc" class="list ml-results-grid"></div>'}
 function malClearSearchTerm(){Q.t='';var input=$('qt');if(input){input.value='';input.focus()}res()}
 function malToggleSearchFilters(){malSearchFiltersOpen=!malSearchFiltersOpen;var panel=$('malSearchAdvanced'),toggle=$('malSearchFiltersToggle');if(panel)panel.hidden=!malSearchFiltersOpen;if(toggle){toggle.setAttribute('aria-expanded',malSearchFiltersOpen?'true':'false');var mark=toggle.querySelector('.ml-search-filter-chevron');if(mark)mark.textContent=malSearchFiltersOpen?'−':'+'}}
 function malClearQuickFilters(){Q.g='';Q.on=false;Q.ph=false;Q.ver=false;fqr();res()}
 function qsort(value){Q.sort=value;fqr();res()}
 function fqr(){
  var quick='<div class="ml-search-quick" aria-label="Filtres rapides">'+qp('Tous',!Q.g&&!Q.on&&!Q.ph,"malClearQuickFilters()")+qp('Femmes',Q.g=='F',"qset('g','F')")+qp('Hommes',Q.g=='H',"qset('g','H')")+qp('En ligne',Q.on,"qtog('on')")+qp('Avec photo',Q.ph,"qtog('ph')")+'</div>';
- var advanced='<div id="malSearchAdvanced" class="ml-search-advanced"'+(malSearchFiltersOpen?'':' hidden')+'><div class="ml-search-fields"><label>Prénom ou nom<input id="qname" placeholder="Ex. : Nadine" value="'+esc(Q.name||'')+'" oninput="Q.name=this.value;res()"></label><label>Métier / profession<input id="qjob" placeholder="Ex. : entrepreneur" value="'+esc(Q.job||'')+'" oninput="Q.job=this.value;res()"></label><label>Ville<input id="qcity" placeholder="Ex. : Lubumbashi" value="'+esc(Q.city||'')+'" oninput="Q.city=this.value;res()"></label><label>Commune / quartier<input id="qarea" placeholder="Ex. : Kampemba, Katuba" value="'+esc(Q.area||'')+'" oninput="Q.area=this.value;res()"></label><label>Centre d’intérêt<input id="qpassion" placeholder="Ex. : musique, voyage" value="'+esc(Q.passion||'')+'" oninput="Q.passion=this.value;res()"></label></div><div class="fx2"><select id="qc" aria-label="Commune" onchange="Q.c=this.value;res()"><option value="">Toutes les communes</option>'+COM.concat(['Autre']).map(function(c){return '<option'+(Q.c==c?' selected':'')+'>'+c+'</option>'}).join('')+'</select><input type="number" inputmode="numeric" value="'+Q.a+'" oninput="Q.a=+this.value||18;res()" aria-label="Âge minimum" placeholder="Âge min" style="width:82px"><input type="number" inputmode="numeric" value="'+Q.b+'" oninput="Q.b=+this.value||99;res()" aria-label="Âge maximum" placeholder="Âge max" style="width:82px"><select aria-label="Trier les profils" onchange="Q.sort=this.value;res()"><option value="rel"'+(Q.sort=='rel'?' selected':'')+'>Proches d’abord</option><option value="on"'+(Q.sort=='on'?' selected':'')+'>En ligne d’abord</option><option value="new"'+(Q.sort=='new'?' selected':'')+'>Plus récents</option></select></div><div class="fx2">'+qp('Profils vérifiés',Q.ver,"qtog('ver')")+INT.map(function(x){return qp(x,Q.ints.indexOf(x)>-1,"qint('"+x+"')")}).join('')+'</div><button type="button" class="ml-search-reset" onclick="qreset()">Effacer les critères</button></div>';
+ var advanced='<div id="malSearchAdvanced" class="ml-search-advanced"'+(malSearchFiltersOpen?'':' hidden')+'><div class="ml-search-fields"><label>Prénom ou nom<input id="qname" placeholder="Ex. : Nadine" value="'+esc(Q.name||'')+'" oninput="Q.name=this.value;res()"></label><label>Métier / profession<input id="qjob" placeholder="Ex. : entrepreneur" value="'+esc(Q.job||'')+'" oninput="Q.job=this.value;res()"></label><label>Province<select id="qprovince" onchange="malSearchProvinceChanged(this.value)">'+malLocationProvinceOptions(Q.province_id)+'</select></label><label>Ville ou territoire<select id="qLocationArea" onchange="malSearchAreaChanged(this.value)">'+malLocationAreaOptions(Q.province_id,Q.location_area_id)+'</select></label><label>Ville / territoire (recherche libre)<input id="qcity" placeholder="Si absent de la liste" value="'+esc(Q.city||'')+'" oninput="Q.city=this.value;res()"></label><label>Commune / secteur / chefferie / quartier<input id="qarea" placeholder="Ex. : Kampemba, secteur…" value="'+esc(Q.area||'')+'" oninput="Q.area=this.value;res()"></label><label>Centre d’intérêt<input id="qpassion" placeholder="Ex. : musique, voyage" value="'+esc(Q.passion||'')+'" oninput="Q.passion=this.value;res()"></label></div><div class="fx2"><input type="number" inputmode="numeric" value="'+Q.a+'" oninput="Q.a=+this.value||18;res()" aria-label="Âge minimum" placeholder="Âge min" style="width:82px"><input type="number" inputmode="numeric" value="'+Q.b+'" oninput="Q.b=+this.value||99;res()" aria-label="Âge maximum" placeholder="Âge max" style="width:82px"><select aria-label="Trier les profils" onchange="Q.sort=this.value;res()"><option value="rel"'+(Q.sort=='rel'?' selected':'')+'>Proches d’abord</option><option value="on"'+(Q.sort=='on'?' selected':'')+'>En ligne d’abord</option><option value="new"'+(Q.sort=='new'?' selected':'')+'>Plus récents</option></select></div><div class="fx2">'+qp('Profils vérifiés',Q.ver,"qtog('ver')")+INT.map(function(x){return qp(x,Q.ints.indexOf(x)>-1,"qint('"+x+"')")}).join('')+'</div><button type="button" class="ml-search-reset" onclick="qreset()">Effacer les critères</button></div>';
  var host=$('fq');if(host)host.innerHTML=quick+advanced;
 }
 function qset(k,v){Q[k]=v;fqr();res()}
 function qtog(k){Q[k]=!Q[k];fqr();res()}
 function qint(x){var i=Q.ints.indexOf(x);if(i>-1)Q.ints.splice(i,1);else Q.ints.push(x);fqr();res()}
 function qreset(){malResetSearchState();go('search')}
+function malSearchProvinceChanged(value){Q.province_id=value||'';Q.location_area_id='';fqr();res()}
+function malSearchAreaChanged(value){Q.location_area_id=value==='__other__'?'':(value||'');res()}
 function malSearchSafeTerm(value){
  return String(value||'').trim().replace(/[%(),{}"\\']/g,' ').replace(/\s+/g,' ').slice(0,64);
 }
@@ -2186,14 +2188,18 @@ function malSearchOrLike(query,fields,value){
 function malSearchBuildQuery(cursor,phase,pageLimit){
  if(!me||!me.id)return null;
  var uid=me.id;
- var query=sb.from('profiles').select('id,username,prenom,age,genre,ville,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').neq('id',uid);
+ var query=sb.from('profiles').select('id,username,prenom,age,genre,province_id,location_area_id,ville,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').neq('id',uid);
  var words=malSearchSafeTerm(Q.t).split(/\s+/).filter(Boolean);
  words.forEach(function(word){
   query=query.or('username.ilike.%'+word+'%,prenom.ilike.%'+word+'%,profession.ilike.%'+word+'%,ville.ilike.%'+word+'%,commune.ilike.%'+word+'%,quartier.ilike.%'+word+'%,bio.ilike.%'+word+'%');
  });
  if(Q.name)query=malSearchOrLike(query,['prenom','username'],Q.name);
  if(Q.job)query=query.ilike('profession','%'+malSearchSafeTerm(Q.job)+'%');
+ if(Q.province_id)query=query.eq('province_id',Q.province_id);
+ if(Q.location_area_id)query=query.eq('location_area_id',Q.location_area_id);
  if(Q.city)query=query.ilike('ville','%'+malSearchSafeTerm(Q.city)+'%');
+ var provinceTerm=window.MALACHITE_DRC_LOCATIONS&&window.MALACHITE_DRC_LOCATIONS.findProvinceByName(Q.t);
+ if(provinceTerm)query=query.eq('province_id',provinceTerm.id);
  if(Q.area)query=malSearchOrLike(query,['commune','quartier'],Q.area);
  if(Q.passion){
   var passion=malSearchSafeTerm(Q.passion);
@@ -2216,12 +2222,12 @@ function malSearchBuildQuery(cursor,phase,pageLimit){
   if(!verifiedIds.length)return null;
   query=query.in('id',verifiedIds);
  }
- // Default discovery is locality-first, but explicit location filters take precedence.
- var ownCity=malSearchSafeTerm(malDiscoveryLaunchCity(mine&&mine.ville||'Lubumbashi')),ownCommune=malSearchSafeTerm(mine&&mine.commune||'');
- var localPriority=!!(ownCity&&!Q.city&&!Q.area&&!Q.c);
- if(localPriority&&phase===0){query=query.eq('ville',ownCity);if(ownCommune)query=query.eq('commune',ownCommune)}
- else if(localPriority&&phase===1&&ownCommune)query=query.eq('ville',ownCity).or('commune.neq.'+ownCommune+',commune.is.null');
- else if(localPriority&&phase===2)query=query.or('ville.neq.'+ownCity+',ville.is.null');
+ // Default discovery is province and local-area first; explicit filters take precedence.
+ var ownProvince=String(mine&&mine.province_id||''),ownArea=String(mine&&mine.location_area_id||''),ownCity=malSearchSafeTerm(malDiscoveryLaunchCity(mine&&mine.ville||'')),ownCommune=malSearchSafeTerm(mine&&mine.commune||'');
+ var localPriority=!!((ownProvince||ownCity)&&!Q.province_id&&!Q.location_area_id&&!Q.city&&!Q.area&&!Q.c);
+ if(localPriority&&phase===0){if(ownArea){query=query.eq('location_area_id',ownArea);if(ownCommune)query=query.eq('commune',ownCommune)}else if(ownProvince)query=query.eq('province_id',ownProvince);else if(ownCity){query=query.eq('ville',ownCity);if(ownCommune)query=query.eq('commune',ownCommune)}}
+ else if(localPriority&&phase===1){if(ownProvince&&ownArea)query=query.eq('province_id',ownProvince).or('location_area_id.neq.'+ownArea+',location_area_id.is.null');else if(ownCity&&ownCommune)query=query.eq('ville',ownCity).or('commune.neq.'+ownCommune+',commune.is.null');}
+ else if(localPriority&&phase===2){if(ownProvince)query=query.or('province_id.neq.'+ownProvince+',province_id.is.null');else if(ownCity)query=query.or('ville.neq.'+ownCity+',ville.is.null');}
  if(cursor){
   if(cursor.created_at)query=query.or('created_at.lt.'+cursor.created_at+',and(created_at.eq.'+cursor.created_at+',id.lt.'+cursor.id+'),created_at.is.null');
   else query=query.is('created_at',null).lt('id',cursor.id);
@@ -2234,9 +2240,9 @@ function malRenderSearchResults(showLoading){
  L.sort(function(a,b){
   if(Q.sort==='on')return (online(b)?1:0)-(online(a)?1:0);
   if(Q.sort==='new')return new Date(b.created_at||0)-new Date(a.created_at||0);
-  var myCity=nz(mine&&mine.ville||''),myCommune=nz(mine&&mine.commune||'');
-  var rankA=myCommune&&nz(a.commune)===myCommune?0:(myCity&&nz(a.ville)===myCity?1:2);
-  var rankB=myCommune&&nz(b.commune)===myCommune?0:(myCity&&nz(b.ville)===myCity?1:2);
+  var myProvince=mine&&mine.province_id||'',myArea=mine&&mine.location_area_id||'',myCity=nz(mine&&mine.ville||''),myCommune=nz(mine&&mine.commune||'');
+  var rankA=myArea&&a.location_area_id===myArea?0:(myCommune&&nz(a.commune)===myCommune?1:(myProvince&&a.province_id===myProvince?2:(myCity&&nz(a.ville)===myCity?3:4)));
+  var rankB=myArea&&b.location_area_id===myArea?0:(myCommune&&nz(b.commune)===myCommune?1:(myProvince&&b.province_id===myProvince?2:(myCity&&nz(b.ville)===myCity?3:4)));
   return rankA-rankB||sc(b)-sc(a);
  });
  var note=L.length+' résultat'+(L.length>1?'s':'')+' trouvé'+(L.length>1?'s':'');
@@ -2253,7 +2259,7 @@ function malRenderSearchResults(showLoading){
  }
 }
 function res(){
- var key=JSON.stringify({t:Q.t,name:Q.name,job:Q.job,area:Q.area,passion:Q.passion,city:Q.city,g:Q.g,c:Q.c,a:Q.a,b:Q.b,ints:Q.ints,on:Q.on,ver:Q.ver,ph:Q.ph,sort:Q.sort});
+ var key=JSON.stringify({t:Q.t,name:Q.name,job:Q.job,area:Q.area,passion:Q.passion,city:Q.city,province_id:Q.province_id,location_area_id:Q.location_area_id,g:Q.g,c:Q.c,a:Q.a,b:Q.b,ints:Q.ints,on:Q.on,ver:Q.ver,ph:Q.ph,sort:Q.sort});
  if(key!==malSearchKey){
   malSearchKey=key;malSearchSeq++;
   if(malSearchDebounce!==null)window.clearTimeout(malSearchDebounce);
@@ -2272,7 +2278,7 @@ async function loadMoreSearchProfiles(reset){
  if(reset){
   if(malSearchBusy)return;
   malSearchPhase=2;
-  if(mine&&malSearchSafeTerm(mine.ville)&&!Q.city&&!Q.area&&!Q.c)malSearchPhase=0;
+  if(mine&&(mine.province_id||malSearchSafeTerm(mine.ville))&&!Q.province_id&&!Q.location_area_id&&!Q.city&&!Q.area&&!Q.c)malSearchPhase=0;
   malSearchPhaseCursors=[null,null,null];malSearchCursor=null;malSearchHasMore=true;malSearchError=false;
  }else if(malSearchBusy||!malSearchHasMore||!malSearchUid)return;
  if(!me||me.id!==malSearchUid||tab!=='search')return;
@@ -2285,7 +2291,7 @@ async function loadMoreSearchProfiles(reset){
   malSearchResults.forEach(function(p){if(p&&p.id)known[p.id]=1});
   while(rounds<3&&fresh.length<60&&malSearchPhase<=2){
    var phase=malSearchPhase;
-   if(phase===1&&!malSearchSafeTerm(mine&&mine.commune)){malSearchPhase++;continue}
+   if(phase===1&&!malSearchSafeTerm(mine&&mine.commune)&&!(mine&&mine.province_id&&mine.location_area_id)){malSearchPhase++;continue}
    var cursor=malSearchPhaseCursors[phase],pageLimit=60-fresh.length;
    var query=malSearchBuildQuery(cursor,phase,pageLimit);
    if(!query){malSearchHasMore=false;break}
