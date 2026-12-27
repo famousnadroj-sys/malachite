@@ -182,6 +182,7 @@ test('navigation buttons are reused when switching tabs and rerendering pages', 
   const context = {
     $: () => nav, malStartupPending: false, me: { id: 'member' },
     malAdminAuthorized: false, malHasAdminHint: () => false,
+    malMoreMenuOpen: false,
     tab: 'home', ico: () => '<svg></svg>', bdg: () => '',
     malBindStableNavigation() {},
     malSyncNavigationState() {
@@ -199,7 +200,8 @@ test('navigation buttons are reused when switching tabs and rerendering pages', 
   context.tab = 'match';
   context.malRenderNavigation();
   assert.equal(writes, 1, 'same navigation must not be rebuilt on each page render');
-  assert.equal(buttons.length, 8);
+  assert.equal(buttons.length, 6);
+  assert.equal(buttons[5].getAttribute('data-k'), 'more');
   assert.ok(buttons.every((button, index) => button === originalButtons[index]), 'button DOM identities must remain stable');
   assert.equal(buttons[0].classList.contains('on'), false);
   assert.equal(buttons[1].classList.contains('on'), true);
