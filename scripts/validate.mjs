@@ -148,8 +148,9 @@ if (!coreSource.includes('Promise.allSettled([loadAns(),loadMatchData()])') ||
   throw new Error('Match and profile review data must load when their tabs are opened.');
 }
 
-if (!coreSource.includes("var items=[['home','Découvrir'],['match','Match'],['search','Recherche'],['chat','Messages'],['calls','Appels'],['rdv','RDV'],['offres','Offres'],['me','Moi']]")) {
-  throw new Error('The member navigation must fit Discover, Match, Search, Messages, Calls, Appointments, Offers and My Profile in one row.');
+if (!coreSource.includes("var items=[['home','Découvrir'],['match','Match'],['chat','Messages'],['offres','Offres'],['me','Mon espace'],['more','Plus']]") ||
+    !coreSource.includes("var active=x[0]==='more'?['search','calls','rdv','adm','business'].indexOf(tab)>=0:tab===x[0]")) {
+  throw new Error('The member navigation must keep the five primary destinations visible and expose secondary destinations through the accessible Plus menu.');
 }
 if (coreSource.includes("['payment','Paiement']") || !html.includes('malachite-fixed-bottom-navigation-v1')) {
   throw new Error('The duplicate Payment tab must be removed and the fixed no-scroll mobile navigation must be present.');
