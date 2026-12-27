@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const migration = readFileSync("supabase/migrations/20261227220000_business_public_visibility_requires_verification.sql", "utf8");
 const businessClient = readFileSync("malachite-business.js", "utf8");
+const businessCss = readFileSync("malachite-business.css", "utf8");
 
 test("public Business discovery is restricted to active, paid and verified accounts", () => {
   assert.match(migration, /private\.business_is_publicly_verified/);
@@ -31,4 +32,12 @@ test("owners keep private workspace access while public media and customer actio
   assert.match(migration, /business story reactions own insert/);
   assert.match(migration, /business story views own insert/);
   assert.match(businessClient, /business_accounts\.verification_status","verified"/);
+});
+
+test("owners see a calm pending-verification notice while their unverified storefront remains private", () => {
+  assert.match(businessClient, /mb-verification-pending/);
+  assert.match(businessClient, /Votre vitrine reste privée/);
+  assert.match(businessClient, /!mbFounderDemo&&a\.verification_status!=="verified"/);
+  assert.match(businessCss, /\.mb-verification-note/);
+  assert.match(businessCss, /\.mb-verification-pending/);
 });
