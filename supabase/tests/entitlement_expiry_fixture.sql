@@ -7,6 +7,27 @@ $$;
 
 create schema auth;
 create schema private;
+create schema cron;
+create table cron.job(
+  jobid bigint generated always as identity primary key,
+  jobname text unique,
+  schedule text not null,
+  command text not null,
+  active boolean not null default true
+);
+create or replace function cron.schedule(job_name text, schedule text, command text)
+returns bigint language plpgsql
+as $
+declare v_jobid bigint;
+begin
+  insert into cron.job(jobname,schedule,command)
+  values (job_name,schedule,command)
+  on conflict(jobname) do update set schedule=excluded.schedule,command=excluded.command
+  returning jobid into v_jobid;
+  return v_jobid;
+end
+$;
+
 create or replace function auth.uid()
 returns uuid language sql stable
 as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
