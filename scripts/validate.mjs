@@ -1825,7 +1825,7 @@ const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_ma
 const businessGrantHardening = fs.readFileSync('supabase/migrations/20261226223500_mal_business_catalog_privilege_hardening.sql', 'utf8');
 if (!html.includes('malachite-business.js?v=20261227-business-icon-polish-v34') ||
     !html.includes('malachite-business.css?v=20261227-business-bottom-tabs-v31') ||
-    !workerSourceForAssets.includes('malachite-static-v465') ||
+    !workerSourceForAssets.includes('malachite-static-v466') ||
     !workerSourceForAssets.includes('malachite-business.js?v=20261227-business-icon-polish-v34') ||
     !coreSource.includes('business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace')) {
   throw new Error('Business onboarding and workspace assets must be versioned, cached and reachable from the authenticated app.');
@@ -1940,11 +1940,11 @@ if (!pushExperienceSource.includes("else if (typeof toast === 'function') toast(
 }
 if (!html.includes('malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
     !workerSourceForAssets.includes('malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
-    !workerSourceForAssets.includes('malachite-static-v465')) {
+    !workerSourceForAssets.includes('malachite-static-v466')) {
   throw new Error('The notification activation UX must be versioned and refreshed through the PWA cache.');
 }
 
-const installPushAssets = ['./malachite-message-push.js?v=20261221-message-push-v2','./malachite-user-experience.js?v=20261227-notification-feedback-v5','./admin-push.js'];
+const installPushAssets = ['./malachite-message-push.js?v=20261221-message-push-v2','./malachite-user-experience.js?v=20261227-notification-feedback-v5','./admin-push.js?v=20261227-project-vapid-v1'];
 for (const asset of installPushAssets) {
   const appCount = visualAppShell.split(asset).length - 1;
   const installCount = visualInstallShell.split(asset).length - 1;
