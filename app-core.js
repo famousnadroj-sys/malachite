@@ -768,6 +768,7 @@ async function auth(){
     tab='business';open=null;
     if(typeof persistMalView==='function')persistMalView();
    }
+   if(typeof persistMalView==='function')persistMalView();
    malLoginAccountType='personal';
   }
  }catch(err){
