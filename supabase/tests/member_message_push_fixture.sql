@@ -11,25 +11,6 @@ CREATE SCHEMA private;
 CREATE SCHEMA vault;
 CREATE SCHEMA net;
 CREATE SCHEMA cron;
-CREATE TABLE cron.job(
-  jobid bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  jobname text UNIQUE,
-  schedule text NOT NULL,
-  command text NOT NULL,
-  active boolean NOT NULL DEFAULT true
-);
-CREATE OR REPLACE FUNCTION cron.schedule(p_job_name text,p_schedule text,p_command text)
-RETURNS bigint LANGUAGE plpgsql
-AS $cron$
-DECLARE v_jobid bigint;
-BEGIN
-  INSERT INTO cron.job(jobname,schedule,command)
-  VALUES (p_job_name,p_schedule,p_command)
-  ON CONFLICT(jobname) DO UPDATE SET schedule=EXCLUDED.schedule,command=EXCLUDED.command
-  RETURNING jobid INTO v_jobid;
-  RETURN v_jobid;
-END
-$cron$;
 
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
 CREATE OR REPLACE FUNCTION auth.uid()
