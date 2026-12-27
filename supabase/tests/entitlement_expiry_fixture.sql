@@ -15,18 +15,18 @@ create table cron.job(
   command text not null,
   active boolean not null default true
 );
-create or replace function cron.schedule(job_name text, schedule text, command text)
+create or replace function cron.schedule(p_job_name text, p_schedule text, p_command text)
 returns bigint language plpgsql
-as $
+as $cron$
 declare v_jobid bigint;
 begin
   insert into cron.job(jobname,schedule,command)
-  values (job_name,schedule,command)
+  values (p_job_name,p_schedule,p_command)
   on conflict(jobname) do update set schedule=excluded.schedule,command=excluded.command
   returning jobid into v_jobid;
   return v_jobid;
 end
-$;
+$cron$;
 
 create or replace function auth.uid()
 returns uuid language sql stable
