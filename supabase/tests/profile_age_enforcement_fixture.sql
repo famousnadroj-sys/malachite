@@ -21,6 +21,7 @@ create table public.profiles(
  prompts jsonb not null default '[]'::jsonb,
 profile_private boolean not null default false,
  avatar jsonb not null default '{}'::jsonb,
+ created_at timestamptz not null default now(),
  derniere_vue timestamptz
 );
 create table public.prives(
