@@ -90,7 +90,7 @@ if (isPullRequest) {
       !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
     throw new Error("PR candidate navigation must use one persistent delegated listener and preserve restored-tab behavior.");
   }
-  if (!html.includes("malachite-user-experience.js?v=20261223-approved-offers-v4") ||
+  if (!html.includes("malachite-user-experience.js?v=20261228-story-push-deep-link-v5") ||
       !ux.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
       ux.includes("padding-right:112px!important") ||
       !html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
@@ -240,7 +240,7 @@ if (!worker.includes('const INSTALL_SHELL = ["./", "./decouvrir.html"') ||
 }
 if (!isPullRequest && (!worker.includes("client.postMessage({") || !worker.includes("malachite-call-notification-action"))) throw new Error("Live service worker is not preserving active call pages for notification actions.");
 if (!isPullRequest) {
-  const ux = await get("malachite-user-experience.js?v=20261223-approved-offers-v4", "display:flex!important;align-items:center!important;justify-content:space-between!important");
+  const ux = await get("malachite-user-experience.js?v=20261228-story-push-deep-link-v5", "display:flex!important;align-items:center!important;justify-content:space-between!important");
   if (!ux.includes("action: 'checkForUpdates'") || !ux.includes("window.MalachiteAudio.postMessage") || !ux.includes("malCheckForServiceWorkerUpdate")) {
     throw new Error("Live manual refresh must invoke the native Android update checker when available.");
   }
