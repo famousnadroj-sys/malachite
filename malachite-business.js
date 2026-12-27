@@ -366,7 +366,7 @@
     mbDirectoryState.loading=true;mbDirectoryState.error="";
     try{
       var q=c.from("business_profiles").select("business_id,display_name,category,description,logo_path,cover_path,city,commune,public_phone,public_email,website_url,business_accounts!inner(business_type,verification_status,subscription_ends_at,account_status,subscription_status)")
-        .eq("business_accounts.account_status","active").eq("business_accounts.subscription_status","active").gt("business_accounts.subscription_ends_at",new Date().toISOString()).order("display_name").limit(60);
+        .eq("business_accounts.account_status","active").eq("business_accounts.verification_status","verified").eq("business_accounts.subscription_status","active").gt("business_accounts.subscription_ends_at",new Date().toISOString()).order("display_name").limit(60);
       if(mbDirectoryState.type!=="all")q=q.eq("business_accounts.business_type",mbDirectoryState.type);
       var term=mbDirectoryState.query.trim().replace(/[^\p{L}\p{N}\s-]/gu,"").slice(0,60);
       if(term)q=q.or("display_name.ilike.%"+term+"%,category.ilike.%"+term+"%,description.ilike.%"+term+"%,city.ilike.%"+term+"%");
