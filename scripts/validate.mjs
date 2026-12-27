@@ -1891,3 +1891,17 @@ if (!serviceWorkerNotificationPush.includes('const isNotification = data.type ==
     !serviceWorkerNotificationPush.includes('notification_kind: data.notification_kind || null')) {
   throw new Error('Service worker must present member notifications distinctly from message and payment Push events.');
 }
+
+
+const memberPushFunctionSource = fs.readFileSync('supabase/functions/malachite-message-push/index.ts', 'utf8');
+for (const required of [
+  'if (body.action === "notification")',
+  'claim_user_notification_push',
+  'message_push_enabled !== true',
+  'notification_kind: notification.kind',
+  'temporary_notification_push_delivery_failure'
+]) {
+  if (!memberPushFunctionSource.includes(required)) {
+    throw new Error('Member notification Push Edge Function is missing a required guarded delivery path: ' + required);
+  }
+}
