@@ -91,3 +91,59 @@ BEGIN
   END IF;
 END
 $$;
+
+
+DO $$
+DECLARE
+  premium_user uuid := '60000000-0000-0000-0000-000000000011';
+  paid_user uuid := '60000000-0000-0000-0000-000000000012';
+  active_user uuid := '60000000-0000-0000-0000-000000000013';
+  v_count integer;
+BEGIN
+  UPDATE public.statuts
+  SET premium_until=pg_catalog.now()+interval '2 days'
+  WHERE user_id=premium_user;
+  INSERT INTO public.statuts(user_id,verified_until)
+  VALUES (active_user,pg_catalog.now()+interval '1 day')
+  ON CONFLICT(user_id) DO UPDATE SET verified_until=EXCLUDED.verified_until;
+
+  INSERT INTO public.paiements(id,user_id,statut,offre,entitlement_expires_at)
+  VALUES
+    (7,premium_user,'valide','Premium',pg_catalog.now()+interval '2 days'),
+    (8,premium_user,'valide','Boost',pg_catalog.now()+interval '1 day'),
+    (9,paid_user,'valide','Spotlight',pg_catalog.now()+interval '2 days'),
+    (10,active_user,'valide','Malachite Rencontre',pg_catalog.now()+interval '2 days'),
+    (11,paid_user,'valide','Appels',pg_catalog.now()+interval '1 day'),
+    (12,active_user,'valide','Badge Vérifié',pg_catalog.now()+interval '1 day');
+
+  IF NOT EXISTS (
+    SELECT 1 FROM cron.job
+    WHERE jobname='malachite-entitlement-renewal-reminders'
+      AND active=true
+      AND schedule='*/5 * * * *'
+  ) THEN
+    RAISE EXCEPTION 'entitlement_renewal_reminder_cron_missing';
+  END IF;
+  IF has_function_privilege('anon','private.process_entitlement_renewal_reminders()','EXECUTE')
+     OR has_function_privilege('authenticated','private.process_entitlement_renewal_reminders()','EXECUTE') THEN
+    RAISE EXCEPTION 'renewal_reminder_worker_must_not_be_api_executable';
+  END IF;
+
+  PERFORM private.process_entitlement_renewal_reminders();
+  PERFORM private.process_entitlement_renewal_reminders();
+
+  SELECT count(*)::integer INTO v_count
+  FROM public.user_notifications
+  WHERE kind='entitlement_renewal_reminder'
+    AND related_payment_id IN (7,9,10,11,12);
+  IF v_count<>5 THEN
+    RAISE EXCEPTION 'renewal_reminders_missing_or_not_idempotent';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.user_notifications
+    WHERE kind='entitlement_renewal_reminder' AND related_payment_id=8
+  ) THEN
+    RAISE EXCEPTION 'premium_included_boost_must_not_receive_separate_renewal_reminder';
+  END IF;
+END
+$$;
