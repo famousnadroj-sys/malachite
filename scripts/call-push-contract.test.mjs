@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const callPush = readFileSync("supabase/functions/malachite-call-push/index.ts", "utf8");
 const callsClient = readFileSync("calls.js", "utf8");
-const dispatchMigration = readFileSync("supabase/migrations/20261227280000_rate_limit_call_push_dispatch.sql", "utf8");
+const dispatchMigration = readFileSync("supabase/migrations/20261227205353_rate_limit_call_push_dispatch.sql", "utf8");
 
 test("incoming call push can only be sent by the owner of a pending, unexpired call session", () => {
   assert.match(callPush, /body\.action !== "notify"/);
