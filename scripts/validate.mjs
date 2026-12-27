@@ -1822,7 +1822,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-profile-prompt-onboarding-v12';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-profile-prompt-onboarding-v12/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v448')) {
+    !serviceWorker.includes('malachite-static-v449')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
@@ -1868,4 +1868,26 @@ for (const required of [
   if (!renewalReminderMigration.includes(required)) {
     throw new Error('Automated pre-expiry renewal reminder is incomplete or not safely scoped: ' + required);
   }
+}
+
+
+// Generic member notifications use a separate retry queue; message_received stays on the dedicated message Push path.
+const memberNotificationPushMigration = fs.readFileSync('supabase/migrations/20261227224351_member_notification_push_queue.sql', 'utf8').toLowerCase();
+for (const required of [
+  'public.user_notification_push_queue',
+  'public.claim_user_notification_push',
+  "if new.kind = 'message_received' then",
+  'private.enqueue_member_notification_push()',
+  'private.dispatch_pending_member_notification_push()',
+  'malachite-member-notification-push-retry',
+  'revoke all on function private.enqueue_member_notification_push() from public, anon, authenticated'
+]) {
+  if (!memberNotificationPushMigration.includes(required)) {
+    throw new Error('Member notification Push queue is missing a security or retry requirement: ' + required);
+  }
+}
+const serviceWorkerNotificationPush = fs.readFileSync('sw.js', 'utf8');
+if (!serviceWorkerNotificationPush.includes('const isNotification = data.type === "notification"') ||
+    !serviceWorkerNotificationPush.includes('notification_kind: data.notification_kind || null')) {
+  throw new Error('Service worker must present member notifications distinctly from message and payment Push events.');
 }
