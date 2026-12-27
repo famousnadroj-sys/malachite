@@ -111,3 +111,11 @@ test('call-center refreshes queued during an old account request are retried for
   assert.match(source, /if\(callCenterBusy\)\{callCenterQueued=true;return\}/);
   assert.match(source, /finally\{callCenterBusy=false;if\(callCenterQueued&&me&&tab==='calls'\)\{callCenterQueued=false;window\.setTimeout\(loadCallCenter,0\)\}\}/);
 });
+
+test('outgoing call expiry is assigned by the database and the caller timer follows the returned timestamp', () => {
+  assert.match(source, /p_expires_at:null/);
+  assert.match(source, /if\(!created\|\|!created\.id\|\|!created\.expires_at\)/);
+  assert.match(source, /var pendingExpiryAt=Date\.parse\(created\.expires_at\)/);
+  assert.match(source, /expires_at:created\.expires_at/);
+  assert.match(source, /Math\.max\(1000,pendingExpiryAt-Date\.now\(\)\+500\)/);
+});
