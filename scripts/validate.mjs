@@ -462,7 +462,7 @@ const callRoomContract = [
   "watchAcceptedCall(callState);await joinJitsi(callState)",
   "const roomName = appId + \"/\" + session.room",
   "session.status !== \"accepted\"",
-  "return json({ jwt, domain: \"8x8.vc\", roomName, expires_in: tokenExpiry - now })",
+  "return reply({ jwt, domain: \"8x8.vc\", roomName, expires_in: tokenExpiry - now })",
 ];
 for (const item of callRoomContract) {
   if (!(callsSource + '\\n' + jaasTokenSource).includes(item)) {
