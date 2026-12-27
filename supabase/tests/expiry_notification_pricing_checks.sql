@@ -31,10 +31,11 @@ DO $$
 DECLARE
   premium_user uuid := '60000000-0000-0000-0000-000000000011';
   paid_user uuid := '60000000-0000-0000-0000-000000000012';
+  active_user uuid := '60000000-0000-0000-0000-000000000013';
   v_badge boolean;
   v_count integer;
 BEGIN
-  INSERT INTO public.profiles(id) VALUES (premium_user),(paid_user);
+  INSERT INTO public.profiles(id) VALUES (premium_user),(paid_user),(active_user);
   INSERT INTO public.statuts(user_id,premium_until)
   VALUES (premium_user,pg_catalog.now()+interval '1 day');
 
@@ -59,11 +60,11 @@ BEGIN
     (1,premium_user,'valide','Boost',pg_catalog.now()-interval '1 day'),
     (2,paid_user,'valide','Spotlight',pg_catalog.now()-interval '1 day'),
     (3,paid_user,'valide','Malachite Rencontre',pg_catalog.now()-interval '1 day'),
-    (4,paid_user,'valide','Spotlight',pg_catalog.now()+interval '1 day'),
-    (5,paid_user,'valide','Rencontre',pg_catalog.now()+interval '1 day');
+    (4,active_user,'valide','Spotlight',pg_catalog.now()+interval '1 day'),
+    (5,active_user,'valide','Rencontre',pg_catalog.now()+interval '1 day');
 
-  IF NOT private.entitlement_is_active(paid_user,'Spotlight')
-     OR NOT private.entitlement_is_active(paid_user,'Malachite Rencontre') THEN
+  IF NOT private.entitlement_is_active(active_user,'Spotlight')
+     OR NOT private.entitlement_is_active(active_user,'Malachite Rencontre') THEN
     RAISE EXCEPTION 'standalone_spotlight_and_rencontre_entitlements_must_be_recognized';
   END IF;
 
