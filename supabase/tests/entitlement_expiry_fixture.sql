@@ -11,6 +11,29 @@ create or replace function auth.uid()
 returns uuid language sql stable
 as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 
+create table public.profiles(
+  id uuid primary key,
+  profile_private boolean not null default false
+);
+create table public.statuts(
+  user_id uuid primary key references public.profiles(id),
+  premium_until timestamptz,
+  verified_until timestamptz,
+  boost_until timestamptz
+);
+
+create or replace function private.is_suspended(p_user_id uuid)
+returns boolean language sql stable
+as $ select false $;
+create or replace function private.is_blocked_with(p_user_id uuid)
+returns boolean language sql stable
+as $ select false $;
+
+create or replace function public.public_status_badges()
+returns table(user_id uuid,premium_active boolean,verified_active boolean,boost_active boolean)
+language sql stable security definer set search_path=''
+as $ select null::uuid,false,false,false where false $;
+
 create table public.paiements(
   id bigint primary key,
   user_id uuid not null,
