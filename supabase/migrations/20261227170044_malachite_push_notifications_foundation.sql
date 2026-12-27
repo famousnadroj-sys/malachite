@@ -107,6 +107,7 @@ exception when others then
   return new;
 end;
 $function$;
+revoke all on function private.enqueue_member_message_push() from public, anon, authenticated;
 drop trigger if exists trg_enqueue_member_message_push on public.messages;
 create trigger trg_enqueue_member_message_push
 after insert on public.messages
