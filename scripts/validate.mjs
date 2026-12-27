@@ -1919,3 +1919,16 @@ for (const required of [
     throw new Error('Story reaction notifications are missing an audience, deduplication or notification-kind guard: ' + required);
   }
 }
+
+
+const storyDeepLinkMigration = fs.readFileSync('supabase/migrations/20261227225406_story_notification_deep_link.sql', 'utf8').toLowerCase();
+if (!storyDeepLinkMigration.includes("'story'::text") ||
+    !storyDeepLinkMigration.includes("new.story_id::text")) {
+  throw new Error('Story notifications must carry a validated Story action and exact Story id.');
+}
+const storyClientSource = fs.readFileSync('malachite-stories.js', 'utf8');
+const notificationClientSource = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (!storyClientSource.includes('window.malStoriesOpenStoryById=async function(storyId)') ||
+    !notificationClientSource.includes("row.action_type === 'story' && row.action_id")) {
+  throw new Error('Story reaction notifications must open the exact Story in the member viewer.');
+}
