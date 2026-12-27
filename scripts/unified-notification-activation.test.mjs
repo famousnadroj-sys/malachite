@@ -17,3 +17,10 @@ test("call push synchronization reuses the already granted browser subscription 
   assert.match(calls, /reg\.pushManager\.getSubscription\(\)/);
   assert.doesNotMatch(calls, /window\.malSyncCallPushSubscription=function\(\)[\s\S]{0,180}Notification\.requestPermission/);
 });
+
+test("chat alert banner is dismissed on click even if browser permission is unavailable", () => {
+  assert.match(experience, /malChatPushPromptDismissedForCurrentUser/);
+  assert.match(experience, /mal-chat-push-prompt-dismissed:' \+ user\.id/);
+  assert.match(experience, /if \(chatPrompt\) chatPrompt\.remove\(\)/);
+  assert.match(experience, /malEnableMessagePush\(false\)/);
+});
