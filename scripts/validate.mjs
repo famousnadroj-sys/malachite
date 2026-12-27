@@ -1899,3 +1899,16 @@ if (!navigationStyleBlock.includes('grid-template-columns:repeat(6,minmax(0,1fr)
 if (!appCoreSource.includes('home:\'<path d="m3 10 9-7 9 7v10')) {
   throw new Error('Discover must use a clear home icon, not the Match heart icon.');
 }
+
+const visualCacheSource = fs.readFileSync('sw.js', 'utf8');
+const visualInstallStart = visualCacheSource.indexOf('const INSTALL_SHELL = [');
+const visualInstallEnd = visualCacheSource.indexOf('];', visualInstallStart);
+const visualInstallShell = visualInstallStart >= 0 && visualInstallEnd > visualInstallStart ? visualCacheSource.slice(visualInstallStart, visualInstallEnd) : '';
+const visualAppStart = visualCacheSource.indexOf('const APP_SHELL = [');
+const visualAppEnd = visualCacheSource.indexOf('];', visualAppStart);
+const visualAppShell = visualAppStart >= 0 && visualAppEnd > visualAppStart ? visualCacheSource.slice(visualAppStart, visualAppEnd) : '';
+for (const asset of ['./malachite-visual-refinement-v26.css','./malachite-sitewide-visual-system-v27.css']) {
+  if (!visualInstallShell.includes(asset) || !visualAppShell.includes(asset)) {
+    throw new Error('The latest visual system stylesheets must be precached for first install and normal app refresh.');
+  }
+}
