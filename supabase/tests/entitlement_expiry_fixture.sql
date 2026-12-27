@@ -52,9 +52,9 @@ create table public.user_notifications(
   constraint user_notifications_expiry_unique unique(user_id,related_payment_id,kind)
 );
 
-create or replace function private.entitlement_is_active(p_user_id uuid,p_offer text)
+create or replace function private.entitlement_is_active(uid uuid,offer_name text)
 returns boolean language sql stable security definer set search_path=''
-as $$ select false $$;
+as $ select false $;
 
 create or replace function private.check_my_entitlement_expirations()
 returns integer language sql security definer set search_path=''
