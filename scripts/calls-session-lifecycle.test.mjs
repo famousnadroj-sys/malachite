@@ -123,6 +123,6 @@ test('outgoing call expiry is assigned by the database and the caller timer foll
 
 test('database assigns a server-clock 90-second expiry when the caller sends null', () => {
   assert.match(expiryMigration, /v_expires_at := coalesce\(p_expires_at, pg_catalog\.clock_timestamp\(\) \+ interval '90 seconds'\)/);
-  assert.match(expiryMigration, /values\s*\(p_id, v_uid, p_callee_id, p_room, p_mode, 'pending', v_expires_at\\)/);
+  assert.match(expiryMigration, /values\s*\(p_id, v_uid, p_callee_id, p_room, p_mode, 'pending', v_expires_at\)/);
   assert.match(expiryMigration, /v_expires_at > pg_catalog\.clock_timestamp\(\) \+ interval '90 seconds'/);
 });
