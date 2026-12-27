@@ -13,6 +13,18 @@ on:
       - 'malachite-business.css'
       - 'sw.js'
       - 'supabase/migrations/**'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/validate-business-candidate.yml'
+      - 'scripts/validate.mjs'
+      - 'index.html'
+      - 'app-core.js'
+      - 'malachite-business.js'
+      - 'malachite-business.css'
+      - 'sw.js'
+      - 'supabase/migrations/**'
 permissions:
   contents: read
 concurrency:
@@ -37,3 +49,7 @@ jobs:
         run: |
           node --check app-core.js
           node --check malachite-business.js
+          node --check calls.js
+          node --check sw.js
+          node --check malachite-stories.js
+          node --check malachite-user-experience.js
