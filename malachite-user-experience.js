@@ -59,7 +59,11 @@
     if (status) status.textContent = 'Autorisation du navigateur en cours…';
     var enabled = false;
     try { enabled = await window.malEnableMessagePush(false); }
-    catch (error) { if (status) status.textContent = error && error.message ? error.message : 'Activation impossible.'; }
+    catch (error) {
+      var message = error && error.message ? error.message : 'Activation impossible.';
+      if (status) status.textContent = message;
+      else if (typeof toast === 'function') toast('Activation des notifications impossible', message);
+    }
     if (!currentUser() || currentUser().id !== user.id) return false;
     messagePushOwnerId = user.id;
     messagePushEnabled = enabled === true;
