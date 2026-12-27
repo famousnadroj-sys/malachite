@@ -1822,7 +1822,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-profile-prompt-onboarding-v12';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-profile-prompt-onboarding-v12/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v449')) {
+    !serviceWorker.includes('malachite-static-v450')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
@@ -1931,4 +1931,10 @@ const notificationClientSource = fs.readFileSync('malachite-user-experience.js',
 if (!storyClientSource.includes('window.malStoriesOpenStoryById=async function(storyId)') ||
     !notificationClientSource.includes("row.action_type === 'story' && row.action_id")) {
   throw new Error('Story reaction notifications must open the exact Story in the member viewer.');
+}
+
+
+if (!serviceWorkerNotificationPush.includes('action_type: data.action_type || null') ||
+    !serviceWorkerNotificationPush.includes('action_id: data.action_id || null')) {
+  throw new Error('Service worker must preserve Story action data from Push notifications.');
 }
