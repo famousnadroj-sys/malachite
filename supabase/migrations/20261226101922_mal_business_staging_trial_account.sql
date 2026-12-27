@@ -19,6 +19,16 @@ begin
     raise exception 'Connectez-vous avant de créer votre espace professionnel.';
   end if;
 
+  -- This RPC must fail closed everywhere except the isolated staging project.
+  if not exists (
+    select 1
+    from vault.decrypted_secrets
+    where name = 'malachite_business_staging_trial_marker'
+      and decrypted_secret = 'sbawknyxcjslvhknomkd'
+  ) then
+    raise exception 'business_trial_staging_only' using errcode = '42501';
+  end if;
+
   if p_business_type is null or p_business_type not in ('merchant','company','service_provider') then
     raise exception 'Type d’activité invalide.';
   end if;
