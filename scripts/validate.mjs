@@ -1958,3 +1958,17 @@ for (const [label, shell] of [['app', visualAppShell], ['install', visualInstall
     throw new Error('The ' + label + ' cache shell must not contain duplicate asset paths.');
   }
 }
+
+const stagingCorsFiles = [
+  'supabase/functions/malachite-call-push/index.ts',
+  'supabase/functions/malachite-message-push/index.ts',
+  'supabase/functions/malachite-admin-push/index.ts',
+  'supabase/functions/malachite-jaas-token/index.ts'
+];
+for (const path of stagingCorsFiles) {
+  const source = fs.readFileSync(path, 'utf8');
+  if (!source.includes('Deno.env.get("SUPABASE_URL") === "https://sbawknyxcjslvhknomkd.supabase.co"') ||
+      !source.includes('malachite-call-preview-[a-z0-9-]+-malachite4')) {
+    throw new Error('Vercel preview CORS must be enabled only for the isolated staging Supabase project: ' + path);
+  }
+}
