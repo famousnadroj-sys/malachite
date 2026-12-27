@@ -1803,3 +1803,25 @@ if (!realtimePublicationMigration.includes('alter publication supabase_realtime'
     !realtimePublicationMigration.includes('if not exists')) {
   throw new Error('Realtime publication alignment must be complete and safe when production already has the publication members.');
 }
+
+
+// Signup should let a new member add one optional conversation prompt, save it safely, and count it as profile value.
+const memberOnboardingSource = fs.readFileSync('app-core.js', 'utf8');
+const profilePromptMeter = memberOnboardingSource.slice(
+  memberOnboardingSource.indexOf('function meter()'),
+  memberOnboardingSource.indexOf('function cands()', memberOnboardingSource.indexOf('function meter()'))
+);
+if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
+    !memberOnboardingSource.includes('id="suPromptAnswer"') ||
+    !memberOnboardingSource.includes('prompts:d.prompts||[]') ||
+    !memberOnboardingSource.includes('prompts:initialPrompts') ||
+    !profilePromptMeter.includes('(m.prompts||[]).length') ||
+    profilePromptMeter.includes('priv.telephone')) {
+  throw new Error('Signup must preserve an optional conversation prompt and profile completion must reward profile content, not private phone disclosure.');
+}
+const profileOnboardingAsset = './app-core.js?v=20261228-profile-prompt-onboarding-v12';
+if (!html.includes(profileOnboardingAsset) ||
+    (serviceWorker.match(/\.\/app-core\.js\?v=20261228-profile-prompt-onboarding-v12/g) || []).length !== 2 ||
+    !serviceWorker.includes('malachite-static-v448')) {
+  throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
+}
