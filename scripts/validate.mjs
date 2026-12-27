@@ -2006,3 +2006,13 @@ if (updateNoticeContract.some((part) => !coreSource.includes(part)) ||
     !workerSourceForAssets.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();')) {
   throw new Error('PWA updates must require an explicit tap, protect active calls/forms, and leave other open tabs on a manual refresh button.');
 }
+
+
+const chatPushPromptExperience = fs.readFileSync('malachite-user-experience.js', 'utf8');
+const chatPushPromptCore = fs.readFileSync('app-core.js', 'utf8');
+if (!chatPushPromptExperience.includes('malChatPushPromptDismissedForCurrentUser') ||
+    !chatPushPromptExperience.includes("mal-chat-push-prompt-dismissed:' + user.id") ||
+    !chatPushPromptExperience.includes('if (chatPrompt) chatPrompt.remove()') ||
+    !chatPushPromptCore.includes('window.malChatPushPromptDismissedForCurrentUser&&window.malChatPushPromptDismissedForCurrentUser()')) {
+  throw new Error('The chat notification prompt must dismiss on first interaction and stay hidden for that account even when browser permission is denied.');
+}
