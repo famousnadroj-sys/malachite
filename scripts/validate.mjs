@@ -427,7 +427,7 @@ for (const item of [
   'webpush.sendNotification(',
   'status === 404 || status === 410',
   '.delete().eq("id", sub.id)',
-  'return json({ ok: true, sent, removed, failed });',
+  'return reply({ ok: true, sent, removed, failed });',
 ]) {
   if (!callPushSource.includes(item)) throw new Error('Call push must authenticate, target the pending callee session and report delivery outcomes: ' + item);
 }
