@@ -1777,3 +1777,15 @@ if (!firstInstallProgressSource.includes('function malAvatarForStorage(avatar)')
     !firstInstallProgressSource.includes('avatar:avatarForSave')) throw new Error('Avatar persistence must exclude temporary signed imageUrl values.');
 if (!html.includes('window.setTimeout(domReadyNow,6000)') ||
     !dependencyLoader.includes('document.addEventListener("DOMContentLoaded",domReadyNow,{once:true})')) throw new Error('Dependency loader must wait for deferred modules and retain its 6-second failsafe.');
+
+
+// Private Story media reads must enforce the same audience decision as Story-row reads.
+const storyMediaAudienceMigration = fs.readFileSync('supabase/migrations/20261227221133_story_media_reads_enforce_audience.sql', 'utf8');
+const storyMediaAudienceSql = storyMediaAudienceMigration.toLowerCase();
+if (!storyMediaAudienceSql.includes('drop policy if exists story_media_audience_read on storage.objects') ||
+    !storyMediaAudienceSql.includes('create policy story_media_audience_read on storage.objects') ||
+    !storyMediaAudienceSql.includes("bucket_id = 'story-media'") ||
+    !storyMediaAudienceSql.includes('s.media_path = objects.name') ||
+    !storyMediaAudienceSql.includes('private.can_view_story(s.id)')) {
+  throw new Error('Private Story media must enforce story audience, expiry, block and suspension checks before signed URLs can be issued.');
+}
