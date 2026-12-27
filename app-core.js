@@ -2490,46 +2490,21 @@ function malSaveFastHome(html){if(!me||tab!=='home'||!html||html.length>350000)r
 function malStartupNav(){return ''}
 var malMoreMenuOpen=false;
 function malCloseMoreMenu(){if(!malMoreMenuOpen)return;malMoreMenuOpen=false;var menu=$('malMoreMenu');if(menu)menu.remove();var more=$('nav')&&$('nav').querySelector('[data-k="more"]');if(more)more.setAttribute('aria-expanded','false')}
-function malIsOwnerPreviewHost(){
- var host=String(window.location&&window.location.hostname||'');
- return /^malachite-call-preview-[a-z0-9-]+-malachite4\.vercel\.app$/i.test(host);
-}
-async function malClaimPreviewAdmin(){
- if(!malIsOwnerPreviewHost()||!me||!me.id||!sb)return;
- var uid=me.id;
- var code=window.prompt('Code unique du propriétaire pour cette prévisualisation sécurisée :');
- if(!code||!code.trim())return;
- try{
-  var result=await sb.rpc('mal_preview_claim_admin',{p_code:code.trim()});
-  if(result.error)throw result.error;
-  if(!me||me.id!==uid)return;
-  malAdminCheckedFor=null;malAdminCheckPromise=null;malAdminCheckFor=null;malAdminAuthorized=false;
-  var allowed=await malCheckAdminAccess();
-  if(!allowed)throw new Error('Les droits propriétaire n’ont pas pu être confirmés.');
-  malCloseMoreMenu();
-  toast('Accès propriétaire activé','L’administration est disponible dans cette prévisualisation. La production reste inchangée.');
- }catch(error){
-  var message=String(error&&error.message||'');
-  var friendly=message.indexOf('temporarily_locked')>=0?'Trop de tentatives. Réessaie dans 30 minutes.':message.indexOf('already_used')>=0?'Le code a déjà été utilisé par un autre compte.':message.indexOf('invalid_code')>=0?'Code incorrect. Vérifie le code et réessaie.':'Activation non effectuée. Vérifie le code ou contacte le propriétaire du projet.';
-  toast('Accès propriétaire non activé',friendly);
- }
-}
 function malToggleMoreMenu(){
  var nav=$('nav');if(!nav)return;
  if(malMoreMenuOpen){malCloseMoreMenu();return}
  malMoreMenuOpen=true;
  var routes=[['search','Recherche','Affiner les profils'],['calls','Appels','Appels audio et vidéo'],['rdv','Rendez-vous','Organiser une rencontre']];
  if(window.malBusinessAccount||tab==='business')routes.push(['business','Espace professionnel','Gérer ton activité']);
- if(malIsOwnerPreviewHost()&&!malAdminAuthorized)routes.push(['owner-claim','Activer l’accès propriétaire','Prévisualisation privée · code à usage unique']);
  if(tab!=='business'&&(malAdminAuthorized||malHasAdminHint(me&&me.id)))routes.push(['adm','Administration générale','Gestion des comptes et de Malachite']);
  var menu=document.createElement('div');menu.id='malMoreMenu';menu.className='mal-more-menu';menu.setAttribute('role','menu');menu.setAttribute('aria-label','Autres rubriques');
- menu.innerHTML='<div class="mal-more-menu-heading"><b>Autres espaces</b><span>Choisis où continuer</span></div>'+routes.map(function(item){return '<button type="button" role="menuitem" data-mal-route="'+item[0]+'" '+(tab===item[0]?'aria-current="page"':'')+'><span class="mal-more-menu-icon">'+ico(item[0]==='adm'||item[0]==='owner-claim'?'adm':item[0]==='search'?'search':item[0]==='calls'?'calls':item[0]==='rdv'?'rdv':'business')+'</span><span><b>'+item[1]+'</b><small>'+item[2]+'</small></span><span class="mal-more-menu-arrow">›</span></button>'}).join('');
+ menu.innerHTML='<div class="mal-more-menu-heading"><b>Autres espaces</b><span>Choisis où continuer</span></div>'+routes.map(function(item){return '<button type="button" role="menuitem" data-mal-route="'+item[0]+'" '+(tab===item[0]?'aria-current="page"':'')+'><span class="mal-more-menu-icon">'+ico(item[0]==='adm'?'adm':item[0]==='search'?'search':item[0]==='calls'?'calls':item[0]==='rdv'?'rdv':'business')+'</span><span><b>'+item[1]+'</b><small>'+item[2]+'</small></span><span class="mal-more-menu-arrow">›</span></button>'}).join('');
  nav.appendChild(menu);
  var more=nav.querySelector('[data-k="more"]');if(more)more.setAttribute('aria-expanded','true');
 }
 function malHandleMoreMenuClick(event){
  var route=event.target&&event.target.closest?event.target.closest('#malMoreMenu button[data-mal-route]'):null;
- if(route){event.preventDefault();event.stopPropagation();var key=route.getAttribute('data-mal-route');malCloseMoreMenu();if(key==='owner-claim'){malClaimPreviewAdmin();return}goTab(key);return}
+ if(route){event.preventDefault();event.stopPropagation();var key=route.getAttribute('data-mal-route');malCloseMoreMenu();goTab(key);return}
  if(malMoreMenuOpen&&! (event.target&&event.target.closest&&event.target.closest('#malMoreMenu')) && !(event.target&&event.target.closest&&event.target.closest('#nav [data-k="more"]')))malCloseMoreMenu();
 }
 function malRenderNavigation(){
