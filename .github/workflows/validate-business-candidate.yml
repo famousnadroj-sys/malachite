@@ -32,6 +32,7 @@ on:
       - 'supabase/migrations/**'
 # 2026-12-27: validate staging push and six-tab refinements.
 # 2026-12-27: navigation test listener model v2.
+# 2026-12-27: align the Business icon and cache validation.
 permissions:
   contents: read
 concurrency:
