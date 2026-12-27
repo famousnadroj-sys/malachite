@@ -1905,3 +1905,17 @@ for (const required of [
     throw new Error('Member notification Push Edge Function is missing a required guarded delivery path: ' + required);
   }
 }
+
+
+const storyReactionNotificationMigration = fs.readFileSync('supabase/migrations/20261227225115_story_reaction_notifications.sql', 'utf8').toLowerCase();
+for (const required of [
+  "'entitlement_renewal_reminder'::text",
+  "'story_reaction'::text",
+  'private.notify_story_reaction_owner()',
+  'private.can_view_story(new.story_id)',
+  'announcement_key'
+]) {
+  if (!storyReactionNotificationMigration.includes(required)) {
+    throw new Error('Story reaction notifications are missing an audience, deduplication or notification-kind guard: ' + required);
+  }
+}
