@@ -42,7 +42,11 @@ test('message notifications never expose private message text', () => {
   assert.match(edge, /TTL: 2419200/);
   assert.match(edge, /appSettings\.notif_sound === false/);
   assert.match(edge, /appSettings\.notif_vibration === false/);
-  assert.match(worker, /silent: isMessage \? data\.silent === true : false/);
+  assert.match(worker, /const isNotification = data\.type === "notification"/);
+  assert.match(worker, /silent: \(isMessage \|\| isNotification\) \? data\.silent === true : false/);
+  assert.match(worker, /notification_id: data\.notification_id \|\| null/);
+  assert.match(worker, /action_type: data\.action_type \|\| null/);
+  assert.match(worker, /action_id: data\.action_id \|\| null/);
 });
 test('delivery is recipient-scoped, idempotent and retried', () => {
   assert.match(edge, /\.eq\("user_id", message\.a\)/);
