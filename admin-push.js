@@ -123,9 +123,18 @@ window.malEnableCallPush=async function(){
   if(!samePushUser(userId))return;
   await malPushBoundedRequest(navigator.serviceWorker.ready,10000,"Initialisation du Service Worker");
   if(!samePushUser(userId))return;
+  var keyResult=await malPushBoundedRequest(window.sb.functions.invoke("malachite-call-push",{body:{action:"public-key"}}),10000,"Lecture de la clé des notifications d’appel");
+  if(!samePushUser(userId))return;
+  if(keyResult.error||!keyResult.data||typeof keyResult.data.publicKey!=="string")throw new Error((keyResult.data&&keyResult.data.error)||"Clé publique des notifications d’appel indisponible");
+  var publicKeyBytes=b64ToBytes(keyResult.data.publicKey);
   var subscription=await malPushBoundedRequest(registration.pushManager.getSubscription(),8000,"Lecture de la souscription push");
   if(!samePushUser(userId))return;
-  if(!subscription)subscription=await malPushBoundedRequest(registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(MAL_VAPID_PUBLIC_KEY)}),12000,"Activation des notifications push");
+  if(subscription&&subscription.options&&subscription.options.applicationServerKey&&!sameVapidKey(subscription.options.applicationServerKey,publicKeyBytes)){
+   await malPushBoundedRequest(subscription.unsubscribe(),8000,"Renouvellement de la souscription push");
+   if(!samePushUser(userId))return;
+   subscription=null;
+  }
+  if(!subscription)subscription=await malPushBoundedRequest(registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKeyBytes}),12000,"Activation des notifications push");
   if(!samePushUser(userId))return;
   var result=await malPushBoundedRequest(window.sb.functions.invoke("malachite-call-push",{body:{action:"subscribe",subscription:subscription.toJSON(),device_label:(navigator.userAgent||"Appareil").slice(0,80)}}),10000,"Activation des alertes d’appel");
   if(!samePushUser(userId))return;
