@@ -70,6 +70,12 @@
     safeLocalStorage.setItem('mal-message-push:' + user.id, messagePushEnabled ? 'on' : 'off');
     if (messagePushEnabled) {
       persistAppSettings();
+      // The permission just granted for messages can also enable incoming-call alerts.
+      if (typeof window.malSyncCallPushSubscription === 'function') {
+        Promise.resolve(window.malSyncCallPushSubscription()).catch(function (error) {
+          console.warn('Synchronisation des notifications d’appel indisponible', error);
+        });
+      }
       var prompt = button && button.closest ? button.closest('.mal-chat-push-prompt') : document.querySelector('.mal-chat-push-prompt');
       if (prompt) prompt.remove();
     } else {
