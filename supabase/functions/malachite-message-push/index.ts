@@ -136,7 +136,7 @@ Deno.serve(async (req: Request) => {
     };
     try {
       const { data: notification, error: notificationError } = await admin.from("user_notifications")
-        .select("id,user_id,kind,title,body")
+        .select("id,user_id,kind,title,body,action_type,action_id")
         .eq("id", notificationId).maybeSingle();
       if (notificationError) throw new Error("notification_lookup_failed");
       if (!notification || !notification.user_id || notification.kind === "message_received") {
@@ -168,11 +168,13 @@ Deno.serve(async (req: Request) => {
         title: String(notification.title || "Malachite").slice(0, 90),
         body: String(notification.body || "Tu as une nouvelle notification.").slice(0, 220),
         tag: "malachite-notification-" + notification.id,
-        url: "./",
+        url: notification.action_type === "story" && notification.action_id ? "./?open_story=" + encodeURIComponent(String(notification.action_id)) : "./",
         silent: appSettings.notif_sound === false,
         vibrate: appSettings.notif_vibration === false ? [] : [100, 50, 100],
         notification_id: notification.id,
-        notification_kind: notification.kind
+        notification_kind: notification.kind,
+        action_type: notification.action_type || null,
+        action_id: notification.action_id || null
       });
       let sent = 0, removed = 0, failed = 0;
       await Promise.all(subscriptions.map(async (sub: any) => {
