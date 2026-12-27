@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(path, 'utf8');
 const html = read('index.html');
+const previewEntry = read('business-preview-entry.html');
 const worker = read('sw.js');
 const validation = read('scripts/validate.mjs');
 const liveSmoke = read('scripts/smoke-live-pages.mjs');
