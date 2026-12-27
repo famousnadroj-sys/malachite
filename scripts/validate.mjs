@@ -1217,8 +1217,8 @@ if (callsSource.includes('class="mal-call-entry"') || !callsSource.includes('win
   throw new Error('Call controls must not duplicate a large Match panel and must remain connected to the secure call provider.');
 }
 
-if (!html.includes('./malachite-user-experience.js?v=20261223-approved-offers-v4') ||
-    !sw.includes('./malachite-user-experience.js?v=20261223-approved-offers-v4')) {
+if (!html.includes('./malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
+    !sw.includes('./malachite-user-experience.js?v=20261227-notification-feedback-v5')) {
   throw new Error('The mobile header layout fix must be loaded and cached under its current asset version.');
 }
 if (!memberExperience.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
@@ -1940,7 +1940,7 @@ if (!pushExperienceSource.includes("else if (typeof toast === 'function') toast(
 }
 if (!html.includes('malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
     !workerSourceForAssets.includes('malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
-    !workerSourceForAssets.includes('malachite-static-v466')) {
+    !workerSourceForAssets.includes('malachite-static-v468')) {
   throw new Error('The notification activation UX must be versioned and refreshed through the PWA cache.');
 }
 
