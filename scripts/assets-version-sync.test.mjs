@@ -211,3 +211,14 @@ test('Découvrir profile cards use a compact responsive editorial layout without
   assert.ok(html.includes(asset));
   assert.ok(worker.includes(asset));
 });
+
+test('Business verification status assets are synchronized across page, preview entry and both service-worker shells', () => {
+  const businessJs = 'malachite-business.js?v=20261227-business-verification-status-v35';
+  const businessCss = 'malachite-business.css?v=20261227-business-verification-status-v32';
+  assert.ok(html.includes(businessJs));
+  assert.ok(html.includes(businessCss));
+  assert.ok(previewEntry.includes(businessJs));
+  assert.ok(previewEntry.includes(businessCss));
+  assert.equal((worker.match(new RegExp(businessJs.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length, 2);
+  assert.equal((worker.match(new RegExp(businessCss.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length, 2);
+});
