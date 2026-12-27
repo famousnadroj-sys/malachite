@@ -1990,3 +1990,18 @@ if (!refinementNavigationCss.includes('grid-template-columns:repeat(6,minmax(0,1
     refinementNavigationCss.includes('nav#nav:has(>button:nth-child(9))')) {
   throw new Error('The legacy navigation stylesheet must not override the six-tab mobile navigation.');
 }
+
+const updateNoticeContract = [
+  "Nouvelle actualisation du site Malachite",
+  "Actualiser maintenant",
+  "reg.waiting.postMessage({type:'SKIP_WAITING'})",
+  "if(!applying||isBusy())",
+  "Une autre fenêtre a installé une nouvelle version.",
+  "Actualiser cet onglet"
+];
+if (updateNoticeContract.some((part) => !coreSource.includes(part)) ||
+    (workerSourceForAssets.match(/self\\.skipWaiting\\(\\)/g) || []).length !== 1 ||
+    !workerSourceForAssets.includes('if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();') ||
+    workerSourceForAssets.includes('self.skipWaiting();\\n  })())')) {
+  throw new Error('PWA updates must require an explicit tap, protect active calls/forms, and leave other open tabs on a manual refresh button.');
+}
