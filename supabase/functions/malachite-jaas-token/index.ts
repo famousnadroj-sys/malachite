@@ -4,18 +4,23 @@ import { inspectJaasPrivateKey, type JaaSPrivateKeyDiagnostics } from "../_share
 
 // Diagnostic endpoint only reports public-key metadata; it never returns private key material.
 const APP_ORIGIN = "https://famousnadroj-sys.github.io";
-const corsHeaders = {
-  "Access-Control-Allow-Origin": APP_ORIGIN,
+const isAllowedAppOrigin = (origin: string | null) => !!origin && (
+  origin === APP_ORIGIN ||
+  (Deno.env.get("SUPABASE_URL") === "https://sbawknyxcjslvhknomkd.supabase.co" &&
+   /^https:\/\/malachite-call-preview-[a-z0-9-]+-malachite4\.vercel\.app$/.test(origin))
+);
+const corsHeaders = (origin: string | null) => ({
+  ...(isAllowedAppOrigin(origin) ? { "Access-Control-Allow-Origin": origin! } : {}),
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
-};
+});
 
-function json(body: unknown, status = 200): Response {
+function json(body: unknown, status = 200, origin: string | null = null): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
+    headers: { ...corsHeaders(origin), "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 
@@ -99,12 +104,13 @@ async function signJaasJwt(appId: string, keyId: string, pem: string, roomName: 
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
+  const reply = (body: unknown, status = 200) => json(body, status, origin);
   if (req.method === "OPTIONS") {
-    if (origin !== APP_ORIGIN) return new Response("forbidden", { status: 403 });
-    return new Response("ok", { headers: corsHeaders });
+    if (!isAllowedAppOrigin(origin)) return new Response("forbidden", { status: 403 });
+    return new Response("ok", { headers: corsHeaders(origin) });
   }
-  if (origin !== APP_ORIGIN) return json({ error: "origin_not_allowed" }, 403);
-  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  if (!isAllowedAppOrigin(origin)) return reply({ error: "origin_not_allowed" }, 403);
+  if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -113,11 +119,11 @@ Deno.serve(async (req: Request) => {
   const keyId = Deno.env.get("JAAS_API_KEY_ID");
   const privateKey = Deno.env.get("JAAS_PRIVATE_KEY");
 
-  if (!supabaseUrl || !anonKey || !serviceKey) return json({ error: "server_configuration_missing" }, 503);
+  if (!supabaseUrl || !anonKey || !serviceKey) return reply({ error: "server_configuration_missing" }, 503);
 
   const authorization = req.headers.get("authorization") || "";
   const bearer = authorization.match(/^Bearer\s+(.+)$/i);
-  if (!bearer) return json({ error: "not_authenticated" }, 401);
+  if (!bearer) return reply({ error: "not_authenticated" }, 401);
 
   const authClient = createClient(supabaseUrl, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -125,30 +131,30 @@ Deno.serve(async (req: Request) => {
   });
   const { data: authData, error: authError } = await authClient.auth.getUser();
   const user = authData?.user;
-  if (authError || !user) return json({ error: "not_authenticated" }, 401);
+  if (authError || !user) return reply({ error: "not_authenticated" }, 401);
 
   let body: unknown;
   try {
     const raw = await readBodyLimited(req, 4096);
-    if (raw === null) return json({ error: "request_too_large" }, 413);
+    if (raw === null) return reply({ error: "request_too_large" }, 413);
     body = JSON.parse(raw || "{}");
   } catch {
-    return json({ error: "invalid_json" }, 400);
+    return reply({ error: "invalid_json" }, 400);
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return json({ error: "invalid_request_body" }, 400);
+    return reply({ error: "invalid_request_body" }, 400);
   }
   const action = typeof (body as { action?: unknown }).action === "string"
     ? (body as { action: string }).action
     : "token";
-  if (action !== "status" && action !== "token") return json({ error: "invalid_action" }, 400);
+  if (action !== "status" && action !== "token") return reply({ error: "invalid_action" }, 400);
 
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   if (action === "status") {
     const { data: enabled, error: statusError } = await admin.rpc("call_provider_is_enabled");
-    if (statusError) return json({ error: "provider_status_unavailable" }, 500);
+    if (statusError) return reply({ error: "provider_status_unavailable" }, 500);
     let normalizedKeyId = "";
     let keyDiagnostics: JaaSPrivateKeyDiagnostics = {
       valid: false,
@@ -173,7 +179,7 @@ Deno.serve(async (req: Request) => {
       configured: providerConfigured,
       enabled: enabled === true,
     });
-    return json({
+    return reply({
       enabled: enabled === true && providerConfigured,
       configured: providerConfigured,
       app_id: providerConfigured ? appId : null,
@@ -184,19 +190,19 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  if (!appId || !keyId || !privateKey) return json({ error: "secure_call_provider_not_configured" }, 503);
-  if (!appId.startsWith("vpaas-magic-cookie-") || appId.includes("/")) return json({ error: "invalid_jaas_app_id" }, 503);
+  if (!appId || !keyId || !privateKey) return reply({ error: "secure_call_provider_not_configured" }, 503);
+  if (!appId.startsWith("vpaas-magic-cookie-") || appId.includes("/")) return reply({ error: "invalid_jaas_app_id" }, 503);
   let normalizedKeyId: string;
   try {
     normalizedKeyId = normalizeKeyId(appId, keyId);
   } catch {
-    return json({ error: "invalid_jaas_api_key_id" }, 503);
+    return reply({ error: "invalid_jaas_api_key_id" }, 503);
   }
   const sessionId = typeof (body as { session_id?: unknown }).session_id === "string"
     ? (body as { session_id: string }).session_id
     : "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
-    return json({ error: "invalid_session_id" }, 400);
+    return reply({ error: "invalid_session_id" }, 400);
   }
 
   const { data: session, error: sessionError } = await admin
@@ -205,15 +211,15 @@ Deno.serve(async (req: Request) => {
     .eq("id", sessionId)
     .maybeSingle();
 
-  if (sessionError) return json({ error: "session_lookup_failed" }, 500);
+  if (sessionError) return reply({ error: "session_lookup_failed" }, 500);
   if (!session || (session.caller_id !== user.id && session.callee_id !== user.id)) {
-    return json({ error: "call_session_not_found" }, 404);
+    return reply({ error: "call_session_not_found" }, 404);
   }
   if (session.status !== "accepted" || !session.expires_at || new Date(session.expires_at).getTime() <= Date.now()) {
-    return json({ error: "call_session_not_active" }, 403);
+    return reply({ error: "call_session_not_active" }, 403);
   }
   if (typeof session.room !== "string" || !/^Malachite-[a-f0-9]{32}$/i.test(session.room)) {
-    return json({ error: "invalid_call_room" }, 403);
+    return reply({ error: "invalid_call_room" }, 403);
   }
 
   // Eligibility and the caller's display name are independent reads. Run them
@@ -226,8 +232,8 @@ Deno.serve(async (req: Request) => {
     admin.from("profiles").select("prenom").eq("id", user.id).maybeSingle(),
   ]);
   const { data: eligible, error: eligibilityError } = eligibilityResult;
-  if (eligibilityError) return json({ error: "call_eligibility_check_failed" }, 500);
-  if (eligible !== true) return json({ error: "call_participant_not_eligible" }, 403);
+  if (eligibilityError) return reply({ error: "call_eligibility_check_failed" }, 500);
+  if (eligible !== true) return reply({ error: "call_participant_not_eligible" }, 403);
   const { data: profile } = profileResult;
   const displayName = typeof profile?.prenom === "string" && profile.prenom.trim()
     ? profile.prenom.trim().slice(0, 60)
@@ -238,14 +244,14 @@ Deno.serve(async (req: Request) => {
   const sessionExpiry = Math.floor(new Date(session.expires_at).getTime() / 1000);
   const tokenExpiry = Math.min(now + 7200, sessionExpiry);
   if (!Number.isFinite(sessionExpiry) || tokenExpiry <= now + 5) {
-    return json({ error: "call_session_expiring" }, 403);
+    return reply({ error: "call_session_expiring" }, 403);
   }
 
   try {
     const jwt = await signJaasJwt(appId, normalizedKeyId, privateKey, session.room, user.id, displayName, tokenExpiry);
-    return json({ jwt, domain: "8x8.vc", roomName, expires_in: tokenExpiry - now });
+    return reply({ jwt, domain: "8x8.vc", roomName, expires_in: tokenExpiry - now });
   } catch (error) {
     console.error("JaaS JWT signing failed", error);
-    return json({ error: "secure_call_provider_unavailable" }, 503);
+    return reply({ error: "secure_call_provider_unavailable" }, 503);
   }
 });
