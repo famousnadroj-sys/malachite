@@ -1799,6 +1799,7 @@ for (const table of ['public.call_sessions','public.message_receipts','public.me
   }
 }
 if (!realtimePublicationMigration.includes('alter publication supabase_realtime') ||
-    !realtimePublicationMigration.includes('add table')) {
-  throw new Error('Realtime publication alignment migration is incomplete.');
+    !realtimePublicationMigration.includes('add table') ||
+    !realtimePublicationMigration.includes('if not exists')) {
+  throw new Error('Realtime publication alignment must be complete and safe when production already has the publication members.');
 }
