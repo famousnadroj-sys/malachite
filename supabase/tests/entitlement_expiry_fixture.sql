@@ -45,15 +45,15 @@ create table public.statuts(
 
 create or replace function private.is_suspended(p_user_id uuid)
 returns boolean language sql stable
-as $ select false $;
+as $$ select false $$;
 create or replace function private.is_blocked_with(p_user_id uuid)
 returns boolean language sql stable
-as $ select false $;
+as $$ select false $$;
 
 create or replace function public.public_status_badges()
 returns table(user_id uuid,premium_active boolean,verified_active boolean,boost_active boolean)
 language sql stable security definer set search_path=''
-as $ select null::uuid,false,false,false where false $;
+as $$ select null::uuid,false,false,false where false $$;
 
 create table public.paiements(
   id bigint primary key,
@@ -75,7 +75,7 @@ create table public.user_notifications(
 
 create or replace function private.entitlement_is_active(uid uuid,offer_name text)
 returns boolean language sql stable security definer set search_path=''
-as $ select false $;
+as $$ select false $$;
 
 create or replace function private.check_my_entitlement_expirations()
 returns integer language sql security definer set search_path=''
