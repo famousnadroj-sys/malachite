@@ -2,10 +2,10 @@ do $$
 declare v_definition text;
 begin
   select pg_get_functiondef('private.check_my_entitlement_expirations()'::regprocedure) into v_definition;
-  if position('not_authenticated' in v_definition)=0 then
+  if position('not_authenticated' in lower(v_definition))=0 then
     raise exception 'entitlement_expiry_rpc_must_require_authentication';
   end if;
-  if position('p.user_id=(select auth.uid())' in v_definition)=0 then
+  if position('p.user_id=(selectauth.uid())' in regexp_replace(lower(v_definition), '\\s+', '', 'g'))=0 then
     raise exception 'entitlement_expiry_rpc_must_be_scoped_to_current_user';
   end if;
   if position('3 USD' in v_definition)>0 or position('2 USD' in v_definition)>0
