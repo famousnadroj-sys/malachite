@@ -1835,10 +1835,13 @@ if (!html.includes(nationalLocationAsset) ||
 }
 
 const nationalLocationMigration = 'supabase/migrations/20261227232112_drc_national_location_reference_and_profile_fields.sql';
+const legacyLocationMigration = 'supabase/migrations/20261227233138_preserve_private_location_for_legacy_profile_clients.sql';
 if (!fs.existsSync(nationalLocationMigration) ||
+    !fs.existsSync(legacyLocationMigration) ||
     !fs.readFileSync(nationalLocationMigration,'utf8').includes('profiles_location_area_province_fkey') ||
-    !fs.readFileSync('supabase/tests/profile_write_authorization_checks.sql','utf8').includes('legacy_profile_save_erased_structured_location')) {
-  throw new Error('National location schema must preserve legacy profiles and validate province/area consistency.');
+    !fs.readFileSync(legacyLocationMigration,'utf8').includes('prefs=case') ||
+    !fs.readFileSync('supabase/tests/profile_write_authorization_checks.sql','utf8').includes('legacy_private_profile_save_erased_location')) {
+  throw new Error('National location schema must preserve legacy profiles, private location data and province/area consistency.');
 }
 
 
