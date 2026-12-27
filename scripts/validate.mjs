@@ -1789,3 +1789,16 @@ if (!storyMediaAudienceSql.includes('drop policy if exists story_media_audience_
     !storyMediaAudienceSql.includes('private.can_view_story(s.id)')) {
   throw new Error('Private Story media must enforce story audience, expiry, block and suspension checks before signed URLs can be issued.');
 }
+
+
+// Staging must retain the production Realtime publication members used by live conversations, calls and notifications.
+const realtimePublicationMigration = fs.readFileSync('supabase/migrations/20261227221551_align_realtime_publication_with_production.sql', 'utf8').toLowerCase();
+for (const table of ['public.call_sessions','public.message_receipts','public.messages','public.paiements','public.user_notifications']) {
+  if (!realtimePublicationMigration.includes(table)) {
+    throw new Error('Realtime publication is missing a production interaction table: ' + table);
+  }
+}
+if (!realtimePublicationMigration.includes('alter publication supabase_realtime') ||
+    !realtimePublicationMigration.includes('add table')) {
+  throw new Error('Realtime publication alignment migration is incomplete.');
+}
