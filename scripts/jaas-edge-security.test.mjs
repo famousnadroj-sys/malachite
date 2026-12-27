@@ -27,7 +27,7 @@ test("JaaS endpoint authenticates the user before processing either status or to
 test("JaaS endpoint bounds request-body size and rejects malformed actions", () => {
   assert.match(edge, /readBodyLimited\(req, 4096\)/);
   assert.match(edge, /if \(raw === null\) return reply\(\{ error: "request_too_large" \}, 413\)/);
-  assert.match(edge, /if \(action !== "status" && action !== "token"\) return json\(\{ error: "invalid_action" \}, 400\)/);
+  assert.match(edge, /if \(action !== "status" && action !== "token"\) return reply\(\{ error: "invalid_action" \}, 400\)/);
   assert.match(bodyReader, /Number\(declaredLength\) > maxBytes/);
   assert.match(bodyReader, /total > maxBytes/);
   assert.match(bodyReader, /await reader\.cancel\(\)/);
