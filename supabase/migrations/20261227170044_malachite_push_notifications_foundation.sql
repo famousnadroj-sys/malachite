@@ -75,6 +75,7 @@ security definer
 set search_path = ''
 as $function$
 declare hook_secret text;
+project_url text;
 begin
   if new.de is null or new.a is null or new.de = new.a or new.media_type = 'call' then
     return new;
@@ -86,18 +87,23 @@ begin
   from vault.decrypted_secrets
   where name = 'malachite_push_hook'
   limit 1;
-  if hook_secret is not null and length(hook_secret) > 0 then
+  select decrypted_secret into project_url
+  from vault.decrypted_secrets
+  where name = 'malachite_push_project_url'
+  limit 1;
+  if hook_secret is not null and length(hook_secret) > 0
+     and project_url is not null and length(trim(project_url)) > 0 then
     perform net.http_post(
-      url := 'https://sbawknyxcjslvhknomkd.supabase.co/functions/v1/malachite-message-push',
+      url := rtrim(project_url, '/') || '/functions/v1/malachite-message-push',
       headers := jsonb_build_object('Content-Type','application/json','x-malachite-hook',hook_secret),
       body := jsonb_build_object('action','message','message_id',new.id)
     );
   else
-    raise warning 'Malachite staging message push hook secret is missing; message % remains queued.', new.id;
+    raise warning 'Malachite message push configuration is incomplete; message % remains queued.', new.id;
   end if;
   return new;
 exception when others then
-  raise warning 'Malachite staging message push enqueue/dispatch failed for message %: %', new.id, SQLERRM;
+  raise warning 'Malachite message push enqueue/dispatch failed for message %: %', new.id, SQLERRM;
   return new;
 end;
 $function$;
