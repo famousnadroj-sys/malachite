@@ -1871,3 +1871,10 @@ if (!businessCss.includes('grid-template-columns:repeat(6,minmax(0,1fr))') ||
     !businessCss.includes('min-width:0!important')) {
   throw new Error('Business mobile tabs must match personal navigation proportions with six equal-width items.');
 }
+
+const notificationActivationSource = fs.readFileSync('app-core.js', 'utf8');
+if (!notificationActivationSource.includes('window.malActivateMessagePushFromChat(null)') ||
+    !notificationActivationSource.includes("mal-notif-prompt-dismissed:") ||
+    !notificationActivationSource.includes("permission==='granted'&&!pushReady")) {
+  throw new Error('The home notification prompt must create a real push subscription and dismiss after the member acts.');
+}
