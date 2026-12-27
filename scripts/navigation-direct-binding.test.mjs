@@ -15,11 +15,12 @@ function button(key, disabled = false) {
 function setup() {
   const handlers = {};
   const calls = [];
+  const addHandler = (type, handler, capture) => { (handlers[type] ||= []).push({ handler, capture }); };
   const nav = { listeners: {}, contains: (el) => !!el && el.insideNav, addEventListener(type, fn) { this.listeners[type] = fn; }, querySelectorAll() { return []; } };
   const document = {
-    addEventListener(type, handler, capture) { handlers[type] = { handler, capture }; }
+    addEventListener(type, handler, capture) { addHandler(type, handler, capture); }
   };
-  const window = { __malStableNavigationBound: false, addEventListener(type, handler, capture) { handlers[type] = { handler, capture }; } };
+  const window = { __malStableNavigationBound: false, addEventListener(type, handler, capture) { addHandler(type, handler, capture); } };
   const context = {
     document, window, me: { id: 'member' }, malStartupPending: false,
     malMoreMenuOpen: false, malHandleMoreMenuClick() {}, malCloseMoreMenu() {},
@@ -37,11 +38,13 @@ function event(type, target, extra = {}) {
 
 test('window capture resolves Android SVG/text taps and handles click before nav is recreated', () => {
   const { handlers, calls } = setup();
-  assert.deepEqual(Object.keys(handlers), ['click']);
-  assert.equal(handlers.click.capture, true);
+  assert.deepEqual(Object.keys(handlers), ['click', 'keydown']);
+  assert.equal(handlers.click.length, 2);
+  assert.equal(handlers.click[0].capture, true);
+  assert.equal(handlers.click[1].capture, true);
   const tab = button('match'); tab.insideNav = true;
   const target = { closest: (selector) => selector === 'nav#nav button[data-k]' ? tab : null };
-  handlers.click.handler(event('click', target, { composedPath: () => [target, tab] }));
+  handlers.click[0].handler(event('click', target, { composedPath: () => [target, tab] }));
   assert.deepEqual(calls, ['match']);
 });
 
@@ -49,9 +52,10 @@ test('window listener survives replacement of nav and tab buttons', () => {
   const { handlers, calls, bind } = setup();
   const tab = button('calls'); tab.insideNav = true;
   bind();
-  handlers.click.handler(event('click', { closest: () => tab }, { detail: 0, composedPath: () => [tab] }));
+  handlers.click[0].handler(event('click', { closest: () => tab }, { detail: 0, composedPath: () => [tab] }));
   assert.deepEqual(calls, ['calls']);
-  assert.equal(Object.keys(handlers).length, 1);
+  assert.equal(handlers.click.length, 2);
+  assert.equal(handlers.keydown.length, 1);
 });
 
 test('live nav has a direct delegated fallback when the host drops window capture', () => {
@@ -64,12 +68,12 @@ test('live nav has a direct delegated fallback when the host drops window captur
 test('startup, disabled admin and outside clicks are ignored', () => {
   const { handlers, calls, context } = setup();
   const disabled = button('adm', true); disabled.insideNav = true;
-  handlers.click.handler(event('click', { closest: () => disabled }, { detail: 0, composedPath: () => [disabled] }));
+  handlers.click[0].handler(event('click', { closest: () => disabled }, { detail: 0, composedPath: () => [disabled] }));
   context.malStartupPending = true;
   const active = button('home'); active.insideNav = true;
-  handlers.click.handler(event('click', { closest: () => active }, { detail: 0, composedPath: () => [active] }));
+  handlers.click[0].handler(event('click', { closest: () => active }, { detail: 0, composedPath: () => [active] }));
   context.malStartupPending = false;
-  handlers.click.handler(event('click', { closest: () => null }, { detail: 0, composedPath: () => [] }));
+  handlers.click[0].handler(event('click', { closest: () => null }, { detail: 0, composedPath: () => [] }));
   assert.deepEqual(calls, []);
 });
 
