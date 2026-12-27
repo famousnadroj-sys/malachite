@@ -51,9 +51,20 @@
     var user = currentUser();
     return !!(user && messagePushOwnerId === user.id && messagePushEnabled && window.__malMessagePushReadyUserId === user.id);
   };
+  window.malChatPushPromptDismissedForCurrentUser = function () {
+    var user = currentUser();
+    return !!(user && safeLocalStorage.getItem('mal-chat-push-prompt-dismissed:' + user.id) === '1');
+  };
   window.malActivateMessagePushFromChat = async function (button) {
     var user = currentUser();
     if (!user || typeof window.malEnableMessagePush !== 'function') return false;
+    // Dismiss the one-time chat banner as soon as the member acts. If browser permission
+    // is denied or temporarily unavailable, notification controls remain available in Settings.
+    if (button) {
+      safeLocalStorage.setItem('mal-chat-push-prompt-dismissed:' + user.id, '1');
+      var chatPrompt = button.closest ? button.closest('.mal-chat-push-prompt') : null;
+      if (chatPrompt) chatPrompt.remove();
+    }
     var status = document.getElementById('malChatPushPromptStatus');
     if (button) { button.disabled = true; button.textContent = 'Activation…'; }
     if (status) status.textContent = 'Autorisation du navigateur en cours…';
