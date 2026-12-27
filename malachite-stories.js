@@ -85,6 +85,20 @@
   }
   return false;
  };
+ (function openPendingStoryFromPush(){
+  try{
+   var url=new URL(window.location.href),storyId=url.searchParams.get('open_story');
+   if(!storyId)return;
+   var started=Date.now(),timer=window.setInterval(async function(){
+    if(!currentUser()){if(Date.now()-started>30000)window.clearInterval(timer);return}
+    window.clearInterval(timer);
+    url.searchParams.delete('open_story');
+    window.history.replaceState(null,'',url.pathname+(url.search?url.search:'')+url.hash);
+    try{var opened=await window.malStoriesOpenStoryById(storyId);if(!opened&&typeof window.go==='function')window.go('messages')}
+    catch(error){console.warn('Ouverture de la Story depuis une notification impossible',error);if(typeof window.go==='function')window.go('messages')}
+   },250);
+  }catch(error){console.warn('Lien Story de notification invalide',error)}
+ })();
  window.malStoriesOpenComposer=openComposer;
  document.addEventListener('visibilitychange',function(){if(!document.hidden&&currentUser()&&document.getElementById('malStoriesMount')){state.lastLoaded=0;loadStories(true)}});
  document.addEventListener('keydown',function(e){if(!state.viewer)return;if(e.key==='Escape')closeViewer();else if(e.key==='ArrowRight')navigate(1);else if(e.key==='ArrowLeft')navigate(-1)});
