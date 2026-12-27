@@ -1836,3 +1836,19 @@ if (!entitlementExpiryCronMigration.includes("if not exists") ||
     !entitlementExpiryCronMigration.includes("select private.process_expired_entitlements()")) {
   throw new Error('Entitlement expiry notifications must be scheduled idempotently for renewal visibility.');
 }
+
+
+// Premium inheritance must match the member offer: calls, Boost, Spotlight and Malachite Rencontre are included.
+const premiumEntitlementMigration = fs.readFileSync('supabase/migrations/20261227223239_align_premium_entitlement_inheritance.sql', 'utf8').toLowerCase();
+for (const required of [
+  "when offer_name = 'boost'",
+  "s.premium_until > pg_catalog.now() or s.boost_until > pg_catalog.now()",
+  "when offer_name = 'spotlight'",
+  "when offer_name in ('malachite rencontre', 'rencontre')",
+  "private.entitlement_is_active(s.user_id, 'boost')",
+  "'spotlight', 'malachite rencontre', 'rencontre'"
+]) {
+  if (!premiumEntitlementMigration.includes(required)) {
+    throw new Error('Premium entitlement inheritance or expiry notifications are missing: ' + required);
+  }
+}
