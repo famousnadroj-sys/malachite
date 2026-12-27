@@ -2457,7 +2457,9 @@ function persistMalView(){
  var allowed=['home','match','search','chat','calls','rdv','offres','me','adm','business'];
  var savedTab=allowed.indexOf(tab)>=0?tab:'home';
  var savedOpen=savedTab==='chat'&&open&&open!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(open))?String(open):null;
- try{sessionStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify({uid:me.id,tab:savedTab,open:savedOpen,at:Date.now()}))}catch(e){}
+ var viewRecord={uid:me.id,tab:savedTab,open:savedOpen,at:Date.now()};
+ try{localStorage.setItem('malachite:view:v2',JSON.stringify(viewRecord))}catch(e){}
+ try{sessionStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify(viewRecord))}catch(e){}
 }
 function restoreMalView(){
  var allowed=['home','match','search','chat','calls','rdv','offres','me','adm','business'];
@@ -2473,9 +2475,12 @@ function restoreMalView(){
   }
  }catch(e){}
  try{
-  var raw=sessionStorage.getItem(MAL_VIEW_STATE_KEY),saved=raw?JSON.parse(raw):null;
+  var raw=null;
+  try{raw=localStorage.getItem('malachite:view:v2')}catch(e){}
+  if(!raw)raw=sessionStorage.getItem(MAL_VIEW_STATE_KEY);
+  var saved=raw?JSON.parse(raw):null;
   if(saved&&me&&saved.uid===me.id&&allowed.indexOf(saved.tab)>=0){
-   tab=saved.tab;if(tab==='business'&&!window.malBusinessAccount)tab='home';
+   tab=saved.tab;
    open=tab==='chat'&&saved.open&&saved.open!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(saved.open))?String(saved.open):null;
    return true;
   }
@@ -2523,10 +2528,14 @@ function malRecoverInitialSession(session){
   if(!isCurrentInitialSession())return;
   if(!me){mode='landing';draw();return}
   if(typeof window.malSyncMessagePushForCurrentUser==='function')window.malSyncMessagePushForCurrentUser();
-  restoreMalView();malRenderNavigation();draw(true);
+  restoreMalView();malRenderNavigation();
   var profileLoad;try{profileLoad=load()}catch(error){profileLoad=Promise.reject(error)}
   Promise.resolve(profileLoad).then(async function(){
    if(!isCurrentInitialSession())return;
+   if(tab==='business'&&window.malBusinessSyncAccount){
+    await window.malBusinessSyncAccount(me.id,true);
+    if(!isCurrentInitialSession())return;
+   }
    try{await malAttachPendingSignupAvatar()}catch(error){if(isCurrentInitialSession())console.warn('Pending signup avatar could not be attached',error)}
    if(!isCurrentInitialSession())return;
    if(tab==='chat')try{await loadChat()}catch(error){if(isCurrentInitialSession())console.warn('Chargement initial des messages différé',error)}
@@ -2746,7 +2755,7 @@ function malAvatarForStorage(avatar){
  return clean;
 }
 var malAuthRevision=0;
-sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malResetMatchViewState();malResetSearchState();malResetChatListState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(identityChanged&&typeof window.malSyncMessagePushForCurrentUser==='function')window.malSyncMessagePushForCurrentUser();if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();var openBusinessAfterAuth=!!window.malBusinessPendingOpen;if(openBusinessAfterAuth)tab='business';malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else if(openBusinessAfterAuth&&window.malBusinessBeginSignup){window.malBusinessPendingOpen=false;window.malBusinessBeginSignup().catch(function(error){console.warn('Ouverture Business après connexion impossible',error);draw(true)})}else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
+sb.auth.onAuthStateChange(function(e,s){if(e==='INITIAL_SESSION'){if(malStartupPending)malRecoverInitialSession(s);return;}var authRevision=++malAuthRevision;/* Supabase peut garder son verrou Auth pendant le callback : tout rendu, nettoyage et chargement est différé. */window.setTimeout(function(){if(authRevision!==malAuthRevision)return;var previousId=me&&me.id,nextUser=s?s.user:null;if(previousId&&nextUser&&previousId!==nextUser.id){stopPresence();closeTypingChannel()}if(previousId!==(nextUser&&nextUser.id)){resetMatchPollState();malResetMatchViewState();malResetSearchState();malResetChatListState();malAdminAuthorized=false;malAdminCheckedFor=null;malAdminLastConfirmedFor=null;malCloseReceivedLikesModal()}me=nextUser;if(!me){if(e==='SIGNED_OUT'||!s){malTeardownMemberRuntime();mode='landing';malStartupPending=false;malAuthBooted=true;open=null;msgs=[];chatCursor=null;chatCursorId=0;chatCursorFor=null;lastSig='';draw()}return}var identityChanged=previousId!==me.id;if(identityChanged&&typeof window.malSyncMessagePushForCurrentUser==='function')window.malSyncMessagePushForCurrentUser();if(e==='SIGNED_IN'&&identityChanged){malStartupPending=false;malAuthBooted=true;restoreMalView();var openBusinessAfterAuth=!!window.malBusinessPendingOpen;if(openBusinessAfterAuth)tab='business';malRenderNavigation();if(loadedUid===me.id&&profileListStatus==='ready'&&Date.now()-profilesLoadedAt<300000)draw(true);load().then(async function(){if(tab==='business'&&window.malBusinessSyncAccount)await window.malBusinessSyncAccount(me.id,true);try{await malAttachPendingSignupAvatar()}catch(e){console.warn('Pending signup avatar could not be attached',e)}if(tab==='chat')loadChat();else if(openBusinessAfterAuth&&window.malBusinessBeginSignup){window.malBusinessPendingOpen=false;window.malBusinessBeginSignup().catch(function(error){console.warn('Ouverture Business après connexion impossible',error);draw(true)})}else draw(true);if(fresh)fresh=false}).catch(function(error){console.warn('Malachite sign-in profile load failed',error);draw(true)});return}if(identityChanged||e==='USER_UPDATED'){load().then(function(){if(tab==='chat')loadChat();else draw(true)})}},0)});
 var malResumeBusy=false,malResumeAt=0;
 async function malResumeSession(){
  if(malResumeBusy||!malAuthBooted||document.hidden||Date.now()-malResumeAt<1500)return;
