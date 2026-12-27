@@ -315,8 +315,9 @@ function dismissIncoming(id){
    var ins=await malCallBoundedRequest(sb.rpc('start_call_session',{p_id:id,p_callee_id:target,p_room:room,p_mode:mode,p_expires_at:null}),12000,'Création de la session d’appel');
    if(!me||me.id!==uid){try{sb.removeChannel(ch)}catch(e){}if(sessionChannel===ch)sessionChannel=null;throw new Error('La session a changé pendant la création de l’appel.')}if(ins.error)throw ins.error;
    var created=Array.isArray(ins.data)?ins.data[0]:ins.data;
-   if(!created||!created.id)throw new Error('La base n’a pas confirmé la création de l’appel.');
-   callState={id:created.id,caller:true,caller_id:created.caller_id,callee_id:created.callee_id,mode:created.mode,room:created.room,status:created.status};
+   if(!created||!created.id||!created.expires_at)throw new Error('La base n’a pas confirmé la création et l’expiration de l’appel.');
+   var pendingExpiryAt=Date.parse(created.expires_at);if(!Number.isFinite(pendingExpiryAt)||pendingExpiryAt<=Date.now())throw new Error('La session d’appel a expiré avant sa confirmation.');
+   callState={id:created.id,caller:true,caller_id:created.caller_id,callee_id:created.callee_id,mode:created.mode,room:created.room,status:created.status,expires_at:created.expires_at};
    startCallStatusPolling(id);
    sb.functions.invoke('malachite-call-push',{body:{action:'notify',session_id:created.id}})
     .then(function(push){if(push.error)console.warn('Notification push de l’appel non envoyée',push.error);else callDiag('push-provider-result',{sent:Number(push.data&&push.data.sent||0),removed:Number(push.data&&push.data.removed||0),failed:Number(push.data&&push.data.failed||0),reason:typeof(push.data&&push.data.reason)==='string'?push.data.reason:'none'})})
@@ -342,7 +343,7 @@ function dismissIncoming(id){
      if(callState&&callState.id===id&&!callState.finishing)callState.timeout=setTimeout(expirePendingCall,3000);
     }
    };
-   callState.timeout=setTimeout(expirePendingCall,90000);
+   callState.timeout=setTimeout(expirePendingCall,Math.max(1000,pendingExpiryAt-Date.now()+500));
   }catch(e){if(!me||me.id!==uid){if(sessionChannel){try{sb.removeChannel(sessionChannel)}catch(error){}sessionChannel=null}return}console.error('Appel Malachite',e);var em=e&&e.message?e.message:'erreur inconnue';if(em.indexOf('call_entitlement_required')>=0)em='Les appels nécessitent Premium actif ou un Pass Appels validé.';else if(em.indexOf('mutual_match_required')>=0)em='Appel impossible : ce membre ne figure pas comme match réciproque dans la base. Ouvre un match confirmé.';else if(em.indexOf('call_already_active')>=0)em='Un appel est déjà en cours pour toi ou ce membre. Termine-le avant de recommencer.';else if(em.indexOf('row-level security')>=0||em.indexOf('42501')>=0)em='La base a refusé la création de l’appel. Réessaie après reconnexion.';alert('Appel impossible : '+em);if(sessionChannel){sb.removeChannel(sessionChannel);sessionChannel=null}callState=null;callAcceptStartedAt=0;callFirstAudioRtpLogged=false}
   finally{callBusy=false}
  }
