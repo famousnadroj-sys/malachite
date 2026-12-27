@@ -393,6 +393,7 @@ jobs:
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/entitlement_expiry_fixture.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261124182913_remove_unapproved_prices_from_expiry_notifications.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261124183430_remove_unapproved_prices_from_scheduled_expiry_notifications.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227223239_align_premium_entitlement_inheritance.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/expiry_notification_pricing_checks.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -c "begin; set local role authenticated; select set_config('request.jwt.claim.sub','60000000-0000-0000-0000-000000000001',true); select public.check_my_entitlement_expirations(); rollback;"
 
