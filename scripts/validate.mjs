@@ -1477,14 +1477,13 @@ if (!installShellSource.includes('"./app-core.js?v=20261227-six-tab-icon-polish-
 }
 
 if (!fastRefreshSource.includes('function malUpdateProgressUI(') || !fastRefreshSource.includes('var malUpdateState=null;') || fastRefreshSource.includes('MAL_UPDATE_PROGRESS_KEY') || !fastRefreshSource.includes("data.type!=='MAL_UPDATE_PROGRESS'") || !fastRefreshSource.includes("data.type==='MAL_UPDATE_FAILED'") || /malUpdateProgress(?:Step|Complete)\((?:45|58|68|76)|malUpdateProgressComplete\('Session vérifiée/.test(fastRefreshSource)) throw new Error('Update progress must be isolated from session restoration and driven by service-worker download events.');
-if (!appCoreSource.includes("var malAdminPending=!malAdminAuthorized&&(tab==='adm'||malHasAdminHint(me.id))") ||
-    !appCoreSource.includes('function malHasAdminHint(uid)') ||
+const moreMenuSource = appCoreSource.slice(appCoreSource.indexOf('function malToggleMoreMenu()'), appCoreSource.indexOf('function malHandleMoreMenuClick'));
+if (!appCoreSource.includes('function malHasAdminHint(uid)') ||
     !appCoreSource.includes('malSetAdminHint(uid,allowed);') ||
-    !appCoreSource.includes("if(malAdminAuthorized||malAdminPending)items.push(['adm','Administration'])") ||
-    !appCoreSource.includes('disabled aria-disabled="true" title="Vérification des droits en cours"') ||
+    !moreMenuSource.includes("if(tab!=='business'&&(malAdminAuthorized||malHasAdminHint(me&&me.id)))routes.push(['adm','Administration générale'") ||
     !appCoreSource.includes("if(!allowed&&(tab==='adm'||tab==='founder'))tab='home';") ||
     appCoreSource.includes("if(!malAdminAuthorized&&(tab==='adm'||tab==='founder'))tab='home';")) {
-  throw new Error('Admin must remain visibly locked during transient server checks and still disappear on an explicit server denial.');
+  throw new Error('Admin must remain owner-authorized, stay out of the Business workspace menu, and disappear after an explicit server denial.');
 }
 if (!fastRefreshSource.includes("window.addEventListener('click',malActivateNavigation,true)") ||
     !fastRefreshSource.includes("node.matches('nav#nav button[data-k]')") ||
