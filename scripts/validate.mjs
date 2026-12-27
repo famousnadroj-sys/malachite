@@ -1834,6 +1834,14 @@ if (!html.includes(nationalLocationAsset) ||
   throw new Error('National RDC location catalog must be versioned, loaded before app-core and included in the PWA shell.');
 }
 
+const chatMediaPrivacyMigration = 'supabase/migrations/20261227235604_harden_direct_message_and_chat_media_access.sql';
+if (!fs.existsSync(chatMediaPrivacyMigration) ||
+    !fs.readFileSync(chatMediaPrivacyMigration,'utf8').includes('chat-media lire message participants') ||
+    !fs.readFileSync(chatMediaPrivacyMigration,'utf8').includes('m.media_url = objects.name') ||
+    !fs.readFileSync(chatMediaPrivacyMigration,'utf8').includes('revoke update, delete on table public.messages')) {
+  throw new Error('Direct message and chat media access must remain participant-scoped and append-only for members.');
+}
+
 const businessVisibilityHardening = 'supabase/migrations/20261227234438_hide_suspended_and_expired_business_owners.sql';
 if (!fs.existsSync(businessVisibilityHardening) ||
     !fs.readFileSync(businessVisibilityHardening,'utf8').includes('not private.is_suspended(b.owner_id)') ||
