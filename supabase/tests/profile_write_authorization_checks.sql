@@ -262,5 +262,27 @@ begin
 end
 $private_location_visibility$;
 
+-- An older installed client sends city/commune but omits the new structured
+-- IDs. The RPC must merge the old private location keys instead of deleting them.
+select public.save_my_profile(
+  '{"id":"40000000-0000-0000-0000-000000000001","username":"private_user","prenom":"Privé","age":null,"profile_private":true,"ville":null,"commune":null,"avatar":{}}'::jsonb,
+  '{"nom_complet":"Privé","profile_age":25,"prefs":{"profile_visibility":{"mode":"private"},"profile_private":{"age":25,"ville":"Kinshasa","commune":"Gombe","bio":"mise à jour ancienne"}}}'::jsonb
+);
+
+do $private_location_legacy_preservation$
+begin
+  if not exists(
+    select 1 from public.prives
+    where id='40000000-0000-0000-0000-000000000001'
+      and prefs->'profile_private'->>'province_id'='CD10'
+      and prefs->'profile_private'->>'location_area_id'='CD1000'
+      and prefs->'profile_private'->>'ville'='Kinshasa'
+      and prefs->'profile_private'->>'commune'='Gombe'
+  ) then
+    raise exception 'legacy_private_profile_save_erased_location';
+  end if;
+end
+$private_location_legacy_preservation$;
+
 reset role;
 rollback;
