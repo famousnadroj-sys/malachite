@@ -59,12 +59,12 @@ if (productionHtml.includes("supabase.min.js")) throw new Error("Production page
 const productionAssets = [
   ["malachite-refinement.css?v=20261226-discover-horizontal-v30", "MALACHITE v24 — complete product-surface refinement"],
   ["malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "v333 — legible dark Story composer and restrained mobile proportions"],
-  ["malachite-stories.js?v=20261223-story-composer-v6", "MAX_VIDEO_SECONDS=60"],
+  ["malachite-stories.js?v=20261228-story-push-deep-link-v7", "MAX_VIDEO_SECONDS=60"],
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261225-offer-red-polish-v2", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["malachite-user-experience.js?v=20261223-approved-offers-v4", "action: 'checkForUpdates'"],
+  ["malachite-user-experience.js?v=20261228-story-push-deep-link-v5", "action: 'checkForUpdates'"],
   ["sw.js", "const CACHE ="],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
@@ -145,7 +145,7 @@ if (!calls.includes("Boost — 0,40 USD / 30 jours") ||
     !calls.includes("Paiements temporairement désactivés")) {
   throw new Error("Les offres doivent afficher leurs tarifs, durées et avantages approuvés sans activer les paiements.");
 }
-if (!productionHtml.includes("malachite-user-experience.js?v=20261223-approved-offers-v4") ||
+if (!productionHtml.includes("malachite-user-experience.js?v=20261228-story-push-deep-link-v5") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261223-approved-offers-v2") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("Souscription suspendue") ||
