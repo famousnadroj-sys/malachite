@@ -42,3 +42,17 @@ test('pending owners retain private workspace access while public storage reads 
   assert.match(migration, /business_media_profile_read[\s\S]*?private\.business_is_publicly_verified\(b\.id\)/);
   assert.match(migration, /business_media_published_read[\s\S]*?private\.business_is_publicly_verified\(b\.id\)/);
 });
+
+
+const triggerPermissions = readFileSync('supabase/migrations/20261227230000_revoke_client_execute_on_private_trigger_functions.sql', 'utf8');
+
+test('private trigger functions are not directly executable by API client roles', () => {
+  for (const fn of [
+    'private.notify_admin_new_payment_push()',
+    'private.signalement_guard()',
+    'private.signalement_log()',
+    'private.sync_login_name_from_auth()'
+  ]) {
+    assert.ok(triggerPermissions.includes('REVOKE ALL ON FUNCTION ' + fn + ' FROM PUBLIC, anon, authenticated;'), 'Missing client privilege revocation: ' + fn);
+  }
+});
