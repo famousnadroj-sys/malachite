@@ -1884,3 +1884,14 @@ if (!notificationActivationSource.includes("if(!applying||isBusy())") ||
     !notificationActivationSource.includes("Une autre fenêtre a installé une nouvelle version.")) {
   throw new Error('Only the tab that accepted an update may reload automatically; other tabs must show a manual refresh button.');
 }
+
+const navigationStyleSource = fs.readFileSync('index.html', 'utf8');
+if (!navigationStyleSource.includes('grid-template-columns:repeat(6,minmax(0,1fr))') ||
+    navigationStyleSource.includes('grid-template-columns:repeat(8,minmax(0,1fr))') ||
+    navigationStyleSource.includes('nav#nav:has(>button:nth-child(9))') ||
+    !navigationStyleSource.includes('width:20px!important;height:20px!important')) {
+  throw new Error('The six primary navigation tabs must fit evenly with consistent, legible icons.');
+}
+if (!appCoreSource.includes('home:\'<path d="m3 10 9-7 9 7v10')) {
+  throw new Error('Discover must use a clear home icon, not the Match heart icon.');
+}
