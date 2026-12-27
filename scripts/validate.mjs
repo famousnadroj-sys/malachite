@@ -1191,9 +1191,9 @@ if (!memberExperience.includes('button.parentNode !== header') ||
   throw new Error('Settings icon must be restored in the live header and navigation SVGs must remain visible with a clear active state.');
 }
 
-if (!html.includes('malachite-user-experience.js?v=20261223-approved-offers-v4') ||
-    !sw.includes('./malachite-user-experience.js?v=20261223-approved-offers-v4') ||
-    !sw.includes('malachite-static-v319')) {
+if (!html.includes('malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
+    !sw.includes('./malachite-user-experience.js?v=20261227-notification-feedback-v5') ||
+    !sw.includes(currentCacheMarker)) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
 
