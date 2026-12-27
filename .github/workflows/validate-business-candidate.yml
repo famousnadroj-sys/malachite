@@ -31,6 +31,7 @@ on:
       - 'sw.js'
       - 'supabase/migrations/**'
 # 2026-12-27: validate staging push and six-tab refinements.
+# 2026-12-27: navigation test listener model v2.
 permissions:
   contents: read
 concurrency:
