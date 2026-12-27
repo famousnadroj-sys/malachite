@@ -63,11 +63,11 @@ CREATE TABLE public.story_reactions (
   PRIMARY KEY(story_id,reactor_id)
 );
 CREATE OR REPLACE FUNCTION private.is_suspended(p_user_id uuid)
-RETURNS boolean LANGUAGE sql STABLE AS $ SELECT false $;
+RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
 CREATE OR REPLACE FUNCTION private.can_view_story(p_story_id uuid)
-RETURNS boolean LANGUAGE sql STABLE AS $
+RETURNS boolean LANGUAGE sql STABLE AS $$
   SELECT EXISTS(SELECT 1 FROM public.stories s WHERE s.id=p_story_id AND s.expires_at>now())
-$;
+$$;
 
 CREATE TABLE vault.decrypted_secrets (name text PRIMARY KEY, decrypted_secret text NOT NULL);
 INSERT INTO vault.decrypted_secrets(name, decrypted_secret) VALUES ('malachite_push_hook', 'test-hook-secret'), ('malachite_push_project_url', 'https://staging.supabase.co');
