@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const read = (path) => readFileSync(path, "utf8");
 const catalog = read("malachite-locations.js");
@@ -17,6 +18,11 @@ function catalogData() {
   assert.ok(match, "the national location catalog must expose a parseable data object");
   return JSON.parse(match[1]);
 }
+
+test("national location scripts and app-core remain valid JavaScript", () => {
+  assert.doesNotThrow(() => new vm.Script(catalog, { filename: "malachite-locations.js" }));
+  assert.doesNotThrow(() => new vm.Script(app, { filename: "app-core.js" }));
+});
 
 test("RDC location catalog covers 26 provinces and keeps city/territory status neutral", () => {
   const data = catalogData();
