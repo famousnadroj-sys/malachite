@@ -36,3 +36,12 @@ test("incoming call push is rate-limited and marked sent to prevent duplicate ri
   assert.match(callPush, /push_sent_at/);
   assert.match(callPush, /already_sent_or_rate_limited/);
 });
+
+test("transient call push failures retry only while the call is still ringing", () => {
+  assert.match(callsClient, /function dispatchIncomingCallPushWithRetry/);
+  assert.match(callsClient, /callState\.status!=='pending'/);
+  assert.match(callsClient, /attempt<3/);
+  assert.match(callsClient, /31000/);
+  assert.match(callsClient, /failed>0&&sent===0/);
+  assert.match(callsClient, /dispatchIncomingCallPushWithRetry\(created\.id,uid,created\.expires_at,1\)/);
+});
