@@ -7,11 +7,13 @@ const bodyReader = readFileSync("supabase/functions/_shared/request-body.ts", "u
 const keyDiagnostics = readFileSync("supabase/functions/_shared/jaas-key-diagnostics.ts", "utf8");
 const calls = readFileSync("calls.js", "utf8");
 
-test("JaaS endpoint accepts requests only from the exact production origin", () => {
+test("JaaS endpoint allows production and only the isolated staging preview origin", () => {
   assert.match(edge, /const APP_ORIGIN = "https:\/\/famousnadroj-sys\.github\.io"/);
-  assert.match(edge, /if \(origin !== APP_ORIGIN\) return new Response\("forbidden", \{ status: 403 \}\)/);
-  assert.match(edge, /if \(origin !== APP_ORIGIN\) return json\(\{ error: "origin_not_allowed" \}, 403\)/);
-  assert.match(edge, /"Access-Control-Allow-Origin": APP_ORIGIN/);
+  assert.match(edge, /Deno\.env\.get\("SUPABASE_URL"\) === "https:\/\/sbawknyxcjslvhknomkd\.supabase\.co"/);
+  assert.match(edge, /\^https:\/\/malachite-call-preview-\[a-z0-9-\]\+-malachite4\\\.vercel\\\.app\$/);
+  assert.match(edge, /if \(!isAllowedAppOrigin\(origin\)\) return reply\(\{ error: "origin_not_allowed" \}, 403\)/);
+  assert.match(edge, /Access-Control-Allow-Origin/);
+  assert.doesNotMatch(edge, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/);
 });
 
 test("JaaS endpoint authenticates the user before processing either status or token actions", () => {
