@@ -1834,6 +1834,13 @@ if (!html.includes(nationalLocationAsset) ||
   throw new Error('National RDC location catalog must be versioned, loaded before app-core and included in the PWA shell.');
 }
 
+const nationalLocationMigration = 'supabase/migrations/20261227232112_drc_national_location_reference_and_profile_fields.sql';
+if (!fs.existsSync(nationalLocationMigration) ||
+    !fs.readFileSync(nationalLocationMigration,'utf8').includes('profiles_location_area_province_fkey') ||
+    !fs.readFileSync('supabase/tests/profile_write_authorization_checks.sql','utf8').includes('legacy_profile_save_erased_structured_location')) {
+  throw new Error('National location schema must preserve legacy profiles and validate province/area consistency.');
+}
+
 
 // Renewal reminders must remain scheduled in staging; production already owns the same named job.
 const entitlementExpiryCronMigration = fs.readFileSync('supabase/migrations/20261227222556_align_entitlement_expiry_notifications_cron.sql', 'utf8').toLowerCase();
