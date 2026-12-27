@@ -28,6 +28,11 @@
   });
   return matches.length===1?matches[0]:null;
  }
+ function findProvinceByName(name){
+  var key=normalize(name);if(!key)return null;
+  var matches=data.provinces.filter(function(p){return normalize(p.name)===key||(p.aliases||[]).some(function(alias){return normalize(alias)===key})});
+  return matches.length===1?matches[0]:null;
+ }
  root.MALACHITE_DRC_LOCATIONS={
   version:1,
   source:data.source,
@@ -39,6 +44,7 @@
   provinceById:function(id){return provinceById[id]||null},
   areaById:function(id){return areaById[id]||null},
   areasForProvince:function(id){return (areasByProvince[id]||[]).slice()},
-  findAreaByName:findAreaByName
+  findAreaByName:findAreaByName,
+  findProvinceByName:findProvinceByName
  };
 })(window);
