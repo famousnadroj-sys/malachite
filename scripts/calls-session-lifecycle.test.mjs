@@ -132,5 +132,5 @@ test('accepted calls retain a server-owned 60-minute session window', () => {
   const migration = readFileSync('supabase/migrations/20261227214834_preserve_accepted_call_expiry_with_idempotent_transitions.sql', 'utf8');
   assert.match(migration, /set status=p_status,[\s\S]*?expires_at=case when p_status='accepted' then clock_timestamp\(\)\+interval '60 minutes' else expires_at end/);
   assert.match(migration, /if v_session\.status='accepted' then return v_session/);
-  assert.match(migration, /if v_session\\.status in \\('rejected','ended','expired'\\) then return v_session/);
+  assert.match(migration, /if v_session\.status in \('rejected','ended','expired'\) then return v_session/);
 });
