@@ -1924,6 +1924,7 @@ const pushFoundationMigration = fs.readFileSync('supabase/migrations/20261227170
 const pushRoutingMigration = fs.readFileSync('supabase/migrations/20261227171946_malachite_push_project_url_routing.sql', 'utf8');
 if (!pushFoundationMigration.includes("where name = 'malachite_push_project_url'") ||
     !pushFoundationMigration.includes("rtrim(project_url, '/')") ||
+    !pushFoundationMigration.includes("revoke all on function private.enqueue_member_message_push() from public, anon, authenticated") ||
     !pushRoutingMigration.includes("where name = 'malachite_push_project_url'") ||
     !pushRoutingMigration.includes("rtrim(project_url, '/')") ||
     pushFoundationMigration.includes('sbawknyxcjslvhknomkd.supabase.co') ||
