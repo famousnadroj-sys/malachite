@@ -55,9 +55,20 @@ test("app-core starts after DOMContentLoaded when the SDK arrives later", () => 
   assert.equal(coreScripts(ctx.appended).length, 1);
 });
 
-test("a completed document starts app-core immediately after the SDK is ready", () => {
+test("a completed document loads the location catalog before app-core", () => {
   const ctx = runLoader("complete");
   ctx.cdnScripts[0].onload();
+  assert.equal(ctx.locationScripts.length, 1);
+  assert.equal(coreScripts(ctx.appended).length, 0);
+  finishLocationCatalog(ctx);
+  assert.equal(coreScripts(ctx.appended).length, 1);
+});
+
+test("a failed location catalog does not block the main application", () => {
+  const ctx = runLoader("complete");
+  ctx.cdnScripts[0].onload();
+  assert.equal(ctx.locationScripts.length, 1);
+  ctx.locationScripts[0].onerror();
   assert.equal(coreScripts(ctx.appended).length, 1);
 });
 
