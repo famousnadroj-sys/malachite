@@ -247,7 +247,7 @@ $preference_checks$;
 -- record while exposing no structured location columns to other members.
 select set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000001',true);
 select public.save_my_profile(
-  '{"id":"40000000-0000-0000-0000-000000000001","username":"private_user","prenom":"Privé","age":null,"profile_private":true,"province_id":"CD10","location_area_id":"CD1000","ville":"Kinshasa","commune":"Gombe","avatar":{}}'::jsonb,
+  '{"id":"40000000-0000-0000-0000-000000000001","username":"private_user","prenom":"Privé","age":null,"profile_private":true,"province_id":"CD10","location_area_id":"CD1000","ville":null,"commune":null,"avatar":{}}'::jsonb,
   '{"nom_complet":"Privé","profile_age":25,"prefs":{"profile_visibility":{"mode":"private"},"profile_private":{"age":25,"province_id":"CD10","location_area_id":"CD1000","ville":"Kinshasa","commune":"Gombe"}}}'::jsonb
 );
 
