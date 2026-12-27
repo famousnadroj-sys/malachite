@@ -51,7 +51,7 @@ test('primary navigation uses distinct purpose-built SVG icons for every destina
 });
 
 test('Story creator JavaScript is cache-busted in both service-worker shells and the production page', () => {
-  const storyKey = 'malachite-stories.js?v=20261223-story-composer-v6';
+  const storyKey = 'malachite-stories.js?v=20261228-story-push-deep-link-v7';
   assert.ok(html.includes(storyKey), 'HTML missing current Story module URL');
   assert.ok(worker.includes(storyKey), 'service worker missing current Story module URL');
   assert.ok(read('malachite-stories.js').includes('MAX_VIDEO_SECONDS=60'), 'Story videos must allow up to 60 seconds');
@@ -67,7 +67,7 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
   assert.ok(artifactSmoke.includes('app-core.js?v=20261228-profile-prompt-onboarding-v12'), 'artifact smoke missing current app-core URL');
   for (const file of [
-    './malachite-user-experience.js?v=20261223-approved-offers-v4',
+    './malachite-user-experience.js?v=20261228-story-push-deep-link-v5',
     './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
   ]) {
     assert.ok(html.includes(file), 'HTML missing ' + file);
@@ -75,7 +75,7 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
     assert.ok(validation.includes(file), 'validation missing ' + file);
     assert.ok(artifactSmoke.includes(file.replace('./', '')), 'artifact smoke test missing ' + file);
   }
-  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261223-approved-offers-v4'));
+  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261228-story-push-deep-link-v5'));
   const financeKey = './malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1';
   assert.ok(html.includes(financeKey), 'HTML missing current founder finance URL');
   assert.ok(worker.includes(financeKey), 'service worker missing current founder finance URL');
