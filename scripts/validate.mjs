@@ -1942,3 +1942,12 @@ if (!html.includes('malachite-user-experience.js?v=20261227-notification-feedbac
     !workerSourceForAssets.includes('malachite-static-v463')) {
   throw new Error('The notification activation UX must be versioned and refreshed through the PWA cache.');
 }
+
+const installPushAssets = ['./malachite-message-push.js?v=20261221-message-push-v2','./malachite-user-experience.js?v=20261227-notification-feedback-v5','./admin-push.js'];
+for (const asset of installPushAssets) {
+  const appCount = visualAppShell.split(asset).length - 1;
+  const installCount = visualInstallShell.split(asset).length - 1;
+  if (appCount !== 1 || installCount !== 1) {
+    throw new Error('Critical notification clients must be precached exactly once for first install and normal app refresh.');
+  }
+}
