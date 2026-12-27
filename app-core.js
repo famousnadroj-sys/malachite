@@ -2189,7 +2189,8 @@ function malSearchBuildQuery(cursor,phase,pageLimit){
  if(!me||!me.id)return null;
  var uid=me.id;
  var query=sb.from('profiles').select('id,username,prenom,age,genre,province_id,location_area_id,ville,commune,quartier,profession,bio,interets,photos,created_at,prompts,derniere_vue,avatar,profile_private').neq('id',uid);
- var words=malSearchSafeTerm(Q.t).split(/\s+/).filter(Boolean);
+ var provinceTerm=window.MALACHITE_DRC_LOCATIONS&&window.MALACHITE_DRC_LOCATIONS.findProvinceByName(Q.t);
+ var words=provinceTerm?[]:malSearchSafeTerm(Q.t).split(/\s+/).filter(Boolean);
  words.forEach(function(word){
   query=query.or('username.ilike.%'+word+'%,prenom.ilike.%'+word+'%,profession.ilike.%'+word+'%,ville.ilike.%'+word+'%,commune.ilike.%'+word+'%,quartier.ilike.%'+word+'%,bio.ilike.%'+word+'%');
  });
@@ -2198,7 +2199,6 @@ function malSearchBuildQuery(cursor,phase,pageLimit){
  if(Q.province_id)query=query.eq('province_id',Q.province_id);
  if(Q.location_area_id)query=query.eq('location_area_id',Q.location_area_id);
  if(Q.city)query=query.ilike('ville','%'+malSearchSafeTerm(Q.city)+'%');
- var provinceTerm=window.MALACHITE_DRC_LOCATIONS&&window.MALACHITE_DRC_LOCATIONS.findProvinceByName(Q.t);
  if(provinceTerm)query=query.eq('province_id',provinceTerm.id);
  if(Q.area)query=malSearchOrLike(query,['commune','quartier'],Q.area);
  if(Q.passion){
