@@ -471,3 +471,8 @@ main.mb-workspace{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!im
   }
   main.mb-workspace{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 }
+
+/* Verification status is visible without making the Business workspace feel like an error screen. */
+.mb-verification-pending{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #eadcc5;border-radius:99px;background:#fbf5eb;color:#8b6b3d;font-size:9px;font-weight:800}
+.mb-verification-note{display:flex;flex-direction:column;gap:4px;margin:12px 0 16px;padding:12px 14px;border:1px solid #eee3d1;border-radius:13px;background:#fcf8f1;color:#66563f;font-size:11px;line-height:1.55}
+.mb-verification-note b{font-size:11px;font-weight:800;color:#80613a}
