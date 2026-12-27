@@ -1362,7 +1362,7 @@ if (!refinementStylesheet.includes('.mal-discover-photo-strip') ||
   throw new Error('The original Discover illustration gallery must scroll horizontally without changing profile-card layout.');
 }
 
-const refinementUrl = './malachite-refinement.css?v=20261226-discover-gallery-v32';
+const refinementUrl = './malachite-refinement.css?v=20261227-six-tab-nav-v33';
 const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
 if (!html.includes(refinementUrl) ||
     !updateServiceWorker.includes(refinementUrl) ||
@@ -1825,7 +1825,7 @@ const businessMigration = fs.readFileSync('supabase/migrations/20261226101922_ma
 const businessGrantHardening = fs.readFileSync('supabase/migrations/20261226223500_mal_business_catalog_privilege_hardening.sql', 'utf8');
 if (!html.includes('malachite-business.js?v=20261227-business-icon-polish-v34') ||
     !html.includes('malachite-business.css?v=20261227-business-bottom-tabs-v31') ||
-    !workerSourceForAssets.includes('malachite-static-v467') ||
+    !workerSourceForAssets.includes('malachite-static-v468') ||
     !workerSourceForAssets.includes('malachite-business.js?v=20261227-business-icon-polish-v34') ||
     !coreSource.includes('business:function(){return window.malBusinessAccount&&window.malRenderBusinessWorkspace')) {
   throw new Error('Business onboarding and workspace assets must be versioned, cached and reachable from the authenticated app.');
@@ -1981,4 +1981,12 @@ if (adminPushClientSource.includes('MAL_VAPID_PUBLIC_KEY') ||
     !adminPushClientSource.includes('sameVapidKey(subscription.options.applicationServerKey,publicKeyBytes)') ||
     !adminPushFunction.includes('body.action === "public-key"')) {
   throw new Error('Administrator and call push subscriptions must use the active project VAPID key and rotate mismatched subscriptions.');
+}
+
+const refinementNavigationCss = fs.readFileSync('malachite-refinement.css', 'utf8');
+if (!refinementNavigationCss.includes('grid-template-columns:repeat(6,minmax(0,1fr))') ||
+    refinementNavigationCss.includes('grid-template-columns:repeat(8,minmax(0,1fr))') ||
+    refinementNavigationCss.includes('grid-template-columns:repeat(9,minmax(0,1fr))') ||
+    refinementNavigationCss.includes('nav#nav:has(>button:nth-child(9))')) {
+  throw new Error('The legacy navigation stylesheet must not override the six-tab mobile navigation.');
 }
