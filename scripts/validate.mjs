@@ -1822,8 +1822,16 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-profile-prompt-onboarding-v12';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-profile-prompt-onboarding-v12/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v450')) {
+    !serviceWorker.includes('malachite-static-v451')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
+}
+
+const nationalLocationAsset = './malachite-locations.js?v=20261228-drc-location-catalog-v1';
+if (!html.includes(nationalLocationAsset) ||
+    !serviceWorker.includes(nationalLocationAsset) ||
+    !fs.readFileSync('malachite-locations.js','utf8').includes('CD83-CITY-LUMUMBAVILLE') ||
+    !fs.readFileSync('malachite-locations.js','utf8').includes('provinces:')) {
+  throw new Error('National RDC location catalog must be versioned, loaded before app-core and included in the PWA shell.');
 }
 
 
