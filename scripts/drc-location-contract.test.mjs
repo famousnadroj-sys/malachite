@@ -9,6 +9,7 @@ const html = read("index.html");
 const worker = read("sw.js");
 const css = read("malachite-refinement.css");
 const migration = read("supabase/migrations/20261227232112_drc_national_location_reference_and_profile_fields.sql");
+const legacyMigration = read("supabase/migrations/20261227233138_preserve_private_location_for_legacy_profile_clients.sql");
 const profileChecks = read("supabase/tests/profile_write_authorization_checks.sql");
 
 function catalogData() {
@@ -76,6 +77,10 @@ test("profile runtime fixture checks catalog, backward compatibility, privacy an
   assert.match(profileChecks, /cross_province_location_was_accepted/);
   assert.match(profileChecks, /private_profile_location_was_exposed/);
   assert.match(profileChecks, /private_profile_location_not_retained/);
+  assert.match(profileChecks, /legacy_private_profile_save_erased_location/);
+  assert.match(legacyMigration, /prefs=case/);
+  assert.match(legacyMigration, /public\.prives\.prefs->'profile_private'->'province_id'/);
+  assert.match(legacyMigration, /public\.prives\.prefs->'profile_private'->'location_area_id'/);
 });
 
 test("PWA loads and precaches the location catalog before app-core", () => {
