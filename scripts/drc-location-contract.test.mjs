@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(path, "utf8");
+const catalog = read("malachite-locations.js");
+const app = read("app-core.js");
+const html = read("index.html");
+const worker = read("sw.js");
+const css = read("malachite-refinement.css");
+const migration = read("supabase/migrations/20261227232112_drc_national_location_reference_and_profile_fields.sql");
+const profileChecks = read("supabase/tests/profile_write_authorization_checks.sql");
+
+function catalogData() {
+  const match = catalog.match(/var data=(\{[\s\S]*?\});\n function normalize/);
+  assert.ok(match, "the national location catalog must expose a parseable data object");
+  return JSON.parse(match[1]);
+}
+
+test("RDC location catalog covers 26 provinces and keeps city/territory status neutral", () => {
+  const data = catalogData();
+  assert.equal(data.provinces.length, 26);
+  assert.equal(data.areas.length, 169);
+  assert.equal(new Set(data.provinces.map((x) => x.id)).size, 26);
+  assert.equal(new Set(data.areas.map((x) => x.id)).size, 169);
+  assert.ok(data.areas.every((area) => data.provinces.some((province) => province.id === area.provinceId)));
+  assert.ok(data.areas.every((area) => area.name && area.source && area.source_url));
+  assert.match(catalog, /Le niveau 2 est présenté volontairement comme « Ville \/ territoire »/);
+  assert.match(catalog, /CC-BY-4\.0/);
+});
+
+test("signup and profile editing collect province, city/territory and optional local area", () => {
+  assert.match(app, /malLocationMarkup\('su',d\.province_id,d\.location_area_id,d\.ville\)/);
+  assert.match(app, /malLocationMarkup\('p',m\.province_id,m\.location_area_id,m\.ville\)/);
+  assert.match(app, /malCollectLocation\('su'\)/);
+  assert.match(app, /malCollectLocation\('p'\)/);
+  assert.match(app, /province_id:d\.province_id\|\|null,location_area_id:d\.location_area_id\|\|null,ville:d\.ville\|\|''/);
+  assert.match(app, /province_id:profileLocation\.province_id,location_area_id:profileLocation\.location_area_id,ville:profileLocation\.ville/);
+  assert.match(app, /Commune \/ secteur \/ chefferie/);
+  assert.match(app, /Quartier \/ village/);
+});
+
+test("private profiles keep structured location out of public columns", () => {
+  assert.match(app, /province_id:isPrivate\?null:\(md\.province_id\|\|null\)/);
+  assert.match(app, /location_area_id:isPrivate\?null:\(md\.location_area_id\|\|null\)/);
+  assert.match(app, /province_id:isPrivate\?null:raw\.province_id/);
+  assert.match(app, /location_area_id:isPrivate\?null:raw\.location_area_id/);
+  assert.match(app, /hidden\.province_id=mine\.province_id\|\|null;hidden\.location_area_id=mine\.location_area_id\|\|null/);
+  assert.match(migration, /case when coalesce\(\(p_profile->>'profile_private'\)::boolean,false\) then null/);
+});
+
+test("discovery and search use province and city/territory IDs before legacy text fallback", () => {
+  assert.match(app, /var provinceId=String\(own\.province_id\|\|''\)\.trim\(\),areaId=String\(own\.location_area_id\|\|''\)\.trim\(\)/);
+  assert.match(app, /base\(\)\.eq\('location_area_id',areaId\)/);
+  assert.match(app, /base\(\)\.eq\('province_id',provinceId\)/);
+  assert.match(app, /if\(Q\.province_id\)query=query\.eq\('province_id',Q\.province_id\)/);
+  assert.match(app, /if\(Q\.location_area_id\)query=query\.eq\('location_area_id',Q\.location_area_id\)/);
+  assert.match(app, /findProvinceByName\(Q\.t\)/);
+  assert.match(app, /malLocationProvinceName\(p\.province_id\)/);
+});
+
+test("location schema is read-only to members and enforces province-area consistency", () => {
+  assert.match(migration, /create table if not exists public\.drc_provinces/i);
+  assert.match(migration, /create table if not exists public\.drc_local_areas/i);
+  assert.match(migration, /alter table public\.drc_provinces enable row level security/i);
+  assert.match(migration, /alter table public\.drc_local_areas enable row level security/i);
+  assert.match(migration, /grant select on public\.drc_provinces,public\.drc_local_areas to anon,authenticated/i);
+  assert.match(migration, /foreign key\(location_area_id,province_id\) references public\.drc_local_areas\(id,province_id\)/i);
+  assert.match(migration, /p_profile \? 'province_id'/);
+  assert.match(migration, /else public\.profiles\.province_id end/);
+});
+
+test("profile runtime fixture checks catalog, backward compatibility, privacy and invalid cross-province selections", () => {
+  assert.match(profileChecks, /national_location_catalog_incomplete/);
+  assert.match(profileChecks, /legacy_profile_save_erased_structured_location/);
+  assert.match(profileChecks, /cross_province_location_was_accepted/);
+  assert.match(profileChecks, /private_profile_location_was_exposed/);
+  assert.match(profileChecks, /private_profile_location_not_retained/);
+});
+
+test("PWA loads and precaches the location catalog before app-core", () => {
+  const asset = "./malachite-locations.js?v=20261228-drc-location-catalog-v1";
+  assert.ok(html.includes(asset));
+  assert.ok(html.includes("locations.onload=loadCore"));
+  assert.equal((worker.match(/malachite-locations\.js\?v=20261228-drc-location-catalog-v1/g) || []).length, 2);
+  assert.ok(worker.includes("malachite-static-v452"));
+  assert.match(css, /\.mal-location-fields/);
+});
