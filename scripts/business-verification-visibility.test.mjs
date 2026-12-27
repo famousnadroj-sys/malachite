@@ -9,6 +9,7 @@ const businessCss = readFileSync("malachite-business.css", "utf8");
 test("public Business discovery is restricted to active, paid and verified accounts", () => {
   assert.match(migration, /private\.business_is_publicly_verified/);
   assert.match(migration, /verification_status = 'verified'/);
+  assert.match(migration, /not private\.is_suspended\(b\.owner_id\)/);
   for (const policy of [
     "business_accounts_anon_active",
     "business_accounts_authenticated_active_or_owner",
