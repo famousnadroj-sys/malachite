@@ -61,19 +61,20 @@ test('private trigger functions are not directly executable by API client roles'
 
 const businessClient = readFileSync('malachite-business.js', 'utf8');
 
+
 test('Business account switches invalidate older account lookups and clear previous member data', () => {
-  assert.match(businessClient, /mbAccountLoadRevision/);
-  assert.match(businessClient, /mbAccountLoadingUid/);
-  assert.match(businessClient, /if\(revision!==mbAccountLoadRevision\)return null/);
-  assert.match(businessClient, /mbState\.posts=\[\];mbState\.stories=\[\];mbState\.catalogItems=\[\]/);
-  assert.match(businessClient, /window\.malBusinessAccount=null/);
+  for (const required of [
+    'mbAccountLoadRevision', 'mbAccountLoadingUid',
+    'if(revision!==mbAccountLoadRevision)return null',
+    'mbState.posts=[];mbState.stories=[];mbState.catalogItems=[]',
+    'window.malBusinessAccount=null'
+  ]) assert.ok(businessClient.includes(required), 'Missing account-switch isolation: '+required);
 });
 
 test('Business workspace refreshes cannot write late data into a different account session', () => {
-  assert.match(businessClient, /mbBusinessDataRevision/);
-  assert.match(businessClient, /var isCurrent=function\(\)/);
-  assert.match(businessClient, /if\(!isCurrent\(\)\)return/g);
-  assert.match(businessClient, /mbState\.loadedUid===ownerUid/);
-  assert.match(businessClient, /mbState\.account\.id===a\.id/);
-  assert.match(businessClient, /window\.me\.id===ownerUid/);
+  for (const required of [
+    'mbBusinessDataRevision', 'var isCurrent=function()',
+    'if(!isCurrent())return', 'mbState.loadedUid===ownerUid',
+    'mbState.account.id===a.id', 'window.me.id===ownerUid'
+  ]) assert.ok(businessClient.includes(required), 'Missing stale-refresh guard: '+required);
 });
