@@ -2054,7 +2054,7 @@ if (!storyViewerCss.includes('@media (max-width: 560px)') ||
 const groupChatSource = fs.readFileSync('malachite-groups.js', 'utf8');
 if (!groupChatSource.includes("box.scrollHeight-box.scrollTop-box.clientHeight<80") ||
     !groupChatSource.includes("if(shouldStickToBottom)box.scrollTop=box.scrollHeight") ||
-    !groupChatSource.includes("form.reset();await loadMessages(id,true)")) {
+    !groupChatSource.includes("form.reset();groupRecordedAudio=null;await loadMessages(id,true)")) {
   throw new Error('Group chat must preserve scroll position on incoming messages and return to bottom after sending.');
 }
 
