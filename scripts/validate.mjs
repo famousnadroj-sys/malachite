@@ -1858,7 +1858,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-social-bridge-v32';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-social-bridge-v32/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v499')) {
+    !serviceWorker.includes('malachite-static-v500')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
