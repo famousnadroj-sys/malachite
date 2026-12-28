@@ -67,7 +67,7 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
   assert.ok(artifactSmoke.includes('app-core.js?v=20261228-drc-national-location-v14'), 'artifact smoke missing current app-core URL');
   for (const file of [
-    './malachite-user-experience.js?v=20261228-story-push-deep-link-v5',
+    './malachite-user-experience.js?v=20261228-story-push-deep-link-v6',
     './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
   ]) {
     assert.ok(html.includes(file), 'HTML missing ' + file);
@@ -75,7 +75,7 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
     assert.ok(validation.includes(file), 'validation missing ' + file);
     assert.ok(artifactSmoke.includes(file.replace('./', '')), 'artifact smoke test missing ' + file);
   }
-  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261228-story-push-deep-link-v5'));
+  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261228-story-push-deep-link-v6'));
   const financeKey = './malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1';
   assert.ok(html.includes(financeKey), 'HTML missing current founder finance URL');
   assert.ok(worker.includes(financeKey), 'service worker missing current founder finance URL');
@@ -241,7 +241,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v456'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v457'), 'the PWA cache must be invalidated for the new location asset');
   assert.ok(html.includes('locations.onload=loadCore'), 'app-core must wait for the location catalog before initializing');
   assert.ok(catalog.includes('CD10') && catalog.includes('CD92'), 'catalog must include the eastern and western province ranges');
   assert.ok(catalog.includes('CD83-CITY-LUMUMBAVILLE'), 'catalog must include Lumumbaville in Sankuru');
