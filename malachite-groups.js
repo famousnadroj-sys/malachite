@@ -12,7 +12,7 @@
   var el=root(),u=user();if(!el||!u||!client())return;
   if(state.uid!==u.id){cleanChannel();state={uid:u.id,groups:[],pending:[],active:null,channel:null,loading:false}}
   if(!el.dataset.ready){el.innerHTML=markup();el.dataset.ready='1';el.querySelector('[data-group-create]').addEventListener('click',createDialog);el.querySelectorAll('[data-group-close]').forEach(b=>b.addEventListener('click',()=>{el.querySelector('[data-group-dialog]').hidden=true}));el.querySelector('[data-group-create-form]').addEventListener('submit',submitCreate)}
-  if(state.loading)return;state.loading=true;
+  if(state.loading){await new Promise(function(resolve){var start=Date.now();(function wait(){if(!state.loading||Date.now()-start>5000)return resolve();setTimeout(wait,50)})()});return}state.loading=true;
   try{
    var m=await client().from('chat_group_members').select('group_id,status,role,invited_at').eq('user_id',u.id).in('status',['active','pending']).limit(100);
    if(m.error)throw m.error;
@@ -94,12 +94,12 @@
     if(file.size>20*1024*1024)throw new Error('size');
     type=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'document';
     var ext=(file.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'').slice(0,8)||'bin';
-    path=id+'/'+u.id+'/'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2)))+'.'+ext;
+    path=id+'/'+u.id+'/'+(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2)))+'.'+ext;
     var up=await client().storage.from('group-chat-media').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
    }
    var r=await client().rpc('send_chat_group_message',{p_group_id:id,p_body:body,p_media_path:path,p_media_type:type});if(r.error)throw r.error;
    form.reset();await loadMessages(id);
-  }catch(e){if(path){try{await client().storage.from('group-chat-media').remove([path])}catch(_){}}status(root().querySelector('.mal-group-status'),e.message==='size'?'Fichier trop volumineux (20 Mo maximum).':'Envoi impossible. Vérifie ta connexion et réessaie.')}
+  }catch(e){if(path){try{await client().storage.from('group-chat-media').remove([path])}catch(_){}}var el=root();if(el)status(el.querySelector('.mal-group-status'),e.message==='size'?'Fichier trop volumineux (20 Mo maximum).':'Envoi impossible. Vérifie ta connexion et réessaie.')}
   finally{send.disabled=false}
  }
  window.malGroupsMount=mount;
