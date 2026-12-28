@@ -6,7 +6,8 @@
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function root(){return document.getElementById('malGroupsMount')}
  function status(node,msg){if(node)node.textContent=msg||''}
- function cleanChannel(){if(state.channel&&client())client().removeChannel(state.channel);if(state.listChannel&&client())client().removeChannel(state.listChannel);state.channel=null;state.listChannel=null}
+ function cleanThreadChannel(){if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
+ function cleanChannel(){cleanThreadChannel();if(state.listChannel&&client())client().removeChannel(state.listChannel);state.listChannel=null}
  function markup(){return '<section class="mal-groups"><header><div><small>ESPACE COLLECTIF</small><h2>Groupes</h2><p>Retrouve tes groupes et les invitations reçues.</p></div><button type="button" data-group-create>＋ Créer</button></header><div class="mal-group-invites" data-group-invites></div><div class="mal-group-list" data-group-list><p class="mal-group-muted">Chargement des groupes…</p></div><div class="mal-group-thread" data-group-thread hidden></div><div class="mal-group-dialog" data-group-dialog hidden><form data-group-create-form><header><b>Créer un groupe</b><button type="button" data-group-close aria-label="Fermer">×</button></header><label>Nom du groupe<input name="name" maxlength="60" minlength="2" required placeholder="Ex. Les amis du quartier"></label><label>Inviter des membres<input name="members" required placeholder="noms d’utilisateur séparés par des virgules"></label><small>Les invitations restent en attente jusqu’à leur acceptation.</small><footer><button type="button" data-group-close>Annuler</button><button type="submit">Créer le groupe</button></footer></form></div><div class="mal-group-status" role="status" aria-live="polite"></div></section>'}
  async function mount(force){
   var el=root(),u=user();if(!el||!u||!client())return;
@@ -55,11 +56,11 @@
   finally{submit.disabled=false}
  }
  async function openGroup(id){
-  var el=root();if(!el)return;cleanChannel();state.active=id;
+  var el=root();if(!el)return;cleanThreadChannel();state.active=id;
   var g=state.groups.find(x=>x.id===id);if(!g)return;
   var thread=el.querySelector('[data-group-thread]');thread.hidden=false;
   thread.innerHTML='<header><button type="button" data-group-back>←</button><div><b>'+esc(g.name)+'</b><small>Conversation de groupe</small></div><button type="button" data-group-leave>Quitter</button></header><div class="mal-group-messages" data-group-messages><p>Chargement des messages…</p></div><form data-group-send><textarea name="body" maxlength="4000" rows="2" placeholder="Écrire un message…" aria-label="Message du groupe"></textarea><label class="mal-group-attach">＋<input type="file" name="media" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx"></label><button type="submit">Envoyer</button></form>';
-  thread.querySelector('[data-group-back]').addEventListener('click',()=>{cleanChannel();state.active=null;thread.hidden=true});
+  thread.querySelector('[data-group-back]').addEventListener('click',()=>{cleanThreadChannel();state.active=null;thread.hidden=true;mount(true)});
   thread.querySelector('[data-group-leave]').addEventListener('click',async()=>{if(!confirm('Quitter ce groupe ?'))return;var r=await client().rpc('leave_chat_group',{p_group_id:id});if(r.error){status(el.querySelector('.mal-group-status'),'Impossible de quitter ce groupe.');return}thread.hidden=true;state.active=null;await mount(true)});
   thread.querySelector('[data-group-send]').addEventListener('submit',sendMessage);
   await loadMessages(id);
