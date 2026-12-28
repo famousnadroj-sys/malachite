@@ -18,6 +18,16 @@ INSERT INTO public.chat_group_members(group_id,user_id,role,status,invited_by,jo
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-ccccccccccc1',true);
 SELECT public.start_chat_group_call('cccccccc-cccc-4ccc-8ccc-ccccccccccc9','audio');
+RESET ROLE;
+DO $creator_token$
+BEGIN
+ IF NOT public.group_call_token_eligible((SELECT id FROM public.chat_group_call_sessions WHERE group_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc9'),'cccccccc-cccc-4ccc-8ccc-ccccccccccc1') THEN
+  RAISE EXCEPTION 'creator_group_token_not_eligible_after_start';
+ END IF;
+END
+$creator_token$;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-ccccccccccc1',true);
 DO $one_active$
 DECLARE v_error text;
 BEGIN
@@ -33,6 +43,16 @@ $one_active$;
 
 SELECT set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-ccccccccccc2',true);
 SELECT public.join_chat_group_call((SELECT id FROM public.chat_group_call_sessions WHERE group_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc9'));
+RESET ROLE;
+DO $member_token$
+BEGIN
+ IF NOT public.group_call_token_eligible((SELECT id FROM public.chat_group_call_sessions WHERE group_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc9'),'cccccccc-cccc-4ccc-8ccc-ccccccccccc2') THEN
+  RAISE EXCEPTION 'joined_member_group_token_not_eligible';
+ END IF;
+END
+$member_token$;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-ccccccccccc2',true);
 RESET ROLE;
 INSERT INTO public.chat_group_members(group_id,user_id,role,status,invited_by,joined_at) VALUES
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc9','cccccccc-cccc-4ccc-8ccc-ccccccccccc3','member','active','cccccccc-cccc-4ccc-8ccc-ccccccccccc1',now());
