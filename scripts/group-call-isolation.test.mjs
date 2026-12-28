@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 const directCalls = readFileSync('calls.js', 'utf8');
 const groups = readFileSync('malachite-groups.js', 'utf8');
 const migration = readFileSync('supabase/migrations/20261228150000_group_call_sessions_isolated_from_direct_calls.sql', 'utf8');
+const invitationHardening = readFileSync('supabase/migrations/20261228153000_harden_group_call_invitation_and_owner_exit.sql', 'utf8');
+const entitlementHardening = readFileSync('supabase/migrations/20261228154500_harden_group_call_entitlement_and_session_rules.sql', 'utf8');
 const token = readFileSync('supabase/functions/malachite-jaas-group-token/index.ts', 'utf8');
 
 test('group call persistence is separate and does not alter direct call sessions', () => {
