@@ -11,7 +11,7 @@
  function profileName(p){return p&&p.prenom?p.prenom:(p&&p.username?'@'+p.username:'Membre Malachite')}
  function mediaMarkup(post,url){if(!url)return '';if(post.media_type==='video')return '<div class="mal-social-media"><video controls playsinline preload="metadata" muted src="'+esc(url)+'" aria-label="Vidéo publiée sur Malachite"></video></div>';return '<div class="mal-social-media"><img loading="lazy" decoding="async" src="'+esc(url)+'" alt="Photo publiée sur Malachite"></div>'}
  async function load(){
-  var el=root(),u=user(),c=client();if(!el||!u||!c||loading)return;
+  var el=root(),u=user(),c=client();if(!el||!u||!c)return;if(loading){refreshPending=true;return}
   loading=true;el.setAttribute('aria-busy','true');
   try{
    var res=await c.from('community_posts').select('id,author_id,body,media_type,media_path,visibility,created_at').or('visibility.eq.public,and(author_id.eq.'+u.id+',visibility.eq.private)').order('created_at',{ascending:false}).limit(20);
