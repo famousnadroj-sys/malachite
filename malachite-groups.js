@@ -72,8 +72,9 @@
   if(state.active!==id||!user()||user().id!==state.uid)return;
   state.channel=client().channel('mal-group-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_group_messages',filter:'group_id=eq.'+id},()=>loadMessages(id)).subscribe();
  }
- async function loadMessages(id){
+ async function loadMessages(id,forceBottom){
   var el=root(),box=el&&el.querySelector('[data-group-messages]'),u=user();if(!box||state.active!==id||!u)return;
+  var shouldStickToBottom=!!forceBottom||!box.dataset.loaded||(box.scrollHeight-box.scrollTop-box.clientHeight<80);
   var requestUid=u.id;
   var r=await client().from('chat_group_messages').select('id,group_id,sender_id,body,media_path,media_type,created_at').eq('group_id',id).order('id',{ascending:false}).limit(60);
   if(state.active!==id||!user()||user().id!==requestUid||!box.isConnected)return;
@@ -94,7 +95,8 @@
    else if(m.media_path)media='<small>Pièce jointe momentanément indisponible.</small>';
    return '<article class="mal-group-message'+(m.sender_id===u.id?' mine':'')+'"><small>'+esc(m.sender_id===u.id?'Toi':names[m.sender_id]||'Membre')+' · '+esc(new Date(m.created_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))+'</small>'+(m.body?'<p>'+esc(m.body)+'</p>':'')+media+'</article>';
   }).join(''):'<p class="mal-group-muted">Le groupe est prêt. Envoie le premier message.</p>';
-  box.scrollTop=box.scrollHeight;
+  box.dataset.loaded='1';
+  if(shouldStickToBottom)box.scrollTop=box.scrollHeight;
   if(rows.length)client().rpc('mark_chat_group_messages_read',{p_group_id:id,p_through_message_id:rows[rows.length-1].id}).then(()=>{});
  }
  async function sendMessage(ev){
@@ -110,7 +112,7 @@
     var up=await client().storage.from('group-chat-media').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
    }
    var r=await client().rpc('send_chat_group_message',{p_group_id:id,p_body:body,p_media_path:path,p_media_type:type});if(r.error)throw r.error;
-   form.reset();await loadMessages(id);
+   form.reset();await loadMessages(id,true);
   }catch(e){if(path){try{await client().storage.from('group-chat-media').remove([path])}catch(_){}}var el=root();if(el)status(el.querySelector('.mal-group-status'),e.message==='size'?'Fichier trop volumineux (20 Mo maximum).':'Envoi impossible. Vérifie ta connexion et réessaie.')}
   finally{send.disabled=false}
  }
