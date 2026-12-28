@@ -75,6 +75,96 @@
   if(state.active!==id||!user()||user().id!==state.uid)return;
   state.channel=client().channel('mal-group-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_group_messages',filter:'group_id=eq.'+id},()=>loadMessages(id)).on('postgres_changes',{event:'*',schema:'public',table:'chat_group_call_sessions',filter:'group_id=eq.'+id},()=>refreshGroupCall(id)).on('postgres_changes',{event:'*',schema:'public',table:'chat_group_call_participants',filter:'group_id=eq.'+id},()=>refreshGroupCall(id)).subscribe();\n  await refreshGroupCall(id);
  }
+ async function refreshGroupCall(groupId){
+  var el=root(),thread=el&&el.querySelector('[data-group-thread]');
+  if(!thread||state.active!==groupId||!user())return;
+  var result=await client().from('chat_group_call_sessions').select('id,group_id,creator_id,mode,status,expires_at').eq('group_id',groupId).eq('status','active').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1).maybeSingle();
+  if(state.active!==groupId||!user()||user().id!==state.uid)return;
+  state.callSession=result.error?null:(result.data||null);
+  var audio=thread.querySelector('[data-group-call-audio]'),video=thread.querySelector('[data-group-call-video]'),join=thread.querySelector('[data-group-call-join]');
+  var active=!!state.callSession;
+  if(audio)audio.hidden=active;
+  if(video)video.hidden=active;
+  if(join){join.hidden=!active;join.textContent=active?'Rejoindre l’appel '+(state.callSession.mode==='video'?'vidéo':'audio'):'Rejoindre l’appel';}
+ }
+ async function startGroupCall(mode){
+  var uid=user()&&user().id,groupId=state.active,el=root();
+  if(!uid||!groupId||!['audio','video'].includes(mode))return;
+  var audio=el&&el.querySelector('[data-group-call-audio]'),video=el&&el.querySelector('[data-group-call-video]');
+  if(audio)audio.disabled=true;if(video)video.disabled=true;
+  try{
+   if(window.malIsDirectCallActive&&window.malIsDirectCallActive())throw new Error('Termine d’abord ton appel individuel.');
+   var result=await client().rpc('start_chat_group_call',{p_group_id:groupId,p_mode:mode});
+   if(!user()||user().id!==uid||state.active!==groupId)return;
+   if(result.error)throw result.error;
+   var sessionId=typeof result.data==='string'?result.data:(result.data&&result.data.id);
+   if(!sessionId)throw new Error('La session de groupe n’a pas été créée.');
+   await joinGroupCall(sessionId);
+  }catch(error){
+   if(user()&&user().id===uid){var message=String(error&&error.message||'');status(el&&el.querySelector('.mal-group-status'),message.includes('group_call_already_active')?'Un appel est déjà en cours dans ce groupe.':message.includes('secure_call_provider')?'Le service d’appel sécurisé est momentanément indisponible.':message.includes('direct')?'Termine d’abord ton appel individuel.':'Impossible de démarrer l’appel de groupe. Réessaie.');}
+  }finally{
+   if(audio)audio.disabled=false;if(video)video.disabled=false;
+   if(state.active===groupId)refreshGroupCall(groupId);
+  }
+ }
+ async function joinGroupCall(sessionId){
+  var uid=user()&&user().id,groupId=state.active,el=root();
+  if(!uid||!groupId||groupCallApi)return;
+  var api=null,overlay=null;
+  try{
+   if(window.malIsDirectCallActive&&window.malIsDirectCallActive())throw new Error('Termine d’abord ton appel individuel.');
+   if(typeof window.malLoadJaasSdkForGroup!=='function')throw new Error('Le service d’appel n’est pas prêt.');
+   var appId=await window.malLoadJaasSdkForGroup();
+   if(!user()||user().id!==uid||state.active!==groupId)return;
+   var joined=await client().rpc('join_chat_group_call',{p_session_id:sessionId});
+   if(joined.error)throw joined.error;
+   var token=await client().functions.invoke('malachite-jaas-group-token',{body:{group_call_session_id:sessionId}});
+   if(!user()||user().id!==uid||state.active!==groupId)return;
+   if(token.error||!token.data||typeof token.data.jwt!=='string'||token.data.domain!=='8x8.vc'||typeof token.data.roomName!=='string'||!token.data.roomName.startsWith(appId+'/'))throw token.error||new Error('Jeton d’appel de groupe invalide.');
+   var session=state.callSession;
+   if(!session||session.id!==sessionId){
+    var lookup=await client().from('chat_group_call_sessions').select('id,creator_id,mode,room,status').eq('id',sessionId).maybeSingle();
+    if(lookup.error||!lookup.data)throw new Error('Session de groupe introuvable.');
+    session=lookup.data;
+   }
+   overlay=document.createElement('section');overlay.className='mal-group-call-overlay';
+   overlay.innerHTML='<div class="mal-group-call-card"><header><span>Malachite · Appel de groupe</span><button type="button" data-group-call-close aria-label="Quitter l’appel">×</button></header><div class="mal-group-call-stage" data-group-call-stage></div><div class="mal-group-call-status" data-group-call-status>Connexion à la salle sécurisée…</div><footer><button type="button" data-group-call-mic>Micro</button><button type="button" data-group-call-camera '+(session.mode==='video'?'':'hidden')+'>Caméra</button><button type="button" class="hangup" data-group-call-hangup>Raccrocher</button></footer></div>';
+   document.body.appendChild(overlay);groupCallOverlay=overlay;groupCallSessionId=sessionId;groupCallClosing=false;
+   var mount=overlay.querySelector('[data-group-call-stage]');
+   api=new window.JitsiMeetExternalAPI(token.data.domain,{roomName:token.data.roomName,jwt:token.data.jwt,parentNode:mount,width:'100%',height:'100%',userInfo:{displayName:(user()&&user().prenom)||'Membre Malachite'},configOverwrite:{prejoinConfig:{enabled:false,showAudioTest:false},enableWelcomePage:false,disableDeepLinking:true,disableInviteFunctions:true,startAudioOnly:session.mode==='audio',startWithAudioMuted:false,startWithVideoMuted:session.mode==='audio',p2p:{enabled:false},toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:[],SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,SHOW_POWERED_BY:false,DEFAULT_BACKGROUND:'#100d12'}});
+   groupCallApi=api;
+   var frame=typeof api.getIFrame==='function'?api.getIFrame():null;
+   if(frame){frame.setAttribute('allow','camera *; microphone *; autoplay *; speaker-selection *; fullscreen *');frame.setAttribute('allowfullscreen','true');frame.setAttribute('playsinline','true')}
+   function current(){return groupCallApi===api&&groupCallSessionId===sessionId&&user()&&user().id===uid&&!groupCallClosing}
+   api.addListener('videoConferenceJoined',function(){if(!current())return;var node=overlay.querySelector('[data-group-call-status]');if(node)node.textContent='Appel connecté · '+(api.getNumberOfParticipants?api.getNumberOfParticipants()+' participant(s)':'participants en ligne')});
+   api.addListener('participantJoined',function(){if(!current())return;var node=overlay.querySelector('[data-group-call-status]');if(node&&api.getNumberOfParticipants)node.textContent='Appel connecté · '+api.getNumberOfParticipants()+' participant(s)'});
+   api.addListener('participantLeft',function(){if(!current())return;var node=overlay.querySelector('[data-group-call-status]');if(node&&api.getNumberOfParticipants)node.textContent='Participant parti · '+api.getNumberOfParticipants()+' participant(s)'});
+   api.addListener('readyToClose',function(){if(current())closeGroupCall(true)});
+   api.addListener('videoConferenceLeft',function(){if(current())closeGroupCall(true)});
+   overlay.querySelector('[data-group-call-close]').addEventListener('click',function(){closeGroupCall(true)});
+   overlay.querySelector('[data-group-call-hangup]').addEventListener('click',function(){closeGroupCall(true)});
+   overlay.querySelector('[data-group-call-mic]').addEventListener('click',function(){if(current())api.executeCommand('toggleAudio')});
+   overlay.querySelector('[data-group-call-camera]').addEventListener('click',function(){if(current())api.executeCommand('toggleVideo')});
+  }catch(error){
+   if(api){try{api.dispose()}catch(_){}}
+   if(overlay&&overlay.parentNode)overlay.parentNode.removeChild(overlay);
+   if(groupCallApi===api)groupCallApi=null;if(groupCallOverlay===overlay)groupCallOverlay=null;groupCallSessionId=null;
+   if(user()&&user().id===uid)status(el&&el.querySelector('.mal-group-status'),String(error&&error.message||'').includes('direct')?'Termine d’abord ton appel individuel.':'Impossible de rejoindre cet appel. Vérifie ta connexion et réessaie.');
+   try{await client().rpc('leave_chat_group_call',{p_session_id:sessionId})}catch(_){}
+  }
+ }
+ async function closeGroupCall(notifyServer){
+  if(groupCallClosing)return;groupCallClosing=true;
+  var api=groupCallApi,overlay=groupCallOverlay,sessionId=groupCallSessionId,uid=user()&&user().id;
+  groupCallApi=null;groupCallOverlay=null;groupCallSessionId=null;
+  if(api){try{api.dispose()}catch(_){}}
+  if(overlay&&overlay.parentNode)overlay.parentNode.removeChild(overlay);
+  if(notifyServer&&sessionId&&client()&&uid){
+   try{await client().rpc('leave_chat_group_call',{p_session_id:sessionId})}catch(_){}
+  }
+  groupCallClosing=false;
+  if(state.active)refreshGroupCall(state.active);
+ }
  async function startGroupRecording(){
   var el=root(),thread=el&&el.querySelector('[data-group-thread]'),start=thread&&thread.querySelector('[data-group-record]'),stop=thread&&thread.querySelector('[data-group-record-stop]');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){status(el&&el.querySelector('.mal-group-status'),'L’enregistrement audio n’est pas pris en charge par ce navigateur.');return}
