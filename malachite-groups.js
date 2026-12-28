@@ -7,11 +7,11 @@
  function root(){return document.getElementById('malGroupsMount')}
  function status(node,msg){if(node)node.textContent=msg||''}
  function cleanChannel(){if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
- function markup(){return '<section class="mal-groups"><header><div><small>ESPACE COLLECTIF</small><h2>Groupes</h2><p>Retrouve tes groupes et les invitations reçues.</p></div><button type="button" data-group-create>＋ Créer</button></header><div class="mal-group-invites" data-group-invites></div><div class="mal-group-list" data-group-list><p class="mal-group-muted">Chargement des groupes…</p></div><div class="mal-group-thread" data-group-thread hidden></div><div class="mal-group-status" role="status" aria-live="polite"></div></section>'}
+ function markup(){return '<section class="mal-groups"><header><div><small>ESPACE COLLECTIF</small><h2>Groupes</h2><p>Retrouve tes groupes et les invitations reçues.</p></div><button type="button" data-group-create>＋ Créer</button></header><div class="mal-group-invites" data-group-invites></div><div class="mal-group-list" data-group-list><p class="mal-group-muted">Chargement des groupes…</p></div><div class="mal-group-thread" data-group-thread hidden></div><div class="mal-group-dialog" data-group-dialog hidden><form data-group-create-form><header><b>Créer un groupe</b><button type="button" data-group-close aria-label="Fermer">×</button></header><label>Nom du groupe<input name="name" maxlength="60" minlength="2" required placeholder="Ex. Les amis du quartier"></label><label>Inviter des membres<input name="members" required placeholder="noms d’utilisateur séparés par des virgules"></label><small>Les invitations restent en attente jusqu’à leur acceptation.</small><footer><button type="button" data-group-close>Annuler</button><button type="submit">Créer le groupe</button></footer></form></div><div class="mal-group-status" role="status" aria-live="polite"></div></section>'}
  async function mount(){
   var el=root(),u=user();if(!el||!u||!client())return;
   if(state.uid!==u.id){cleanChannel();state={uid:u.id,groups:[],pending:[],active:null,channel:null,loading:false}}
-  if(!el.dataset.ready){el.innerHTML=markup();el.dataset.ready='1';el.querySelector('[data-group-create]').addEventListener('click',createDialog)}
+  if(!el.dataset.ready){el.innerHTML=markup();el.dataset.ready='1';el.querySelector('[data-group-create]').addEventListener('click',createDialog);el.querySelectorAll('[data-group-close]').forEach(b=>b.addEventListener('click',()=>{el.querySelector('[data-group-dialog]').hidden=true}));el.querySelector('[data-group-create-form]').addEventListener('submit',submitCreate)}
   if(state.loading)return;state.loading=true;
   try{
    var m=await client().from('chat_group_members').select('group_id,status,role,invited_at').eq('user_id',u.id).in('status',['active','pending']).limit(100);
@@ -33,12 +33,14 @@
   list.querySelectorAll('[data-open-group]').forEach(b=>b.addEventListener('click',()=>openGroup(b.dataset.openGroup)));
  }
  async function createDialog(){
-  var el=root();if(!el)return;
-  var name=prompt('Nom du groupe (2 à 60 caractères)');if(name===null)return;
-  var members=prompt('Noms d’utilisateur des membres à inviter, séparés par des virgules (sans @).');if(members===null)return;
+  var el=root(),dialog=el&&el.querySelector('[data-group-dialog]');if(!dialog)return;
+  dialog.hidden=false;var input=dialog.querySelector('[name=name]');if(input)input.focus();
+ }
+ async function submitCreate(ev){
+  ev.preventDefault();var el=root(),form=ev.currentTarget,name=form.elements.name.value.trim(),members=form.elements.members.value;
   var usernames=Array.from(new Set(members.split(',').map(x=>x.trim().replace(/^@/, '').toLowerCase()).filter(Boolean)));
-  if(!usernames.length){status(el.querySelector('.mal-group-status'),'Ajoute au moins un membre à inviter.');return}
-  status(el.querySelector('.mal-group-status'),'Recherche des membres…');
+  if(name.length<2||name.length>60||!usernames.length){status(el.querySelector('.mal-group-status'),'Indique un nom et au moins un nom d’utilisateur.');return}
+  var submit=form.querySelector('button[type=submit]');submit.disabled=true;status(el.querySelector('.mal-group-status'),'Recherche des membres…');
   try{
    var q=await client().from('profiles').select('id,username').in('username',usernames).limit(49);
    if(q.error)throw q.error;
@@ -46,8 +48,10 @@
    if(missing.length){status(el.querySelector('.mal-group-status'),'Utilisateur introuvable : '+missing.join(', '));return}
    var r=await client().rpc('create_chat_group',{p_name:name,p_description:'',p_member_ids:found.map(x=>x.id)});
    if(r.error)throw r.error;
+   form.reset();el.querySelector('[data-group-dialog]').hidden=true;
    status(el.querySelector('.mal-group-status'),'Groupe créé. Les invitations ont été envoyées.');await mount();
   }catch(e){status(el.querySelector('.mal-group-status'),'Création impossible. Vérifie les noms et réessaie.')}
+  finally{submit.disabled=false}
  }
  async function openGroup(id){
   var el=root();if(!el)return;cleanChannel();state.active=id;
