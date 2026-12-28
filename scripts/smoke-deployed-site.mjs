@@ -34,7 +34,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!/malachite-refinement\.css\?v=[^\"' ]+/.test(productionHtml) || !productionHtml.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261228-signup-visual-assets-v16') || !productionHtml.includes('malachite-business.js?v=20261228-signup-visual-assets-v31') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!/malachite-refinement\.css\?v=[^\"' ]+/.test(productionHtml) || !productionHtml.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261228-signup-visual-assets-v17') || !productionHtml.includes('malachite-business.js?v=20261228-signup-visual-assets-v31') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the current app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -64,7 +64,7 @@ const productionAssets = [
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261228-group-call-sdk-bridge-v1", "JitsiMeetExternalAPI"],
   ["malachite-business.js?v=20261228-signup-visual-assets-v31", "var couplePhoto="],
-  ["malachite-business.css?v=20261228-signup-choice-polish-v11", ".mb-choice-bottom-actions"],
+  ["malachite-business.css?v=20261228-signup-choice-polish-v12", ".mb-choice-bottom-actions"],
   ["assets/signup-meetings.svg", "Deux personnes qui se rencontrent"],
   ["assets/signup-business.svg", "Équipe professionnelle en réunion"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
@@ -89,7 +89,7 @@ const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtim
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
 const deployedWorker = await get("sw.js", "const CACHE =");
 if (!/const CACHE = ["']malachite-static-v\d+["'];/.test(deployedWorker)) throw new Error("Deployed service worker must declare a versioned static cache key.");
-if (!deployedWorker.includes("./malachite-locations.js?v=20261228-drc-location-catalog-v2") || !deployedWorker.includes("malachite-static-v471")) {
+if (!deployedWorker.includes("./malachite-locations.js?v=20261228-drc-location-catalog-v2") || !deployedWorker.includes("malachite-static-v472")) {
   throw new Error("Deployed service worker must precache the national RDC location catalog under the current static cache.");
 }
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
@@ -116,7 +116,7 @@ if (!navigation.includes('const isAppHome = url.pathname === scopePath || url.pa
 }
 
 
-const appCore = await get("app-core.js?v=20261228-signup-visual-assets-v16", "rpc('update_my_preferences'");
+const appCore = await get("app-core.js?v=20261228-signup-visual-assets-v17", "rpc('update_my_preferences'");
 if (!appCore.includes('var coverRecovery=avatarCover?') || !appCore.includes('malRefreshAvatar(this,this.dataset.profileId)') || !appCore.includes('malRefreshProfilePhoto(this,this.dataset.profileId,0)')) throw new Error('Deployed Découvrir cards must recover expired avatar and profile-photo URLs.');
 if (!appCore.includes('function malLoadDiscoveryExtras(uid)') || !appCore.includes('async function loadMyAvis()')) throw new Error('Moi tab must defer discovery-only loading and bound its personal reviews request.');
 if (!appCore.includes('var discoveryListPromise=') || !appCore.includes('var privateDataPromise=Promise.resolve()') && !appCore.includes('var personalResults=await Promise.allSettled([') || !appCore.includes('Ton profil personnel reste accessible.')) throw new Error('Moi must load its own profile independently of the discovery feed.');
