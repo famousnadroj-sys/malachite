@@ -1856,7 +1856,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-photo-collage-open-v29';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-photo-collage-open-v29/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v490')) {
+    !serviceWorker.includes('malachite-static-v491')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
