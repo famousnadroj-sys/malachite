@@ -23,9 +23,10 @@ GRANT SELECT,INSERT,UPDATE ON public.profiles,public.prives TO authenticated;
 CREATE TABLE public.suspensions(user_id uuid PRIMARY KEY REFERENCES auth.users(id));
 CREATE TABLE public.blocages(user_id uuid NOT NULL,cible uuid NOT NULL,PRIMARY KEY(user_id,cible));
 CREATE OR REPLACE FUNCTION private.is_suspended(p_user_id uuid)
-RETURNS boolean LANGUAGE sql STABLE AS $
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+AS $suspended$
  SELECT EXISTS(SELECT 1 FROM public.suspensions s WHERE s.user_id=p_user_id)
-$;
+$suspended$;
 CREATE OR REPLACE FUNCTION private.is_blocked_with(p_other uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
 AS $$
