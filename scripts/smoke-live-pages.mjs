@@ -35,7 +35,7 @@ if (isPullRequest) {
   }
   const app = readFileSync("app-core.js", "utf8");
   const locationCatalog = readFileSync("malachite-locations.js", "utf8");
-  const locationAsset = "./malachite-locations.js?v=20261228-drc-location-catalog-v1";
+  const locationAsset = "./malachite-locations.js?v=20261228-drc-location-catalog-v2";
   if (!html.includes(locationAsset) || !worker.includes(locationAsset) ||
       !app.includes("malCollectLocation('su')") || !app.includes("Q.province_id") ||
       !app.includes("location_area_id") || !locationCatalog.includes("CD83-CITY-LUMUMBAVILLE")) {
