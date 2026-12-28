@@ -99,4 +99,5 @@
   finally{send.disabled=false}
  }
  window.malGroupsMount=mount;
+ window.malGroupsOpenGroupById=async function(id){await mount();var pending=state.pending.find(x=>String(x.group_id)===String(id));if(pending){var invite=root()&&root().querySelector('[data-accept="'+CSS.escape(String(id))+'"]');if(invite){invite.scrollIntoView({behavior:'smooth',block:'center'});invite.focus();return true}return false}var group=state.groups.find(x=>String(x.id)===String(id));if(!group)return false;await openGroup(group.id);var panel=root()&&root().querySelector('[data-group-thread]');if(panel)panel.scrollIntoView({behavior:'smooth',block:'nearest'});return true};
 })();
