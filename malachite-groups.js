@@ -74,7 +74,6 @@
  }
  async function loadMessages(id,forceBottom){
   var el=root(),box=el&&el.querySelector('[data-group-messages]'),u=user();if(!box||state.active!==id||!u)return;
-  var shouldStickToBottom=!!forceBottom||!box.dataset.loaded||(box.scrollHeight-box.scrollTop-box.clientHeight<80);
   var requestUid=u.id;
   var r=await client().from('chat_group_messages').select('id,group_id,sender_id,body,media_path,media_type,created_at').eq('group_id',id).order('id',{ascending:false}).limit(60);
   if(state.active!==id||!user()||user().id!==requestUid||!box.isConnected)return;
@@ -86,6 +85,7 @@
   var mediaRows=rows.filter(m=>m.media_path).slice(-15);
   await Promise.all(mediaRows.map(async function(m){try{var signed=await client().storage.from('group-chat-media').createSignedUrl(m.media_path,1800);if(!signed.error&&signed.data)m.signed_url=signed.data.signedUrl}catch(_){}}));
   if(state.active!==id||!user()||user().id!==requestUid||!box.isConnected)return;
+  var shouldStickToBottom=!!forceBottom||!box.dataset.loaded||(box.scrollHeight-box.scrollTop-box.clientHeight<80);
   box.innerHTML=rows.length?rows.map(m=>{
    var media='';
    if(m.signed_url&&m.media_type==='image')media='<img class="mal-group-media-image" src="'+esc(m.signed_url)+'" alt="Photo partagée dans le groupe" loading="lazy">';
