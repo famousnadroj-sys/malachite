@@ -23,7 +23,7 @@ CREATE TABLE public.statuts(user_id uuid PRIMARY KEY REFERENCES auth.users(id),p
 CREATE TABLE public.paiements(user_id uuid,offre text,statut text,entitlement_expires_at timestamptz,reviewed_at timestamptz,created_at timestamptz DEFAULT now());
 CREATE TABLE public.call_sessions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),caller_id uuid,callee_id uuid,room text,mode text,status text,expires_at timestamptz,created_at timestamptz DEFAULT now());
 CREATE OR REPLACE FUNCTION public.call_provider_is_enabled()
-RETURNS boolean LANGUAGE sql STABLE AS $ SELECT true $;
+RETURNS boolean LANGUAGE sql STABLE AS $provider$ SELECT true $provider$;
 GRANT EXECUTE ON FUNCTION public.call_provider_is_enabled() TO authenticated,service_role;
 
 CREATE TABLE public.prives(id uuid PRIMARY KEY REFERENCES auth.users(id),prefs jsonb NOT NULL DEFAULT '{}'::jsonb);
