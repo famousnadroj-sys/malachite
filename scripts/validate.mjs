@@ -2057,3 +2057,10 @@ if (!groupChatSource.includes("box.scrollHeight-box.scrollTop-box.clientHeight<8
     !groupChatSource.includes("form.reset();await loadMessages(id,true)")) {
   throw new Error('Group chat must preserve scroll position on incoming messages and return to bottom after sending.');
 }
+
+
+// Keep enough vertical room for a real group conversation on a phone.
+const groupChatCss = fs.readFileSync('malachite-groups.css', 'utf8');
+if (!groupChatCss.includes('min-height:220px;max-height:55dvh')) {
+  throw new Error('Mobile group conversation panel must retain a readable, scrollable height.');
+}
