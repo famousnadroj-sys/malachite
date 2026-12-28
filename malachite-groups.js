@@ -7,7 +7,8 @@
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function root(){return document.getElementById('malGroupsMount')}
  function status(node,msg){if(node)node.textContent=msg||''}
- function stopGroupRecordingTracks(){if(groupRecorder&&groupRecorder.state!=='inactive'){try{groupRecorder.stop()}catch(_){}}if(groupRecordStream){groupRecordStream.getTracks().forEach(function(t){t.stop()});groupRecordStream=null}groupRecorder=null}\n function cleanThreadChannel(){stopGroupRecordingTracks();groupRecordedAudio=null;if(groupCallApi||groupCallOverlay)closeGroupCall(true);if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
+ function stopGroupRecordingTracks(){if(groupRecorder&&groupRecorder.state!=='inactive'){try{groupRecorder.stop()}catch(_){}}if(groupRecordStream){groupRecordStream.getTracks().forEach(function(t){t.stop()});groupRecordStream=null}groupRecorder=null}
+ function cleanThreadChannel(){stopGroupRecordingTracks();groupRecordedAudio=null;if(groupCallApi||groupCallOverlay)closeGroupCall(true);if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
  function cleanChannel(){cleanThreadChannel();if(state.listChannel&&client())client().removeChannel(state.listChannel);state.listChannel=null}
  window.malIsGroupCallActive=function(){return groupCallStarting||!!groupCallApi||!!groupCallSessionId};
  window.malGroupsCleanup=function(){accountRevision++;cleanChannel();state={uid:null,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false};var el=root();if(el){el.innerHTML='';delete el.dataset.ready}};
@@ -69,12 +70,15 @@
   thread.querySelector('[data-group-back]').addEventListener('click',()=>{cleanThreadChannel();state.active=null;thread.hidden=true;mount(true)});
   thread.querySelector('[data-group-leave]').addEventListener('click',async()=>{if(!confirm('Quitter ce groupe ?'))return;if(groupCallApi||groupCallOverlay)await closeGroupCall(true);var r=await client().rpc('leave_chat_group',{p_group_id:id});if(r.error){status(el.querySelector('.mal-group-status'),'Impossible de quitter ce groupe.');return}thread.hidden=true;state.active=null;await mount(true)});
   thread.querySelector('[data-group-send]').addEventListener('submit',sendMessage);
-  thread.querySelector('[data-group-call-audio]').addEventListener('click',()=>startGroupCall('audio'));\n  thread.querySelector('[data-group-call-video]').addEventListener('click',()=>startGroupCall('video'));\n  thread.querySelector('[data-group-call-join]').addEventListener('click',()=>state.callSession&&joinGroupCall(state.callSession.id));
+  thread.querySelector('[data-group-call-audio]').addEventListener('click',()=>startGroupCall('audio'));
+  thread.querySelector('[data-group-call-video]').addEventListener('click',()=>startGroupCall('video'));
+  thread.querySelector('[data-group-call-join]').addEventListener('click',()=>state.callSession&&joinGroupCall(state.callSession.id));
   thread.querySelector('[data-group-record]').addEventListener('click',startGroupRecording);
   thread.querySelector('[data-group-record-stop]').addEventListener('click',stopGroupRecording);
   await loadMessages(id);
   if(state.active!==id||!user()||user().id!==state.uid)return;
-  state.channel=client().channel('mal-group-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_group_messages',filter:'group_id=eq.'+id},()=>loadMessages(id)).on('postgres_changes',{event:'*',schema:'public',table:'chat_group_call_sessions',filter:'group_id=eq.'+id},()=>refreshGroupCall(id)).on('postgres_changes',{event:'*',schema:'public',table:'chat_group_call_participants',filter:'group_id=eq.'+id},()=>refreshGroupCall(id)).subscribe();\n  await refreshGroupCall(id);
+  state.channel=client().channel('mal-group-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_group_messages',filter:'group_id=eq.'+id},()=>loadMessages(id)).on('postgres_changes',{event:'*',schema:'public',table:'chat_group_call_sessions',filter:'group_id=eq.'+id},()=>refreshGroupCall(id)).on('postgres_changes',{event:'*',schema:'public',table:'chat_group_call_participants',filter:'group_id=eq.'+id},()=>refreshGroupCall(id)).subscribe();
+  await refreshGroupCall(id);
  }
  async function refreshGroupCall(groupId){
   var el=root(),thread=el&&el.querySelector('[data-group-thread]');
