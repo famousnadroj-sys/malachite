@@ -515,3 +515,6 @@ body:has(.mb-choice-page) .mascot-hint{display:none!important}
 
 /* The signup header already has a back control; avoid floating duplicate navigation over the cards. */
 body:has(.mb-choice-page) .mb-choice-bottom-actions{display:none!important}
+
+/* Signup choice is a focused entry screen: hide the global tab bar and floating mascot here. */
+body:has(.mb-choice-page) nav#nav,body:has(.mb-choice-page) #ml-mascot,body:has(.mb-choice-page) #malachite-mascot{display:none!important}
