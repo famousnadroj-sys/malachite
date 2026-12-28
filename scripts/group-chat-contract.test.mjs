@@ -30,6 +30,8 @@ test("group invitation and messaging workflows use the server-owned RPCs", () =>
   assert.match(groups, /chat_group_messages/);
   assert.match(groups, /postgres_changes/);
   assert.match(groups, /malGroupsOpenGroupById/);
+  assert.match(groups, /data-group-create-form/);
+  assert.doesNotMatch(groups, /prompt\\(/);
   assert.match(read('malachite-user-experience.js'), /action_type === .group./);
 });
 
