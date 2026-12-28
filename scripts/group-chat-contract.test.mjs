@@ -90,3 +90,13 @@ test("group assets are present in both PWA caches and responsive styling is ship
   assert.match(css, /@media\(max-width:480px\)/);
   assert.match(css, /overflow:auto/);
 });
+
+
+test("group list requests cannot publish stale results after an account switch or sign-out", () => {
+  assert.match(groups, /var accountRevision=0/);
+  assert.match(groups, /accountRevision\+\+;cleanChannel\(\);state=/);
+  const mount = groups.slice(groups.indexOf("async function mount"), groups.indexOf("function renderList"));
+  assert.match(mount, /var revision=accountRevision/);
+  assert.equal((mount.match(/revision!==accountRevision\|\|!user\(\)\|\|user\(\)\.id!==u\.id/g)||[]).length, 2);
+  assert.match(mount, /finally\{if\(revision===accountRevision\)state\.loading=false\}/);
+});
