@@ -69,7 +69,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261228-real-people-hero-v21") || !html.includes("./malachite-business.js?v=20261228-real-photo-signup-v32") || !html.includes("./malachite-business.css?v=20261228-signup-choice-polish-v13") ||
+  if (!html.includes("./app-core.js?v=20261228-notification-choice-v22") || !html.includes("./malachite-business.js?v=20261228-real-photo-signup-v32") || !html.includes("./malachite-business.css?v=20261228-signup-choice-polish-v13") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -100,7 +100,7 @@ if (isPullRequest) {
       !app.includes("window.addEventListener('pagehide',persistMalView)")) {
     throw new Error("PR candidate navigation must use one persistent delegated listener and preserve restored-tab behavior.");
   }
-  if (!html.includes("malachite-user-experience.js?v=20261228-story-push-deep-link-v6") ||
+  if (!html.includes("malachite-user-experience.js?v=20261228-notification-choice-v7") ||
       !ux.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
       ux.includes("padding-right:112px!important") ||
       !html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
@@ -158,7 +158,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261228-real-people-hero-v21";
+const appCoreAsset = "app-core.js?v=20261228-notification-choice-v22";
 const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
 const financeAsset = "malachite-founder-finance.js?v=20261222-push-prompt-v2";
 const html = await get("", "./" + appCoreAsset, true);
@@ -235,7 +235,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && (!html.includes("./app-core.js?v=20261228-real-people-hero-v21") || !html.includes("./malachite-business.js?v=20261228-real-photo-signup-v32"))) {
+if (!isPullRequest && (!html.includes("./app-core.js?v=20261228-notification-choice-v22") || !html.includes("./malachite-business.js?v=20261228-real-photo-signup-v32"))) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
@@ -250,7 +250,7 @@ if (!worker.includes('const INSTALL_SHELL = ["./", "./decouvrir.html"') ||
 }
 if (!isPullRequest && (!worker.includes("client.postMessage({") || !worker.includes("malachite-call-notification-action"))) throw new Error("Live service worker is not preserving active call pages for notification actions.");
 if (!isPullRequest) {
-  const ux = await get("malachite-user-experience.js?v=20261228-story-push-deep-link-v6", "display:flex!important;align-items:center!important;justify-content:space-between!important");
+  const ux = await get("malachite-user-experience.js?v=20261228-notification-choice-v7", "display:flex!important;align-items:center!important;justify-content:space-between!important");
   if (!ux.includes("action: 'checkForUpdates'") || !ux.includes("window.MalachiteAudio.postMessage") || !ux.includes("malCheckForServiceWorkerUpdate")) {
     throw new Error("Live manual refresh must invoke the native Android update checker when available.");
   }
