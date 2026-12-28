@@ -78,8 +78,8 @@ if (Boolean(stagingUrl) !== Boolean(stagingPublishableKey)) {
   throw new Error("Both staging Supabase URL and publishable key must be supplied together.");
 }
 if (stagingUrl && stagingPublishableKey) {
-  async function callStaging(method, { origin = allowedOrigin, body } = {}) {
-    return fetchWithTransientRetry(new URL("/functions/v1/username-login", stagingUrl), {
+  async function callStaging(slug, method, { origin = allowedOrigin, body } = {}) {
+    return fetchWithTransientRetry(new URL("/functions/v1/" + slug, stagingUrl), {
       method,
       headers: {
         apikey: stagingPublishableKey,
@@ -91,15 +91,21 @@ if (stagingUrl && stagingPublishableKey) {
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       },
       ...(body !== undefined ? { body } : {}),
-      }, "staging username-login " + method);
+      }, "staging " + slug + " " + method);
   }
-  const stagingPreflight = await callStaging("OPTIONS");
+  const stagingPreflight = await callStaging("username-login", "OPTIONS");
   assert.ok(stagingPreflight.status === 200 || stagingPreflight.status === 204, "staging username-login must accept the production CORS preflight");
   assert.equal(stagingPreflight.headers.get("access-control-allow-origin"), allowedOrigin, "staging username-login must return the exact production origin");
-  const stagingRejected = await callStaging("OPTIONS", { origin: "https://untrusted.example" });
+  const stagingRejected = await callStaging("username-login", "OPTIONS", { origin: "https://untrusted.example" });
   assert.equal(stagingRejected.status, 403, "staging username-login must reject unapproved browser origins");
-  const stagingOversized = await callStaging("POST", { body: "x".repeat(9000) });
+  const stagingOversized = await callStaging("username-login", "POST", { body: "x".repeat(9000) });
   assert.equal(stagingOversized.status, 413, "staging username-login must reject oversized request bodies");
+  const groupCallPreflight = await callStaging("malachite-jaas-group-token", "OPTIONS");
+  assert.ok(groupCallPreflight.status === 200 || groupCallPreflight.status === 204, "staging group-call token function must accept the approved CORS preflight");
+  assert.equal(groupCallPreflight.headers.get("access-control-allow-origin"), allowedOrigin, "staging group-call token must return the exact approved origin");
+  const groupCallRejected = await callStaging("malachite-jaas-group-token", "OPTIONS", { origin: "https://untrusted.example" });
+  assert.equal(groupCallRejected.status, 403, "staging group-call token must reject unapproved browser origins");
+
 }
 
 console.log("Edge security smoke tests passed: production functions and staging username-login CORS/body limits.");
