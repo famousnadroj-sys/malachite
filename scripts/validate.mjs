@@ -1436,8 +1436,8 @@ for (const asset of visualSystemAssets) {
   }
 }
 if (!appShellSource.includes('"./malachite-share.js?v=20261228-public-landing-clean-v2"') ||
-    !appShellSource.includes('"./malachite-social.js?v=20261228-social-feed-v1"') ||
-    !appShellSource.includes('"./malachite-social.css?v=20261228-social-feed-v1"') ||
+    !appShellSource.includes('"./malachite-social.js?v=20261228-social-feed-v2"') ||
+    !appShellSource.includes('"./malachite-social.css?v=20261228-social-feed-v2"') ||
     !appShellSource.includes('"./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"')) {
   throw new Error('First-party share and founder finance entry scripts must be included in the versioned app shell cache.');
 }
@@ -1858,7 +1858,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-photo-collage-open-v29';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-photo-collage-open-v29/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v491')) {
+    !serviceWorker.includes('malachite-static-v492')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
