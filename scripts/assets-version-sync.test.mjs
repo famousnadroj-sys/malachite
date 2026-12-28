@@ -135,7 +135,7 @@ test('offer cards use compact integrated Malachite visuals with synchronized cac
   assert.ok(html.includes('./calls.js?v=' + offerKey), 'HTML missing compact offer visual URL');
   assert.ok(worker.includes('./calls.js?v=' + offerKey), 'service worker missing compact offer visual URL');
   assert.ok(validation.includes(offerKey), 'validation missing compact offer visual URL');
-  assert.ok(liveSmoke.includes('20261225-offer-name-labels-v1'), 'live smoke must continue checking the currently published production call asset until the candidate is approved');
+  assert.ok(liveSmoke.includes(offerKey), 'live smoke must verify the same call asset after the candidate is released');
   assert.ok(calls.includes('.mal-offer-visual{') && calls.includes('height:94px') && calls.includes('height:84px'), 'offer illustrations must stay compact on desktop and mobile');
   assert.ok(calls.includes('class="mal-offer-name"') && calls.includes("String(title).replace(/^[^A-Za-zÀ-ÿ]+/,'').trim()"), 'each offer illustration must display its own readable offer name');
   assert.ok(calls.includes('font-size:15px') && calls.includes('font-size:13px') && calls.includes('mal-offer-visual-symbol') && calls.includes('mal-offer-mark'), 'offer names must be prominent while retaining the compact brand mark and service symbol');
