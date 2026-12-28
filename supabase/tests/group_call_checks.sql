@@ -58,7 +58,7 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.chat_group_call_sessions WHERE group_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc9' AND status='ended') THEN
   RAISE EXCEPTION 'creator_leave_did_not_end_call';
  END IF;
- IF EXISTS(SELECT 1 FROM public.chat_group_call_participants WHERE group_id='cccccccc-eeee-4ccc-8ccc-ccccccccccc9' AND status='joined') THEN
+ IF EXISTS(SELECT 1 FROM public.chat_group_call_participants WHERE group_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc9' AND status='joined') THEN
   RAISE EXCEPTION 'participant_remained_joined';
  END IF;
  SELECT count(*) INTO v_direct_count FROM public.call_sessions;
