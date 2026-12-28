@@ -59,6 +59,13 @@ test('group call records are member-readable but client writes are RPC-only', ()
   assert.match(migration, /chat_group_call_participants_read_member/);
 });
 
+test('group and one-to-one calls explicitly block overlap in both directions', () => {
+  assert.match(directCalls, /if\(window\.malIsGroupCallActive&&window\.malIsGroupCallActive\(\)\)\{alert\('Termine d’abord l’appel de groupe/);
+  assert.match(groups, /if\(window\.malIsDirectCallActive&&window\.malIsDirectCallActive\(\)\)throw new Error\('Termine d’abord ton appel individuel\.'/);
+  assert.match(directCalls, /window\.malIsDirectCallActive=function\(\)\{return !!\(callState\|\|callBusy\)\}/);
+  assert.match(groups, /window\.malIsGroupCallActive=function\(\)\{return groupCallStarting\|\|!!groupCallApi\|\|!!groupCallSessionId\}/);
+});
+
 test('group messaging runtime remains mounted independently of the one-to-one call module', () => {
   assert.match(groups, /function openGroup\(id\)/);
   assert.match(groups, /send_chat_group_message/);
