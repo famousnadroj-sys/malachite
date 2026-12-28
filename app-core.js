@@ -10,14 +10,42 @@ var $=function(i){return document.getElementById(i)};
 if(malReferralId){mode='up';signupStep=1;}
 function malTogglePassword(button){var input=button&&button.previousElementSibling;if(!input)return;var show=input.type==='password';input.type=show?'text':'password';button.textContent=show?'Masquer':'Afficher';button.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe')}
 async function malLoadReferralPreview(){if(!malReferralId||malReferralPreviewStarted)return;malReferralPreviewStarted=true;try{var result=await malBoundedRequest(sb.rpc('get_malachite_referrer_preview',{p_referrer_id:malReferralId}),5000,'Aperçu du parrain');var el=$('malReferrerWelcome');if(el&&result.data){var p=Array.isArray(result.data)?result.data[0]:result.data;if(p)el.textContent='Tu as été invité par '+(p.prenom||'un membre de MALACHITE')+(p.username?' · @'+p.username:'')}}catch(e){console.warn('Aperçu du parrain indisponible',e)}}
+var MAL_INSTALL_BANNER_HANDLED_KEY='mal-install-banner-handled:v1';
 var malDeferredInstallPrompt=null;
-window.addEventListener('beforeinstallprompt',function(event){event.preventDefault();malDeferredInstallPrompt=event;});
-window.addEventListener('appinstalled',function(){var el=$('malInstallBanner');if(el)el.remove();malDeferredInstallPrompt=null;});
-function malDismissInstall(){var el=$('malInstallBanner');if(el)el.remove()}
+function malInstallIsStandalone(){
+ try{return navigator.standalone===true||!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)}catch(e){return false}
+}
+function malMarkInstallBannerHandled(){
+ try{localStorage.setItem(MAL_INSTALL_BANNER_HANDLED_KEY,'1')}catch(e){}
+}
+function malHideInstallBannerIfHandled(){
+ var handled=false;try{handled=localStorage.getItem(MAL_INSTALL_BANNER_HANDLED_KEY)==='1'}catch(e){}
+ if(malInstallIsStandalone()||handled){var el=$('malInstallBanner');if(el)el.remove();return true}
+ return false;
+}
+malHideInstallBannerIfHandled();
+window.addEventListener('beforeinstallprompt',function(event){
+ event.preventDefault();
+ if(malInstallIsStandalone()||malHideInstallBannerIfHandled())return;
+ malDeferredInstallPrompt=event;
+});
+window.addEventListener('appinstalled',function(){
+ malMarkInstallBannerHandled();var el=$('malInstallBanner');if(el)el.remove();malDeferredInstallPrompt=null;
+});
+function malDismissInstall(){malMarkInstallBannerHandled();var el=$('malInstallBanner');if(el)el.remove()}
 async function malInstallSite(){
+ if(malInstallIsStandalone()){malMarkInstallBannerHandled();var standaloneBanner=$('malInstallBanner');if(standaloneBanner)standaloneBanner.remove();return}
  if(malDeferredInstallPrompt){
-  try{await malDeferredInstallPrompt.prompt();var choice=await malDeferredInstallPrompt.userChoice;if(choice&&choice.outcome==='accepted'){var el=$('malInstallBanner');if(el)el.remove()}malDeferredInstallPrompt=null;return}catch(e){}
+  try{
+   await malDeferredInstallPrompt.prompt();
+   var choice=await malDeferredInstallPrompt.userChoice;
+   if(choice){malMarkInstallBannerHandled();var el=$('malInstallBanner');if(el)el.remove()}
+   malDeferredInstallPrompt=null;return;
+  }catch(e){}
  }
+ // The member chose to view the installation instructions; do not repeat the banner.
+ malMarkInstallBannerHandled();
+ var banner=$('malInstallBanner');if(banner)banner.remove();
  var ua=navigator.userAgent||'';
  if(/iPhone|iPad|iPod/i.test(ua)){
   alert('Pour ajouter Malachite sur ton écran d’accueil : ouvre ce site dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil » et confirme.');
