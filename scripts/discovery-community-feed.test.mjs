@@ -107,3 +107,14 @@ test('community feed network reads and reactions are bounded so slow connections
   assert.ok(social.includes("bounded(c.from('community_posts')"));
   assert.ok(social.includes('.finally(function(){if(timer)window.clearTimeout(timer)})'));
 });
+
+
+test('group chat reads and media signing are bounded on slow connections', () => {
+  const groups = readFileSync('malachite-groups.js', 'utf8');
+  assert.ok(groups.includes('function bounded(request,ms,label)'), 'group requests must have a shared timeout guard');
+  assert.ok(groups.includes("bounded(client().from('chat_group_members')"));
+  assert.ok(groups.includes("bounded(client().from('chat_group_messages')"));
+  assert.ok(groups.includes("bounded(client().storage.from('group-chat-media').createSignedUrl"));
+  assert.ok(groups.includes("bounded(client().rpc('send_chat_group_message'"));
+  assert.ok(groups.includes('.finally(function(){if(timer)window.clearTimeout(timer)})'));
+});
