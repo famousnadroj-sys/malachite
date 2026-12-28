@@ -25,9 +25,14 @@ function runLoader(readyState = "loading") {
   };
   window.window = window;
   vm.runInNewContext(loaderSource, { document, window, console }, { filename: "index.html#malachite-dependency-loader" });
-  const cdnScripts = appended.filter(node => /supabase\.js/.test(node.src || ""));
-  const locationScripts = appended.filter(node => /malachite-locations\.js/.test(node.src || ""));
-  return { appended, cdnScripts, locationScripts, domListeners, loadListeners, timers };
+  return {
+    appended,
+    domListeners,
+    loadListeners,
+    timers,
+    get cdnScripts() { return appended.filter(node => /supabase\.js/.test(node.src || "")); },
+    get locationScripts() { return appended.filter(node => /malachite-locations\.js/.test(node.src || "")); }
+  };
 }
 const coreScripts = appended => appended.filter(node => /app-core\.js/.test(node.src || ""));
 const finishLocationCatalog = ctx => ctx.locationScripts.forEach(node => node.onload && node.onload());
