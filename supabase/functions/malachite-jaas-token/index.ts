@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
     if (!isAllowedOrigin(origin)) return new Response("forbidden", { status: 403 });
     return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin } });
   }
-  if (!isAllowedOrigin(origin)) return respond({ error: "origin_not_allowed" }, 403);
+  if (!isAllowedOrigin(origin)) return json({ error: "origin_not_allowed" }, 403);
   const respond = (body: unknown, status = 200) => json(body, status, origin);
   if (req.method !== "POST") return respond({ error: "method_not_allowed" }, 405);
 
