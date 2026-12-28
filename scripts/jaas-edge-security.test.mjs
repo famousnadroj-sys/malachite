@@ -22,14 +22,14 @@ test("JaaS endpoint authenticates the user before processing either status or to
   const authPosition = edge.indexOf("const { data: authData, error: authError } = await authClient.auth.getUser()");
   const actionPosition = edge.indexOf("const action = typeof");
   assert.ok(authPosition >= 0 && actionPosition > authPosition);
-  assert.match(edge, /if \(!bearer\) return json\(\{ error: "not_authenticated" \}, 401\)/);
-  assert.match(edge, /if \(authError \|\| !user\) return json\(\{ error: "not_authenticated" \}, 401\)/);
+  assert.match(edge, /if \(!bearer\) return respond\(\{ error: "not_authenticated" \}, 401\)/);
+  assert.match(edge, /if \(authError \|\| !user\) return respond\(\{ error: "not_authenticated" \}, 401\)/);
 });
 
 test("JaaS endpoint bounds request-body size and rejects malformed actions", () => {
   assert.match(edge, /readBodyLimited\(req, 4096\)/);
-  assert.match(edge, /if \(raw === null\) return json\(\{ error: "request_too_large" \}, 413\)/);
-  assert.match(edge, /if \(action !== "status" && action !== "token"\) return json\(\{ error: "invalid_action" \}, 400\)/);
+  assert.match(edge, /if \(raw === null\) return respond\(\{ error: "request_too_large" \}, 413\)/);
+  assert.match(edge, /if \(action !== "status" && action !== "token"\) return respond\(\{ error: "invalid_action" \}, 400\)/);
   assert.match(bodyReader, /Number\(declaredLength\) > maxBytes/);
   assert.match(bodyReader, /total > maxBytes/);
   assert.match(bodyReader, /await reader\.cancel\(\)/);
