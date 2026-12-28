@@ -12,6 +12,8 @@ const migration = read("supabase/migrations/20261228001000_malachite_group_chat_
 const hardening = read("supabase/migrations/20261228003000_harden_group_chat_media_for_suspended_members.sql");
 const mobileMime = read("supabase/migrations/20261228004000_expand_group_media_mobile_mime_support.sql");
 const realtimeMembers = read("supabase/migrations/20261228006000_add_group_members_to_realtime_publication.sql");
+const helperScope = read("supabase/migrations/20261228008000_scope_group_membership_helpers_to_current_user.sql");
+const runtimeChecks = read("supabase/tests/group_chat_checks.sql");
 
 test("group conversations are mounted only inside the authenticated Messages inbox", () => {
   assert.match(app, /id="malGroupsMount"/);
@@ -61,6 +63,9 @@ test("group tables expose no direct member writes and all member access is RLS-s
   assert.match(migration, /grant execute on function public\.send_chat_group_message\(uuid,text,text,text\) to authenticated/);
   assert.match(migration, /group_message_received/);
   assert.match(migration, /'group',new\.group_id::text/);
+  assert.match(helperScope, /p_user_id=\(select auth\.uid\(\)\)/);
+  assert.match(runtimeChecks, /group membership helper must not reveal another user membership/);
+  assert.match(runtimeChecks, /group message helper must not reveal another user membership/);
 });
 
 test("group assets are present in both PWA caches and responsive styling is shipped", () => {
