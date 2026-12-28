@@ -102,7 +102,7 @@ test("PWA loads and precaches the location catalog before app-core", () => {
   assert.ok(html.includes(asset));
   assert.ok(html.includes("locations.onload=loadCore"));
   assert.equal((worker.match(/malachite-locations\.js\?v=20261228-drc-location-catalog-v2/g) || []).length, 2);
-  assert.ok(worker.includes("malachite-static-v463"));
+  assert.ok(worker.includes("malachite-static-v464"));
   assert.match(css, /\.mal-location-fields/);
 });
 
@@ -123,7 +123,7 @@ test("narrow-screen install and share controls stay readable without overlap", (
 
 
 test("voluntary update notice does not overlap the install banner on narrow screens", () => {
-  assert.match(html, /malachite-refinement\.css\?v=20261228-drc-location-fields-v37/);
+  assert.match(html, /malachite-refinement\.css\?v=20261228-drc-location-fields-v38/);
   assert.match(css, /@media\(max-width:640px\)\{\s*body:has\(#malSwUpdateNotice\) #malInstallBanner/);
   assert.match(css, /margin-top:112px!important/);
   assert.match(app, /Never activate or reload automatically: each member chooses when to refresh/);
