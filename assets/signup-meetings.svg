@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
-<title id="title">Un couple partage un moment de complicité</title>
-<desc id="desc">Photographie réelle d’un couple souriant dans un parc, prise sur le vif.</desc>
-<defs><clipPath id="photo-crop"><rect width="1200" height="900" rx="44"/></clipPath></defs>
-<g clip-path="url(#photo-crop)">
-  <rect width="1200" height="900" fill="#ead8d2"/>
-  <image href="https://images.unsplash.com/photo-1606216794074-735e91aa2c92?auto=format&amp;fit=crop&amp;w=1600&amp;q=85" width="1200" height="900" preserveAspectRatio="xMidYMid slice"/>
-</g>
-</svg>
