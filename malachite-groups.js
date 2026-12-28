@@ -1,5 +1,6 @@
 (function(){
  'use strict';
+ var accountRevision=0;
  var state={uid:null,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false};
  function client(){return window.sb}
  function user(){return window.me||null}
@@ -8,22 +9,25 @@
  function status(node,msg){if(node)node.textContent=msg||''}
  function cleanThreadChannel(){if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
  function cleanChannel(){cleanThreadChannel();if(state.listChannel&&client())client().removeChannel(state.listChannel);state.listChannel=null}
- window.malGroupsCleanup=function(){cleanChannel();state={uid:null,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false};var el=root();if(el){el.innerHTML='';delete el.dataset.ready}};
+ window.malGroupsCleanup=function(){accountRevision++;cleanChannel();state={uid:null,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false};var el=root();if(el){el.innerHTML='';delete el.dataset.ready}};
  function markup(){return '<section class="mal-groups"><header><div><small>ESPACE COLLECTIF</small><h2>Groupes</h2><p>Retrouve tes groupes et les invitations reçues.</p></div><button type="button" data-group-create>＋ Créer</button></header><div class="mal-group-invites" data-group-invites></div><div class="mal-group-list" data-group-list><p class="mal-group-muted">Chargement des groupes…</p></div><div class="mal-group-thread" data-group-thread hidden></div><div class="mal-group-dialog" data-group-dialog hidden><form data-group-create-form><header><b>Créer un groupe</b><button type="button" data-group-close aria-label="Fermer">×</button></header><label>Nom du groupe<input name="name" maxlength="60" minlength="2" required placeholder="Ex. Les amis du quartier"></label><label>Inviter des membres<input name="members" required placeholder="noms d’utilisateur séparés par des virgules"></label><small>Les invitations restent en attente jusqu’à leur acceptation.</small><footer><button type="button" data-group-close>Annuler</button><button type="submit">Créer le groupe</button></footer></form></div><div class="mal-group-status" role="status" aria-live="polite"></div></section>'}
  async function mount(force){
   var el=root(),u=user();if(!el||!u||!client())return;
-  if(state.uid!==u.id){cleanChannel();state={uid:u.id,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false}}
+  if(state.uid!==u.id){accountRevision++;cleanChannel();state={uid:u.id,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false}}
   if(!el.dataset.ready){el.innerHTML=markup();el.dataset.ready='1';el.querySelector('[data-group-create]').addEventListener('click',createDialog);el.querySelectorAll('[data-group-close]').forEach(b=>b.addEventListener('click',()=>{el.querySelector('[data-group-dialog]').hidden=true}));el.querySelector('[data-group-create-form]').addEventListener('submit',submitCreate)}
+  var revision=accountRevision;
   if(state.loading){await new Promise(function(resolve){var start=Date.now();(function wait(){if(!state.loading||Date.now()-start>5000)return resolve();setTimeout(wait,50)})()});if(force&&!state.loading)return mount(true);return}if(state.loaded&&!force)return;state.loading=true;
   try{
    var m=await client().from('chat_group_members').select('group_id,status,role,invited_at').eq('user_id',u.id).in('status',['active','pending']).limit(100);
+   if(revision!==accountRevision||!user()||user().id!==u.id)return;
    if(m.error)throw m.error;
    var ids=(m.data||[]).map(x=>x.group_id);state.pending=(m.data||[]).filter(x=>x.status==='pending');
    var g=ids.length?await client().from('chat_groups').select('id,name,description,owner_id,updated_at,archived_at').in('id',ids).is('archived_at',null).order('updated_at',{ascending:false}):{data:[],error:null};
+   if(revision!==accountRevision||!user()||user().id!==u.id)return;
    if(g.error)throw g.error;
    state.groups=g.data||[];state.loaded=true;renderList();
-  }catch(e){status(el.querySelector('.mal-group-status'),'Les groupes sont momentanément indisponibles. Vérifie ta connexion et réessaie.')}
-  finally{state.loading=false}
+  }catch(e){if(revision===accountRevision&&user()&&user().id===u.id)status(el.querySelector('.mal-group-status'),'Les groupes sont momentanément indisponibles. Vérifie ta connexion et réessaie.')}
+  finally{if(revision===accountRevision)state.loading=false}
   if(!state.listChannel&&state.uid===u.id){state.listChannel=client().channel('mal-groups-list-'+u.id).on('postgres_changes',{event:'*',schema:'public',table:'chat_group_members',filter:'user_id=eq.'+u.id},function(){if(!state.loading)mount(true)}).subscribe()}
  }
  function renderList(){
