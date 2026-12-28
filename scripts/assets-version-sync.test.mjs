@@ -69,6 +69,8 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   assert.ok(html.includes(publicHeroPhoto), 'first public paint must show authentic people, not abstract placeholder artwork');
   assert.ok(read('app-core.js').includes(publicHeroPhoto), 'interactive public landing must keep the same authentic photo hero');
   assert.ok(html.includes('id="mal-public-landing-cleanup"') && html.includes('body:has(main.ml-public-entry) #malachite-companion'), 'public landing must keep floating mascot/share controls out of the first impression');
+  assert.ok(html.includes('body:has(main.ml-public-entry) .mal-share-row') && html.includes('body:has(main.ml-public-entry) #malInstallBanner'), 'public landing must not be crowded by install/share banners before account creation');
+  assert.ok(html.includes('width:min(70%,200px)') && html.includes('Une connexion. Une vraie histoire.'), 'hero caption must remain compact so real member photography stays prominent');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
   assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v13'), 'HTML missing signup choice overlay polish');
