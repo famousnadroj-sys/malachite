@@ -7,6 +7,7 @@
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function root(){return document.getElementById('malGroupsMount')}
  function status(node,msg){if(node)node.textContent=msg||''}
+ function bounded(request,ms,label){var timer;return Promise.race([Promise.resolve(request),new Promise(function(_,reject){timer=window.setTimeout(function(){reject(new Error(label||'La requête a expiré.'))},ms||12000)})]).finally(function(){if(timer)window.clearTimeout(timer)})}
  function stopGroupRecordingTracks(){if(groupRecorder&&groupRecorder.state!=='inactive'){try{groupRecorder.stop()}catch(_){}}if(groupRecordStream){groupRecordStream.getTracks().forEach(function(t){t.stop()});groupRecordStream=null}groupRecorder=null}
  function cleanThreadChannel(){stopGroupRecordingTracks();groupRecordedAudio=null;if(groupCallApi||groupCallOverlay||groupCallSessionId)closeGroupCall(true);else if(groupCallStarting)groupCallStarting=false;if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
  function cleanChannel(){cleanThreadChannel();if(state.listChannel&&client())client().removeChannel(state.listChannel);state.listChannel=null}
@@ -20,11 +21,11 @@
   var revision=accountRevision;
   if(state.loading){await new Promise(function(resolve){var start=Date.now();(function wait(){if(!state.loading||Date.now()-start>5000)return resolve();setTimeout(wait,50)})()});if(force&&!state.loading)return mount(true);return}if(state.loaded&&!force)return;state.loading=true;
   try{
-   var m=await client().from('chat_group_members').select('group_id,status,role,invited_at').eq('user_id',u.id).in('status',['active','pending']).limit(100);
+   var m=await bounded(client().from('chat_group_members').select('group_id,status,role,invited_at').eq('user_id',u.id).in('status',['active','pending']).limit(100),10000,'Chargement des groupes');
    if(revision!==accountRevision||!user()||user().id!==u.id)return;
    if(m.error)throw m.error;
    var ids=(m.data||[]).map(x=>x.group_id);state.pending=(m.data||[]).filter(x=>x.status==='pending');
-   var g=ids.length?await client().from('chat_groups').select('id,name,description,owner_id,updated_at,archived_at').in('id',ids).is('archived_at',null).order('updated_at',{ascending:false}):{data:[],error:null};
+   var g=ids.length?await bounded(client().from('chat_groups').select('id,name,description,owner_id,updated_at,archived_at').in('id',ids).is('archived_at',null).order('updated_at',{ascending:false}),10000,'Chargement des groupes'):{data:[],error:null};
    if(revision!==accountRevision||!user()||user().id!==u.id)return;
    if(g.error)throw g.error;
    state.groups=g.data||[];state.loaded=true;renderList();
@@ -51,11 +52,11 @@
   if(name.length<2||name.length>60||!usernames.length){status(el.querySelector('.mal-group-status'),'Indique un nom et au moins un nom d’utilisateur.');return}
   var submit=form.querySelector('button[type=submit]');submit.disabled=true;status(el.querySelector('.mal-group-status'),'Recherche des membres…');
   try{
-   var q=await client().from('profiles').select('id,username').in('username',usernames).limit(49);
+   var q=await bounded(client().from('profiles').select('id,username').in('username',usernames).limit(49),10000,'Recherche des membres');
    if(q.error)throw q.error;
    var found=q.data||[],missing=usernames.filter(n=>!found.some(p=>String(p.username||'').toLowerCase()===n));
    if(missing.length){status(el.querySelector('.mal-group-status'),'Utilisateur introuvable : '+missing.join(', '));return}
-   var r=await client().rpc('create_chat_group',{p_name:name,p_description:'',p_member_ids:found.map(x=>x.id)});
+   var r=await bounded(client().rpc('create_chat_group',{p_name:name,p_description:'',p_member_ids:found.map(x=>x.id)}),15000,'Création du groupe');
    if(r.error)throw r.error;
    form.reset();el.querySelector('[data-group-dialog]').hidden=true;
    status(el.querySelector('.mal-group-status'),'Groupe créé. Les invitations ont été envoyées.');await mount(true);
@@ -189,15 +190,15 @@
  async function loadMessages(id,forceBottom){
   var el=root(),box=el&&el.querySelector('[data-group-messages]'),u=user();if(!box||state.active!==id||!u)return;
   var requestUid=u.id;
-  var r=await client().from('chat_group_messages').select('id,group_id,sender_id,body,media_path,media_type,created_at').eq('group_id',id).order('id',{ascending:false}).limit(60);
+  var r=await bounded(client().from('chat_group_messages').select('id,group_id,sender_id,body,media_path,media_type,created_at').eq('group_id',id).order('id',{ascending:false}).limit(60),12000,'Chargement des messages du groupe');
   if(state.active!==id||!user()||user().id!==requestUid||!box.isConnected)return;
   if(r.error){box.textContent='Messages indisponibles pour le moment.';return}
   var rows=(r.data||[]).reverse(),senderIds=Array.from(new Set(rows.map(m=>m.sender_id)));
-  var profiles=senderIds.length?await client().from('profiles').select('id,prenom,username').in('id',senderIds).limit(60):{data:[],error:null};
+  var profiles=senderIds.length?await bounded(client().from('profiles').select('id,prenom,username').in('id',senderIds).limit(60),10000,'Chargement des profils du groupe'):{data:[],error:null};
   if(state.active!==id||!user()||user().id!==requestUid||!box.isConnected)return;
   var names={};(profiles.data||[]).forEach(p=>names[p.id]=p.prenom||p.username||'Membre');
   var mediaRows=rows.filter(m=>m.media_path).slice(-15);
-  await Promise.all(mediaRows.map(async function(m){try{var signed=await client().storage.from('group-chat-media').createSignedUrl(m.media_path,1800);if(!signed.error&&signed.data)m.signed_url=signed.data.signedUrl}catch(_){}}));
+  await Promise.all(mediaRows.map(async function(m){try{var signed=await bounded(client().storage.from('group-chat-media').createSignedUrl(m.media_path,1800),10000,'Ouverture du média du groupe');if(!signed.error&&signed.data)m.signed_url=signed.data.signedUrl}catch(_){}}));
   if(state.active!==id||!user()||user().id!==requestUid||!box.isConnected)return;
   var shouldStickToBottom=!!forceBottom||!box.dataset.loaded||(box.scrollHeight-box.scrollTop-box.clientHeight<80);
   box.innerHTML=rows.length?rows.map(m=>{
@@ -225,7 +226,7 @@
     path=id+'/'+u.id+'/'+(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2)))+'.'+ext;
     var up=await client().storage.from('group-chat-media').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
    }
-   var r=await client().rpc('send_chat_group_message',{p_group_id:id,p_body:body,p_media_path:path,p_media_type:type});if(r.error)throw r.error;
+   var r=await bounded(client().rpc('send_chat_group_message',{p_group_id:id,p_body:body,p_media_path:path,p_media_type:type}),15000,'Envoi du message de groupe');if(r.error)throw r.error;
    form.reset();groupRecordedAudio=null;await loadMessages(id,true);
   }catch(e){if(path){try{await client().storage.from('group-chat-media').remove([path])}catch(_){}}var el=root();if(el)status(el.querySelector('.mal-group-status'),e.message==='size'?'Fichier trop volumineux (20 Mo maximum).':'Envoi impossible. Vérifie ta connexion et réessaie.')}
   finally{send.disabled=false}
