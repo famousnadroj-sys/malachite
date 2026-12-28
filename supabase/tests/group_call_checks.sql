@@ -59,6 +59,8 @@ END
 $member_token$;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-ccccccccccc2',true);
+SELECT public.leave_chat_group_call((SELECT id FROM public.chat_group_call_sessions WHERE group_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc9'));
+SELECT public.join_chat_group_call((SELECT id FROM public.chat_group_call_sessions WHERE group_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc9'));
 RESET ROLE;
 INSERT INTO public.chat_group_members(group_id,user_id,role,status,invited_by,joined_at) VALUES
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc9','cccccccc-cccc-4ccc-8ccc-ccccccccccc3','member','active','cccccccc-cccc-4ccc-8ccc-ccccccccccc1',now());
