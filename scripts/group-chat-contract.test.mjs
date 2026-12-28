@@ -100,3 +100,10 @@ test("group list requests cannot publish stale results after an account switch o
   assert.equal((mount.match(/revision!==accountRevision\|\|!user\(\)\|\|user\(\)\.id!==u\.id/g)||[]).length, 2);
   assert.match(mount, /finally\{if\(revision===accountRevision\)state\.loading=false\}/);
 });
+
+test("late group-message responses cannot overwrite a newly opened group or signed-out account", () => {
+  const load = groups.slice(groups.indexOf("async function loadMessages"), groups.indexOf("async function sendMessage"));
+  assert.match(load, /var requestUid=u\.id/);
+  assert.equal((load.match(/state\.active!==id\|\|!user\(\)\|\|user\(\)\.id!==requestUid\|\|!box\.isConnected/g)||[]).length, 3);
+  assert.match(load, /await Promise\.all\(mediaRows[\s\S]*?state\.active!==id/);
+});
