@@ -373,6 +373,19 @@ function dismissIncoming(id){
   });
   return jaasSdkPromise;
  }
+ // Group calls reuse only the verified JaaS SDK loader; their sessions and tokens remain separate.
+ window.malLoadJaasSdkForGroup=async function(){
+  var uid=me&&me.id;
+  if(!uid)throw new Error('Connecte-toi pour rejoindre un appel de groupe.');
+  if(callState||jitsiApi)throw new Error('Termine d’abord ton appel individuel avant de rejoindre un appel de groupe.');
+  var ready=await refreshCallProviderStatus(false);
+  if(!me||me.id!==uid)throw new Error('La session a changé. Réessaie.');
+  if(!ready||!JAAS_PUBLIC_APP_ID)throw new Error('Le service d’appel sécurisé est momentanément indisponible.');
+  await loadJitsi(JAAS_PUBLIC_APP_ID);
+  if(!me||me.id!==uid)throw new Error('La session a changé. Réessaie.');
+  if(callState||jitsiApi)throw new Error('Un appel individuel vient de démarrer. Termine-le avant de rejoindre le groupe.');
+  return JAAS_PUBLIC_APP_ID;
+ };
  function warmJaasTokenFunction(){
   if(!sb||!sb.functions||typeof sb.functions.invoke!=='function'||jaasEdgeWarmPromise)return jaasEdgeWarmPromise;
   var now=Date.now();if(now-jaasEdgeWarmAt<30000)return null;jaasEdgeWarmAt=now;
