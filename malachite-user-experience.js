@@ -519,6 +519,22 @@ if (!currentUser() || typeof window.go !== 'function') {
       openInbox('payments');
       return;
     }
+    if (row.action_type === 'group' && row.action_id) {
+      if (typeof window.malGroupsOpenGroupById === 'function') {
+        var groupOpened = await window.malGroupsOpenGroupById(row.action_id);
+        if (groupOpened) return;
+      }
+      if (typeof window.go === 'function') window.go('messages');
+      return;
+    }
+    if (row.action_type === 'story' && row.action_id) {
+      if (typeof window.malStoriesOpenStoryById === 'function') {
+        var storyOpened = await window.malStoriesOpenStoryById(row.action_id);
+        if (storyOpened) return;
+      }
+      if (typeof window.go === 'function') window.go('messages');
+      return;
+    }
     if (row.category === 'message' && row.related_user_id && row.related_message_id && typeof window.openLinkedMessage === 'function') {
       window.openLinkedMessage(row.related_user_id, row.related_message_id);
       return;

@@ -34,6 +34,13 @@ if (isPullRequest) {
     throw new Error("PR candidate premium profile viewer must recover expired signed photo URLs and use a versioned asset URL.");
   }
   const app = readFileSync("app-core.js", "utf8");
+  const locationCatalog = readFileSync("malachite-locations.js", "utf8");
+  const locationAsset = "./malachite-locations.js?v=20261228-drc-location-catalog-v2";
+  if (!html.includes(locationAsset) || !worker.includes(locationAsset) ||
+      !app.includes("malCollectLocation('su')") || !app.includes("Q.province_id") ||
+      !app.includes("location_area_id") || !locationCatalog.includes("CD83-CITY-LUMUMBAVILLE")) {
+    throw new Error("PR candidate must load the national province/area catalog and use it in signup, profile and discovery.");
+  }
   if (!app.includes("var coverRecovery=avatarCover?") || !app.includes("malRefreshAvatar(this,this.dataset.profileId)") || !app.includes("malRefreshProfilePhoto(this,this.dataset.profileId,0)")) {
     throw new Error("PR candidate Découvrir cards must recover expired avatar and profile-photo URLs.");
   }
@@ -62,7 +69,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261226-business-founder-login-v11") ||
+  if (!html.includes("./app-core.js?v=20261228-drc-national-location-v14") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -90,7 +97,7 @@ if (isPullRequest) {
       !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
     throw new Error("PR candidate navigation must use one persistent delegated listener and preserve restored-tab behavior.");
   }
-  if (!html.includes("malachite-user-experience.js?v=20261223-approved-offers-v4") ||
+  if (!html.includes("malachite-user-experience.js?v=20261228-story-push-deep-link-v6") ||
       !ux.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
       ux.includes("padding-right:112px!important") ||
       !html.includes("malachite-navigation-polish-v176") || !html.includes("nav#nav button.on::before")) {
@@ -118,7 +125,7 @@ if (isPullRequest) {
     throw new Error("PR candidate is missing JaaS media permissions or audio diagnostics.");
   }
   if (!calls.includes("resolution:480,p2p:{enabled:false}") || !calls.includes("callMicManuallyChanged=false;callBusy=true;preloadJitsiSdk();") || !calls.includes("callMicManuallyChanged=false;callBusy=true;callState={id:row.id") || !calls.includes("ensureMediaUnmuted") || !calls.includes("callDiag('microphone-auto-unmute-result'")) throw new Error("PR candidate is missing guarded microphone auto-unmute or direct Videobridge startup.");
-  console.log(`MALACHITE PR CANDIDATE CHECK PASSED: app-core v18, calls v199, call-runtime v8 and static cache ${staticCacheMarker} are aligned; authenticated provider gate retained.`);
+  console.log(`MALACHITE PR CANDIDATE CHECK PASSED: national location asset v13, calls v199, call-runtime v8 and static cache ${staticCacheMarker} are aligned; authenticated provider gate retained.`);
   process.exit(0);
 }
 
@@ -148,12 +155,12 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261226-business-founder-login-v11";
+const appCoreAsset = "app-core.js?v=20261228-drc-national-location-v14";
 const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
 const financeAsset = "malachite-founder-finance.js?v=20261222-push-prompt-v2";
 const html = await get("", "./" + appCoreAsset, true);
-if (!html.includes("./malachite-refinement.css?v=20261226-discover-gallery-v32")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
-await get("malachite-refinement.css?v=20261226-discover-gallery-v32", "MALACHITE v24 — complete product-surface refinement");
+if (!html.includes("./malachite-refinement.css?v=20261228-dating-discovery-feed-v39")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
+await get("malachite-refinement.css?v=20261228-dating-discovery-feed-v39", "MALACHITE v24 — complete product-surface refinement");
 if (!html.includes("./" + premiumProfilesAsset)) throw new Error("Live homepage is not referencing the current premium profile viewer asset.");
 const premiumProfiles = await get(premiumProfilesAsset, "img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}");
 if (!premiumProfiles.includes("function malMakeUnavailableProfile(id,profiles)") || !premiumProfiles.includes("p=malMakeUnavailableProfile(id,profs)")) {
@@ -225,7 +232,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261226-business-founder-login-v11")) {
+if (!isPullRequest && !html.includes("./app-core.js?v=20261228-drc-national-location-v14")) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
@@ -240,7 +247,7 @@ if (!worker.includes('const INSTALL_SHELL = ["./", "./decouvrir.html"') ||
 }
 if (!isPullRequest && (!worker.includes("client.postMessage({") || !worker.includes("malachite-call-notification-action"))) throw new Error("Live service worker is not preserving active call pages for notification actions.");
 if (!isPullRequest) {
-  const ux = await get("malachite-user-experience.js?v=20261223-approved-offers-v4", "display:flex!important;align-items:center!important;justify-content:space-between!important");
+  const ux = await get("malachite-user-experience.js?v=20261228-story-push-deep-link-v6", "display:flex!important;align-items:center!important;justify-content:space-between!important");
   if (!ux.includes("action: 'checkForUpdates'") || !ux.includes("window.MalachiteAudio.postMessage") || !ux.includes("malCheckForServiceWorkerUpdate")) {
     throw new Error("Live manual refresh must invoke the native Android update checker when available.");
   }

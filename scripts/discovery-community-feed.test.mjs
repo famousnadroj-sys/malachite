@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const app = readFileSync('app-core.js', 'utf8');
+const css = readFileSync('malachite-refinement.css', 'utf8');
+const html = readFileSync('index.html', 'utf8');
+const sw = readFileSync('sw.js', 'utf8');
+
+test('dating discovery leads with real profiles and keeps the first action focused on meeting people', () => {
+  const start = app.indexOf('function home(){');
+  const end = app.indexOf('\nfunction matchPage()', start);
+  assert.ok(start >= 0 && end > start, 'home page renderer must exist');
+  const home = app.slice(start, end);
+  assert.match(home, /Et si cette rencontre/);
+  assert.match(home, /Trouver une personne/);
+  assert.match(home, /Quelques profils à découvrir/);
+  assert.match(home, /malDiscoverGroupedCards\(visible\)/);
+  assert.match(home, /mal-discover-gallery/, 'the existing illustrative gallery must remain part of the dating experience');
+  assert.match(home, /mal-discover-photo-strip/, 'illustrative photography must remain visible alongside member profiles');
+  assert.match(home, /malCommunityFeed\(o\)/, 'the community feed must be part of the discovery experience');
+});
+
+test('community feed uses only public profile introductions and escapes member content', () => {
+  const start = app.indexOf('function malCommunityFeed(rows){');
+  const end = app.indexOf('\nfunction home()', start);
+  assert.ok(start >= 0 && end > start, 'community feed renderer must exist');
+  const feed = app.slice(start, end);
+  assert.match(feed, /!p\.profile_private/, 'private profiles must never enter the feed');
+  assert.match(feed, /typeof x\.q==='string'&&typeof x\.a==='string'/, 'feed items must use validated prompt answers');
+  assert.match(feed, /esc\(prompt\.q\)/);
+  assert.match(feed, /esc\(prompt\.a\)/);
+  assert.match(feed, /esc\(p\.id\)/);
+  assert.match(feed, /talk\(/, 'feed entries must lead to a conversation');
+  assert.doesNotMatch(feed, /insert\(|from\(['"]posts['"]\)/, 'the presentation must not imply that an unimplemented post-write API exists');
+});
+
+test('dating-first feed visual layer is loaded by both web and installed-app shells', () => {
+  assert.match(css, /\.mal-community-feed-list/);
+  assert.match(css, /\.mal-discover-preview-grid/);
+  assert.match(css, /@media\(max-width:520px\)/);
+  const asset = 'malachite-refinement.css?v=20261228-dating-discovery-feed-v39';
+  assert.ok(html.includes(asset), 'web page must load the new stylesheet version');
+  assert.equal(sw.split(asset).length - 1, 2, 'both service-worker shells must precache the current stylesheet');
+});

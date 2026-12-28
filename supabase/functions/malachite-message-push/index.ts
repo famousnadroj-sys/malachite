@@ -2,9 +2,13 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
 
 const ORIGIN = "https://famousnadroj-sys.github.io";
+const isStagingPreviewOrigin = (origin: string | null | undefined) =>
+  Deno.env.get("SUPABASE_URL") === "https://sbawknyxcjslvhknomkd.supabase.co" &&
+  !!origin && /^https:\/\/malachite-call-preview-[a-z0-9-]+-malachite4\.vercel\.app$/.test(origin);
+const isAllowedOrigin = (origin: string | null | undefined) => !!origin && (origin === ORIGIN || isStagingPreviewOrigin(origin));
 const json = (body: Record<string, unknown>, status = 200, origin?: string | null) => {
   const headers: Record<string, string> = { "Content-Type": "application/json", "Cache-Control": "no-store", "Vary": "Origin" };
-  if (origin === ORIGIN) headers["Access-Control-Allow-Origin"] = ORIGIN;
+  if (isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin!;
   return new Response(JSON.stringify(body), { status, headers });
 };
 function safeEqual(a: string, b: string) {
@@ -45,9 +49,9 @@ function isAllowedWebPushEndpoint(value: string): boolean {
 }
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
-  if (origin && origin !== ORIGIN) return json({ error: "origin_not_allowed" }, 403, origin);
+  if (origin && !isAllowedOrigin(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: {
-    "Access-Control-Allow-Origin": ORIGIN,
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin! : ORIGIN,
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-malachite-hook",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400", "Vary": "Origin"
@@ -106,6 +110,107 @@ Deno.serve(async (req: Request) => {
   if (secretError || !supplied || supplied.length > 256 || !expected || !safeEqual(supplied, expected)) {
     return json({ error: "invalid_internal_hook" }, 401, origin);
   }
+
+  if (body.action === "notification") {
+    const notificationId = Number(body.notification_id);
+    if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
+      return json({ error: "invalid_notification_id" }, 400, origin);
+    }
+    const { data: claimed, error: claimError } = await admin.rpc("claim_user_notification_push", {
+      p_notification_id: notificationId
+    });
+    if (claimError) return json({ error: "notification_queue_claim_failed" }, 503, origin);
+    if (claimed !== true) {
+      return json({ ok: true, sent: 0, skipped: true, reason: "already_claimed_delivered_or_exhausted" }, 200, origin);
+    }
+
+    const release = async (reason: string) => {
+      await admin.from("user_notification_push_queue")
+        .update({ processing_at: null, last_error: reason.slice(0, 240) })
+        .eq("notification_id", notificationId);
+    };
+    const complete = async () => {
+      await admin.from("user_notification_push_queue")
+        .update({ delivered_at: new Date().toISOString(), processing_at: null, last_error: null })
+        .eq("notification_id", notificationId);
+    };
+    try {
+      const { data: notification, error: notificationError } = await admin.from("user_notifications")
+        .select("id,user_id,kind,title,body,action_type,action_id")
+        .eq("id", notificationId).maybeSingle();
+      if (notificationError) throw new Error("notification_lookup_failed");
+      if (!notification || !notification.user_id || notification.kind === "message_received") {
+        await complete();
+        return json({ ok: true, sent: 0, skipped: true, reason: "notification_unavailable_or_message" }, 200, origin);
+      }
+      const { data: recipient, error: recipientError } = await admin.from("prives")
+        .select("prefs").eq("id", notification.user_id).maybeSingle();
+      if (recipientError) throw new Error("notification_preferences_lookup_failed");
+      const appSettings = recipient?.prefs?.app_settings || {};
+      if (appSettings.message_push_enabled !== true) {
+        await complete();
+        return json({ ok: true, sent: 0, skipped: true, reason: "member_push_disabled" }, 200, origin);
+      }
+      const { data: subscriptions, error: subscriptionsError } = await admin.from("message_push_subscriptions")
+        .select("id,endpoint,p256dh,auth_key").eq("user_id", notification.user_id);
+      if (subscriptionsError) throw new Error("notification_subscriptions_lookup_failed");
+      if (!subscriptions?.length) {
+        await complete();
+        return json({ ok: true, sent: 0, skipped: true, reason: "recipient_has_no_push_subscription" }, 200, origin);
+      }
+      const { data: vapid, error: vapidError } = await admin.rpc("get_malachite_push_secrets");
+      const publicKey = String(vapid?.malachite_vapid_public || "");
+      const privateKey = String(vapid?.malachite_vapid_private || "");
+      if (vapidError || !publicKey || !privateKey) throw new Error("vapid_keys_missing");
+      webpush.setVapidDetails("mailto:admin@malachite.app", publicKey, privateKey);
+      const payload = JSON.stringify({
+        type: "notification",
+        title: String(notification.title || "Malachite").slice(0, 90),
+        body: String(notification.body || "Tu as une nouvelle notification.").slice(0, 220),
+        tag: "malachite-notification-" + notification.id,
+        url: notification.action_type === "story" && notification.action_id ? "./?open_story=" + encodeURIComponent(String(notification.action_id)) : "./",
+        silent: appSettings.notif_sound === false,
+        vibrate: appSettings.notif_vibration === false ? [] : [100, 50, 100],
+        notification_id: notification.id,
+        notification_kind: notification.kind,
+        action_type: notification.action_type || null,
+        action_id: notification.action_id || null
+      });
+      let sent = 0, removed = 0, failed = 0;
+      await Promise.all(subscriptions.map(async (sub: any) => {
+        if (!isAllowedWebPushEndpoint(sub.endpoint)) {
+          const { error } = await admin.from("message_push_subscriptions").delete().eq("id", sub.id);
+          if (!error) removed++;
+          return;
+        }
+        try {
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_key } },
+            payload, { TTL: 2419200, urgency: "normal" }
+          );
+          sent++;
+        } catch (error: any) {
+          const status = Number(error?.statusCode || 0);
+          if (status === 404 || status === 410) {
+            await admin.from("message_push_subscriptions").delete().eq("id", sub.id);
+            removed++;
+          } else {
+            failed++;
+            console.error("Member notification Push delivery failed", status || "unknown");
+          }
+        }
+      }));
+      if (sent > 0 || (failed === 0 && removed === subscriptions.length)) await complete();
+      else await release("temporary_notification_push_delivery_failure");
+      return json({ ok: true, sent, removed, failed }, 200, origin);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "notification_push_failed";
+      await release(reason);
+      console.error("Member notification Push dispatch failed", reason);
+      return json({ error: "notification_push_dispatch_failed" }, 503, origin);
+    }
+  }
+
   if (body.action !== "message") return json({ error: "unknown_internal_action" }, 400, origin);
   const messageId = Number(body.message_id);
   if (!Number.isSafeInteger(messageId) || messageId <= 0) return json({ error: "invalid_message_id" }, 400, origin);

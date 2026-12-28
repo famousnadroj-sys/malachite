@@ -51,7 +51,7 @@ test('primary navigation uses distinct purpose-built SVG icons for every destina
 });
 
 test('Story creator JavaScript is cache-busted in both service-worker shells and the production page', () => {
-  const storyKey = 'malachite-stories.js?v=20261223-story-composer-v6';
+  const storyKey = 'malachite-stories.js?v=20261228-story-push-deep-link-v7';
   assert.ok(html.includes(storyKey), 'HTML missing current Story module URL');
   assert.ok(worker.includes(storyKey), 'service worker missing current Story module URL');
   assert.ok(read('malachite-stories.js').includes('MAX_VIDEO_SECONDS=60'), 'Story videos must allow up to 60 seconds');
@@ -60,14 +60,14 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 });
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261226-business-founder-login-v11';
+  const appCoreKey = './app-core.js?v=20261228-drc-national-location-v14';
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261226-business-founder-login-v11'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261228-drc-national-location-v14'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261226-business-founder-login-v11'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-drc-national-location-v14'), 'artifact smoke missing current app-core URL');
   for (const file of [
-    './malachite-user-experience.js?v=20261223-approved-offers-v4',
+    './malachite-user-experience.js?v=20261228-story-push-deep-link-v6',
     './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
   ]) {
     assert.ok(html.includes(file), 'HTML missing ' + file);
@@ -75,11 +75,24 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
     assert.ok(validation.includes(file), 'validation missing ' + file);
     assert.ok(artifactSmoke.includes(file.replace('./', '')), 'artifact smoke test missing ' + file);
   }
-  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261223-approved-offers-v4'));
+  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261228-story-push-deep-link-v6'));
   const financeKey = './malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1';
   assert.ok(html.includes(financeKey), 'HTML missing current founder finance URL');
   assert.ok(worker.includes(financeKey), 'service worker missing current founder finance URL');
   assert.ok(validation.includes(financeKey), 'validation missing current founder finance URL');
+});
+
+test('signup captures an optional conversation prompt and profile completion rewards profile content rather than private phone disclosure', () => {
+  assert.ok(appCore.includes('id="suPromptQuestion"'), 'signup must offer a prompt question');
+  assert.ok(appCore.includes('id="suPromptAnswer"'), 'signup must collect the prompt answer');
+  assert.ok(appCore.includes('prompts:d.prompts||[]'), 'signup must preserve the answer in auth metadata');
+  assert.ok(appCore.includes('prompts:initialPrompts'), 'initial profile creation must persist validated prompt content');
+  assert.ok(appCore.includes('function qaHtml(p)'), 'member prompts must be visible on profile cards and profile details');
+  const meterStart = appCore.indexOf('function meter()');
+  const meterEnd = appCore.indexOf('function cands()', meterStart);
+  const meter = appCore.slice(meterStart, meterEnd);
+  assert.ok(meter.includes('(m.prompts||[]).length'), 'profile completion must reward conversation prompts');
+  assert.equal(meter.includes('priv.telephone'), false, 'private phone disclosure must not be required for profile completion');
 });
 
 test('message notification prompt disappears only after activation succeeds', () => {
@@ -210,4 +223,33 @@ test('Découvrir profile cards use a compact responsive editorial layout without
   assert.ok(appCore.includes('function discoverCard(p)') && appCore.includes('talk('), 'profile rendering and message action must remain in the renderer');
   assert.ok(html.includes(asset));
   assert.ok(worker.includes(asset));
+});
+
+
+test('Story reaction notifications deep-link from Push and inbox to the exact active Story', () => {
+  const stories = read('malachite-stories.js');
+  const experience = read('malachite-user-experience.js');
+  assert.ok(stories.includes('window.malStoriesOpenStoryById=async function(storyId)'), 'Story module must expose a guarded viewer opener');
+  assert.ok(stories.includes("url.searchParams.get('open_story')"), 'Story module must consume the Push deep-link after authentication');
+  assert.ok(experience.includes("row.action_type === 'story' && row.action_id"), 'notification inbox must open the linked Story');
+  assert.ok(worker.includes('action_type: data.action_type || null') && worker.includes('action_id: data.action_id || null'), 'service worker must preserve Story action data');
+});
+
+
+test('national RDC location catalog loads before app-core and is cached for installed clients', () => {
+  const key = './malachite-locations.js?v=20261228-drc-location-catalog-v2';
+  const catalog = read('malachite-locations.js');
+  assert.ok(html.includes(key), 'HTML must preload the national location catalog');
+  assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
+  assert.ok(worker.includes('malachite-static-v464'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(html.includes('locations.onload=loadCore'), 'app-core must wait for the location catalog before initializing');
+  assert.ok(catalog.includes('CD10') && catalog.includes('CD92'), 'catalog must include the eastern and western province ranges');
+  assert.ok(catalog.includes('CD83-CITY-LUMUMBAVILLE'), 'catalog must include Lumumbaville in Sankuru');
+  assert.ok(catalog.includes('function areaName(id)') && catalog.includes('function findProvinceByName(name)'), 'catalog must expose explicit area and province lookups');
+  const catalogData = catalog.match(/var data=(\{[\s\S]*?\});\n function normalize/);
+  assert.ok(catalogData, 'catalog data must remain a parseable static object');
+  const parsedCatalog = JSON.parse(catalogData[1]);
+  assert.equal(parsedCatalog.provinces.length, 26, 'all 26 RDC provinces must be represented');
+  assert.equal(parsedCatalog.areas.length, 169, 'all currently verified city/territory options must be represented');
+  assert.ok(parsedCatalog.areas.every(area => parsedCatalog.provinces.some(province => province.id === area.provinceId)), 'every city/territory must belong to a known province');
 });

@@ -39,15 +39,81 @@ begin
      or has_function_privilege('anon','public.update_my_avatar(jsonb)','EXECUTE') then
     raise exception 'trusted_rpc_execute_grants_invalid';
   end if;
+
+  if not has_table_privilege('authenticated','public.drc_provinces','SELECT')
+     or not has_table_privilege('anon','public.drc_local_areas','SELECT')
+     or has_table_privilege('authenticated','public.drc_provinces','INSERT')
+     or has_table_privilege('authenticated','public.drc_local_areas','UPDATE') then
+    raise exception 'location_reference_permissions_invalid';
+  end if;
+  if not has_column_privilege('authenticated','public.profiles','province_id','SELECT')
+     or not has_column_privilege('authenticated','public.profiles','location_area_id','SELECT')
+     or not has_column_privilege('authenticated','public.profiles','ville','SELECT')
+     or has_column_privilege('authenticated','public.profiles','province_id','UPDATE')
+     or has_column_privilege('authenticated','public.profiles','location_area_id','UPDATE')
+     or has_column_privilege('authenticated','public.profiles','ville','UPDATE') then
+    raise exception 'profile_location_column_acl_invalid';
+  end if;
+
+  if (select count(*) from public.drc_provinces) <> 26
+     or (select count(*) from public.drc_local_areas) <> 169
+     or not exists(select 1 from public.drc_local_areas where id='CD54-CITY-BUNIA' and province_id='CD54')
+     or not exists(select 1 from public.drc_local_areas where id='CD83-CITY-LUMUMBAVILLE' and province_id='CD83') then
+    raise exception 'national_location_catalog_incomplete';
+  end if;
 end
 $privileges$;
 
 -- The trusted RPC must still be able to create all profile rows after direct
 -- authenticated INSERT/UPDATE privileges have been revoked.
 select public.save_my_profile(
-  '{"id":"30000000-0000-0000-0000-000000000001","username":"adult_user","prenom":"Adulte","age":25,"profile_private":false,"avatar":{}}'::jsonb,
+  '{"id":"30000000-0000-0000-0000-000000000001","username":"adult_user","prenom":"Adulte","age":25,"profile_private":false,"province_id":"CD10","location_area_id":"CD1000","ville":"Kinshasa","commune":"Gombe","avatar":{}}'::jsonb,
   '{"nom_complet":"Adulte","profile_age":25,"prefs":{"profile_private":{"age":25,"bio":"privé"}}}'::jsonb
 );
+
+do $location_persistence$
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id='30000000-0000-0000-0000-000000000001'
+      and province_id='CD10'
+      and location_area_id='CD1000'
+      and ville='Kinshasa'
+      and commune='Gombe'
+  ) then
+    raise exception 'profile_city_or_commune_not_persisted';
+  end if;
+end
+$location_persistence$;
+
+-- A legacy client that does not send the new keys must not erase the
+-- structured location already saved by a newer client.
+select public.save_my_profile(
+  '{"id":"30000000-0000-0000-0000-000000000001","username":"adult_user","prenom":"Adulte","age":25,"profile_private":false,"commune":"Gombe","avatar":{}}'::jsonb,
+  '{"nom_complet":"Adulte","profile_age":25,"prefs":{"profile_private":{"age":25,"bio":"privé"}}}'::jsonb
+);
+
+do $legacy_location_preservation$
+begin
+  if not exists(select 1 from public.profiles where id='30000000-0000-0000-0000-000000000001' and province_id='CD10' and location_area_id='CD1000' and ville='Kinshasa') then
+    raise exception 'legacy_profile_save_erased_structured_location';
+  end if;
+end
+$legacy_location_preservation$;
+
+do $location_parent_integrity$
+begin
+  begin
+    perform public.save_my_profile(
+      '{"id":"30000000-0000-0000-0000-000000000001","username":"adult_user","prenom":"Adulte","age":25,"profile_private":false,"province_id":"CD71","location_area_id":"CD1000","ville":"Kinshasa","commune":"Gombe","avatar":{}}'::jsonb,
+      '{"nom_complet":"Adulte","profile_age":25,"prefs":{}}'::jsonb
+    );
+    raise exception 'cross_province_location_was_accepted';
+  exception when foreign_key_violation then
+    null;
+  end;
+end
+$location_parent_integrity$;
 
 do $direct_profile_update$
 begin
@@ -184,6 +250,57 @@ begin
   end;
 end
 $preference_checks$;
+
+-- Private profiles retain the member's location in the owner-only JSON
+-- record while exposing no structured location columns to other members.
+select set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000001',true);
+select public.save_my_profile(
+  '{"id":"40000000-0000-0000-0000-000000000001","username":"private_user","prenom":"Privé","age":null,"profile_private":true,"province_id":"CD10","location_area_id":"CD1000","ville":null,"commune":null,"avatar":{}}'::jsonb,
+  '{"nom_complet":"Privé","profile_age":25,"prefs":{"profile_visibility":{"mode":"private"},"profile_private":{"age":25,"province_id":"CD10","location_area_id":"CD1000","ville":"Kinshasa","commune":"Gombe"}}}'::jsonb
+);
+
+select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000001',true);
+do $private_profile_not_visible$
+begin
+  if exists(select 1 from public.profiles where id='40000000-0000-0000-0000-000000000001') then
+    raise exception 'private_profile_location_row_visible_to_other_member';
+  end if;
+end
+$private_profile_not_visible$;
+select set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000001',true);
+
+do $private_location_visibility$
+begin
+  if exists(select 1 from public.profiles where id='40000000-0000-0000-0000-000000000001' and (province_id is not null or location_area_id is not null)) then
+    raise exception 'private_profile_location_was_exposed';
+  end if;
+  if not exists(select 1 from public.prives where id='40000000-0000-0000-0000-000000000001' and prefs->'profile_private'->>'province_id'='CD10' and prefs->'profile_private'->>'location_area_id'='CD1000') then
+    raise exception 'private_profile_location_not_retained';
+  end if;
+end
+$private_location_visibility$;
+
+-- An older installed client sends city/commune but omits the new structured
+-- IDs. The RPC must merge the old private location keys instead of deleting them.
+select public.save_my_profile(
+  '{"id":"40000000-0000-0000-0000-000000000001","username":"private_user","prenom":"Privé","age":null,"profile_private":true,"ville":null,"commune":null,"avatar":{}}'::jsonb,
+  '{"nom_complet":"Privé","profile_age":25,"prefs":{"profile_visibility":{"mode":"private"},"profile_private":{"age":25,"commune":"Gombe","bio":"mise à jour ancienne"}}}'::jsonb
+);
+
+do $private_location_legacy_preservation$
+begin
+  if not exists(
+    select 1 from public.prives
+    where id='40000000-0000-0000-0000-000000000001'
+      and prefs->'profile_private'->>'province_id'='CD10'
+      and prefs->'profile_private'->>'location_area_id'='CD1000'
+      and prefs->'profile_private'->>'ville'='Kinshasa'
+      and prefs->'profile_private'->>'commune'='Gombe'
+  ) then
+    raise exception 'legacy_private_profile_save_erased_location';
+  end if;
+end
+$private_location_legacy_preservation$;
 
 reset role;
 rollback;
