@@ -80,6 +80,10 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   assert.ok(publicHeroMarkup.includes('images.pexels.com/photos/32103487') && !publicHeroMarkup.includes('ml-public-glass'), 'real member photography must remain unobstructed in the public hero');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
+  assert.ok(businessModule.includes('onclick="malBusinessBeginSignup()"') && businessModule.includes('Créer mon compte professionnel →'), 'professional choice must provide a direct account-creation action');
+  assert.ok(businessModule.includes('Découvrir l’espace Business'), 'professional choice must keep a separate Business discovery action');
+  assert.ok(appCore.includes('ACCÈS PROFESSIONNEL · ÉTAPE 1/2') && appCore.includes('Aucun deuxième compte personnel à créer'), 'professional signup must explain the single-identity, two-step flow');
+  assert.ok(appCore.includes('window.malBusinessBeginSignup?window.malBusinessBeginSignup()'), 'fallback signup choice must preserve the direct professional signup action');
   assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v13'), 'HTML missing signup choice overlay polish');
   assert.ok(worker.includes('malachite-business.css?v=20261228-signup-choice-polish-v13'), 'service worker missing signup choice overlay polish');
   assert.ok(read('malachite-business.css').includes('body:has(.mb-choice-page) .mb-choice-bottom-actions{display:none!important}'), 'signup choice screen must not show duplicate floating navigation');
