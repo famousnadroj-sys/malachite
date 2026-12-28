@@ -45,7 +45,16 @@ test('Stories support text, images, short videos, 24-hour expiry, reactions, vie
   assert.ok(schema.includes('image/jpeg'));
 });
 
-test('late Story view writes cannot update a different active account', () => {\n  const start = js.indexOf('async function markViewed(story,uid){');\n  const end = js.indexOf('function openViewer(', start);\n  assert.ok(start >= 0 && end > start, 'Story view handler must exist');\n  const handler = js.slice(start, end);\n  assert.match(handler, /await bounded\\(client\\(\\)\\.from\\('story_views'\\)[\\s\\S]*?if\\(!isCurrent\\(uid\\)\\)return;/);\n  assert.ok(handler.indexOf('if(!isCurrent(uid))return;') < handler.indexOf('state.seen[story.id]=true;'), 'a stale session must not mutate the active account state');\n});\n\ntest('Audience IDs stay private and interactions require actual Story visibility', () => {
+test('late Story view writes cannot update a different active account', () => {
+  const start = js.indexOf('async function markViewed(story,uid){');
+  const end = js.indexOf('function openViewer(', start);
+  assert.ok(start >= 0 && end > start, 'Story view handler must exist');
+  const handler = js.slice(start, end);
+  assert.match(handler, /await bounded\(client\(\)\.from\('story_views'\)[\s\S]*?if\(!isCurrent\(uid\)\)return;/);
+  assert.ok(handler.indexOf('if(!isCurrent(uid))return;') < handler.indexOf('state.seen[story.id]=true;'), 'a stale session must not mutate the active account state');
+});
+
+test('Audience IDs stay private and interactions require actual Story visibility', () => {
   assert.ok(audiencePrivacy.includes('revoke select (audience_user_ids, excluded_user_ids)'));
   assert.ok(schema.includes('private.can_view_story'));
   assert.ok(interactionHardening.includes('not private.is_suspended((select auth.uid()))'));
