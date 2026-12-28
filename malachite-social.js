@@ -48,6 +48,7 @@
   el.querySelectorAll('[data-social-comment]').forEach(function(b){b.addEventListener('click',function(){comment(b.dataset.socialComment)})});
   el.querySelectorAll('[data-social-share]').forEach(function(b){b.addEventListener('click',function(){share(b.dataset.socialShare)})});
   el.querySelectorAll('[data-social-group]').forEach(function(b){b.addEventListener('click',function(){shareToGroup(b.dataset.socialGroup)})});
+  var linkedPost=new URLSearchParams(location.search).get('community_post');if(linkedPost){var linked=el.querySelector('[data-post="'+linkedPost+'"]');if(linked){linked.classList.add('is-deep-linked');window.setTimeout(function(){linked.scrollIntoView({behavior:'smooth',block:'center'})},180)}}
  }
  async function publish(event){
   event.preventDefault();var form=event.currentTarget,u=user(),c=client(),body=form.elements.body.value.trim(),file=form.elements.media.files[0],visibility=form.elements.visibility.value,status=form.querySelector('.mal-social-status'),button=form.querySelector('button[type=submit]');
