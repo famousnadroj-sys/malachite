@@ -51,9 +51,10 @@ jobs:
           STAGING_PUBLISHABLE_KEY: sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5
         run: |
           set -euo pipefail
-          mkdir -p _site/icons _site/match-preview/icons
+          mkdir -p _site/icons _site/assets _site/match-preview/icons _site/match-preview/assets
           cp app-source/*.js app-source/*.html app-source/*.css app-source/manifest.webmanifest app-source/.nojekyll _site/
           cp app-source/icons/malachite.svg _site/icons/
+          if compgen -G "app-source/assets/*.svg" > /dev/null; then cp app-source/assets/*.svg _site/assets/; fi
           python3 - <<'PY'
           from pathlib import Path
           path = Path("_site/index.html")
@@ -75,6 +76,7 @@ jobs:
           cp preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/.nojekyll _site/match-preview/
           if compgen -G "preview-source/*.css" > /dev/null; then cp preview-source/*.css _site/match-preview/; fi
           cp preview-source/icons/malachite.svg _site/match-preview/icons/
+          if compgen -G "preview-source/assets/*.svg" > /dev/null; then cp preview-source/assets/*.svg _site/match-preview/assets/; fi
           python3 - <<'PY'
           import os
           import re
@@ -128,6 +130,7 @@ jobs:
           test -f _site/index.html
           test -f _site/decouvrir.html
           test -f _site/icons/malachite.svg
+          if compgen -G "app-source/assets/*.svg" > /dev/null; then test -d _site/assets; fi
           test -f _site/match-preview/index.html
           test -f _site/match-preview/icons/malachite.svg
 
