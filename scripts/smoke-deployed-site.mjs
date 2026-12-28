@@ -64,7 +64,7 @@ const productionAssets = [
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261225-offer-red-polish-v2", "JitsiMeetExternalAPI"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["malachite-user-experience.js?v=20261228-story-push-deep-link-v5", "action: 'checkForUpdates'"],
+  ["malachite-user-experience.js?v=20261228-story-push-deep-link-v6", "action: 'checkForUpdates'"],
   ["sw.js", "const CACHE ="],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
@@ -85,7 +85,7 @@ const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtim
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
 const deployedWorker = await get("sw.js", "const CACHE =");
 if (!/const CACHE = ["']malachite-static-v\d+["'];/.test(deployedWorker)) throw new Error("Deployed service worker must declare a versioned static cache key.");
-if (!deployedWorker.includes("./malachite-locations.js?v=20261228-drc-location-catalog-v2") || !deployedWorker.includes("malachite-static-v456")) {
+if (!deployedWorker.includes("./malachite-locations.js?v=20261228-drc-location-catalog-v2") || !deployedWorker.includes("malachite-static-v457")) {
   throw new Error("Deployed service worker must precache the national RDC location catalog under the current static cache.");
 }
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
@@ -149,7 +149,7 @@ if (!calls.includes("Boost — 0,40 USD / 30 jours") ||
     !calls.includes("Paiements temporairement désactivés")) {
   throw new Error("Les offres doivent afficher leurs tarifs, durées et avantages approuvés sans activer les paiements.");
 }
-if (!productionHtml.includes("malachite-user-experience.js?v=20261228-story-push-deep-link-v5") ||
+if (!productionHtml.includes("malachite-user-experience.js?v=20261228-story-push-deep-link-v6") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261223-approved-offers-v2") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("Souscription suspendue") ||
