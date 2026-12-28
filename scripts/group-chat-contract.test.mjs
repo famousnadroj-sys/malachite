@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(path, "utf8");
+const html = read("index.html");
+const app = read("app-core.js");
+const groups = read("malachite-groups.js");
+const css = read("malachite-groups.css");
+const sw = read("sw.js");
+const migration = read("supabase/migrations/20261228001000_malachite_group_chat_foundation.sql");
+
+test("group conversations are mounted only inside the authenticated Messages inbox", () => {
+  assert.match(app, /id="malGroupsMount"/);
+  assert.match(app, /tab==='chat'&&!open&&window\.malGroupsMount\)window\.malGroupsMount\(\)/);
+  assert.match(html, /malachite-groups\.js\?v=20261228-groups-v1/);
+  assert.match(html, /malachite-groups\.css\?v=20261228-groups-v1/);
+});
+
+test("group invitation and messaging workflows use the server-owned RPCs", () => {
+  for (const rpc of [
+    "create_chat_group",
+    "respond_chat_group_invitation",
+    "send_chat_group_message",
+    "mark_chat_group_messages_read",
+    "leave_chat_group"
+  ]) assert.ok(groups.includes("rpc('" + rpc + "'"), rpc);
+  assert.match(groups, /chat_group_members/);
+  assert.match(groups, /chat_group_messages/);
+  assert.match(groups, /postgres_changes/);
+});
+
+test("group media uploads use the private bucket and participant-scoped path", () => {
+  assert.match(groups, /storage\.from\('group-chat-media'\)\.upload\(path,file/);
+  assert.match(groups, /path=id\+'\/'\+u\.id\+'/);
+  assert.match(groups, /file\.size>20\*1024\*1024/);
+  assert.match(migration, /bucket_id='group-chat-media'/);
+  assert.match(migration, /split_part\(name,'\/',2\)=\(select auth\.uid\(\)\)::text/);
+  assert.match(migration, /m\.status='active'/);
+});
+
+test("group tables expose no direct member writes and all member access is RLS-scoped", () => {
+  for (const table of ["chat_groups","chat_group_members","chat_group_messages","chat_group_message_receipts"]) {
+    assert.match(migration, new RegExp("alter table public\\." + table + " enable row level security"));
+  }
+  assert.match(migration, /revoke all on table public\.chat_groups,public\.chat_group_members,[\s\S]*from public,anon,authenticated/);
+  assert.match(migration, /grant select on table public\.chat_groups,public\.chat_group_members,[\s\S]*to authenticated/);
+  assert.match(migration, /revoke all on function public\.send_chat_group_message\(uuid,text,text,text\) from public,anon/);
+  assert.match(migration, /grant execute on function public\.send_chat_group_message\(uuid,text,text,text\) to authenticated/);
+  assert.match(migration, /group_message_received/);
+  assert.match(migration, /'group',new\.group_id::text/);
+});
+
+test("group assets are present in both PWA caches and responsive styling is shipped", () => {
+  assert.match(sw, /malachite-static-v456/);
+  assert.match(sw, /malachite-groups\.js\?v=20261228-groups-v1/);
+  assert.match(sw, /malachite-groups\.css\?v=20261228-groups-v1/);
+  assert.match(css, /@media\(max-width:480px\)/);
+  assert.match(css, /overflow:auto/);
+});
