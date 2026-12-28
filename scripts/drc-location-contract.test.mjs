@@ -97,3 +97,10 @@ test("PWA loads and precaches the location catalog before app-core", () => {
   assert.ok(worker.includes("malachite-static-v453"));
   assert.match(css, /\.mal-location-fields/);
 });
+
+
+test("public first paint is national and an empty bottom navigation never covers it", () => {
+  assert.match(html, /MALACHITE · RDC/);
+  assert.doesNotMatch(html, /MALACHITE · LUBUMBASHI/);
+  assert.match(css, /nav#nav:empty/);
+});
