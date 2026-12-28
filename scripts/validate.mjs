@@ -2108,3 +2108,20 @@ if (!groupChatSource.includes('function startGroupRecording()') ||
     !groupChatSource.includes('data-group-record-stop')) {
   throw new Error('Group chat must support recording, reviewing and sending a voice note.');
 }
+
+// Social posts can carry their own media into group messages and the Story composer,
+// while cross-posting another member's media is never silently copied as the owner's.
+const socialFeedSource = fs.readFileSync('malachite-social.js', 'utf8');
+if (!socialFeedSource.includes("storage.from('community-media').createSignedUrl(post.data.media_path,300)") ||
+    !socialFeedSource.includes("storage.from('group-chat-media').upload(path,blob") ||
+    !socialFeedSource.includes("p_media_path:path,p_media_type:type") ||
+    !socialFeedSource.includes('async function shareToStory(postId)') ||
+    !socialFeedSource.includes("r.data.author_id===u.id") ||
+    !socialFeedSource.includes('window.malStoriesOpenComposer(text,file)')) {
+  throw new Error('Social post media must be transferred safely to group storage and the Story composer, with author ownership checks.');
+}
+if (!storyViewerSource.includes('async function openComposer(initialText,initialFile)') ||
+    !storyViewerSource.includes('transfer.items.add(initialFile)') ||
+    !storyViewerSource.includes('previewFile({target:initialInput})')) {
+  throw new Error('Story composer must safely preview media passed from the member social feed.');
+}
