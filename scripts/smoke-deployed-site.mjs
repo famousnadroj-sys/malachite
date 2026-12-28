@@ -7,7 +7,7 @@ const base = new URL(siteUrl);
 const localSmoke = base.hostname === "127.0.0.1" || base.hostname === "localhost";
 const expectedCoreKey = localSmoke ? "app-core.js?v=20261228-social-bridge-v30" : "app-core.js?v=20261228-signup-visual-assets-v17";
 const expectedBusinessKey = localSmoke ? "malachite-business.js?v=20261228-single-identity-business-v33" : "malachite-business.js?v=20261228-signup-visual-assets-v31";
-const expectedStaticCache = localSmoke ? "malachite-static-v498" : "malachite-static-v473";
+const expectedStaticCache = localSmoke ? "malachite-static-v499" : "malachite-static-v473";
 if (base.protocol !== "https:" && !localSmoke) throw new Error("The deployed site must use HTTPS.");
 if (!base.pathname.endsWith("/")) base.pathname += "/";
 
@@ -62,7 +62,7 @@ if (productionHtml.includes("supabase.min.js")) throw new Error("Production page
 const productionAssets = [
   ["malachite-refinement.css?v=20261228-drc-location-fields-v38", "MALACHITE v24 — complete product-surface refinement"],
   ["malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "v333 — legible dark Story composer and restrained mobile proportions"],
-  ["malachite-stories.js?v=20261228-story-push-deep-link-v7", "MAX_VIDEO_SECONDS=60"],
+  ["malachite-stories.js?v=20261228-story-social-prefill-v8", "MAX_VIDEO_SECONDS=60"],
   [expectedCoreKey, "https://tscsmemsvgacqioncash.supabase.co"],
   ...(localSmoke ? [[expectedCoreKey, "https://images.pexels.com/photos/32103487/"], [expectedCoreKey, "https://images.pexels.com/photos/3869649/"]] : []),
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
