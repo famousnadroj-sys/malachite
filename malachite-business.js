@@ -51,6 +51,7 @@
   var mbSignupOpen=false;
   var mbFounderDemo=false;
   var mbState={account:null,profile:null,posts:[],stories:[],catalogItems:[],catalogMediaUrls:{},profileMediaUrls:{logo:"",cover:""},storyViewCounts:{},conversations:[],messages:[],selectedConversation:null,tab:"discover",loadedUid:null,busy:false,error:"",reactionMap:{},commentCounts:{},postMediaUrls:{},storyMediaUrls:{}};
+  var mbAccountLoadRevision=0,mbAccountLoadingUid=null,mbBusinessDataRevision=0;
   function mbOpenFounderDemo(uid){
     mbFounderDemo=true;mbSignupOpen=false;
     mbState.account={id:"00000000-0000-4000-8000-000000000001",owner_id:uid,business_type:"company",plan:"essential",account_status:"active",verification_status:"pending",subscription_status:"active",subscription_ends_at:"2099-12-31T23:59:59.000Z",created_at:new Date().toISOString()};
@@ -107,22 +108,55 @@
   function mbClient(){return window.sb||null}
   function mbAccountActive(){return !!(!mbFounderDemo&&mbState.account&&mbState.account.account_status==="active"&&mbState.account.subscription_status==="active"&&new Date(mbState.account.subscription_ends_at).getTime()>Date.now())}
   window.malBusinessSyncAccount=async function(uid,force){
-    if(mbState.loadedUid!==uid)mbFounderDemo=false;
     var client=mbClient();if(!client||!uid)return null;
+    var sameLoadedUser=mbState.loadedUid===uid;
+    var sameLoadingUser=mbState.busy&&mbAccountLoadingUid===uid;
+    if(!sameLoadedUser&&!sameLoadingUser){
+      mbFounderDemo=false;
+      mbAccountLoadRevision++;mbBusinessDataRevision++;
+      mbAccountLoadingUid=null;mbState.busy=false;mbState.loadedUid=null;
+      mbState.account=null;mbState.profile=null;mbState.profileMediaUrls={logo:"",cover:""};
+      mbState.posts=[];mbState.stories=[];mbState.catalogItems=[];mbState.catalogMediaUrls={};
+      mbState.storyViewCounts={};mbState.conversations=[];mbState.messages=[];mbState.selectedConversation=null;
+      mbState.reactionMap={};mbState.commentCounts={};mbState.postMediaUrls={};mbState.storyMediaUrls={};
+      window.malBusinessLoadedUid=null;window.malBusinessAccount=null;
+    }
     if(!force&&mbState.loadedUid===uid)return mbState.account;
-    if(mbState.busy)return mbState.account;
-    mbState.busy=true;
+    if(mbState.busy&&mbAccountLoadingUid===uid)return mbState.account;
+    var revision=++mbAccountLoadRevision;
+    mbAccountLoadingUid=uid;mbState.busy=true;mbState.error="";
     try{
       var r=await client.from("business_accounts").select("id,business_type,plan,account_status,verification_status,subscription_status,subscription_ends_at,created_at").eq("owner_id",uid).maybeSingle();
+      if(revision!==mbAccountLoadRevision)return null;
       if(r.error)throw r.error;
-      mbState.account=r.data||null;mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;window.malBusinessAccount=mbState.account;
-      if(mbState.account){
-        var p=await client.from("business_profiles").select("*").eq("business_id",mbState.account.id).maybeSingle();
-        if(p.error)throw p.error;mbState.profile=p.data||null;mbState.profileMediaUrls={logo:mbState.profile&&mbState.profile.logo_path?await mbSigned(mbState.profile.logo_path):"",cover:mbState.profile&&mbState.profile.cover_path?await mbSigned(mbState.profile.cover_path):""};
-      }else{mbState.profile=null;mbState.profileMediaUrls={logo:"",cover:""};}
-      return mbState.account;
-    }catch(e){mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;mbState.error=e.message||"Espace professionnel indisponible";console.warn("Malachite Business account lookup",e);return null}
-    finally{mbState.busy=false}
+      var account=r.data||null,profile=null,mediaUrls={logo:"",cover:""};
+      if(account){
+        var p=await client.from("business_profiles").select("*").eq("business_id",account.id).maybeSingle();
+        if(revision!==mbAccountLoadRevision)return null;
+        if(p.error)throw p.error;
+        profile=p.data||null;
+        var urls=await Promise.all([
+          profile&&profile.logo_path?mbSigned(profile.logo_path):Promise.resolve(""),
+          profile&&profile.cover_path?mbSigned(profile.cover_path):Promise.resolve("")
+        ]);
+        if(revision!==mbAccountLoadRevision)return null;
+        mediaUrls={logo:urls[0],cover:urls[1]};
+      }
+      if(revision!==mbAccountLoadRevision)return null;
+      mbState.account=account;mbState.profile=profile;mbState.profileMediaUrls=mediaUrls;
+      mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;window.malBusinessAccount=account;
+      return account;
+    }catch(e){
+      if(revision===mbAccountLoadRevision){
+        mbState.loadedUid=null;mbState.account=null;mbState.profile=null;mbState.profileMediaUrls={logo:"",cover:""};
+        window.malBusinessLoadedUid=null;window.malBusinessAccount=null;
+        mbState.error=e.message||"Espace professionnel indisponible";
+        console.warn("Malachite Business account lookup",e);
+      }
+      return null;
+    }finally{
+      if(revision===mbAccountLoadRevision){mbState.busy=false;mbAccountLoadingUid=null;}
+    }
   };
   async function mbSigned(path){
     if(!path)return "";
@@ -130,7 +164,11 @@
     try{var r=await c.storage.from("business-media").createSignedUrl(path,3600);return r.error?"":r.data.signedUrl}catch(e){return ""}
   }
   window.malBusinessRefresh=async function(){
-    var c=mbClient(),a=mbState.account;if(mbFounderDemo){mbState.error="Mode démonstration : aucune donnée professionnelle réelle n’est modifiée.";return;}if(!c||!a)return;
+    var c=mbClient(),a=mbState.account,ownerUid=mbState.loadedUid;
+    if(mbFounderDemo){mbState.error="Mode démonstration : aucune donnée professionnelle réelle n’est modifiée.";return;}
+    if(!c||!a||!ownerUid||!window.me||window.me.id!==ownerUid)return;
+    var revision=++mbBusinessDataRevision;
+    var isCurrent=function(){return revision===mbBusinessDataRevision&&mbState.loadedUid===ownerUid&&mbState.account&&mbState.account.id===a.id&&window.me&&window.me.id===ownerUid;};
     mbState.error="";
     var results=await Promise.all([
       c.from("business_posts").select("id,business_id,body,media_type,media_path,status,published_at,created_at").eq("business_id",a.id).order("created_at",{ascending:false}).limit(30),
@@ -138,21 +176,38 @@
       c.from("business_conversations").select("id,business_id,customer_id,created_at,updated_at").eq("business_id",a.id).order("updated_at",{ascending:false}).limit(50),
       c.from("business_catalog_items").select("id,business_id,item_type,name,description,price_amount,currency,price_label,image_path,is_available,created_at").eq("business_id",a.id).order("created_at",{ascending:false}).limit(150)
     ]);
+    if(!isCurrent())return;
     if(results[0].error)throw results[0].error;
-    mbState.posts=results[0].data||[];mbState.stories=results[1].error?[]:(results[1].data||[]);mbState.conversations=results[2].error?[]:(results[2].data||[]);mbState.catalogItems=results[3].error?[]:(results[3].data||[]);mbState.storyViewCounts={};if(mbState.stories.length){var sv=await c.from("business_story_views").select("story_id").in("story_id",mbState.stories.map(function(x){return x.id}));if(!sv.error)(sv.data||[]).forEach(function(x){mbState.storyViewCounts[x.story_id]=(mbState.storyViewCounts[x.story_id]||0)+1})}
-    var postIds=mbState.posts.map(function(x){return x.id});
-    mbState.reactionMap={};mbState.commentCounts={};mbState.postMediaUrls={};mbState.storyMediaUrls={};
+    var posts=results[0].data||[],stories=results[1].error?[]:(results[1].data||[]);
+    var conversations=results[2].error?[]:(results[2].data||[]),catalogItems=results[3].error?[]:(results[3].data||[]);
+    var storyViewCounts={},reactionMap={},commentCounts={},postMediaUrls={},storyMediaUrls={},catalogMediaUrls={};
+    if(stories.length){
+      var sv=await c.from("business_story_views").select("story_id").in("story_id",stories.map(function(x){return x.id}));
+      if(!isCurrent())return;
+      if(!sv.error)(sv.data||[]).forEach(function(x){storyViewCounts[x.story_id]=(storyViewCounts[x.story_id]||0)+1});
+    }
+    var postIds=posts.map(function(x){return x.id});
     if(postIds.length){
       var extras=await Promise.all([
         c.from("business_post_reactions").select("post_id,user_id,reaction").in("post_id",postIds),
         c.from("business_post_comments").select("post_id").in("post_id",postIds)
       ]);
-      (extras[0].data||[]).forEach(function(x){if(!mbState.reactionMap[x.post_id])mbState.reactionMap[x.post_id]=[];mbState.reactionMap[x.post_id].push(x)});
-      (extras[1].data||[]).forEach(function(x){mbState.commentCounts[x.post_id]=(mbState.commentCounts[x.post_id]||0)+1});
+      if(!isCurrent())return;
+      (extras[0].data||[]).forEach(function(x){if(!reactionMap[x.post_id])reactionMap[x.post_id]=[];reactionMap[x.post_id].push(x)});
+      (extras[1].data||[]).forEach(function(x){commentCounts[x.post_id]=(commentCounts[x.post_id]||0)+1});
     }
-    mbState.catalogMediaUrls={};
-    var media=mbState.posts.filter(function(x){return x.media_path}).map(function(x){return [x.id,x.media_path,"post"]}).concat(mbState.stories.map(function(x){return [x.id,x.media_path,"story"]}),mbState.catalogItems.filter(function(x){return x.image_path}).map(function(x){return [x.id,x.image_path,"catalog"]}));
-    await Promise.all(media.map(async function(x){var url=await mbSigned(x[1]);if(x[2]==="post")mbState.postMediaUrls[x[0]]=url;else if(x[2]==="story")mbState.storyMediaUrls[x[0]]=url;else mbState.catalogMediaUrls[x[0]]=url}));
+    var media=posts.filter(function(x){return x.media_path}).map(function(x){return [x.id,x.media_path,"post"]})
+      .concat(stories.map(function(x){return [x.id,x.media_path,"story"]}),catalogItems.filter(function(x){return x.image_path}).map(function(x){return [x.id,x.image_path,"catalog"]}));
+    await Promise.all(media.map(async function(x){
+      var url=await mbSigned(x[1]);
+      if(x[2]==="post")postMediaUrls[x[0]]=url;
+      else if(x[2]==="story")storyMediaUrls[x[0]]=url;
+      else catalogMediaUrls[x[0]]=url;
+    }));
+    if(!isCurrent())return;
+    mbState.posts=posts;mbState.stories=stories;mbState.conversations=conversations;mbState.catalogItems=catalogItems;
+    mbState.storyViewCounts=storyViewCounts;mbState.reactionMap=reactionMap;mbState.commentCounts=commentCounts;
+    mbState.postMediaUrls=postMediaUrls;mbState.storyMediaUrls=storyMediaUrls;mbState.catalogMediaUrls=catalogMediaUrls;
   };
   function mbStatusLabel(){
     var a=mbState.account;if(!a)return "";
