@@ -29,7 +29,7 @@ begin
  where m.group_id=p_group_id and m.status='active' and m.user_id<>v_uid and not private.is_suspended(m.user_id);
  insert into public.user_notifications(user_id,kind,category,title,body,related_user_id,announcement_key,action_type,action_id)
  select p.user_id,'group_invitation','message',
-  'Appel audio · '||left(v_group_name,48),
+  case p_mode when 'video' then 'Appel vidéo · ' else 'Appel audio · ' end||left(v_group_name,48),
   'Un appel audio/vidéo démarre dans ton groupe. Appuie pour rejoindre.',
   v_uid,'group-call:'||v_id::text||':'||p.user_id::text,'group',p_group_id::text
  from public.chat_group_call_participants p
