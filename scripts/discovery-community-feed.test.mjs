@@ -96,3 +96,13 @@ test('community feed database policies protect private profiles, blocks, suspens
   assert.match(migration, /create policy community_media_read_allowed[\s\S]*?bucket_id='community-media'/);
   assert.match(migration, /bucket_id='community-media' and \(\s*\(storage\.foldername\(name\)\)\[1\]=\(select auth\.uid\(\)\)::text or exists/s);
 });
+
+test('community feed network reads and reactions are bounded so slow connections cannot lock the feed', () => {
+  const social = readFileSync('malachite-social.js', 'utf8');
+  assert.match(social, /function bounded\(request,ms,label\)/);
+  assert.match(social, /bounded\(c\.from\('community_posts'\)/);
+  assert.match(social, /bounded\(c\.from\('profiles'\)/);
+  assert.match(social, /bounded\(c\.from\('community_post_reactions'\)/);
+  assert.match(social, /bounded\(c\.from\('community_post_comments'\)/);
+  assert.match(social, /finally\(function\(\)\{if\(timer\)window\.clearTimeout\(timer\)\}\)/);
+});
