@@ -34,6 +34,8 @@ test("RDC location catalog covers 26 provinces and keeps city/territory status n
   assert.ok(data.areas.every((area) => area.name && area.id && area.provinceId));
   assert.ok(data.source.primary && data.source.primaryUrl && data.source.primaryLicense);
   assert.ok(data.source.cities && data.source.citiesUrl);
+  assert.ok(data.source.primary && data.source.primaryUrl && data.source.primaryLicense);
+  assert.ok(data.source.cities && data.source.citiesUrl);
   for (const area of data.areas) {
     const sameName = data.areas.filter(candidate =>
       candidate.provinceId === area.provinceId &&
