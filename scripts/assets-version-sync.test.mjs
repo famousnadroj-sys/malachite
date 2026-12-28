@@ -85,7 +85,7 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
   assert.ok(validation.includes('app-core.js?v=20261228-real-photo-signup-v18'), 'validation missing current app-core URL');
-  assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
+  assert.ok(liveSmoke.includes('app-core.js?v=20261228-real-photo-signup-v18'), 'live smoke missing current app-core URL');
   assert.ok(artifactSmoke.includes('app-core.js?v=20261228-real-photo-signup-v18'), 'artifact smoke missing current app-core URL');
 });
 test('signup captures an optional conversation prompt and profile completion rewards profile content rather than private phone disclosure', () => {
