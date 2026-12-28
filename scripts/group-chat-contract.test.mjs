@@ -18,8 +18,8 @@ const runtimeChecks = read("supabase/tests/group_chat_checks.sql");
 test("group conversations are mounted only inside the authenticated Messages inbox", () => {
   assert.match(app, /id="malGroupsMount"/);
   assert.match(app, /tab==='chat'&&!open&&window\.malGroupsMount\)window\.malGroupsMount\(\)/);
-  assert.match(html, /malachite-groups\.js\?v=20261228-groups-v6/);
-  assert.match(html, /malachite-groups\.css\?v=20261228-groups-v3/);
+  assert.match(html, /malachite-groups\.js\?v=20261228-groups-v7/);
+  assert.match(html, /malachite-groups\.css\?v=20261228-groups-v4/);
 });
 
 test("group realtime subscriptions are released after a successful member sign-out", () => {
@@ -85,9 +85,9 @@ test("group tables expose no direct member writes and all member access is RLS-s
 });
 
 test("group assets are present in both PWA caches and responsive styling is shipped", () => {
-  assert.match(sw, /malachite-static-v465/);
-  assert.match(sw, /malachite-groups\.js\?v=20261228-groups-v6/);
-  assert.match(sw, /malachite-groups\.css\?v=20261228-groups-v3/);
+  assert.match(sw, /malachite-static-v466/);
+  assert.match(sw, /malachite-groups\.js\?v=20261228-groups-v7/);
+  assert.match(sw, /malachite-groups\.css\?v=20261228-groups-v4/);
   assert.match(css, /@media\(max-width:480px\)/);
   assert.match(css, /overflow:auto/);
 });
@@ -107,4 +107,20 @@ test("late group-message responses cannot overwrite a newly opened group or sign
   assert.match(load, /var requestUid=u\.id/);
   assert.equal((load.match(/state\.active!==id\|\|!user\(\)\|\|user\(\)\.id!==requestUid\|\|!box\.isConnected/g)||[]).length, 3);
   assert.match(load, /await Promise\.all\(mediaRows[\s\S]*?state\.active!==id/);
+});
+
+test("group call UI uses isolated group sessions and JaaS tokens without replacing direct-call flow", () => {
+  assert.match(groups, /start_chat_group_call/);
+  assert.match(groups, /join_chat_group_call/);
+  assert.match(groups, /malachite-jaas-group-token/);
+  assert.match(groups, /data-group-call-audio/);
+  assert.match(groups, /data-group-call-video/);
+  assert.match(groups, /data-group-call-join/);
+  assert.match(groups, /new window\.JitsiMeetExternalAPI/);
+  assert.match(groups, /leave_chat_group_call/);
+  assert.match(groups, /chat_group_call_sessions/);
+  assert.match(directCalls, /window\.malLoadJaasSdkForGroup/);
+  assert.match(directCalls, /window\.malIsDirectCallActive/);
+  assert.match(migration, /chat_group_call_one_active_per_group/);
+  assert.doesNotMatch(migration, /alter table public\.call_sessions|update public\.call_sessions|delete from public\.call_sessions|drop table public\.call_sessions/i);
 });
