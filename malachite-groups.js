@@ -1,33 +1,34 @@
 (function(){
  'use strict';
- var state={uid:null,groups:[],pending:[],active:null,channel:null,loading:false};
+ var state={uid:null,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false};
  function client(){return window.sb}
  function user(){return window.me||null}
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function root(){return document.getElementById('malGroupsMount')}
  function status(node,msg){if(node)node.textContent=msg||''}
- function cleanChannel(){if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
+ function cleanChannel(){if(state.channel&&client())client().removeChannel(state.channel);if(state.listChannel&&client())client().removeChannel(state.listChannel);state.channel=null;state.listChannel=null}
  function markup(){return '<section class="mal-groups"><header><div><small>ESPACE COLLECTIF</small><h2>Groupes</h2><p>Retrouve tes groupes et les invitations reçues.</p></div><button type="button" data-group-create>＋ Créer</button></header><div class="mal-group-invites" data-group-invites></div><div class="mal-group-list" data-group-list><p class="mal-group-muted">Chargement des groupes…</p></div><div class="mal-group-thread" data-group-thread hidden></div><div class="mal-group-dialog" data-group-dialog hidden><form data-group-create-form><header><b>Créer un groupe</b><button type="button" data-group-close aria-label="Fermer">×</button></header><label>Nom du groupe<input name="name" maxlength="60" minlength="2" required placeholder="Ex. Les amis du quartier"></label><label>Inviter des membres<input name="members" required placeholder="noms d’utilisateur séparés par des virgules"></label><small>Les invitations restent en attente jusqu’à leur acceptation.</small><footer><button type="button" data-group-close>Annuler</button><button type="submit">Créer le groupe</button></footer></form></div><div class="mal-group-status" role="status" aria-live="polite"></div></section>'}
- async function mount(){
+ async function mount(force){
   var el=root(),u=user();if(!el||!u||!client())return;
-  if(state.uid!==u.id){cleanChannel();state={uid:u.id,groups:[],pending:[],active:null,channel:null,loading:false}}
+  if(state.uid!==u.id){cleanChannel();state={uid:u.id,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false}}
   if(!el.dataset.ready){el.innerHTML=markup();el.dataset.ready='1';el.querySelector('[data-group-create]').addEventListener('click',createDialog);el.querySelectorAll('[data-group-close]').forEach(b=>b.addEventListener('click',()=>{el.querySelector('[data-group-dialog]').hidden=true}));el.querySelector('[data-group-create-form]').addEventListener('submit',submitCreate)}
-  if(state.loading){await new Promise(function(resolve){var start=Date.now();(function wait(){if(!state.loading||Date.now()-start>5000)return resolve();setTimeout(wait,50)})()});return}state.loading=true;
+  if(state.loading){await new Promise(function(resolve){var start=Date.now();(function wait(){if(!state.loading||Date.now()-start>5000)return resolve();setTimeout(wait,50)})()});if(force&&!state.loading)return mount(true);return}if(state.loaded&&!force)return;state.loading=true;
   try{
    var m=await client().from('chat_group_members').select('group_id,status,role,invited_at').eq('user_id',u.id).in('status',['active','pending']).limit(100);
    if(m.error)throw m.error;
    var ids=(m.data||[]).map(x=>x.group_id);state.pending=(m.data||[]).filter(x=>x.status==='pending');
    var g=ids.length?await client().from('chat_groups').select('id,name,description,owner_id,updated_at,archived_at').in('id',ids).is('archived_at',null).order('updated_at',{ascending:false}):{data:[],error:null};
    if(g.error)throw g.error;
-   state.groups=g.data||[];renderList();
+   state.groups=g.data||[];state.loaded=true;renderList();
   }catch(e){status(el.querySelector('.mal-group-status'),'Les groupes sont momentanément indisponibles. Vérifie ta connexion et réessaie.')}
   finally{state.loading=false}
+  if(!state.listChannel&&state.uid===u.id){state.listChannel=client().channel('mal-groups-list-'+u.id).on('postgres_changes',{event:'*',schema:'public',table:'chat_group_members',filter:'user_id=eq.'+u.id},function(){if(!state.loading)mount(true)}).subscribe()}
  }
  function renderList(){
   var el=root();if(!el)return;
   var inv=el.querySelector('[data-group-invites]'),list=el.querySelector('[data-group-list]');
   inv.innerHTML=state.pending.map(function(m){var g=state.groups.find(x=>x.id===m.group_id);return '<article class="mal-group-invite"><div><b>'+esc(g?g.name:'Invitation à un groupe')+'</b><small>Tu peux accepter ou refuser cette invitation.</small></div><button data-accept="'+esc(m.group_id)+'">Accepter</button><button data-decline="'+esc(m.group_id)+'">Refuser</button></article>'}).join('');
-  inv.querySelectorAll('[data-accept],[data-decline]').forEach(function(b){b.addEventListener('click',async function(){var accept=b.hasAttribute('data-accept'),id=b.getAttribute(accept?'data-accept':'data-decline');b.disabled=true;var r=await client().rpc('respond_chat_group_invitation',{p_group_id:id,p_accept:accept});if(r.error){status(el.querySelector('.mal-group-status'),'Cette invitation n’a pas pu être traitée.');b.disabled=false;return}await mount()})});
+  inv.querySelectorAll('[data-accept],[data-decline]').forEach(function(b){b.addEventListener('click',async function(){var accept=b.hasAttribute('data-accept'),id=b.getAttribute(accept?'data-accept':'data-decline');b.disabled=true;var r=await client().rpc('respond_chat_group_invitation',{p_group_id:id,p_accept:accept});if(r.error){status(el.querySelector('.mal-group-status'),'Cette invitation n’a pas pu être traitée.');b.disabled=false;return}await mount(true)})});
   var active=state.groups.filter(g=>!state.pending.some(m=>m.group_id===g.id));
   list.innerHTML=active.length?active.map(g=>'<button class="mal-group-row" type="button" data-open-group="'+esc(g.id)+'"><span class="mal-group-avatar">✦</span><span><b>'+esc(g.name)+'</b><small>'+esc(g.description||'Conversation de groupe')+'</small></span><i>›</i></button>').join(''):'<div class="mal-group-empty"><b>Pas encore de groupe</b><p>Crée un groupe pour réunir tes amis autour d’une conversation.</p></div>';
   list.querySelectorAll('[data-open-group]').forEach(b=>b.addEventListener('click',()=>openGroup(b.dataset.openGroup)));
@@ -49,7 +50,7 @@
    var r=await client().rpc('create_chat_group',{p_name:name,p_description:'',p_member_ids:found.map(x=>x.id)});
    if(r.error)throw r.error;
    form.reset();el.querySelector('[data-group-dialog]').hidden=true;
-   status(el.querySelector('.mal-group-status'),'Groupe créé. Les invitations ont été envoyées.');await mount();
+   status(el.querySelector('.mal-group-status'),'Groupe créé. Les invitations ont été envoyées.');await mount(true);
   }catch(e){status(el.querySelector('.mal-group-status'),'Création impossible. Vérifie les noms et réessaie.')}
   finally{submit.disabled=false}
  }
@@ -59,7 +60,7 @@
   var thread=el.querySelector('[data-group-thread]');thread.hidden=false;
   thread.innerHTML='<header><button type="button" data-group-back>←</button><div><b>'+esc(g.name)+'</b><small>Conversation de groupe</small></div><button type="button" data-group-leave>Quitter</button></header><div class="mal-group-messages" data-group-messages><p>Chargement des messages…</p></div><form data-group-send><textarea name="body" maxlength="4000" rows="2" placeholder="Écrire un message…" aria-label="Message du groupe"></textarea><label class="mal-group-attach">＋<input type="file" name="media" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"></label><button type="submit">Envoyer</button></form>';
   thread.querySelector('[data-group-back]').addEventListener('click',()=>{cleanChannel();state.active=null;thread.hidden=true});
-  thread.querySelector('[data-group-leave]').addEventListener('click',async()=>{if(!confirm('Quitter ce groupe ?'))return;var r=await client().rpc('leave_chat_group',{p_group_id:id});if(r.error){status(el.querySelector('.mal-group-status'),'Impossible de quitter ce groupe.');return}thread.hidden=true;state.active=null;await mount()});
+  thread.querySelector('[data-group-leave]').addEventListener('click',async()=>{if(!confirm('Quitter ce groupe ?'))return;var r=await client().rpc('leave_chat_group',{p_group_id:id});if(r.error){status(el.querySelector('.mal-group-status'),'Impossible de quitter ce groupe.');return}thread.hidden=true;state.active=null;await mount(true)});
   thread.querySelector('[data-group-send]').addEventListener('submit',sendMessage);
   await loadMessages(id);
   state.channel=client().channel('mal-group-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_group_messages',filter:'group_id=eq.'+id},()=>loadMessages(id)).subscribe();
@@ -103,5 +104,5 @@
   finally{send.disabled=false}
  }
  window.malGroupsMount=mount;
- window.malGroupsOpenGroupById=async function(id){await mount();var pending=state.pending.find(x=>String(x.group_id)===String(id));if(pending){var invite=root()&&Array.from(root().querySelectorAll('[data-accept]')).find(function(node){return String(node.getAttribute('data-accept'))===String(id)});if(invite){invite.scrollIntoView({behavior:'smooth',block:'center'});invite.focus();return true}return false}var group=state.groups.find(x=>String(x.id)===String(id));if(!group)return false;await openGroup(group.id);var panel=root()&&root().querySelector('[data-group-thread]');if(panel)panel.scrollIntoView({behavior:'smooth',block:'nearest'});return true};
+ window.malGroupsOpenGroupById=async function(id){await mount(true);var pending=state.pending.find(x=>String(x.group_id)===String(id));if(pending){var invite=root()&&Array.from(root().querySelectorAll('[data-accept]')).find(function(node){return String(node.getAttribute('data-accept'))===String(id)});if(invite){invite.scrollIntoView({behavior:'smooth',block:'center'});invite.focus();return true}return false}var group=state.groups.find(x=>String(x.id)===String(id));if(!group)return false;await openGroup(group.id);var panel=root()&&root().querySelector('[data-group-thread]');if(panel)panel.scrollIntoView({behavior:'smooth',block:'nearest'});return true};
 })();
