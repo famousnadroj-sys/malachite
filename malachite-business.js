@@ -101,7 +101,7 @@
     if(button){button.disabled=true;button.textContent="Création de votre espace…";}
     if(feedback)feedback.textContent="Initialisation sécurisée de votre espace de démonstration…";
     try{
-      var rpcName=window.location.pathname.indexOf("/business-preview/")>=0?"mal_business_create_test_account":"mal_business_create_founder_account";var result=await c.rpc(rpcName,{p_business_type:type,p_display_name:name,p_category:category});
+      var rpcName=window.location.pathname.indexOf("/business-preview/")>=0?"mal_business_create_test_account":"mal_business_create_member_account";var result=await c.rpc(rpcName,{p_business_type:type,p_display_name:name,p_category:category});
       if(result.error)throw result.error;
       await window.malBusinessSyncAccount(uid,true);
       if(!mbState.account)throw new Error(mbState.error||"Le compte a été créé mais son chargement a échoué. Actualisez la page.");
