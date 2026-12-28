@@ -7,6 +7,10 @@ $roles$;
 CREATE SCHEMA auth;
 CREATE SCHEMA private;
 CREATE SCHEMA storage;
+CREATE OR REPLACE FUNCTION storage.foldername(p_name text)
+RETURNS text[] LANGUAGE sql IMMUTABLE AS $
+ SELECT string_to_array(trim(both '/' from p_name), '/')[1:greatest(array_length(string_to_array(trim(both '/' from p_name), '/'),1)-1,0)]
+$;
 CREATE TABLE auth.users(id uuid PRIMARY KEY,email text);
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
