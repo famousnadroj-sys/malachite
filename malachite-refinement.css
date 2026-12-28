@@ -3161,3 +3161,34 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav:empty{
   border:0!important;
   box-shadow:none!important;
 }
+
+
+/* Narrow-screen public controls: keep install actions readable and avoid mascot/share overlap. */
+@media(max-width:420px){
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) #malInstallBanner{
+    gap:7px!important;
+    padding:8px 9px!important;
+  }
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) #malInstallBanner>div{
+    flex:1 1 0!important;
+    min-width:0!important;
+    font-size:11px!important;
+  }
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) #malInstallBanner>button:first-of-type{
+    flex:0 0 auto!important;
+    min-width:54px!important;
+    padding:8px 7px!important;
+    font-size:10px!important;
+  }
+  body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) #malInstallBanner>button:last-of-type{
+    flex:0 0 24px!important;
+    padding:6px!important;
+  }
+  #malachite-mascot{display:none!important}
+  #mal-share-launcher{
+    right:14px!important;
+    bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;
+    padding:10px 13px!important;
+    font-size:12px!important;
+  }
+}
