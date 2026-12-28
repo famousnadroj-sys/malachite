@@ -78,7 +78,7 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
     assert.ok(source.includes('loading="eager" decoding="async" fetchpriority="high"'), 'signup illustrations must load eagerly');
   }
   for (const asset of [coupleUrl, professionalUrl]) {
-    assert.ok(html.includes(asset), 'HTML runtime must reference local signup illustration ' + asset);
+    assert.ok(appCore.includes(asset) && businessModule.includes(asset), 'signup modules must reference local illustration ' + asset);
     assert.ok(worker.includes(asset), 'service worker must precache local signup illustration ' + asset);
   }
   assert.ok(coupleIllustration.includes('<svg') && coupleIllustration.includes('Deux personnes qui se rencontrent'), 'dating signup illustration must be a local vector asset');
