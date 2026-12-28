@@ -3192,3 +3192,11 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav:empty{
     font-size:12px!important;
   }
 }
+
+
+/* When a voluntary update is offered, keep the install prompt below it on small screens. */
+@media(max-width:640px){
+  body:has(#malSwUpdateNotice) #malInstallBanner{
+    margin-top:112px!important;
+  }
+}
