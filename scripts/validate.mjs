@@ -62,6 +62,16 @@ if (!usernameLoginSource.includes(expectedBearerParser) ||
 }
 
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
+const businessSignupSource = fs.readFileSync('malachite-business.js', 'utf8');
+if (!coreSource.includes('function malHasBusinessSignupIntent()') ||
+    !coreSource.includes('if(malHasBusinessSignupIntent())tab=\'business\'') ||
+    !coreSource.includes('localStorage.removeItem(MAL_BUSINESS_SIGNUP_INTENT_KEY)') ||
+    !businessSignupSource.includes('malachite:business-signup-intent:v1') ||
+    !businessSignupSource.includes('window.mode="up";window.malSignupChoiceResolved=true') ||
+    !businessSignupSource.includes('malBusinessLoginExisting') ||
+    !businessSignupSource.includes('malClearBusinessSignupIntent')) {
+  throw new Error('Business onboarding must reuse one Malachite identity, restore its pending destination after confirmation/login, and offer direct login to existing members.');
+}
 if (!coreSource.includes('var coverRecovery=avatarCover?') || !coreSource.includes('malRefreshAvatar(this,this.dataset.profileId)') || !coreSource.includes('malRefreshProfilePhoto(this,this.dataset.profileId,0)')) {
   throw new Error('Découvrir profile cards must recover expired avatar and signed-photo URLs without hiding the profile.');
 }
