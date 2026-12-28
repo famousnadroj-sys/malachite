@@ -518,3 +518,6 @@ body:has(.mb-choice-page) .mb-choice-bottom-actions{display:none!important}
 
 /* Signup choice is a focused entry screen: hide the global tab bar and floating mascot here. */
 body:has(.mb-choice-page) nav#nav,body:has(.mb-choice-page) #ml-mascot,body:has(.mb-choice-page) #malachite-mascot{display:none!important}
+
+/* Explicit app state avoids relying on :has() support in older mobile WebViews. */
+body.mal-signup-choice-screen #nav,body.mal-signup-choice-screen #ml-mascot,body.mal-signup-choice-screen #malachite-mascot,body.mal-signup-choice-screen #malachite-companion,body.mal-signup-choice-screen .mascot-hint,body.mal-signup-choice-screen .mb-choice-bottom-actions{display:none!important}
