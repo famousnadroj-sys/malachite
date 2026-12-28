@@ -64,6 +64,7 @@ const productionAssets = [
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261228-group-call-sdk-bridge-v1", "JitsiMeetExternalAPI"],
   ["malachite-business.js?v=20261228-signup-visual-assets-v31", "var couplePhoto="],
+  ["malachite-business.css?v=20261228-signup-choice-polish-v9", ".mb-choice-bottom-actions"],
   ["assets/signup-meetings.svg", "Deux personnes qui se rencontrent"],
   ["assets/signup-business.svg", "Équipe professionnelle en réunion"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
