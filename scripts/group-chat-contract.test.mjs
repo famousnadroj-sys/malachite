@@ -9,6 +9,7 @@ const groups = read("malachite-groups.js");
 const css = read("malachite-groups.css");
 const sw = read("sw.js");
 const migration = read("supabase/migrations/20261228001000_malachite_group_chat_foundation.sql");
+const groupCallsMigration = read("supabase/migrations/20261228150000_group_call_sessions_isolated_from_direct_calls.sql");
 const hardening = read("supabase/migrations/20261228003000_harden_group_chat_media_for_suspended_members.sql");
 const mobileMime = read("supabase/migrations/20261228004000_expand_group_media_mobile_mime_support.sql");
 const realtimeMembers = read("supabase/migrations/20261228006000_add_group_members_to_realtime_publication.sql");
@@ -121,6 +122,6 @@ test("group call UI uses isolated group sessions and JaaS tokens without replaci
   assert.match(groups, /chat_group_call_sessions/);
   assert.match(directCalls, /window\.malLoadJaasSdkForGroup/);
   assert.match(directCalls, /window\.malIsDirectCallActive/);
-  assert.match(migration, /chat_group_call_one_active_per_group/);
+  assert.match(groupCallsMigration, /chat_group_call_one_active_per_group/);
   assert.doesNotMatch(migration, /alter table public\.call_sessions|update public\.call_sessions|delete from public\.call_sessions|drop table public\.call_sessions/i);
 });
