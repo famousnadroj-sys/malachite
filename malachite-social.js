@@ -70,7 +70,7 @@
  async function share(postId){var url=location.origin+location.pathname+'?community_post='+encodeURIComponent(postId);var text='Découvre cette publication sur Malachite';try{if(navigator.share)await navigator.share({title:'Malachite',text:text,url:url});else if(navigator.clipboard){await navigator.clipboard.writeText(url);var el=root(),s=el&&el.querySelector('.mal-social-status');if(s)s.textContent='Lien copié.'}}catch(e){if(e&&e.name!=='AbortError')console.warn(e)}}
  function mount(){var el=root(),u=user();if(!el||!u||!client())return;if(el.dataset.malSocialMounted==='1'&&uidLoaded===u.id)return;el.dataset.malSocialMounted='1';uidLoaded=u.id;load()}
  function watch(){mount();var observer=new MutationObserver(function(){var u=user();if(!u){uidLoaded=null;return}mount()});observer.observe(document.body,{childList:true,subtree:true});}
- var css=document.createElement('link');css.rel='stylesheet';css.href='./malachite-social.css?v=20261228-social-feed-v2';document.head.appendChild(css);
+ var css=document.createElement('link');css.rel='stylesheet';css.href='./malachite-social.css?v=20261228-social-feed-v3';document.head.appendChild(css);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});else watch();
  window.malSocialRefresh=load;
 })();
