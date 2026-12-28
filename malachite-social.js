@@ -14,7 +14,7 @@
   var el=root(),u=user(),c=client();if(!el||!u||!c||loading)return;
   loading=true;el.setAttribute('aria-busy','true');
   try{
-   var res=await c.from('community_posts').select('id,author_id,body,media_type,media_path,visibility,created_at').eq('visibility','public').order('created_at',{ascending:false}).limit(20);
+   var res=await c.from('community_posts').select('id,author_id,body,media_type,media_path,visibility,created_at').or('visibility.eq.public,and(author_id.eq.'+u.id+',visibility.eq.private)').order('created_at',{ascending:false}).limit(20);
    if(res.error)throw res.error;
    var posts=res.data||[],ids=Array.from(new Set(posts.map(function(p){return p.author_id})));
    var profs={},reacts={},comments={},urls={};
