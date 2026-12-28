@@ -64,6 +64,7 @@
   }
   window.malBusinessCancelSignup=function(){mbSignupOpen=false;if(window.malClearBusinessSignupIntent)window.malClearBusinessSignupIntent();else{window.malBusinessOpenAfterLogin=false;try{window.localStorage.removeItem('malachite:business-signup-intent:v1')}catch(error){}}if(window.draw)window.draw(true)};
   window.malBusinessLoginExisting=function(){
+    if(window.me){window.malBusinessBeginSignup();return;}
     window.malBusinessOpenAfterLogin=true;
     try{window.localStorage.setItem("malachite:business-signup-intent:v1","1")}catch(error){}
     window.mode="in";window.msg="Connecte-toi à ton compte Malachite. Ton espace professionnel s’ouvrira ensuite.";
