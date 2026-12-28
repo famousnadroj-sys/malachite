@@ -1,9 +1,4 @@
 -- Regression: suspended members cannot replace their published profile photos.
-CREATE OR REPLACE FUNCTION storage.foldername(p_name text)
-RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
- SELECT string_to_array(trim(both '/' from p_name), '/')[1:greatest(array_length(string_to_array(trim(both '/' from p_name), '/'),1)-1,0)]
-$$;
-
 DO $$
 DECLARE
   v_policy text;
