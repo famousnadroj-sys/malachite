@@ -110,6 +110,7 @@ test("PWA loads and precaches the location catalog before app-core", () => {
 test("public first paint is national and an empty bottom navigation never covers it", () => {
   assert.match(html, /MALACHITE · RDC/);
   assert.doesNotMatch(html, /MALACHITE · LUBUMBASHI/);
+  assert.ok(!html.includes("</style>\\n<style id=\"mal-admin-tabs-style\">"), "escaped newline must never render as visible page text");
   assert.match(css, /nav#nav:empty/);
 });
 
