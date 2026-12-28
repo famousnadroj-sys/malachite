@@ -63,7 +63,7 @@ if (!usernameLoginSource.includes(expectedBearerParser) ||
 
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
 const businessSignupSource = fs.readFileSync('malachite-business.js', 'utf8');
-const memberBusinessSignupMigrationPath = 'supabase/migrations/20261228200500_malachite_business_member_self_signup.sql';
+const memberBusinessSignupMigrationPath = 'supabase/migrations/20261228200337_malachite_business_member_self_signup.sql';
 if (!fs.existsSync(memberBusinessSignupMigrationPath)) {
   throw new Error('Ordinary members need a dedicated Business self-signup migration.');
 }
