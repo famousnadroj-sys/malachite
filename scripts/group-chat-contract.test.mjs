@@ -85,7 +85,7 @@ test("group tables expose no direct member writes and all member access is RLS-s
 });
 
 test("group assets are present in both PWA caches and responsive styling is shipped", () => {
-  assert.match(sw, /malachite-static-v464/);
+  assert.match(sw, /malachite-static-v465/);
   assert.match(sw, /malachite-groups\.js\?v=20261228-groups-v6/);
   assert.match(sw, /malachite-groups\.css\?v=20261228-groups-v3/);
   assert.match(css, /@media\(max-width:480px\)/);
