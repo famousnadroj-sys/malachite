@@ -105,6 +105,12 @@ if (stagingUrl && stagingPublishableKey) {
   assert.equal(groupCallPreflight.headers.get("access-control-allow-origin"), allowedOrigin, "staging group-call token must return the exact approved origin");
   const groupCallRejected = await callStaging("malachite-jaas-group-token", "OPTIONS", { origin: "https://untrusted.example" });
   assert.equal(groupCallRejected.status, 403, "staging group-call token must reject unapproved browser origins");
+  const previewOrigin = "https://malachite-call-preview-git-stabilisation-2027-00cbcc-malachite4.vercel.app";
+  for (const slug of ["malachite-jaas-token", "malachite-jaas-group-token"]) {
+    const previewPreflight = await callStaging(slug, "OPTIONS", { origin: previewOrigin });
+    assert.ok(previewPreflight.status === 200 || previewPreflight.status === 204, "staging " + slug + " must allow the exact private preview origin");
+    assert.equal(previewPreflight.headers.get("access-control-allow-origin"), previewOrigin, "staging " + slug + " must echo only the approved preview origin");
+  }
 
 }
 
