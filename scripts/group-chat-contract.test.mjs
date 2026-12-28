@@ -22,6 +22,13 @@ test("group conversations are mounted only inside the authenticated Messages inb
   assert.match(html, /malachite-groups\.css\?v=20261228-groups-v3/);
 });
 
+test("group realtime subscriptions are released after a successful member sign-out", () => {
+  const signOut = app.slice(app.indexOf("async function out()"), app.indexOf("function mascotHint()"));
+  assert.match(signOut, /window\\.malGroupsCleanup/);
+  assert.match(groups, /window\\.malGroupsCleanup=function\\(\\)/);
+  assert.match(groups, /function cleanChannel\\(\\)[\\s\\S]*?state\\.listChannel=null/);
+});
+
 test("group invitation and messaging workflows use the server-owned RPCs", () => {
   for (const rpc of [
     "create_chat_group",
