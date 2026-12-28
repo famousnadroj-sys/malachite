@@ -51,7 +51,7 @@ test('primary navigation uses distinct purpose-built SVG icons for every destina
 });
 
 test('Story creator JavaScript is cache-busted in both service-worker shells and the production page', () => {
-  const storyKey = 'malachite-stories.js?v=20261228-story-push-deep-link-v7';
+  const storyKey = 'malachite-stories.js?v=20261228-story-social-prefill-v8';
   assert.ok(html.includes(storyKey), 'HTML missing current Story module URL');
   assert.ok(worker.includes(storyKey), 'service worker missing current Story module URL');
   assert.ok(read('malachite-stories.js').includes('MAX_VIDEO_SECONDS=60'), 'Story videos must allow up to 60 seconds');
@@ -312,7 +312,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   assert.ok(parsedCatalog.areas.every(area => parsedCatalog.provinces.some(province => province.id === area.provinceId)), 'every city/territory must belong to a known province');
 });
 test('member social feed is versioned, secured and mounted on discovery', () => {
-  const socialKey = './malachite-social.js?v=20261228-social-feed-v5';
+  const socialKey = './malachite-social.js?v=20261228-social-feed-v6';
   const socialCssKey = './malachite-social.css?v=20261228-social-feed-v4';
   const social = read('malachite-social.js');
   const migration = read('supabase/migrations/20261228180000_community_social_feed_v1.sql');
@@ -320,6 +320,8 @@ test('member social feed is versioned, secured and mounted on discovery', () => 
   assert.ok(worker.includes(socialKey) && worker.includes(socialCssKey), 'service worker must cache the social module and its styles');
   assert.ok(social.includes("from('community_posts')") && social.includes("from('community_post_reactions')") && social.includes("from('community_post_comments')"), 'social feed must load posts, reactions and comments from the dedicated schema');
   assert.ok(social.includes("rpc('send_chat_group_message'") && social.includes('community_post=') && social.includes('scrollIntoView'), 'a community post must be shareable to existing groups and open from its shared link');
+  assert.ok(social.includes('data-social-story') && social.includes('malStoriesOpenComposer(copy?copy.textContent'), 'community posts must open the existing Story composer with the post text prefilled');
+  assert.ok(read('malachite-stories.js').includes('function openComposer(initialText)') && read('malachite-stories.js').includes('initialStoryText.value=String(initialText).slice(0,400)'), 'Story composer must safely accept prefilled post text');
   assert.ok(social.includes("storage.from('community-media').upload") && social.includes("preload=\"metadata\""), 'social media uploads must use private storage and lazy video metadata loading');
   assert.ok(migration.includes('alter table public.community_posts enable row level security') && migration.includes('community_media_read_allowed') && migration.includes('private.is_suspended'), 'social posts and media must be protected by RLS and suspension checks');
 });
