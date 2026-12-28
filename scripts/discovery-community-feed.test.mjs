@@ -85,3 +85,13 @@ test('private community posts cannot be redistributed and own posts do not expos
   assert.match(social, /data-social-group=/);
   assert.match(social, /data-social-story=/);
 });
+
+test('community feed database policies protect private profiles, blocks, suspensions and private media', () => {
+  const migration = readFileSync('supabase/migrations/20261228180000_community_social_feed_v1.sql', 'utf8');
+  assert.match(migration, /visibility='public' and exists\(select 1 from public\.profiles p where p\.id=community_posts\.author_id and p\.profile_private=false\)/);
+  assert.match(migration, /not private\.is_blocked_with\(author_id\) and not private\.is_suspended\(author_id\)/);
+  assert.match(migration, /author_id=\(select auth\.uid\(\)\)/, 'members may read their own private posts');
+  assert.match(migration, /p\.visibility='public' and p\.author_id<>\(select auth\.uid\(\)\)/, 'reactions and comments are limited to other members’ public posts');
+  assert.match(migration, /create policy community_media_read_allowed[\s\S]*?public=false/s);
+  assert.match(migration, /bucket_id='community-media' and \(\s*\(storage\.foldername\(name\)\)\[1\]=\(select auth\.uid\(\)\)::text or exists/s);
+});
