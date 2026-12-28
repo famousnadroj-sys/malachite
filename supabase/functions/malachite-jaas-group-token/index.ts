@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return isAllowedOrigin(origin)
     ? new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin } })
     : json({ error: "origin_not_allowed" }, 403);
-  if (!isAllowedOrigin(origin)) return respond({ error: "origin_not_allowed" }, 403);
+  if (!isAllowedOrigin(origin)) return json({ error: "origin_not_allowed" }, 403);
   const respond = (body: unknown, status = 200) => json(body, status, origin);
   if (req.method !== "POST") return respond({ error: "method_not_allowed" }, 405);
   const supabaseUrl = Deno.env.get("SUPABASE_URL"), anonKey = Deno.env.get("SUPABASE_ANON_KEY");
