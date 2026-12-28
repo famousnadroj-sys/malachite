@@ -63,6 +63,9 @@ if (!usernameLoginSource.includes(expectedBearerParser) ||
 
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
 const businessSignupSource = fs.readFileSync('malachite-business.js', 'utf8');
+if (businessSignupSource.includes('$3 <small>/ 30 jours') || businessSignupSource.includes('$5 <small>/ 30 jours') || !businessSignupSource.includes('Aucun forfait ni paiement n’est demandé actuellement.') || !businessSignupSource.includes('Les paiements professionnels ne sont pas ouverts.')) {
+  throw new Error('Business onboarding must remain free of unapproved prices and payment requests during the preparation phase.');
+}
 if (!coreSource.includes('MAL_INSTALL_BANNER_HANDLED_KEY') ||
     !coreSource.includes('malInstallIsStandalone()') ||
     !coreSource.includes('malMarkInstallBannerHandled()') ||
