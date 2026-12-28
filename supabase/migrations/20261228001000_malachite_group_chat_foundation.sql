@@ -356,8 +356,8 @@ begin
   if p_media_type not in ('image','video','audio','document')
      or split_part(p_media_path,'/',1)<>p_group_id::text
      or split_part(p_media_path,'/',2)<>v_uid::text
-     or p_media_path ~ '(^|/)\.\.?(/|$)'
-     or position('\\' in p_media_path)>0 then
+     or p_media_path ~ '(^|/)[.][.]?(/|$)'
+     or position(chr(92) in p_media_path)>0 then
    raise exception 'group_media_path_invalid';
   end if;
  elsif p_media_type is not null or v_body='' then
