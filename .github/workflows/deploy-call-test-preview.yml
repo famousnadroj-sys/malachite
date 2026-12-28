@@ -1,6 +1,9 @@
 name: MALACHITE isolated website call-test artifact
 
 on:
+  push:
+    branches:
+      - stabilisation-2027-safe-base
   workflow_dispatch:
 
 permissions:
