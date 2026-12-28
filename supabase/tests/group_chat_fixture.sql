@@ -17,6 +17,8 @@ CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
 $$;
 CREATE TABLE public.profiles(id uuid PRIMARY KEY REFERENCES auth.users(id),profile_private boolean NOT NULL DEFAULT false,prenom text,username text);
 CREATE TABLE public.prives(id uuid PRIMARY KEY REFERENCES auth.users(id),prefs jsonb NOT NULL DEFAULT '{}'::jsonb);
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.prives ENABLE ROW LEVEL SECURITY;
 GRANT SELECT,INSERT,UPDATE ON public.profiles,public.prives TO authenticated;
 CREATE TABLE public.suspensions(user_id uuid PRIMARY KEY REFERENCES auth.users(id));
 CREATE TABLE public.blocages(user_id uuid NOT NULL,cible uuid NOT NULL,PRIMARY KEY(user_id,cible));
