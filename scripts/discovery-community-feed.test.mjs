@@ -53,6 +53,7 @@ test('community feed subscribes to social changes and tears down subscriptions a
   assert.match(social, /removeChannel\(feedChannel\)/);
   assert.match(social, /active\.id===u\.id/);
   assert.match(social, /refreshPending/);
+  assert.match(social, /if\(loading\)\{refreshPending=true;return\}/, 'a new account must be reloaded after an older account request finishes');
 });
 
 test('community feed Realtime tables are added idempotently to the staging publication', () => {
