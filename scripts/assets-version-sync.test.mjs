@@ -40,7 +40,7 @@ test('professional v25 refinement is versioned and isolated from chat modes', ()
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header'), 'v25 must refine the non-chat app header');
   assert.ok(layer.includes('main#v .card'), 'v25 must refine the existing product and content cards');
   assert.ok(!layer.includes('body.mal-chat-mode main#v .card') && !layer.includes('body.mal-chat-inbox-mode main#v .card'), 'v25 must not change chat or inbox card geometry');
-  assert.ok(liveSmoke.includes(asset.slice(2)), 'live Pages smoke must verify the v24 stylesheet');
+  assert.ok(liveSmoke.includes('malachite-refinement.css?v=20261228-drc-location-fields-v38'), 'live Pages smoke must continue verifying the currently deployed production stylesheet until the candidate is approved');
   assert.ok(validation.includes(asset), 'release validation must verify the v24 stylesheet');
 });
 
@@ -241,7 +241,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v464'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v465'), 'the PWA cache must be invalidated for the new location asset');
   assert.ok(html.includes('locations.onload=loadCore'), 'app-core must wait for the location catalog before initializing');
   assert.ok(catalog.includes('CD10') && catalog.includes('CD92'), 'catalog must include the eastern and western province ranges');
   assert.ok(catalog.includes('CD83-CITY-LUMUMBAVILLE'), 'catalog must include Lumumbaville in Sankuru');
