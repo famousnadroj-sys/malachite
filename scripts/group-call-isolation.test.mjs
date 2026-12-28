@@ -41,6 +41,10 @@ test('group call RPCs require active group membership and reject suspended accou
 
 test('group JaaS tokens are issued only to joined active group-call participants', () => {
   assert.match(token, /group_call_token_eligible/);
+  assert.match(token, /PREVIEW_ORIGINS/);
+  assert.match(token, /malachite-call-preview-git-stabilisation-2027-00cbcc-malachite4\.vercel\.app/);
+  assert.match(token, /isAllowedOrigin\(origin\)/);
+  assert.match(token, /"Access-Control-Allow-Origin": origin/);
   assert.match(token, /chat_group_call_sessions/);
   assert.match(token, /Malachite-Group-\[a-f0-9\]\{32\}/);
   assert.doesNotMatch(token, /from\(\"call_sessions\"\)/);
