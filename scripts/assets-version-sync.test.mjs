@@ -62,9 +62,11 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
   const appCoreKey = './app-core.js?v=20261228-signup-visual-assets-v16';
   const businessKey = './malachite-business.js?v=20261228-signup-visual-assets-v31';
-  const coupleUrl = 'https://images.pexels.com/photos/35413691/pexels-photo-35413691.jpeg?cs=srgb&dl=pexels-conrad-roy-2153832154-35413691.jpg&fm=jpg';
-  const professionalUrl = 'https://images.pexels.com/photos/30689320/pexels-photo-30689320.jpeg?cs=srgb&dl=pexels-ninthgrid-2149521550-30689320.jpg&fm=jpg';
+  const coupleUrl = './assets/signup-meetings.svg';
+  const professionalUrl = './assets/signup-business.svg';
   const businessModule = read('malachite-business.js');
+  const coupleIllustration = read('assets/signup-meetings.svg');
+  const businessIllustration = read('assets/signup-business.svg');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
   assert.ok(validation.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'validation missing current business signup URL');
@@ -74,6 +76,13 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
     assert.ok(source.includes(coupleUrl), 'signup must use the verified dating illustration');
     assert.ok(source.includes(professionalUrl), 'signup must use the verified professional illustration');
     assert.ok(source.includes('loading="eager" decoding="async" fetchpriority="high"'), 'signup illustrations must load eagerly');
+  }
+  for (const asset of [coupleUrl, professionalUrl]) {
+    assert.ok(html.includes(asset), 'HTML runtime must reference local signup illustration ' + asset);
+    assert.ok(worker.includes(asset), 'service worker must precache local signup illustration ' + asset);
+  }
+  assert.ok(coupleIllustration.includes('<svg') && coupleIllustration.includes('Deux personnes qui se rencontrent'), 'dating signup illustration must be a local vector asset');
+  assert.ok(businessIllustration.includes('<svg') && businessIllustration.includes('Équipe professionnelle en réunion'), 'business signup illustration must be a local vector asset');
   }
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
