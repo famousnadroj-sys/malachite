@@ -241,7 +241,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v462'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v463'), 'the PWA cache must be invalidated for the new location asset');
   assert.ok(html.includes('locations.onload=loadCore'), 'app-core must wait for the location catalog before initializing');
   assert.ok(catalog.includes('CD10') && catalog.includes('CD92'), 'catalog must include the eastern and western province ranges');
   assert.ok(catalog.includes('CD83-CITY-LUMUMBAVILLE'), 'catalog must include Lumumbaville in Sankuru');
