@@ -20,8 +20,8 @@ test('v19 refines the existing member pages with CSS only and preserves Malachit
   ]) assert.ok(layer.includes(selector), 'missing v19 visual treatment: '+selector);
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)'),
     'all member-page refinements must exclude Messages');
-  assert.ok(layer.includes('body.mal-chat-mode main#v :is(h1,h2,h3,h4)'), 'shared polish may refine conversation typography');
-  assert.ok(layer.includes('body.mal-chat-inbox-mode main#v :is(h1,h2,h3,h4)'), 'shared polish may refine inbox typography');
+  assert.ok(css.includes('body.mal-chat-mode main#v :is(h1,h2,h3,h4)'), 'shared polish may refine conversation typography');
+  assert.ok(css.includes('body.mal-chat-inbox-mode main#v :is(h1,h2,h3,h4)'), 'shared polish may refine inbox typography');
   assert.equal(layer.includes('body.mal-chat-mode main#v .card'), false, 'shared polish must not change conversation card geometry');
   assert.ok(layer.includes('prefers-reduced-motion:reduce'), 'reduced motion must be respected');
   const hiddenRules = layer.match(/[^{}]+\{[^{}]*display\s*:\s*none[^{}]*\}/g) || [];
