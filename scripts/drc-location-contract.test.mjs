@@ -94,7 +94,7 @@ test("PWA loads and precaches the location catalog before app-core", () => {
   assert.ok(html.includes(asset));
   assert.ok(html.includes("locations.onload=loadCore"));
   assert.equal((worker.match(/malachite-locations\.js\?v=20261228-drc-location-catalog-v1/g) || []).length, 2);
-  assert.ok(worker.includes("malachite-static-v453"));
+  assert.ok(worker.includes("malachite-static-v454"));
   assert.match(css, /\.mal-location-fields/);
 });
 
