@@ -64,7 +64,28 @@
     storyStage.addEventListener('click',function(event){if(story.kind==='video'||event.target.closest('video,button,a'))return;var rect=storyStage.getBoundingClientRect(),x=event.clientX-rect.left;if(x<rect.width*.28)navigate(-1);else if(x>rect.width*.72)navigate(1)});
    }
    if(isOwner){overlay.querySelector('[data-viewers]').addEventListener('click',loadViewers);overlay.querySelector('[data-delete]').addEventListener('click',deleteStory)}else{overlay.querySelectorAll('[data-react]').forEach(function(btn){btn.addEventListener('click',function(){reactToStory(btn.getAttribute('data-react'))})});overlay.querySelector('.mal-story-reply').addEventListener('submit',sendReply)}
-   if(story.kind==='text'){startProgress(7000)}else if(story.kind==='image'&&(story.display_url||story.media_error)){startProgress(5000)}else if(story.kind==='video'&&story.media_error){startProgress(5000)}else if(story.kind==='video'){ var video=overlay.querySelector('#malStoryVideo');if(video){video.addEventListener('loadedmetadata',function(){var fill=overlay.querySelectorAll('.mal-story-progress i')[v.index];if(fill)fill.style.width='0%'});video.addEventListener('timeupdate',function(){var fill=overlay.querySelectorAll('.mal-story-progress i')[v.index];if(fill&&video.duration)fill.style.width=(video.currentTime/video.duration*100)+'%' });video.addEventListener('ended',function(){navigate(1)})}}
+   if(story.kind==='text'){startProgress(7000)}
+   else if(story.kind==='image'&&!story.media_error){
+    var image=overlay.querySelector('#malStoryImage');
+    if(image){
+     var beginImageProgress=function(){if(currentStory()===story&&isCurrent(uid))startProgress(5000)};
+     var failImage=function(){if(currentStory()!==story||!isCurrent(uid))return;story.media_error=true;renderViewer()};
+     image.addEventListener('load',beginImageProgress,{once:true});
+     image.addEventListener('error',failImage,{once:true});
+     if(image.complete){if(image.naturalWidth>0)beginImageProgress();else failImage()}
+    }else if(story.signing){/* Signed URL is still being resolved. */}
+    else{startProgress(5000)}
+   }
+   else if(story.kind==='image'&&story.media_error){startProgress(5000)}
+   else if(story.kind==='video'&&story.media_error){startProgress(5000)}
+   else if(story.kind==='video'){
+    var video=overlay.querySelector('#malStoryVideo');
+    if(video){
+     video.addEventListener('timeupdate',function(){var fill=overlay.querySelectorAll('.mal-story-progress i')[v.index];if(fill&&video.duration)fill.style.width=(video.currentTime/video.duration*100)+'%'});
+     video.addEventListener('ended',function(){navigate(1)});
+     video.addEventListener('error',function(){if(currentStory()===story){story.media_error=true;renderViewer()}},{once:true});
+    }
+   }
    markViewed(story,uid);
  }
  function startProgress(duration){clearTimeout(state.timer);state.timerDuration=duration;state.timerStarted=Date.now();var overlay=document.getElementById('malStoryViewer');var fill=overlay&&overlay.querySelectorAll('.mal-story-progress i')[state.viewer.index];if(fill)fill.style.width='0%';function tick(){if(!state.viewer)return;var ratio=Math.min(1,(Date.now()-state.timerStarted)/duration);if(fill)fill.style.width=(ratio*100)+'%';if(ratio>=1){navigate(1);return}state.timer=setTimeout(tick,100)}state.timer=setTimeout(tick,100)}
