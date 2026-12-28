@@ -16,7 +16,9 @@
   try{
    var res=await c.from('community_posts').select('id,author_id,body,media_type,media_path,visibility,created_at').or('visibility.eq.public,and(author_id.eq.'+u.id+',visibility.eq.private)').order('created_at',{ascending:false}).limit(20);
    if(res.error)throw res.error;
-   var posts=res.data||[],ids=Array.from(new Set(posts.map(function(p){return p.author_id})));
+   var posts=res.data||[],linkedId=new URLSearchParams(location.search).get('community_post');
+   if(linkedId&&!posts.some(function(p){return p.id===linkedId})){var linkedResult=await c.from('community_posts').select('id,author_id,body,media_type,media_path,visibility,created_at').eq('id',linkedId).maybeSingle();if(!linkedResult.error&&linkedResult.data)posts.push(linkedResult.data)}
+   var ids=Array.from(new Set(posts.map(function(p){return p.author_id})));
    var profs={},reacts={},comments={},urls={};
    if(ids.length){
     var extras=await Promise.all([
