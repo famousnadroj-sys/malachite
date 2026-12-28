@@ -64,3 +64,10 @@ test('community feed Realtime tables are added idempotently to the staging publi
   assert.match(migration, /tablename = v_table/);
   assert.match(migration, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.%I/);
 });
+
+test('community feed remounts and reloads when a different member signs in', () => {
+  const social = readFileSync('malachite-social.js', 'utf8');
+  assert.match(social, /el\.dataset\.malSocialMountedUid===u\.id/);
+  assert.match(social, /el\.dataset\.malSocialMountedUid=u\.id;load\(\)/);
+  assert.doesNotMatch(social, /el\.dataset\.malSocialMounted==='1'&&uidLoaded===u\.id/);
+});
