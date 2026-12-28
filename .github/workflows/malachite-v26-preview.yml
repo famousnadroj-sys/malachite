@@ -9,6 +9,9 @@ on:
       - 'app-core.js'
       - 'malachite-business.js'
       - 'malachite-business.css'
+      - 'malachite-groups.js'
+      - 'malachite-groups.css'
+      - 'calls.js'
   workflow_dispatch:
 
 permissions:
