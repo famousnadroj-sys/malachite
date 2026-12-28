@@ -103,7 +103,7 @@
    if(!sessionId)throw new Error('La session de groupe n’a pas été créée.');
    groupCallStarting=false;await joinGroupCall(sessionId);
   }catch(error){
-   if(user()&&user().id===uid){var message=String(error&&error.message||'');status(el&&el.querySelector('.mal-group-status'),message.includes('group_call_already_active')?'Un appel est déjà en cours dans ce groupe.':message.includes('secure_call_provider')?'Le service d’appel sécurisé est momentanément indisponible.':message.includes('direct')?'Termine d’abord ton appel individuel.':'Impossible de démarrer l’appel de groupe. Réessaie.');}
+   if(user()&&user().id===uid){var message=String(error&&error.message||'');status(el&&el.querySelector('.mal-group-status'),message.includes('group_call_already_active')?'Un appel est déjà en cours dans ce groupe.':message.includes('secure_call_provider')?'Le service d’appel sécurisé est momentanément indisponible.':message.includes('call_entitlement_required')?'Premium actif ou un Pass Appels validé est nécessaire pour lancer un appel de groupe.':message.includes('direct')?'Termine d’abord ton appel individuel.':'Impossible de démarrer l’appel de groupe. Réessaie.');}
   }finally{
    groupCallStarting=false;if(audio)audio.disabled=false;if(video)video.disabled=false;
    if(state.active===groupId)refreshGroupCall(groupId);
