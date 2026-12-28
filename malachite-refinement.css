@@ -3147,3 +3147,17 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-gallery-
 .mal-location-fields label{display:block;min-width:0}
 .mal-location-fields select,.mal-location-fields input{width:100%;max-width:100%;min-width:0}
 @media(max-width:640px){.mal-location-fields{grid-template-columns:1fr;gap:8px}}
+
+
+/* Do not leave an empty fixed navigation bar over the public landing page. */
+body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav:empty{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+  height:0!important;
+  min-height:0!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  box-shadow:none!important;
+}
