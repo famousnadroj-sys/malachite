@@ -313,7 +313,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
 });
 test('member social feed is versioned, secured and mounted on discovery', () => {
   const socialKey = './malachite-social.js?v=20261228-social-feed-v8';
-  const socialCssKey = './malachite-social.css?v=20261228-social-feed-v4';
+  const socialCssKey = './malachite-social.css?v=20261228-social-feed-v5';
   const social = read('malachite-social.js');
   const migration = read('supabase/migrations/20261228180000_community_social_feed_v1.sql');
   assert.ok(appCore.includes('malSocialFeedMount') && html.includes(socialKey), 'discovery must mount the member social feed after the core loads');
