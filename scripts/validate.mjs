@@ -1822,7 +1822,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-drc-national-location-v14';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-drc-national-location-v14/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v459')) {
+    !serviceWorker.includes('malachite-static-v460')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
