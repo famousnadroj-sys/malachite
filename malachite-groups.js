@@ -72,14 +72,18 @@
   state.channel=client().channel('mal-group-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_group_messages',filter:'group_id=eq.'+id},()=>loadMessages(id)).subscribe();
  }
  async function loadMessages(id){
-  var el=root(),box=el&&el.querySelector('[data-group-messages]');if(!box||state.active!==id)return;
+  var el=root(),box=el&&el.querySelector('[data-group-messages]'),u=user();if(!box||state.active!==id||!u)return;
+  var requestUid=u.id;
   var r=await client().from('chat_group_messages').select('id,group_id,sender_id,body,media_path,media_type,created_at').eq('group_id',id).order('id',{ascending:false}).limit(60);
+  if(state.active!==id||!user()||user().id!==requestUid||!box.isConnected)return;
   if(r.error){box.textContent='Messages indisponibles pour le moment.';return}
-  var rows=(r.data||[]).reverse(),u=user(),senderIds=Array.from(new Set(rows.map(m=>m.sender_id)));
+  var rows=(r.data||[]).reverse(),senderIds=Array.from(new Set(rows.map(m=>m.sender_id)));
   var profiles=senderIds.length?await client().from('profiles').select('id,prenom,username').in('id',senderIds).limit(60):{data:[],error:null};
+  if(state.active!==id||!user()||user().id!==requestUid||!box.isConnected)return;
   var names={};(profiles.data||[]).forEach(p=>names[p.id]=p.prenom||p.username||'Membre');
   var mediaRows=rows.filter(m=>m.media_path).slice(-15);
   await Promise.all(mediaRows.map(async function(m){try{var signed=await client().storage.from('group-chat-media').createSignedUrl(m.media_path,1800);if(!signed.error&&signed.data)m.signed_url=signed.data.signedUrl}catch(_){}}));
+  if(state.active!==id||!user()||user().id!==requestUid||!box.isConnected)return;
   box.innerHTML=rows.length?rows.map(m=>{
    var media='';
    if(m.signed_url&&m.media_type==='image')media='<img class="mal-group-media-image" src="'+esc(m.signed_url)+'" alt="Photo partagée dans le groupe" loading="lazy">';
