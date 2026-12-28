@@ -3199,3 +3199,6 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav:empty{
     margin-top:112px!important;
   }
 }
+
+/* The compact floating share launcher replaces the wider header action on narrow screens. */
+@media(max-width:420px){.mal-share-row{display:none!important}}
