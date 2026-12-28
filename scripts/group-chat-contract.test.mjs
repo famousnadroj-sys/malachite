@@ -16,7 +16,7 @@ const realtimeMembers = read("supabase/migrations/20261228006000_add_group_membe
 test("group conversations are mounted only inside the authenticated Messages inbox", () => {
   assert.match(app, /id="malGroupsMount"/);
   assert.match(app, /tab==='chat'&&!open&&window\.malGroupsMount\)window\.malGroupsMount\(\)/);
-  assert.match(html, /malachite-groups\.js\?v=20261228-groups-v5/);
+  assert.match(html, /malachite-groups\.js\?v=20261228-groups-v6/);
   assert.match(html, /malachite-groups\.css\?v=20261228-groups-v3/);
 });
 
@@ -65,7 +65,7 @@ test("group tables expose no direct member writes and all member access is RLS-s
 
 test("group assets are present in both PWA caches and responsive styling is shipped", () => {
   assert.match(sw, /malachite-static-v462/);
-  assert.match(sw, /malachite-groups\.js\?v=20261228-groups-v5/);
+  assert.match(sw, /malachite-groups\.js\?v=20261228-groups-v6/);
   assert.match(sw, /malachite-groups\.css\?v=20261228-groups-v3/);
   assert.match(css, /@media\(max-width:480px\)/);
   assert.match(css, /overflow:auto/);
