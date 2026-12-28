@@ -1975,3 +1975,26 @@ if (!serviceWorkerNotificationPush.includes('action_type: data.action_type || nu
     !serviceWorkerNotificationPush.includes('action_id: data.action_id || null')) {
   throw new Error('Service worker must preserve Story action data from Push notifications.');
 }
+
+
+// Suspended accounts cannot mutate profile data, preferences, avatar settings or profile photos.
+const suspendedProfileMigration = fs.readFileSync('supabase/migrations/20261228130000_block_suspended_profile_settings_mutations.sql', 'utf8').toLowerCase();
+for (const fn of [
+  'public.save_my_profile',
+  'public.update_my_app_settings',
+  'public.update_my_avatar',
+  'public.update_my_preferences'
+]) {
+  const start = suspendedProfileMigration.indexOf('create or replace function ' + fn);
+  if (start < 0) throw new Error('Suspended-profile migration is missing ' + fn);
+  const next = suspendedProfileMigration.indexOf('create or replace function ', start + 1);
+  const body = suspendedProfileMigration.slice(start, next < 0 ? undefined : next);
+  if (!body.includes('private.is_suspended(v_uid)') || !body.includes("raise exception 'account_suspended'")) {
+    throw new Error(fn + ' must reject suspended members before writing profile data.');
+  }
+}
+const suspendedProfilePhotoMigration = fs.readFileSync('supabase/migrations/20261228131500_block_suspended_profile_photo_updates.sql', 'utf8').toLowerCase();
+if (!suspendedProfilePhotoMigration.includes('profile photos update own') ||
+    !suspendedProfilePhotoMigration.includes('not private.is_suspended((select auth.uid()))')) {
+  throw new Error('Profile photo update policy must remain owner-scoped and reject suspended accounts.');
+}
