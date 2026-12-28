@@ -204,12 +204,12 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261228-real-people-hero-v21', './calls.js?v=20261228-group-call-sdk-bridge-v1']) {
+for (const asset of ['./app-core.js?v=20261228-notification-choice-v22', './calls.js?v=20261228-group-call-sdk-bridge-v1']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261228-real-people-hero-v21" fetchpriority="high"') ||
+if (!html.includes('href="./app-core.js?v=20261228-notification-choice-v22" fetchpriority="high"') ||
     !html.includes('href="./calls.js?v=20261228-group-call-sdk-bridge-v1" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
@@ -1206,8 +1206,8 @@ if (!memberExperience.includes('button.parentNode !== header') ||
   throw new Error('Settings icon must be restored in the live header and navigation SVGs must remain visible with a clear active state.');
 }
 
-if (!html.includes('malachite-user-experience.js?v=20261228-story-push-deep-link-v6') ||
-    !sw.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v6') ||
+if (!html.includes('malachite-user-experience.js?v=20261228-notification-choice-v7') ||
+    !sw.includes('./malachite-user-experience.js?v=20261228-notification-choice-v7') ||
     !sw.includes('malachite-static-v319')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
@@ -1232,8 +1232,8 @@ if (callsSource.includes('class="mal-call-entry"') || !callsSource.includes('win
   throw new Error('Call controls must not duplicate a large Match panel and must remain connected to the secure call provider.');
 }
 
-if (!html.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v6') ||
-    !sw.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v6')) {
+if (!html.includes('./malachite-user-experience.js?v=20261228-notification-choice-v7') ||
+    !sw.includes('./malachite-user-experience.js?v=20261228-notification-choice-v7')) {
   throw new Error('The mobile header layout fix must be loaded and cached under its current asset version.');
 }
 if (!memberExperience.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
@@ -1501,7 +1501,7 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
 const installShellEnd = fastRefreshWorker.indexOf('];', installShellStart);
 const installShellSource = installShellStart >= 0 && installShellEnd > installShellStart ? fastRefreshWorker.slice(installShellStart, installShellEnd) : '';
-if (!installShellSource.includes('"./app-core.js?v=20261228-real-people-hero-v21"') ||
+if (!installShellSource.includes('"./app-core.js?v=20261228-notification-choice-v22"') ||
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
@@ -1540,7 +1540,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('function malRefreshDiscoveryPhotos(uid)') || !fastRefreshSource.includes('Promise.resolve(othersPhotos).catch(function(error)') || fastRefreshSource.includes('await Promise.allSettled([othersPhotos])') || !fastRefreshSource.includes('Promise.allSettled([loadAns(),loadMatchData()])') || fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('Secondary data must remain failure-isolated, photos must not block discovery, and Match requests must remain lazy-loaded only when its tab opens.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(me&&me.id===uid&&callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261228-real-people-hero-v21"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261228-notification-choice-v22"')) {
   throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
 }
 
@@ -1838,10 +1838,10 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
     profilePromptMeter.includes('priv.telephone')) {
   throw new Error('Signup must preserve an optional conversation prompt and profile completion must reward profile content, not private phone disclosure.');
 }
-const profileOnboardingAsset = './app-core.js?v=20261228-real-people-hero-v21';
+const profileOnboardingAsset = './app-core.js?v=20261228-notification-choice-v22';
 if (!html.includes(profileOnboardingAsset) ||
-    (serviceWorker.match(/\.\/app-core\.js\?v=20261228-real-people-hero-v21/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v477')) {
+    (serviceWorker.match(/\.\/app-core\.js\?v=20261228-notification-choice-v22/g) || []).length !== 2 ||
+    !serviceWorker.includes('malachite-static-v478')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
