@@ -22,7 +22,15 @@ test('v19 refines the existing member pages with CSS only and preserves Malachit
   assert.ok(layer.includes('body.mal-chat-inbox-mode main#v :is(h1,h2,h3,h4)'), 'shared polish may refine inbox typography');
   assert.equal(layer.includes('body.mal-chat-mode main#v .card'), false, 'shared polish must not change conversation card geometry');
   assert.ok(layer.includes('prefers-reduced-motion:reduce'), 'reduced motion must be respected');
-  assert.equal(layer.includes('display:none'), false, 'v19 must not hide any existing UI');
+  const withoutIntentionalEmptyNav = layer.replace(
+    /body:not\\(\\.mal-chat-mode\\):not\\(\\.mal-chat-inbox-mode\\) nav#nav:empty\\{[^}]*\\}/s, ''
+  );
+  const withoutReplacedShareRow = withoutIntentionalEmptyNav.replace(
+    /\\.mal-share-row\\{display:none!important\\}/, ''
+  );
+  assert.equal(withoutReplacedShareRow.includes('display:none'), false, 'v19 must not hide active member UI');
+  const share = read('malachite-share.js');
+  assert.ok(share.includes('btn.id="mal-share-launcher"'), 'the compact mobile share row must be replaced by an accessible share launcher');
 });
 
 test('active refinement stylesheet and static cache are aligned across page and service-worker shells', () => {
