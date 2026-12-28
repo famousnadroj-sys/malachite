@@ -69,7 +69,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261228-signup-visual-assets-v16") || !html.includes("./malachite-business.js?v=20261228-signup-visual-assets-v31") ||
+  if (!html.includes("./app-core.js?v=20261228-signup-visual-assets-v16") || !html.includes("./malachite-business.js?v=20261228-signup-visual-assets-v31") || !html.includes("./malachite-business.css?v=20261228-signup-choice-polish-v9") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
