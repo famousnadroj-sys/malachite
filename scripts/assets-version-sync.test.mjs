@@ -69,8 +69,8 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   const businessIllustration = read('assets/signup-business.svg');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
-  assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v12'), 'HTML missing signup choice overlay polish');
-  assert.ok(worker.includes('malachite-business.css?v=20261228-signup-choice-polish-v12'), 'service worker missing signup choice overlay polish');
+  assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v13'), 'HTML missing signup choice overlay polish');
+  assert.ok(worker.includes('malachite-business.css?v=20261228-signup-choice-polish-v13'), 'service worker missing signup choice overlay polish');
   assert.ok(read('malachite-business.css').includes('body:has(.mb-choice-page) .mb-choice-bottom-actions{display:none!important}'), 'signup choice screen must not show duplicate floating navigation');
   assert.ok(read('malachite-business.css').includes('body:has(.mb-choice-page) nav#nav,body:has(.mb-choice-page) #ml-mascot,body:has(.mb-choice-page) #malachite-mascot{display:none!important}'), 'signup choice screen must hide global navigation and floating mascot');
   assert.ok(appCore.includes("document.body.classList.toggle('mal-signup-choice-screen',malSignupChoiceActive)"), 'signup choice screen must explicitly scope global shell visibility');
@@ -269,7 +269,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v472'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v473'), 'the PWA cache must be invalidated for the new location asset');
   const groupJs = './malachite-groups.js?v=20261228-groups-v7';
   const groupCss = './malachite-groups.css?v=20261228-groups-v4';
   const callsJs = './calls.js?v=20261228-group-call-sdk-bridge-v1';
