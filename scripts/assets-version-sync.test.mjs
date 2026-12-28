@@ -73,7 +73,10 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   assert.ok(read('malachite-share.js').includes('function syncPublicLanding()') && read('malachite-share.js').includes('new MutationObserver(syncPublicLanding)'), 'floating share launcher and install banner must stay hidden on public landing and return in member space');
   const shareKey = './malachite-share.js?v=20261228-public-landing-clean-v2';
   assert.ok(html.includes(shareKey) && worker.includes(shareKey), 'HTML and service worker must load the same versioned public share launcher');
-  assert.ok(html.includes('width:min(70%,200px)') && html.includes('Une connexion. Une vraie histoire.'), 'hero caption must remain compact so real member photography stays prominent');
+  const publicHeroStart = html.indexOf('class="ml-public-art ml-public-photo-stage"');
+  const publicHeroEnd = html.indexOf('</div></section>', publicHeroStart);
+  const publicHeroMarkup = html.slice(publicHeroStart, publicHeroEnd);
+  assert.ok(publicHeroMarkup.includes('images.pexels.com/photos/32103487') && !publicHeroMarkup.includes('ml-public-glass'), 'real member photography must remain unobstructed in the public hero');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
   assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v13'), 'HTML missing signup choice overlay polish');
