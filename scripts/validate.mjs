@@ -1489,7 +1489,7 @@ if (!installShellSource.includes('"./app-core.js?v=20261228-signup-visual-assets
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
 if (!installShellSource.includes('"./malachite-business.js?v=20261228-signup-visual-assets-v31"') ||
-    !installShellSource.includes('"./malachite-business.css?v=20261226-business-six-tabs-v8"')) {
+    !installShellSource.includes('"./malachite-business.css?v=20261228-signup-choice-polish-v9"')) {
   throw new Error('Fresh PWA installations must precache the Malachite Business workspace assets.');
 }
 
@@ -1824,7 +1824,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-signup-visual-assets-v16';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-signup-visual-assets-v16/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v468')) {
+    !serviceWorker.includes('malachite-static-v469')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
