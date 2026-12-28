@@ -238,6 +238,13 @@ test('Découvrir profile cards use a compact responsive editorial layout without
 });
 
 
+test('install prompt is shown once and stays hidden in installed PWA mode', () => {
+  assert.ok(html.includes('id="mal-install-banner-memory"'), 'first HTML response must suppress an already handled install prompt');
+  assert.ok(html.includes("localStorage.getItem('mal-install-banner-handled:v1')==='1"), 'install choice must persist between visits');
+  assert.ok(appCore.includes('malInstallIsStandalone()'), 'standalone PWA launch must not show the install banner');
+  assert.ok(appCore.includes("window.addEventListener('appinstalled'"), 'successful installation must permanently dismiss the prompt on this device');
+});
+
 test('member notification prompt choice is remembered and remains editable in settings', () => {
   const uxKey = './malachite-user-experience.js?v=20261228-notification-choice-v7';
   const experience = read('malachite-user-experience.js');
