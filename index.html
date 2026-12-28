@@ -1038,14 +1038,18 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-
     function loadCore(){
       var core=document.createElement("script");core.src="./app-core.js?v=20261228-photo-collage-open-v29";
       core.onload=function(){
-        var runtime=document.createElement("script");runtime.src="./call-runtime.js?v=20261210-call-runtime-v8";runtime.async=false;
+        var social=document.createElement("script");social.src="./malachite-social.js?v=20261228-social-feed-v1";social.async=false;
+        social.onerror=function(){console.warn("Le fil social Malachite reste momentanément indisponible.");};
+        social.onload=function(){loadCallRuntime();};
+        function loadCallRuntime(){var runtime=document.createElement("script");runtime.src="./call-runtime.js?v=20261210-call-runtime-v8";runtime.async=false;
         runtime.onerror=function(){console.error("Le module de diagnostic des appels MALACHITE n’a pas pu être chargé.");};
         runtime.onload=function(){
           var calls=document.createElement("script");calls.src="./calls.js?v=20261228-group-call-sdk-bridge-v1";calls.async=false;
           calls.onerror=function(){console.error("Le module d’appels MALACHITE n’a pas pu être chargé.");};
           document.head.appendChild(calls);
         };
-        document.head.appendChild(runtime);
+        document.head.appendChild(runtime);}
+        document.head.appendChild(social);
       };
       core.onerror=function(){if(window.malShowStartupRecovery)window.malShowStartupRecovery("Le fichier principal de MALACHITE n’a pas pu être chargé. Réessaie après avoir vérifié ta connexion.");};
       document.head.appendChild(core);
