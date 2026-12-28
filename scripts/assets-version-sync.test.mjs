@@ -61,7 +61,7 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 
 test('signup uses real-person photography and matching versioned app and PWA assets', () => {
   const appCoreKey = './app-core.js?v=20261228-social-bridge-v32';
-  const businessKey = './malachite-business.js?v=20261228-single-identity-business-v34';
+  const businessKey = './malachite-business.js?v=20261228-business-free-preparation-v35';
   const couplePhoto = 'https://images.pexels.com/photos/32103487/';
   const professionalPhoto = 'https://images.pexels.com/photos/3869649/';
   const businessModule = read('malachite-business.js');
@@ -91,9 +91,9 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   assert.ok(appCore.includes("document.body.classList.toggle('mal-signup-choice-screen',malSignupChoiceActive)"), 'signup choice screen must explicitly scope global shell visibility');
   assert.ok(read('malachite-business.css').includes('body.mal-signup-choice-screen #nav,body.mal-signup-choice-screen #ml-mascot,body.mal-signup-choice-screen #malachite-mascot,body.mal-signup-choice-screen #malachite-companion'), 'signup choice screen must hide the global nav and all floating mascots on older mobile WebViews');
   assert.ok(read('malachite-business.css').includes('.mb-choice-page>nav.mb-top{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;'), 'signup brand header must not inherit the global fixed bottom-nav rules');
-  assert.ok(validation.includes('malachite-business.js?v=20261228-single-identity-business-v34'), 'validation missing current business signup URL');
-  assert.ok(liveSmoke.includes('malachite-business.js?v=20261228-single-identity-business-v34'), 'live smoke missing current business signup URL');
-  assert.ok(artifactSmoke.includes('malachite-business.js?v=20261228-single-identity-business-v34'), 'artifact smoke missing current business signup URL');
+  assert.ok(validation.includes('malachite-business.js?v=20261228-business-free-preparation-v35'), 'validation missing current business signup URL');
+  assert.ok(liveSmoke.includes('malachite-business.js?v=20261228-business-free-preparation-v35'), 'live smoke missing current business signup URL');
+  assert.ok(artifactSmoke.includes('malachite-business.js?v=20261228-business-free-preparation-v35'), 'artifact smoke missing current business signup URL');
   for (const source of [appCore, businessModule]) {
     assert.ok(source.includes(couplePhoto), 'dating signup must use real-person photography');
     assert.ok(source.includes(professionalPhoto), 'business signup must use real-person photography');
