@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 // Keep the calls.js cache key below aligned with index.html and scripts/validate.mjs.
 
 const isPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
-const callCacheKey = "20261225-offer-name-labels-v1";
-const publicCallCacheKey = callCacheKey;
+const callCacheKey = isPullRequest ? "20261228-group-call-sdk-bridge-v1" : "20261225-offer-name-labels-v1";
+const publicCallCacheKey = "20261225-offer-name-labels-v1";
 
 // Production smoke checks also need the cache version from the checked-out release.
 const workerSource = readFileSync("sw.js", "utf8");
