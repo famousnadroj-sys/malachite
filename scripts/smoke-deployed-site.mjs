@@ -34,7 +34,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!/malachite-refinement\.css\?v=[^\"' ]+/.test(productionHtml) || !productionHtml.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261228-signup-visual-assets-v15') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!/malachite-refinement\.css\?v=[^\"' ]+/.test(productionHtml) || !productionHtml.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261228-signup-visual-assets-v15') || !productionHtml.includes('malachite-business.js?v=20261228-signup-visual-assets-v30') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the current app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -62,7 +62,8 @@ const productionAssets = [
   ["malachite-stories.js?v=20261228-story-push-deep-link-v7", "MAX_VIDEO_SECONDS=60"],
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
-  ["calls.js?v=20261225-offer-red-polish-v2", "JitsiMeetExternalAPI"],
+  ["calls.js?v=20261228-group-call-sdk-bridge-v1", "JitsiMeetExternalAPI"],
+  ["malachite-business.js?v=20261228-signup-visual-assets-v30", "var couplePhoto="],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
   ["malachite-user-experience.js?v=20261228-story-push-deep-link-v6", "action: 'checkForUpdates'"],
   ["sw.js", "const CACHE ="],
