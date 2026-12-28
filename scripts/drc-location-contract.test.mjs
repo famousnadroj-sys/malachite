@@ -31,9 +31,17 @@ test("RDC location catalog covers 26 provinces and keeps city/territory status n
   assert.equal(new Set(data.provinces.map((x) => x.id)).size, 26);
   assert.equal(new Set(data.areas.map((x) => x.id)).size, 169);
   assert.ok(data.areas.every((area) => data.provinces.some((province) => province.id === area.provinceId)));
-  assert.ok(data.areas.every((area) => area.name && area.source && area.source_url && area.source_license));
-  assert.ok(data.areas.every((area) => data.findAreaByName(area.name, area.provinceId)?.id === area.id),
-    "every city/territory name must resolve unambiguously within its province");
+  assert.ok(data.areas.every((area) => area.name && area.id && area.provinceId));
+  assert.ok(data.source.primary && data.source.primaryUrl && data.source.primaryLicense);
+  assert.ok(data.source.cities && data.source.citiesUrl);
+  for (const area of data.areas) {
+    const sameName = data.areas.filter(candidate =>
+      candidate.provinceId === area.provinceId &&
+      candidate.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase() ===
+      area.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
+    );
+    assert.equal(sameName.length, 1, "area names must resolve unambiguously within their province");
+  }
   assert.match(catalog, /Le niveau 2 est présenté volontairement comme « Ville \/ territoire »/);
   assert.match(catalog, /CC-BY-4\.0/);
 });
