@@ -67,7 +67,7 @@ test('Business account switches invalidate older account lookups and clear previ
     'mbAccountLoadRevision', 'mbAccountLoadingUid',
     'if(revision!==mbAccountLoadRevision)return null',
     'mbState.posts=[];mbState.stories=[];mbState.catalogItems=[]',
-    'window.malBusinessAccount=null'
+    'window.malBusinessAccount=null', 'window.me.id!==uid'
   ]) assert.ok(businessClient.includes(required), 'Missing account-switch isolation: '+required);
 });
 
