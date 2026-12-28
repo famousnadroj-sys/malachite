@@ -83,7 +83,6 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   }
   assert.ok(coupleIllustration.includes('<svg') && coupleIllustration.includes('Deux personnes qui se rencontrent'), 'dating signup illustration must be a local vector asset');
   assert.ok(businessIllustration.includes('<svg') && businessIllustration.includes('Équipe professionnelle en réunion'), 'business signup illustration must be a local vector asset');
-  }
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
   assert.ok(validation.includes('app-core.js?v=20261228-signup-visual-assets-v16'), 'validation missing current app-core URL');
