@@ -63,6 +63,14 @@ if (!usernameLoginSource.includes(expectedBearerParser) ||
 
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
 const businessSignupSource = fs.readFileSync('malachite-business.js', 'utf8');
+const memberExperienceSource = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (!coreSource.includes('malMessagePushPromptHandledForCurrentUser') ||
+    !coreSource.includes('malDismissMessagePushPromptFromChat') ||
+    !memberExperienceSource.includes('mal-message-push-prompt-handled:') ||
+    !memberExperienceSource.includes('window.malDismissMessagePushPromptFromChat = function') ||
+    !memberExperienceSource.includes('safeLocalStorage.setItem(\'mal-message-push-prompt-handled:\' + user.id, \'1\')')) {
+  throw new Error('A member notification prompt choice must be remembered per account and device, with settings available for later changes.');
+}
 if (!coreSource.includes('function malHasBusinessSignupIntent()') ||
     !coreSource.includes('if(malHasBusinessSignupIntent())tab=\'business\'') ||
     !coreSource.includes('localStorage.removeItem(MAL_BUSINESS_SIGNUP_INTENT_KEY)') ||
