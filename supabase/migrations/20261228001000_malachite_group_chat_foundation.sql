@@ -173,7 +173,8 @@ declare v_group public.chat_groups;
 begin
  if new.status<>'pending' then return new; end if;
  select * into v_group from public.chat_groups where id=new.group_id;
- if not found or new.user_id=new.invited_by then return new; end if;
+ if not found or new.user_id=new.invited_by or private.is_suspended(new.user_id)
+    or private.is_blocked_with(new.user_id) then return new; end if;
  insert into public.user_notifications(
   user_id,kind,category,title,body,related_user_id,announcement_key,action_type,action_id
  ) values (
@@ -204,6 +205,7 @@ begin
  insert into public.chat_group_message_receipts(message_id,user_id)
  select new.id,m.user_id from public.chat_group_members m
  where m.group_id=new.group_id and m.status='active' and m.user_id<>new.sender_id
+  and not private.is_suspended(m.user_id)
  on conflict(message_id,user_id) do nothing;
 
  insert into public.user_notifications(
@@ -220,6 +222,7 @@ begin
   'group',new.group_id::text
  from public.chat_group_members m
  where m.group_id=new.group_id and m.status='active' and m.user_id<>new.sender_id
+  and not private.is_suspended(m.user_id)
  on conflict(user_id,announcement_key) where announcement_key is not null do nothing;
 
  update public.chat_groups set updated_at=now() where id=new.group_id;
@@ -251,9 +254,9 @@ begin
   raise exception 'group_creation_rate_limited';
  end if;
 
- select array_agg(distinct x order by x) into v_members
- from unnest(coalesce(p_member_ids,'{}'::uuid[])) as x
- where x is not null and x<>v_uid;
+ select array_agg(distinct member_id order by member_id) into v_members
+ from unnest(coalesce(p_member_ids,'{}'::uuid[])) as u(member_id)
+ where member_id is not null and member_id<>v_uid;
  if coalesce(cardinality(v_members),0)<1 or cardinality(v_members)>49 then raise exception 'group_member_count_invalid'; end if;
 
  foreach v_member in array v_members loop
@@ -267,7 +270,7 @@ begin
  insert into public.chat_group_members(group_id,user_id,role,status,invited_by,joined_at)
  values(v_group,v_uid,'owner','active',v_uid,now());
  insert into public.chat_group_members(group_id,user_id,role,status,invited_by)
- select v_group,x,'member','pending',v_uid from unnest(v_members) x;
+ select v_group,member_id,'member','pending',v_uid from unnest(v_members) as u(member_id);
  return v_group;
 end;
 $function$;
@@ -353,7 +356,7 @@ begin
  end if;
  if length(v_body)>4000 then raise exception 'group_message_too_long'; end if;
  if p_media_path is not null then
-  if p_media_type not in ('image','video','audio','document')
+  if p_media_type is null or p_media_type not in ('image','video','audio','document')
      or split_part(p_media_path,'/',1)<>p_group_id::text
      or split_part(p_media_path,'/',2)<>v_uid::text
      or p_media_path ~ '(^|/)[.][.]?(/|$)'
