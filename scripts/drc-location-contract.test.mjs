@@ -104,3 +104,11 @@ test("public first paint is national and an empty bottom navigation never covers
   assert.doesNotMatch(html, /MALACHITE · LUBUMBASHI/);
   assert.match(css, /nav#nav:empty/);
 });
+
+
+test("narrow-screen install and share controls stay readable without mascot overlap", () => {
+  assert.match(css, /@media\(max-width:420px\)/);
+  assert.match(css, /#malachite-mascot\{display:none!important\}/);
+  assert.match(css, /#mal-share-launcher\{/);
+  assert.match(css, /min-width:54px/);
+});
