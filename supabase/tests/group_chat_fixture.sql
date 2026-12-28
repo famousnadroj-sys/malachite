@@ -9,7 +9,9 @@ CREATE SCHEMA private;
 CREATE SCHEMA storage;
 CREATE OR REPLACE FUNCTION storage.foldername(p_name text)
 RETURNS text[] LANGUAGE sql IMMUTABLE AS $folder$
- SELECT string_to_array(trim(both '/' from p_name), '/')[1:greatest(array_length(string_to_array(trim(both '/' from p_name), '/'),1)-1,0)]
+ SELECT coalesce(array_agg(part ORDER BY ord), ARRAY[]::text[])
+ FROM unnest(string_to_array(trim(both '/' from p_name), '/')) WITH ORDINALITY AS parts(part,ord)
+ WHERE ord < cardinality(string_to_array(trim(both '/' from p_name), '/'))
 $folder$;
 CREATE TABLE auth.users(id uuid PRIMARY KEY,email text);
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
