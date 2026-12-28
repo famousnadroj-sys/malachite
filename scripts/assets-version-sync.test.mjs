@@ -312,7 +312,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   assert.ok(parsedCatalog.areas.every(area => parsedCatalog.provinces.some(province => province.id === area.provinceId)), 'every city/territory must belong to a known province');
 });
 test('member social feed is versioned, secured and mounted on discovery', () => {
-  const socialKey = './malachite-social.js?v=20261228-social-feed-v8';
+  const socialKey = './malachite-social.js?v=20261228-social-feed-v9';
   const socialCssKey = './malachite-social.css?v=20261228-social-feed-v5';
   const social = read('malachite-social.js');
   const migration = read('supabase/migrations/20261228180000_community_social_feed_v1.sql');
