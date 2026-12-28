@@ -1358,7 +1358,7 @@ if (!refinementStylesheet.includes('.mal-discover-photo-strip') ||
   throw new Error('The original Discover illustration gallery must scroll horizontally without changing profile-card layout.');
 }
 
-const refinementUrl = './malachite-refinement.css?v=20261228-drc-location-fields-v37';
+const refinementUrl = './malachite-refinement.css?v=20261228-drc-location-fields-v38';
 const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
 if (!html.includes(refinementUrl) ||
     !updateServiceWorker.includes(refinementUrl) ||
@@ -1822,7 +1822,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-drc-national-location-v14';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-drc-national-location-v14/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v463')) {
+    !serviceWorker.includes('malachite-static-v464')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
