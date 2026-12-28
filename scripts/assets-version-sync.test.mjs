@@ -40,7 +40,7 @@ test('professional v25 refinement is versioned and isolated from chat modes', ()
   assert.ok(layer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header'), 'v25 must refine the non-chat app header');
   assert.ok(layer.includes('main#v .card'), 'v25 must refine the existing product and content cards');
   assert.ok(!layer.includes('body.mal-chat-mode main#v .card') && !layer.includes('body.mal-chat-inbox-mode main#v .card'), 'v25 must not change chat or inbox card geometry');
-  assert.ok(liveSmoke.includes('malachite-refinement.css?v=20261228-drc-location-fields-v38'), 'live Pages smoke must continue verifying the currently deployed production stylesheet until the candidate is approved');
+  assert.ok(liveSmoke.includes('malachite-refinement.css?v=20261228-dating-discovery-feed-v39'), 'live Pages smoke must continue verifying the currently deployed production stylesheet until the candidate is approved');
   assert.ok(validation.includes(asset), 'release validation must verify the v24 stylesheet');
 });
 
