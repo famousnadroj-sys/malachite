@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+<title id="title">Deux personnes qui se rencontrent</title>
+<desc id="desc">Illustration éditoriale chaleureuse d’un couple africain partageant un moment complice dans un jardin.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8e7e8"/><stop offset="1" stop-color="#efd4c8"/></linearGradient>
+ <linearGradient id="dress" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c85b78"/><stop offset="1" stop-color="#9d3d62"/></linearGradient>
+ <linearGradient id="shirt" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#425b68"/><stop offset="1" stop-color="#243d4a"/></linearGradient>
+ <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#995b43"/><stop offset="1" stop-color="#6e3e31"/></linearGradient>
+ <linearGradient id="skin2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b87555"/><stop offset="1" stop-color="#85503d"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="22"/></filter>
+ </defs>
+ <rect width="1200" height="900" rx="44" fill="url(#bg)"/>
+ <circle cx="970" cy="180" r="112" fill="#f4c6a5" opacity=".8"/>
+ <path d="M0 645C190 565 335 610 520 635s365-8 680-112v377H0Z" fill="#d7b8a7" opacity=".48"/>
+ <path d="M0 730c210-75 430-46 625-8s365 25 575-52v230H0Z" fill="#b6c9b0" opacity=".55"/>
+ <g opacity=".5" fill="#829b7b"><ellipse cx="115" cy="500" rx="95" ry="170" transform="rotate(-25 115 500)"/><ellipse cx="1080" cy="500" rx="95" ry="170" transform="rotate(25 1080 500)"/></g>
+ <ellipse cx="590" cy="794" rx="370" ry="48" fill="#7b5148" opacity=".22" filter="url(#shadow)"/>
+ <!-- bench -->
+ <path d="M205 680h790l-28 42H233Z" fill="#986b54"/><path d="M265 718h34v92h-34zm636 0h34v92h-34z" fill="#79513f"/>
+ <!-- left person -->
+ <path d="M300 530c-10-70 18-130 79-145 61-16 124 21 135 91l31 200H286Z" fill="url(#dress)"/>
+ <path d="M336 463c-30-28-34-78-14-116 24-46 81-61 128-37 37 19 51 62 36 103-10 29-37 48-67 55Z" fill="#251b1b"/>
+ <ellipse cx="411" cy="355" rx="65" ry="82" fill="url(#skin2)"/>
+ <path d="M350 347c8-61 62-99 119-67 31 18 46 48 39 82-16-20-34-33-60-38-28-6-61 7-98 23Z" fill="#24191a"/>
+ <path d="M367 369q12 8 24 0m36 0q12 8 24 0" stroke="#3d2723" stroke-width="6" fill="none" stroke-linecap="round"/>
+ <path d="M405 402q18 16 38 0" stroke="#7d373b" stroke-width="6" fill="none" stroke-linecap="round"/>
+ <path d="M370 430q39 25 80 0" stroke="#f2c4a5" stroke-width="5" opacity=".55" fill="none"/>
+ <path d="M338 520c34 34 82 43 132 19l-16 144H302Z" fill="#b64f70" opacity=".6"/>
+ <!-- right person -->
+ <path d="M632 523c8-73 51-122 116-126 74-4 120 45 129 117l25 163H615Z" fill="url(#shirt)"/>
+ <path d="M675 393c-25-28-23-82 2-114 25-33 78-43 115-21 35 21 47 66 31 103-15 36-52 50-89 44Z" fill="#1d1b1a"/>
+ <ellipse cx="744" cy="358" rx="65" ry="80" fill="url(#skin)"/>
+ <path d="M679 352c4-61 51-101 108-81 32 11 51 39 52 70-30-18-61-23-91-11-22 9-44 20-69 22Z" fill="#211a19"/>
+ <path d="M702 365q12 8 24 0m36 0q12 8 24 0" stroke="#30201d" stroke-width="6" fill="none" stroke-linecap="round"/>
+ <path d="M730 399q17 12 35-1" stroke="#6d3231" stroke-width="6" fill="none" stroke-linecap="round"/>
+ <path d="M681 432q62 27 122-1" stroke="#d9a07e" stroke-width="5" opacity=".4" fill="none"/>
+ <!-- joined hands -->
+ <path d="M511 615c36-20 63-16 88 7l30 29c12 12 6 32-10 37-14 4-27-4-39-15l-31-22-42 9Z" fill="url(#skin2)"/>
+ <path d="M628 620c-30-18-54-13-78 9l-30 28c-12 11-7 30 8 36 14 5 28-3 40-13l32-21 40 8Z" fill="url(#skin)"/>
+ <path d="M542 653q37-16 71 1" stroke="#d69a79" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <g fill="#f5d9c8" opacity=".8"><circle cx="170" cy="175" r="9"/><circle cx="210" cy="225" r="5"/><circle cx="1030" cy="335" r="7"/><circle cx="920" cy="90" r="5"/></g>
+ <path d="M105 260q50-45 100 0" stroke="#c78c7b" stroke-width="5" fill="none" opacity=".55"/>
+</svg>
