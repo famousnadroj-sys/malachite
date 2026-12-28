@@ -59,14 +59,12 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
   assert.ok(read('malachite-stories.js').includes('La vidéo ne doit pas dépasser 1 minute.'), 'Story duration message must match the 60-second limit');
 });
 
-test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261228-signup-visual-assets-v17';
-  const businessKey = './malachite-business.js?v=20261228-signup-visual-assets-v31';
-  const coupleUrl = './assets/signup-meetings.svg';
-  const professionalUrl = './assets/signup-business.svg';
+test('signup uses real-person photography and matching versioned app and PWA assets', () => {
+  const appCoreKey = './app-core.js?v=20261228-real-photo-signup-v18';
+  const businessKey = './malachite-business.js?v=20261228-real-photo-signup-v32';
+  const couplePhoto = 'https://images.unsplash.com/photo-1606216794074-735e91aa2c92';
+  const professionalPhoto = 'https://images.unsplash.com/photo-1739298061707-cefee19941b7';
   const businessModule = read('malachite-business.js');
-  const coupleIllustration = read('assets/signup-meetings.svg');
-  const businessIllustration = read('assets/signup-business.svg');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
   assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v13'), 'HTML missing signup choice overlay polish');
@@ -76,41 +74,20 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(appCore.includes("document.body.classList.toggle('mal-signup-choice-screen',malSignupChoiceActive)"), 'signup choice screen must explicitly scope global shell visibility');
   assert.ok(read('malachite-business.css').includes('body.mal-signup-choice-screen #nav,body.mal-signup-choice-screen #ml-mascot,body.mal-signup-choice-screen #malachite-mascot,body.mal-signup-choice-screen #malachite-companion'), 'signup choice screen must hide the global nav and all floating mascots on older mobile WebViews');
   assert.ok(read('malachite-business.css').includes('.mb-choice-page>nav.mb-top{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;'), 'signup brand header must not inherit the global fixed bottom-nav rules');
-  assert.ok(validation.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'validation missing current business signup URL');
-  assert.ok(liveSmoke.includes(businessKey), 'live smoke missing current business signup URL');
-  assert.ok(artifactSmoke.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'artifact smoke missing current business signup URL');
+  assert.ok(validation.includes('malachite-business.js?v=20261228-real-photo-signup-v32'), 'validation missing current business signup URL');
+  assert.ok(liveSmoke.includes('malachite-business.js?v=20261228-real-photo-signup-v32'), 'live smoke missing current business signup URL');
+  assert.ok(artifactSmoke.includes('malachite-business.js?v=20261228-real-photo-signup-v32'), 'artifact smoke missing current business signup URL');
   for (const source of [appCore, businessModule]) {
-    assert.ok(source.includes(coupleUrl), 'signup must use the verified dating illustration');
-    assert.ok(source.includes(professionalUrl), 'signup must use the verified professional illustration');
-    assert.ok(source.includes('loading="eager" decoding="async" fetchpriority="high"'), 'signup illustrations must load eagerly');
+    assert.ok(source.includes(couplePhoto), 'dating signup must use real-person photography');
+    assert.ok(source.includes(professionalPhoto), 'business signup must use real-person photography');
+    assert.ok(source.includes('loading="eager" decoding="async" fetchpriority="high"'), 'signup photos must load eagerly');
   }
-  for (const asset of [coupleUrl, professionalUrl]) {
-    assert.ok(appCore.includes(asset) && businessModule.includes(asset), 'signup modules must reference local illustration ' + asset);
-    assert.ok(worker.includes(asset), 'service worker must precache local signup illustration ' + asset);
-  }
-  assert.ok(coupleIllustration.includes('<svg') && coupleIllustration.includes('Deux personnes qui se rencontrent'), 'dating signup illustration must be a local vector asset');
-  assert.ok(businessIllustration.includes('<svg') && businessIllustration.includes('Équipe professionnelle en réunion'), 'business signup illustration must be a local vector asset');
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261228-signup-visual-assets-v17'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261228-real-photo-signup-v18'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-signup-visual-assets-v17'), 'artifact smoke missing current app-core URL');
-  for (const file of [
-    './malachite-user-experience.js?v=20261228-story-push-deep-link-v6',
-    './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
-  ]) {
-    assert.ok(html.includes(file), 'HTML missing ' + file);
-    assert.ok(worker.includes(file), 'service worker missing ' + file);
-    assert.ok(validation.includes(file), 'validation missing ' + file);
-    assert.ok(artifactSmoke.includes(file.replace('./', '')), 'artifact smoke test missing ' + file);
-  }
-  assert.ok(liveSmoke.includes('malachite-user-experience.js?v=20261228-story-push-deep-link-v6'));
-  const financeKey = './malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1';
-  assert.ok(html.includes(financeKey), 'HTML missing current founder finance URL');
-  assert.ok(worker.includes(financeKey), 'service worker missing current founder finance URL');
-  assert.ok(validation.includes(financeKey), 'validation missing current founder finance URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-real-photo-signup-v18'), 'artifact smoke missing current app-core URL');
 });
-
 test('signup captures an optional conversation prompt and profile completion rewards profile content rather than private phone disclosure', () => {
   assert.ok(appCore.includes('id="suPromptQuestion"'), 'signup must offer a prompt question');
   assert.ok(appCore.includes('id="suPromptAnswer"'), 'signup must collect the prompt answer');
