@@ -6,6 +6,9 @@ on:
     paths:
       - 'index.html'
       - 'malachite-visual-refinement-v26.css'
+      - 'app-core.js'
+      - 'malachite-business.js'
+      - 'malachite-business.css'
   workflow_dispatch:
 
 permissions:
@@ -55,11 +58,26 @@ jobs:
               await page.waitForTimeout(2000);
               if (!(await page.locator('link[href*="malachite-visual-refinement-v26.css"]').count()) || !css.includes(200)) errors.push(v.name + ': v26 CSS missing or failed');
               await page.screenshot({path:'artifacts/malachite-v26-'+v.name+'.png',fullPage:true});
+              const signupButton = page.getByRole('button', {name:/Créer mon compte/i}).first();
+              if (!(await signupButton.count())) {
+                errors.push(v.name + ': signup entry button missing');
+              } else {
+                await signupButton.click();
+                await page.waitForSelector('.mb-choice-grid .mb-choice-card', {timeout:10000}).catch(() => errors.push(v.name + ': signup choice cards did not render'));
+                const cards = page.locator('.mb-choice-grid .mb-choice-card');
+                if (await cards.count() !== 2) errors.push(v.name + ': expected exactly two signup choices (meeting and business)');
+                const imageResults = await page.locator('.mb-choice-grid .mb-choice-visual img').evaluateAll(imgs => imgs.map(img => ({
+                  alt: img.alt, src: img.currentSrc || img.src, loaded: img.complete && img.naturalWidth > 0
+                })));
+                if (imageResults.length !== 2 || imageResults.some(img => !img.loaded)) errors.push(v.name + ': both signup illustration images must load; ' + JSON.stringify(imageResults));
+                if (!imageResults.some(img => /couple/i.test(img.alt)) || !imageResults.some(img => /professionnelle/i.test(img.alt))) errors.push(v.name + ': signup illustration alt text must identify meeting and business');
+                await page.screenshot({path:'artifacts/malachite-signup-choice-'+v.name+'.png',fullPage:true});
+              }
               await page.close();
             }
             await browser.close();
             if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-            console.log('v26 stylesheet loaded at mobile and desktop sizes; Supabase traffic blocked.');
+            console.log('v26 stylesheet and meeting/business signup illustrations verified at mobile and desktop sizes; Supabase traffic blocked.');
           })().catch(e => { console.error(e); process.exit(1); });
           NODE
       - name: Publish preview screenshots as workflow artifact
