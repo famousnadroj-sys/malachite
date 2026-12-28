@@ -31,7 +31,7 @@ test("group invitation and messaging workflows use the server-owned RPCs", () =>
   assert.match(groups, /postgres_changes/);
   assert.match(groups, /malGroupsOpenGroupById/);
   assert.match(groups, /data-group-create-form/);
-  assert.doesNotMatch(groups, /prompt\\(/);
+  assert.doesNotMatch(groups, /prompt\(/);
   assert.match(read('malachite-user-experience.js'), /action_type === .group./);
 });
 
@@ -58,7 +58,7 @@ test("group tables expose no direct member writes and all member access is RLS-s
 });
 
 test("group assets are present in both PWA caches and responsive styling is shipped", () => {
-  assert.match(sw, /malachite-static-v457/);
+  assert.match(sw, /malachite-static-v459/);
   assert.match(sw, /malachite-groups\.js\?v=20261228-groups-v1/);
   assert.match(sw, /malachite-groups\.css\?v=20261228-groups-v1/);
   assert.match(css, /@media\(max-width:480px\)/);
