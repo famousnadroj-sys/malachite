@@ -85,9 +85,9 @@ BEGIN
 END
 $message$;
 
-INSERT INTO public.suspensions(user_id) VALUES ('10000000-0000-0000-0000-000000000004');
 INSERT INTO public.chat_group_members(group_id,user_id,role,status,invited_by,joined_at)
 VALUES (current_setting('test.group_id')::uuid,'10000000-0000-0000-0000-000000000004','admin','active','10000000-0000-0000-0000-000000000001',now());
+INSERT INTO public.suspensions(user_id) VALUES ('10000000-0000-0000-0000-000000000004');
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000004',false);
