@@ -24,9 +24,9 @@ test("group conversations are mounted only inside the authenticated Messages inb
 
 test("group realtime subscriptions are released after a successful member sign-out", () => {
   const signOut = app.slice(app.indexOf("async function out()"), app.indexOf("function mascotHint()"));
-  assert.match(signOut, /window\\.malGroupsCleanup/);
-  assert.match(groups, /window\\.malGroupsCleanup=function\\(\\)/);
-  assert.match(groups, /function cleanChannel\\(\\)[\\s\\S]*?state\\.listChannel=null/);
+  assert.match(signOut, /window\.malGroupsCleanup/);
+  assert.match(groups, /window\.malGroupsCleanup=function\(\)/);
+  assert.match(groups, /function cleanChannel\(\)[\s\S]*?state\.listChannel=null/);
 });
 
 test("group invitation and messaging workflows use the server-owned RPCs", () => {
