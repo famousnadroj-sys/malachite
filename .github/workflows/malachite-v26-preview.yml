@@ -74,7 +74,7 @@ jobs:
                 })));
                 if (imageResults.length !== 2 || imageResults.some(img => !img.loaded)) errors.push(v.name + ': both real-person signup photos must load; ' + JSON.stringify(imageResults));
                 if (!imageResults.some(img => /couple/i.test(img.alt)) || !imageResults.some(img => /professionnelle/i.test(img.alt))) errors.push(v.name + ': signup photo alt text must identify couple and professional team');
-                const photoSources = await Promise.all(imageResults.map(async img => { const response = await page.request.get(img.src); return {status:response.status(),type:response.headers()['content-type'] || '',isPhoto:/^image\\/(jpeg|webp|avif|png)/i.test(response.headers()['content-type'] || ''),isRealPhotoUrl:/^https:\/\/images\\.unsplash\\.com\\/photo-/i.test(img.src)}; }));
+                const photoSources = await Promise.all(imageResults.map(async img => { const response = await page.request.get(img.src); const type = response.headers()['content-type'] || ''; return {status:response.status(),isPhoto:type.startsWith('image/'),isRealPhotoUrl:img.src.startsWith('https://images.unsplash.com/photo-')}; }));
                 if (photoSources.length !== 2 || photoSources.some(photo => photo.status !== 200 || !photo.isPhoto || !photo.isRealPhotoUrl)) errors.push(v.name + ': signup visuals must load as real photographs; ' + JSON.stringify(photoSources));
                 await page.screenshot({path:'artifacts/malachite-signup-choice-'+v.name+'.png',fullPage:true});
               }
