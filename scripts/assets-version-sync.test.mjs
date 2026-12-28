@@ -235,6 +235,16 @@ test('Découvrir profile cards use a compact responsive editorial layout without
 });
 
 
+test('member notification prompt choice is remembered and remains editable in settings', () => {
+  const uxKey = './malachite-user-experience.js?v=20261228-notification-choice-v7';
+  const experience = read('malachite-user-experience.js');
+  assert.ok(html.includes(uxKey), 'HTML missing current member notification preference module');
+  assert.ok(worker.includes(uxKey), 'service worker missing current member notification preference module');
+  assert.ok(appCore.includes('malMessagePushPromptHandledForCurrentUser'), 'Messages must not repeat a prompt after the member has made a choice');
+  assert.ok(appCore.includes('malDismissMessagePushPromptFromChat'), 'Members must be able to dismiss the prompt and change preferences later in settings');
+  assert.ok(experience.includes('mal-message-push-prompt-handled:'), 'notification prompt choice must be scoped to the member on this device');
+});
+
 test('Story reaction notifications deep-link from Push and inbox to the exact active Story', () => {
   const stories = read('malachite-stories.js');
   const experience = read('malachite-user-experience.js');
