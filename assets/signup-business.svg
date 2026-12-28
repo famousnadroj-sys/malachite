@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
-<title id="title">Équipe professionnelle en réunion</title>
-<desc id="desc">Photographie réelle d’une équipe africaine qui échange autour d’une table dans un espace de travail.</desc>
-<defs><clipPath id="photo-crop"><rect width="1200" height="900" rx="44"/></clipPath></defs>
-<g clip-path="url(#photo-crop)">
-  <rect width="1200" height="900" fill="#e5eee7"/>
-  <image href="https://images.unsplash.com/photo-1739298061707-cefee19941b7?auto=format&amp;fit=crop&amp;w=1600&amp;q=85" width="1200" height="900" preserveAspectRatio="xMidYMid slice"/>
-</g>
-</svg>
