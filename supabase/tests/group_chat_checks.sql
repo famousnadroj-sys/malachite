@@ -9,8 +9,11 @@ INSERT INTO public.profiles(id,prenom,username) VALUES
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
-SELECT public.create_chat_group('Voyage ensemble','Organisation du voyage',ARRAY['10000000-0000-0000-0000-000000000002'::uuid]) AS group_id \gset
-SELECT set_config('test.group_id', :'group_id', false);
+SELECT set_config(
+ 'test.group_id',
+ public.create_chat_group('Voyage ensemble','Organisation du voyage',ARRAY['10000000-0000-0000-0000-000000000002'::uuid])::text,
+ false
+);
 SELECT public.send_chat_group_message(current_setting('test.group_id')::uuid,'Premier message avant acceptation');
 RESET ROLE;
 
