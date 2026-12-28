@@ -69,6 +69,7 @@
   thread.querySelector('[data-group-leave]').addEventListener('click',async()=>{if(!confirm('Quitter ce groupe ?'))return;var r=await client().rpc('leave_chat_group',{p_group_id:id});if(r.error){status(el.querySelector('.mal-group-status'),'Impossible de quitter ce groupe.');return}thread.hidden=true;state.active=null;await mount(true)});
   thread.querySelector('[data-group-send]').addEventListener('submit',sendMessage);
   await loadMessages(id);
+  if(state.active!==id||!user()||user().id!==state.uid)return;
   state.channel=client().channel('mal-group-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_group_messages',filter:'group_id=eq.'+id},()=>loadMessages(id)).subscribe();
  }
  async function loadMessages(id){
