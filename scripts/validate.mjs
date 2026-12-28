@@ -2017,3 +2017,18 @@ for (const required of [
     throw new Error('Suspended Business account write protection is missing: ' + required);
   }
 }
+
+
+// Direct PostgREST writes must not bypass the suspended-account profile lock.
+const suspendedDirectProfileMigration = fs.readFileSync('supabase/migrations/20261228140000_block_suspended_direct_profile_writes.sql', 'utf8').toLowerCase();
+for (const required of [
+  'creer ses infos privees',
+  'modifier ses infos privees',
+  'creer son profil',
+  'modifier son profil',
+  'not private.is_suspended((select auth.uid()))'
+]) {
+  if (!suspendedDirectProfileMigration.includes(required)) {
+    throw new Error('Direct profile table writes are not fully guarded for suspended accounts: ' + required);
+  }
+}
