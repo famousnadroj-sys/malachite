@@ -87,18 +87,18 @@ CREATE TABLE public.story_reactions (
   PRIMARY KEY(story_id,reactor_id)
 );
 CREATE OR REPLACE FUNCTION private.is_suspended(p_user_id uuid)
-RETURNS boolean LANGUAGE sql STABLE AS $
+RETURNS boolean LANGUAGE sql STABLE AS $$
   SELECT EXISTS(SELECT 1 FROM public.suspensions s WHERE s.user_id=p_user_id)
-$;
+$$;
 CREATE OR REPLACE FUNCTION private.is_blocked_with(p_other uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
-AS $
+AS $$
   SELECT EXISTS(
     SELECT 1 FROM public.blocages b
     WHERE (b.user_id=(SELECT auth.uid()) AND b.cible=p_other)
        OR (b.user_id=p_other AND b.cible=(SELECT auth.uid()))
   )
-$;
+$$;
 CREATE OR REPLACE FUNCTION private.can_view_story(p_story_id uuid)
 RETURNS boolean LANGUAGE sql STABLE AS $$
   SELECT EXISTS(SELECT 1 FROM public.stories s WHERE s.id=p_story_id AND s.expires_at>now())
