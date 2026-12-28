@@ -566,6 +566,12 @@ if (!frontend.includes('id="mal-chat-fullscreen-restore-v2"') ||
 if (!frontend.includes('function persistMalView()') || !frontend.includes('function restoreMalView()')) {
   throw new Error('Chat navigation must survive a same-tab refresh.');
 }
+if (!frontend.includes('localStorage.setItem(MAL_VIEW_STATE_KEY') ||
+    !frontend.includes('localStorage.getItem(MAL_VIEW_STATE_KEY') ||
+    !frontend.includes("window.addEventListener('pagehide',persistMalView)") ||
+    !frontend.includes("document.addEventListener('visibilitychange',function(){if(document.hidden)persistMalView()})")) {
+  throw new Error('The last member space and open conversation must persist across browser and installed-PWA restarts.');
+}
 if (!frontend.includes('function sendSticker(emoji)') || !frontend.includes('m.media_type==="document"')) {
   throw new Error('Chat stickers and document rendering must remain available.');
 }
