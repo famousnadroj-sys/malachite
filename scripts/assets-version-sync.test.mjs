@@ -70,6 +70,7 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   assert.ok(read('app-core.js').includes(publicHeroPhoto), 'interactive public landing must keep the same authentic photo hero');
   assert.ok(html.includes('id="mal-public-landing-cleanup"') && html.includes('body:has(main.ml-public-entry) #malachite-companion'), 'public landing must keep floating mascot/share controls out of the first impression');
   assert.ok(html.includes('body:has(main.ml-public-entry) .mal-share-row') && html.includes('body:has(main.ml-public-entry) #malInstallBanner'), 'public landing must not be crowded by install/share banners before account creation');
+  assert.ok(read('malachite-share.js').includes('function syncPublicLanding()') && read('malachite-share.js').includes('new MutationObserver(syncPublicLanding)'), 'floating share launcher and install banner must stay hidden on public landing and return in member space');
   assert.ok(html.includes('width:min(70%,200px)') && html.includes('Une connexion. Une vraie histoire.'), 'hero caption must remain compact so real member photography stays prominent');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
@@ -283,7 +284,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v485'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v486'), 'the PWA cache must be invalidated for the new location asset');
   const groupJs = './malachite-groups.js?v=20261228-groups-v7';
   const groupCss = './malachite-groups.css?v=20261228-groups-v4';
   const callsJs = './calls.js?v=20261228-group-call-sdk-bridge-v1';
