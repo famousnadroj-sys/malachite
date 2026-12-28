@@ -45,7 +45,7 @@
     '<section class="mb-catalog-feature"><div class="mb-section-head"><span class="mb-kicker">VOTRE CATALOGUE, EN IMAGES</span><h2>Montrez ce que vos clients peuvent découvrir.</h2><p>Une présentation visuelle des articles et prestations, avec photos, descriptions, prix ou demande de devis.</p></div><div class="mb-catalog-feature-grid"><article><img src="'+photos.product+'" alt="Collection de produits"><div><span>PRODUITS</span><h3>Des articles bien présentés</h3><p>Photo, nom, description, prix et disponibilité.</p></div></article><article><img src="'+photos.shop+'" alt="Espace commercial"><div><span>BOUTIQUE</span><h3>Une vitrine accueillante</h3><p>Catégories, nouveautés et sélection du moment.</p></div></article><article><img src="'+photos.service+'" alt="Équipe de professionnels"><div><span>SERVICES</span><h3>Vos prestations en détail</h3><p>Expliquez votre offre et recevez des demandes.</p></div></article></div></section>'+
     '<section class="mb-how"><div class="mb-section-head"><span class="mb-kicker">SIMPLE ET SÉRIEUX</span><h2>Comment rejoindre Malachite Business ?</h2><p>Un parcours court, avec les contrôles nécessaires pour protéger les clients.</p></div><div class="mb-how-grid"><article><b>01</b><h3>Choisissez votre forfait</h3><p>Essentiel ou Croissance, selon la taille de votre activité.</p></article><article><b>02</b><h3>Présentez votre activité</h3><p>Quelques informations professionnelles et les justificatifs adaptés.</p></article><article><b>03</b><h3>Payez en sécurité</h3><p>Le paiement sera confirmé par le système avant la création du compte.</p></article><article><b>04</b><h3>Validation et activation</h3><p>Votre activité est contrôlée avant l’activation et l’attribution du sceau vérifié.</p></article></div></section>'+
     '<section id="mb-plans" class="mb-plans"><div class="mb-section-head"><span class="mb-kicker">TARIFS SIMPLES</span><h2>Deux forfaits. Les outils essentiels inclus.</h2><p>30 jours · Renouvellement manuel · Aucun abonnement Premium personnel nécessaire.</p></div><div class="mb-plan-grid"><article class="mb-plan"><span class="mb-plan-label">POUR DÉMARRER</span><h3>Essentiel</h3><div class="mb-price">$3 <small>/ 30 jours</small></div><p>Tout le nécessaire pour présenter et développer votre activité.</p><ul><li>Vitrine et catalogue</li><li>Stories, photos et vidéos</li><li>Publications, réactions et commentaires</li><li>Messages et demandes clients</li><li>QR code, promotions et statistiques de base</li></ul></article><article class="mb-plan mb-plan-featured"><span class="mb-plan-label">POUR GRANDIR</span><h3>Croissance</h3><div class="mb-price">$5 <small>/ 30 jours</small></div><p>Tous les outils Essentiel, avec davantage de capacité.</p><ul><li>Toutes les fonctions Essentiel</li><li>Catalogue et médias étendus</li><li>Statistiques plus détaillées</li><li>Outils de promotion élargis</li><li>Gestion d’équipe lorsqu’elle sera disponible</li></ul></article></div><p class="mb-plan-foot">La vérification est gratuite et indépendante du forfait. Le paiement ne garantit pas la validation. Les paiements professionnels ne sont pas encore ouverts : aucun montant ne sera demandé depuis cette page tant que le dispositif marchand sécurisé ne sera pas prêt.</p></section>'+
-    '<section class="mb-final"><div><span class="mb-kicker">MALACHITE BUSINESS</span><h2>Une présence professionnelle, sans compliquer votre quotidien.</h2><p>Le compte Business reste séparé de votre espace personnel. Créez un espace de démonstration sans paiement pour parcourir les fonctions.</p></div><div class="mb-final-actions"><button type="button" onclick="malBusinessBeginSignup()" class="mb-primary">Créer mon compte professionnel</button><button type="button" onclick="mode=\'landing\';draw()" class="mb-secondary">Retour à Malachite</button></div></section><footer class="mb-footer">Malachite Business · Respect · Transparence · Confiance</footer></main>';
+    '<section class="mb-final"><div><span class="mb-kicker">MALACHITE BUSINESS</span><h2>Une présence professionnelle, sans compliquer votre quotidien.</h2><p>Le compte Business reste séparé de votre espace personnel. Créez un espace de démonstration sans paiement pour parcourir les fonctions.</p></div><div class="mb-final-actions"><button type="button" onclick="malBusinessBeginSignup()" class="mb-primary">Créer mon compte professionnel</button><button type="button" onclick="malBusinessLoginExisting()" class="mb-secondary">J’ai déjà un compte Malachite</button></div></section><footer class="mb-footer">Malachite Business · Respect · Transparence · Confiance</footer></main>';
   };
 
   var mbSignupOpen=false;
@@ -62,9 +62,22 @@
   function mbRenderSignup(){
     return '<main class="mb-page"><nav class="mb-top"><button type="button" class="mb-back" onclick="malBusinessCancelSignup()">←</button><span class="mb-brand-mark">M</span><b>Malachite <i>Business</i></b><span class="mb-top-spacer"></span><span class="mb-secure">Compte Malachite</span></nav><section class="mb-signup-card"><span class="mb-kicker">CRÉATION DU COMPTE PROFESSIONNEL</span><h1>Présentons votre activité.</h1><p>Ton compte Malachite existant est utilisé. Ton espace professionnel est distinct de ton profil personnel et ne nécessite pas d’abonnement Premium.</p><form onsubmit="return malBusinessCreateTestAccount(event)"><label>Type d’activité<select id="mbSignupType" required><option value="merchant">Commerçant</option><option value="company">Entreprise</option><option value="service_provider">Prestataire de services</option></select></label><label>Nom commercial<input id="mbSignupName" maxlength="100" required placeholder="Ex. : Maison Émeraude"></label><label>Catégorie<input id="mbSignupCategory" maxlength="80" required placeholder="Ex. : Mode, restauration, beauté, réparation…"></label><div class="mb-trial-note"><b>Accès fondateur · Malachite Business</b><span>Accès direct aux fonctions professionnelles · sans paiement</span></div><button class="mb-publish-button" id="mbCreateBusinessButton" type="submit">Créer mon espace professionnel</button><p id="mbSignupFeedback" class="mb-inline-feedback" role="status"></p></form></section></main>';
   }
-  window.malBusinessCancelSignup=function(){mbSignupOpen=false;if(window.draw)window.draw(true)};
+  window.malBusinessCancelSignup=function(){mbSignupOpen=false;if(window.malClearBusinessSignupIntent)window.malClearBusinessSignupIntent();else{window.malBusinessOpenAfterLogin=false;try{window.localStorage.removeItem('malachite:business-signup-intent:v1')}catch(error){}}if(window.draw)window.draw(true)};
+  window.malBusinessLoginExisting=function(){
+    window.malBusinessOpenAfterLogin=true;
+    try{window.localStorage.setItem("malachite:business-signup-intent:v1","1")}catch(error){}
+    window.mode="in";window.msg="Connecte-toi à ton compte Malachite. Ton espace professionnel s’ouvrira ensuite.";
+    if(window.draw)window.draw(true);
+  };
+  
   window.malBusinessBeginSignup=async function(){
-    if(!window.me){window.malBusinessOpenAfterLogin=true;window.mode="in";window.msg="Connecte-toi avec ton compte Malachite existant. En tant qu’administrateur, ton espace professionnel officiel s’ouvrira automatiquement.";if(window.draw)window.draw(true);return;}
+    if(!window.me){
+      window.malBusinessOpenAfterLogin=true;
+      try{window.localStorage.setItem("malachite:business-signup-intent:v1","1")}catch(error){}
+      window.mode="up";window.malSignupChoiceResolved=true;window.signupStep=1;window.signupDraft={};
+      window.msg="Crée d’abord ton identité Malachite. Tu pourras ensuite ouvrir ton espace professionnel sans créer un deuxième compte.";
+      if(window.draw)window.draw(true);return;
+    }
     var isBusinessPreview=window.location.pathname.indexOf("/business-preview/")>=0;
     if(!isBusinessPreview){
       var client=mbClient();
@@ -77,7 +90,7 @@
       }
     }
     if(mbState.loadedUid!==window.me.id)await window.malBusinessSyncAccount(window.me.id,true);
-    if(mbState.account){window.tab="business";if(window.draw)window.draw(true);return;}
+    if(mbState.account){if(window.malClearBusinessSignupIntent)window.malClearBusinessSignupIntent();window.tab="business";if(window.draw)window.draw(true);return;}
     mbSignupOpen=true;window.tab="business";if(window.draw)window.draw(true);
   };
   window.malBusinessCreateTestAccount=async function(event){
@@ -94,6 +107,7 @@
       await window.malBusinessSyncAccount(uid,true);
       if(!mbState.account)throw new Error(mbState.error||"Le compte a été créé mais son chargement a échoué. Actualisez la page.");
       await window.malBusinessRefresh();
+      if(window.malClearBusinessSignupIntent)window.malClearBusinessSignupIntent();
       mbState.tab="feed";mbSignupOpen=false;window.tab="business";
       if(window.draw)window.draw(true);
     }catch(error){
