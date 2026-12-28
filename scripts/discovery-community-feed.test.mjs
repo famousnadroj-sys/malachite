@@ -14,7 +14,7 @@ test('dating discovery leads with real profiles and keeps the first action focus
   const home = app.slice(start, end);
   assert.match(home, /Et si cette rencontre/);
   assert.match(home, /Trouver une personne/);
-  assert.match(home, /Des personnes à découvrir/);
+  assert.match(home, /Quelques profils à découvrir/);
   assert.match(home, /malDiscoverGroupedCards\(visible\)/);
   assert.match(home, /mal-discover-gallery/, 'the existing illustrative gallery must remain part of the dating experience');
   assert.match(home, /mal-discover-photo-strip/, 'illustrative photography must remain visible alongside member profiles');
