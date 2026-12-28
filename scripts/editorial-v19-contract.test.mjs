@@ -28,8 +28,8 @@ test('v19 refines the existing member pages with CSS only and preserves Malachit
   const hiddenRules = css.match(/[^{}]+\{[^{}]*display\s*:\s*none[^{}]*\}/g) || [];
   assert.ok(hiddenRules.some(rule => rule.includes('nav#nav:empty')),
     'the empty navigation shell must remain hidden');
-  assert.ok(hiddenRules.some(rule => rule.includes('.mal-share-row')),
-    'the replaced mobile share row must remain hidden');
+  assert.match(css, /\.mal-share-row\{display:none!important\}/,
+    'the replaced mobile share row must remain hidden on narrow screens');
   assert.ok(layer.length > 0, 'v19 editorial refinements must remain present');
   const share = read('malachite-share.js');
   assert.ok(share.includes('btn.id="mal-share-launcher"'), 'the compact mobile share row must be replaced by an accessible share launcher');
