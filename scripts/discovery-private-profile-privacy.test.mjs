@@ -137,14 +137,15 @@ test('Découvrir feed is fetched from Supabase in locality-first buckets, not so
   assert.match(feed, /if\(bucket&&bucket\.error\)return retryProfileQuery\(function\(\)\{return ordered\(base\(\)\)\},5500\)/);
 });
 
-test('full-community search paginates through commune, city, then other locations without dropping members', () => {
+test('full-community search paginates through local area, province, then other provinces without dropping members', () => {
   const start = core.indexOf('function malSearchBuildQuery(cursor,phase,pageLimit){');
   const end = core.indexOf('\nfunction malRenderSearchResults', start);
   assert.ok(start >= 0 && end > start, 'locality-aware search query builder must exist');
   const query = core.slice(start, end);
-  assert.match(query, /phase===0\)\{query=query\.eq\('ville',ownCity\);if\(ownCommune\)query=query\.eq\('commune',ownCommune\)\}/);
-  assert.match(query, /phase===1&&ownCommune\)query=query\.eq\('ville',ownCity\)\.or\('commune\.neq\.'/);
-  assert.match(query, /phase===2\)query=query\.or\('ville\.neq\.'/);
+  assert.ok(query.includes("if(localPriority&&phase===0){if(ownArea){query=query.eq('location_area_id',ownArea);if(ownCommune)query=query.eq('commune',ownCommune)}else if(ownProvince)query=query.eq('province_id',ownProvince);else if(ownCity){query=query.eq('ville',ownCity);if(ownCommune)query=query.eq('commune',ownCommune)}}"));
+  assert.ok(query.includes("else if(localPriority&&phase===1){if(ownProvince&&ownArea)query=query.eq('province_id',ownProvince).or('location_area_id.neq.'+ownArea+',location_area_id.is.null');else if(ownCity&&ownCommune)query=query.eq('ville',ownCity).or('commune.neq.'+ownCommune+',commune.is.null');}"));
+  assert.ok(query.includes("else if(localPriority&&phase===2){if(ownProvince)query=query.or('province_id.neq.'+ownProvince+',province_id.is.null');else if(ownCity)query=query.or('ville.neq.'+ownCity+',ville.is.null');}"));
+  assert.match(query, /localPriority=!!\(\(ownProvince\|\|ownCity\)&amp;&amp;!Q\.province_id/);
   const loaderStart = core.indexOf('async function loadMoreSearchProfiles(reset){');
   const loaderEnd = core.indexOf('\nfunction row(p)', loaderStart);
   const loader = core.slice(loaderStart, loaderEnd);
