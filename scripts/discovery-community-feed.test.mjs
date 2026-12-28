@@ -99,7 +99,7 @@ test('community feed database policies protect private profiles, blocks, suspens
 
 test('community feed network reads and reactions are bounded so slow connections cannot lock the feed', () => {
   const social = readFileSync('malachite-social.js', 'utf8');
-  assert.match(social, /function bounded\(request,ms,label\)/);
+  assert.match(social, /function bounded\(request,ms,label\)/);\n  assert.match(social, /function optional\(request,ms,label\)/, 'profile and engagement side queries must fail softly without hiding the feed');\n  assert.match(social, /optional\(c\.from\('profiles'\)/);\n  assert.match(social, /optional\(c\.from\('community_post_reactions'\)/);\n  assert.match(social, /optional\(c\.from\('community_post_comments'\)/);
   assert.match(social, /bounded\(c\.from\('community_posts'\)/);
   assert.match(social, /bounded\(c\.from\('profiles'\)/);
   assert.match(social, /bounded\(c\.from\('community_post_reactions'\)/);
