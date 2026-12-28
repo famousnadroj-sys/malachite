@@ -12,6 +12,8 @@ on:
       - 'malachite-groups.js'
       - 'malachite-groups.css'
       - 'calls.js'
+      - 'assets/signup-meetings.svg'
+      - 'assets/signup-business.svg'
   workflow_dispatch:
 
 permissions:
@@ -72,8 +74,10 @@ jobs:
                 const imageResults = await page.locator('.mb-choice-grid .mb-choice-visual img').evaluateAll(imgs => imgs.map(img => ({
                   alt: img.alt, src: img.currentSrc || img.src, loaded: img.complete && img.naturalWidth > 0
                 })));
-                if (imageResults.length !== 2 || imageResults.some(img => !img.loaded)) errors.push(v.name + ': both signup illustration images must load; ' + JSON.stringify(imageResults));
-                if (!imageResults.some(img => /couple/i.test(img.alt)) || !imageResults.some(img => /professionnelle/i.test(img.alt))) errors.push(v.name + ': signup illustration alt text must identify meeting and business');
+                if (imageResults.length !== 2 || imageResults.some(img => !img.loaded)) errors.push(v.name + ': both real-person signup photos must load; ' + JSON.stringify(imageResults));
+                if (!imageResults.some(img => /couple/i.test(img.alt)) || !imageResults.some(img => /professionnelle/i.test(img.alt))) errors.push(v.name + ': signup photo alt text must identify couple and professional team');
+                const photoSources = await Promise.all(imageResults.map(async img => { const response = await page.request.get(img.src); const body = await response.text(); return {status:response.status(),hasPhoto:body.includes('images.unsplash.com/photo-'),hasVectorDrawing: /<path\\b/.test(body)}; }));
+                if (photoSources.length !== 2 || photoSources.some(photo => photo.status !== 200 || !photo.hasPhoto || photo.hasVectorDrawing)) errors.push(v.name + ': signup visuals must be real photographs, not vector drawings; ' + JSON.stringify(photoSources));
                 await page.screenshot({path:'artifacts/malachite-signup-choice-'+v.name+'.png',fullPage:true});
               }
               await page.close();
