@@ -59,7 +59,8 @@ test('community feed subscribes to social changes and tears down subscriptions a
 test('community feed Realtime tables are added idempotently to the staging publication', () => {
   const migration = readFileSync('supabase/migrations/20261228190000_community_feed_realtime.sql', 'utf8');
   for (const table of ['community_posts', 'community_post_reactions', 'community_post_comments']) {
-    assert.match(migration, new RegExp("tablename = '" + table + "'"));
-    assert.match(migration, new RegExp('ALTER PUBLICATION supabase_realtime ADD TABLE public\\.' + table));
+    assert.match(migration, new RegExp("'" + table + "'"), 'each community table must be included');
   }
+  assert.match(migration, /tablename = v_table/);
+  assert.match(migration, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.%I/);
 });
