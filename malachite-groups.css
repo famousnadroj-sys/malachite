@@ -52,3 +52,21 @@
 .mal-group-thread .mal-group-record[hidden],.mal-group-thread .mal-group-record-stop[hidden]{display:none}
 .mal-group-thread .mal-group-attach{flex:none}
 @media(max-width:480px){.mal-group-thread form{gap:5px;padding:7px}.mal-group-thread form>button{font-size:10px;padding:7px 8px}.mal-group-thread .mal-group-record,.mal-group-thread .mal-group-record-stop{font-size:9px;padding:7px}}
+
+
+.mal-group-call-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mal-group-call-actions button{border:1px solid #ecd2df;border-radius:999px;padding:7px 10px;background:#fff6fa;color:#9c2858;font-size:10px;font-weight:800;white-space:nowrap}
+.mal-group-call-actions button[hidden]{display:none}
+.mal-group-call-actions button:disabled{opacity:.5}
+.mal-group-call-overlay{position:fixed;inset:0;z-index:2147482500;display:flex;align-items:stretch;justify-content:center;background:#100d12;color:#fff}
+.mal-group-call-card{width:100%;max-width:760px;height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 15%,#382432,#100d12 65%)}
+.mal-group-call-card>header{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 18px 12px;color:rgba(255,255,255,.78);font-size:11px;letter-spacing:.08em}
+.mal-group-call-card>header button{width:36px;height:36px;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:22px}
+.mal-group-call-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#08070a}
+.mal-group-call-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.mal-group-call-status{padding:9px 14px;text-align:center;color:rgba(255,255,255,.72);font-size:11px}
+.mal-group-call-card>footer{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px calc(20px + env(safe-area-inset-bottom));background:rgba(15,12,17,.96)}
+.mal-group-call-card>footer button{min-width:82px;min-height:44px;padding:10px 14px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:#39313a;color:#fff;font-size:11px;font-weight:800}
+.mal-group-call-card>footer button.hangup{background:#c92c4d;border-color:#c92c4d}
+.mal-group-call-card>footer button[hidden]{display:none}
+@media(max-width:560px){.mal-group-call-actions{gap:4px}.mal-group-call-actions button{padding:6px 8px;font-size:9px}.mal-group-call-card>footer{gap:8px}.mal-group-call-card>footer button{min-width:76px}}
