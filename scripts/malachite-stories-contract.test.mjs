@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const read = path => readFileSync(path, 'utf8');
 const app = read('app-core.js');
@@ -45,13 +46,35 @@ test('Stories support text, images, short videos, 24-hour expiry, reactions, vie
   assert.ok(schema.includes('image/jpeg'));
 });
 
-test('late Story view writes cannot update a different active account', () => {
+test('late Story view writes cannot update a different active account', async () => {
   const start = js.indexOf('async function markViewed(story,uid){');
   const end = js.indexOf('function openViewer(', start);
   assert.ok(start >= 0 && end > start, 'Story view handler must exist');
   const handler = js.slice(start, end);
   assert.match(handler, /await bounded\(client\(\)\.from\('story_views'\)[\s\S]*?if\(!isCurrent\(uid\)\)return;/);
   assert.ok(handler.indexOf('if(!isCurrent(uid))return;') < handler.indexOf('state.seen[story.id]=true;'), 'a stale session must not mutate the active account state');
+
+  let activeUid = 'member-a';
+  let resolveInsert;
+  const pendingInsert = new Promise(resolve => { resolveInsert = resolve; });
+  let renderCount = 0;
+  const context = {
+    bounded: () => pendingInsert,
+    client: () => ({ from: () => ({ insert: () => ({}) }) }),
+    isCurrent: uid => activeUid === uid,
+    state: { seen: {} },
+    groupFor: () => null,
+    render: () => { renderCount += 1; },
+    console: { warn: () => {} }
+  };
+  vm.runInNewContext(handler + '; globalThis.__markViewed = markViewed;', context);
+  const pendingView = context.__markViewed({ id: 'story-1', author_id: 'owner-b' }, 'member-a');
+  activeUid = 'member-b';
+  resolveInsert({ error: null });
+  await pendingView;
+
+  assert.equal(context.state.seen['story-1'], undefined, 'the old account response must not mark a Story seen in the new account');
+  assert.equal(renderCount, 0, 'the old account response must not re-render the new account UI');
 });
 
 test('Audience IDs stay private and interactions require actual Story visibility', () => {
