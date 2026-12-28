@@ -69,7 +69,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261228-signup-visual-assets-v15") ||
+  if (!html.includes("./app-core.js?v=20261228-signup-visual-assets-v15") || !html.includes("./malachite-business.js?v=20261228-signup-visual-assets-v30") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -232,7 +232,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && !html.includes("./app-core.js?v=20261228-signup-visual-assets-v15")) {
+if (!isPullRequest && (!html.includes("./app-core.js?v=20261228-signup-visual-assets-v15") || !html.includes("./malachite-business.js?v=20261228-signup-visual-assets-v30"))) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
