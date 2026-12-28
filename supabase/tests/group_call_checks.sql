@@ -24,6 +24,12 @@ BEGIN
  IF NOT public.group_call_token_eligible((SELECT id FROM public.chat_group_call_sessions WHERE group_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc9'),'cccccccc-cccc-4ccc-8ccc-ccccccccccc1') THEN
   RAISE EXCEPTION 'creator_group_token_not_eligible_after_start';
  END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.user_notifications WHERE user_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc2' AND kind='group_invitation' AND action_type='group' AND action_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc9' AND announcement_key LIKE 'group-call:%') THEN
+  RAISE EXCEPTION 'invited_member_did_not_receive_group_call_notification';
+ END IF;
+ IF EXISTS(SELECT 1 FROM public.user_notifications WHERE user_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc1' AND announcement_key LIKE 'group-call:%') THEN
+  RAISE EXCEPTION 'group_call_creator_received_self_invitation';
+ END IF;
 END
 $creator_token$;
 SET LOCAL ROLE authenticated;
