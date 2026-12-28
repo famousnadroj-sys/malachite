@@ -6,6 +6,7 @@ const read = (path) => readFileSync(path, "utf8");
 const html = read("index.html");
 const app = read("app-core.js");
 const groups = read("malachite-groups.js");
+const directCalls = read("calls.js");
 const css = read("malachite-groups.css");
 const sw = read("sw.js");
 const migration = read("supabase/migrations/20261228001000_malachite_group_chat_foundation.sql");
