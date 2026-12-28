@@ -2,6 +2,7 @@ DO $roles$
 BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
 END
 $roles$;
 CREATE SCHEMA auth;
@@ -18,6 +19,13 @@ CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
 CREATE TABLE public.profiles(id uuid PRIMARY KEY REFERENCES auth.users(id),profile_private boolean NOT NULL DEFAULT false,prenom text,username text);
+CREATE TABLE public.statuts(user_id uuid PRIMARY KEY REFERENCES auth.users(id),premium_until timestamptz);
+CREATE TABLE public.paiements(user_id uuid,offre text,statut text,entitlement_expires_at timestamptz,reviewed_at timestamptz,created_at timestamptz DEFAULT now());
+CREATE TABLE public.call_sessions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),caller_id uuid,callee_id uuid,room text,mode text,status text,expires_at timestamptz,created_at timestamptz DEFAULT now());
+CREATE OR REPLACE FUNCTION public.call_provider_is_enabled()
+RETURNS boolean LANGUAGE sql STABLE AS $ SELECT true $;
+GRANT EXECUTE ON FUNCTION public.call_provider_is_enabled() TO authenticated,service_role;
+
 CREATE TABLE public.prives(id uuid PRIMARY KEY REFERENCES auth.users(id),prefs jsonb NOT NULL DEFAULT '{}'::jsonb);
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.prives ENABLE ROW LEVEL SECURITY;
