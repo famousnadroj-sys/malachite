@@ -42,7 +42,13 @@ test("RDC location catalog covers 26 provinces and keeps city/territory status n
       candidate.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase() ===
       area.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
     );
-    assert.equal(sameName.length, 1, "area names must resolve unambiguously within their province");
+    if (sameName.length > 1) {
+      assert.equal(data.findAreaByName(area.name, area.provinceId), null,
+        "ambiguous locality names must require an explicit selection instead of guessing");
+    } else {
+      assert.equal(data.findAreaByName(area.name, area.provinceId)?.id, area.id,
+        "unique locality names must resolve to their canonical ID");
+    }
   }
   assert.match(catalog, /Le niveau 2 est présenté volontairement comme « Ville \/ territoire »/);
   assert.match(catalog, /CC-BY-4\.0/);
