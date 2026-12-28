@@ -43,3 +43,22 @@ test('dating-first feed visual layer is loaded by both web and installed-app she
   assert.ok(html.includes(asset), 'web page must load the new stylesheet version');
   assert.equal(sw.split(asset).length - 1, 2, 'both service-worker shells must precache the current stylesheet');
 });
+
+test('community feed subscribes to social changes and tears down subscriptions across account switches', () => {
+  const social = readFileSync('malachite-social.js', 'utf8');
+  assert.match(social, /community_posts/);
+  assert.match(social, /community_post_reactions/);
+  assert.match(social, /community_post_comments/);
+  assert.match(social, /\.on\('postgres_changes'/);
+  assert.match(social, /removeChannel\(feedChannel\)/);
+  assert.match(social, /active\.id===u\.id/);
+  assert.match(social, /refreshPending/);
+});
+
+test('community feed Realtime tables are added idempotently to the staging publication', () => {
+  const migration = readFileSync('supabase/migrations/20261228190000_community_feed_realtime.sql', 'utf8');
+  for (const table of ['community_posts', 'community_post_reactions', 'community_post_comments']) {
+    assert.match(migration, new RegExp("tablename = '" + table + "'"));
+    assert.match(migration, new RegExp('ALTER PUBLICATION supabase_realtime ADD TABLE public\\.' + table));
+  }
+});
