@@ -2032,3 +2032,19 @@ for (const required of [
     throw new Error('Direct profile table writes are not fully guarded for suspended accounts: ' + required);
   }
 }
+
+
+// Story viewer waits for image decoding before starting its timed progression,
+// and the phone layout remains immersive without covering device safe areas.
+const storyViewerSource = fs.readFileSync('malachite-stories.js', 'utf8');
+const storyViewerCss = fs.readFileSync('malachite-stories.css', 'utf8');
+if (!storyViewerSource.includes("image.addEventListener('load',beginImageProgress,{once:true})") ||
+    !storyViewerSource.includes("image.addEventListener('error',failImage,{once:true})") ||
+    !storyViewerSource.includes("video.addEventListener('ended',function(){navigate(1)})")) {
+  throw new Error('Story viewer must wait for image readiness, handle failed media, and advance after videos.');
+}
+if (!storyViewerCss.includes('@media (max-width: 560px)') ||
+    !storyViewerCss.includes('height: 100dvh') ||
+    !storyViewerCss.includes('env(safe-area-inset-bottom)')) {
+  throw new Error('Story viewer must use the full mobile viewport while respecting device safe areas.');
+}
