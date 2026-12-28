@@ -1522,7 +1522,7 @@ if (!installShellSource.includes('"./app-core.js?v=20261228-social-bridge-v32"')
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
-if (!installShellSource.includes('"./malachite-business.js?v=20261228-single-identity-business-v34"') ||
+if (!installShellSource.includes('"./malachite-business.js?v=20261228-business-free-preparation-v35"') ||
     !installShellSource.includes('"./malachite-business.css?v=20261228-signup-choice-polish-v13"')) {
   throw new Error('Fresh PWA installations must precache the Malachite Business workspace assets.');
 }
