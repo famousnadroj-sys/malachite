@@ -1645,7 +1645,7 @@ function initSW(){
    noticeShown=true;var notice=document.createElement('aside');notice.id='malSwUpdateNotice';notice.className='toast mal-update-toast';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
    notice.innerHTML='<div class="mal-update-copy"><b>Nouvelle actualisation du site Malachite</b><span>Une version améliorée est prête. Appuie sur « Actualiser maintenant » pour l’installer.</span></div><button type="button" class="b1">Actualiser maintenant</button>';
    notice.querySelector('button').addEventListener('click',function(){if(!applyWaitingUpdate(reg)&&isBusy())alert('Termine ton appel avant d’actualiser Malachite ou ferme ton champ de saisie.');});
-   document.body.appendChild(notice);
+   document.body.insertBefore(notice,document.body.firstChild);
   }
   // Never activate or reload automatically: each member chooses when to refresh.
  }
