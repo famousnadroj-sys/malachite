@@ -1038,7 +1038,7 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-
     function loadCore(){
       var core=document.createElement("script");core.src="./app-core.js?v=20261228-social-bridge-v30";
       core.onload=function(){
-        var social=document.createElement("script");social.src="./malachite-social.js?v=20261228-social-feed-v4";social.async=false;
+        var social=document.createElement("script");social.src="./malachite-social.js?v=20261228-social-feed-v5";social.async=false;
         social.onerror=function(){console.warn("Le fil social Malachite reste momentanément indisponible.");loadCallRuntime();};
         social.onload=function(){loadCallRuntime();};
         function loadCallRuntime(){var runtime=document.createElement("script");runtime.src="./call-runtime.js?v=20261210-call-runtime-v8";runtime.async=false;
