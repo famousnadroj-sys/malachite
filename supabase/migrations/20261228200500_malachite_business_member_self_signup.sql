@@ -9,7 +9,7 @@ create or replace function private.mal_business_create_member_account(
 ) returns uuid
 language plpgsql
 security definer
-set search_path = pg_catalog, public, auth, private
+set search_path = ''
 as $function$
 declare
   v_uid uuid := auth.uid();
@@ -71,7 +71,7 @@ create or replace function public.mal_business_create_member_account(
 ) returns uuid
 language sql
 security invoker
-set search_path = pg_catalog, public, auth, private
+set search_path = ''
 as $function$
   select private.mal_business_create_member_account(
     p_business_type, p_display_name, p_category
