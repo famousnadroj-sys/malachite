@@ -925,7 +925,7 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) main#v .mal-discover-preview-
 <body>
 <script>
 (function(){
- if(location.hostname!=='malachite-call-preview.vercel.app')return;
+ if(!(location.hostname==='malachite-call-preview.vercel.app'||(location.hostname.startsWith('malachite-call-preview-')&&location.hostname.endsWith('.vercel.app'))))return;
  var banner=document.createElement('div');
  banner.id='mal-staging-banner';
  banner.setAttribute('role','status');
