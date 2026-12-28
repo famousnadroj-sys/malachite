@@ -14,8 +14,9 @@ begin
  select pg_get_functiondef('public.save_my_profile(jsonb,jsonb)'::regprocedure)
  into v_definition;
 
- if position('ville=excluded.ville' in v_definition)>0
-    and position('p_profile->>''ville''' in v_definition)>0 then
+ if position('p_profile->>''ville''' in v_definition)>0
+    and (position('ville=excluded.ville' in v_definition)>0
+      or position('ville=case when p_profile ? ''ville''' in v_definition)>0) then
   return;
  end if;
 
