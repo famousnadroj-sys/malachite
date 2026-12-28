@@ -62,8 +62,8 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 test('signup uses real-person photography and matching versioned app and PWA assets', () => {
   const appCoreKey = './app-core.js?v=20261228-real-photo-signup-v18';
   const businessKey = './malachite-business.js?v=20261228-real-photo-signup-v32';
-  const couplePhoto = 'https://images.unsplash.com/photo-1606216794074-735e91aa2c92';
-  const professionalPhoto = 'https://images.unsplash.com/photo-1739298061707-cefee19941b7';
+  const couplePhoto = 'https://images.pexels.com/photos/32103487/';
+  const professionalPhoto = 'https://images.pexels.com/photos/35752214/';
   const businessModule = read('malachite-business.js');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
