@@ -60,38 +60,51 @@ alter table public.chat_group_members enable row level security;
 alter table public.chat_group_messages enable row level security;
 alter table public.chat_group_message_receipts enable row level security;
 
+create or replace function private.is_active_chat_group_member(p_group_id uuid,p_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+ select exists(select 1 from public.chat_group_members m
+  where m.group_id=p_group_id and m.user_id=p_user_id and m.status='active')
+  and not private.is_suspended(p_user_id);
+$function$;
+
+create or replace function private.can_read_chat_group(p_group_id uuid,p_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+ select exists(select 1 from public.chat_group_members m
+  where m.group_id=p_group_id and m.user_id=p_user_id and m.status in ('active','pending'))
+  and not private.is_suspended(p_user_id);
+$function$;
+
+create or replace function private.can_read_chat_group_message(p_message_id bigint,p_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+ select exists(select 1 from public.chat_group_messages gm
+  where gm.id=p_message_id and private.is_active_chat_group_member(gm.group_id,p_user_id));
+$function$;
+
 drop policy if exists chat_groups_member_read on public.chat_groups;
 create policy chat_groups_member_read on public.chat_groups
  for select to authenticated using (
-  exists(select 1 from public.chat_group_members m
-   where m.group_id=chat_groups.id and m.user_id=(select auth.uid())
-    and m.status in ('active','pending'))
+  private.can_read_chat_group(id,(select auth.uid()))
  );
 
 drop policy if exists chat_group_members_member_read on public.chat_group_members;
 create policy chat_group_members_member_read on public.chat_group_members
  for select to authenticated using (
-  user_id=(select auth.uid()) or exists(
-   select 1 from public.chat_group_members me
-   where me.group_id=chat_group_members.group_id
-    and me.user_id=(select auth.uid()) and me.status='active')
+  user_id=(select auth.uid()) or private.is_active_chat_group_member(group_id,(select auth.uid()))
  );
 
 drop policy if exists chat_group_messages_member_read on public.chat_group_messages;
 create policy chat_group_messages_member_read on public.chat_group_messages
  for select to authenticated using (
-  exists(select 1 from public.chat_group_members m
-   where m.group_id=chat_group_messages.group_id
-    and m.user_id=(select auth.uid()) and m.status='active')
+  private.is_active_chat_group_member(group_id,(select auth.uid()))
  );
 
 drop policy if exists chat_group_receipts_member_read on public.chat_group_message_receipts;
 create policy chat_group_receipts_member_read on public.chat_group_message_receipts
  for select to authenticated using (
-  exists(select 1 from public.chat_group_messages gm
-   join public.chat_group_members m on m.group_id=gm.group_id
-   where gm.id=chat_group_message_receipts.message_id
-    and m.user_id=(select auth.uid()) and m.status='active')
+  private.can_read_chat_group_message(message_id,(select auth.uid()))
  );
 
 revoke all on table public.chat_groups,public.chat_group_members,
@@ -166,7 +179,7 @@ begin
  ) values (
   new.user_id,'group_invitation','message','Invitation à un groupe',
   'Tu as été invité à rejoindre « '||left(v_group.name,60)||' ». ',
-  new.invited_by,'group-invitation:'||new.group_id::text||':'||new.user_id::text,
+  new.invited_by,'group-invitation:'||new.group_id::text||':'||new.user_id::text||':'||extract(epoch from new.invited_at)::bigint::text,
   'group',new.group_id::text
  )
  on conflict(user_id,announcement_key) where announcement_key is not null do nothing;
@@ -424,7 +437,7 @@ begin
   where group_id=p_group_id and user_id=v_uid and status='active';
  select role into v_target_role from public.chat_group_members
   where group_id=p_group_id and user_id=p_user_id and status='active';
- if v_actor_role not in ('owner','admin') or v_target_role is null or p_user_id=v_uid or v_target_role='owner'
+ if coalesce(v_actor_role not in ('owner','admin'),true) or v_target_role is null or p_user_id=v_uid or v_target_role='owner'
     or (v_actor_role='admin' and v_target_role='admin') then
   raise exception 'group_member_removal_not_allowed';
  end if;
@@ -433,6 +446,13 @@ begin
  return true;
 end;
 $function$;
+
+revoke all on function private.is_active_chat_group_member(uuid,uuid) from public,anon;
+revoke all on function private.can_read_chat_group(uuid,uuid) from public,anon;
+revoke all on function private.can_read_chat_group_message(bigint,uuid) from public,anon;
+grant execute on function private.is_active_chat_group_member(uuid,uuid) to authenticated;
+grant execute on function private.can_read_chat_group(uuid,uuid) to authenticated;
+grant execute on function private.can_read_chat_group_message(bigint,uuid) to authenticated;
 
 revoke all on function private.notify_chat_group_invitation() from public,anon,authenticated;
 revoke all on function private.notify_chat_group_message() from public,anon,authenticated;
