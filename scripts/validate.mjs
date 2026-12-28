@@ -72,7 +72,7 @@ if (!coreSource.includes('malMessagePushPromptHandledForCurrentUser') ||
   throw new Error('A member notification prompt choice must be remembered per account and device, with settings available for later changes.');
 }
 if (!coreSource.includes('function malHasBusinessSignupIntent()') ||
-    !coreSource.includes('if(malHasBusinessSignupIntent())tab=\'business\'') ||
+    !coreSource.includes('if(typeof malHasBusinessSignupIntent===\'function\'&&malHasBusinessSignupIntent())tab=\'business\'') ||
     !coreSource.includes('localStorage.removeItem(MAL_BUSINESS_SIGNUP_INTENT_KEY)') ||
     !businessSignupSource.includes('malachite:business-signup-intent:v1') ||
     !businessSignupSource.includes('window.mode="up";window.malSignupChoiceResolved=true') ||
