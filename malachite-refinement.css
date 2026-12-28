@@ -3184,7 +3184,6 @@ body:not(.mal-chat-mode):not(.mal-chat-inbox-mode) nav#nav:empty{
     flex:0 0 24px!important;
     padding:6px!important;
   }
-  .mal-share-row{display:none!important}
   #mal-share-launcher{
     right:80px!important;
     bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;
