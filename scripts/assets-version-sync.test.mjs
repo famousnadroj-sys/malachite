@@ -60,16 +60,16 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 });
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261228-signup-visual-assets-v15';
-  const businessKey = './malachite-business.js?v=20261228-signup-visual-assets-v30';
+  const appCoreKey = './app-core.js?v=20261228-signup-visual-assets-v16';
+  const businessKey = './malachite-business.js?v=20261228-signup-visual-assets-v31';
   const coupleUrl = 'https://images.pexels.com/photos/35413691/pexels-photo-35413691.jpeg?cs=srgb&dl=pexels-conrad-roy-2153832154-35413691.jpg&fm=jpg';
   const professionalUrl = 'https://images.pexels.com/photos/30689320/pexels-photo-30689320.jpeg?cs=srgb&dl=pexels-ninthgrid-2149521550-30689320.jpg&fm=jpg';
   const businessModule = read('malachite-business.js');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
-  assert.ok(validation.includes('malachite-business.js?v=20261228-signup-visual-assets-v30'), 'validation missing current business signup URL');
+  assert.ok(validation.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'validation missing current business signup URL');
   assert.ok(liveSmoke.includes(businessKey), 'live smoke missing current business signup URL');
-  assert.ok(artifactSmoke.includes('malachite-business.js?v=20261228-signup-visual-assets-v30'), 'artifact smoke missing current business signup URL');
+  assert.ok(artifactSmoke.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'artifact smoke missing current business signup URL');
   for (const source of [appCore, businessModule]) {
     assert.ok(source.includes(coupleUrl), 'signup must use the verified dating illustration');
     assert.ok(source.includes(professionalUrl), 'signup must use the verified professional illustration');
@@ -77,9 +77,9 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   }
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261228-signup-visual-assets-v15'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261228-signup-visual-assets-v16'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-signup-visual-assets-v15'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-signup-visual-assets-v16'), 'artifact smoke missing current app-core URL');
   for (const file of [
     './malachite-user-experience.js?v=20261228-story-push-deep-link-v6',
     './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
@@ -255,7 +255,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v467'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v468'), 'the PWA cache must be invalidated for the new location asset');
   const groupJs = './malachite-groups.js?v=20261228-groups-v7';
   const groupCss = './malachite-groups.css?v=20261228-groups-v4';
   const callsJs = './calls.js?v=20261228-group-call-sdk-bridge-v1';
