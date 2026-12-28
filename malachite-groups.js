@@ -1,6 +1,6 @@
 (function(){
  'use strict';
- var accountRevision=0,groupRecordedAudio=null,groupRecorder=null,groupRecordStream=null,groupCallApi=null,groupCallOverlay=null,groupCallSessionId=null,groupCallClosing=false;
+ var accountRevision=0,groupRecordedAudio=null,groupRecorder=null,groupRecordStream=null,groupCallApi=null,groupCallOverlay=null,groupCallSessionId=null,groupCallClosing=false,groupCallStarting=false;
  var state={uid:null,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false,callSession:null};
  function client(){return window.sb}
  function user(){return window.me||null}
@@ -9,7 +9,7 @@
  function status(node,msg){if(node)node.textContent=msg||''}
  function stopGroupRecordingTracks(){if(groupRecorder&&groupRecorder.state!=='inactive'){try{groupRecorder.stop()}catch(_){}}if(groupRecordStream){groupRecordStream.getTracks().forEach(function(t){t.stop()});groupRecordStream=null}groupRecorder=null}\n function cleanThreadChannel(){stopGroupRecordingTracks();groupRecordedAudio=null;if(groupCallApi||groupCallOverlay)closeGroupCall(true);if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
  function cleanChannel(){cleanThreadChannel();if(state.listChannel&&client())client().removeChannel(state.listChannel);state.listChannel=null}
- window.malIsGroupCallActive=function(){return !!groupCallApi||!!groupCallSessionId};
+ window.malIsGroupCallActive=function(){return groupCallStarting||!!groupCallApi||!!groupCallSessionId};
  window.malGroupsCleanup=function(){accountRevision++;cleanChannel();state={uid:null,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false};var el=root();if(el){el.innerHTML='';delete el.dataset.ready}};
  function markup(){return '<section class="mal-groups"><header><div><small>ESPACE COLLECTIF</small><h2>Groupes</h2><p>Retrouve tes groupes et les invitations reçues.</p></div><button type="button" data-group-create>＋ Créer</button></header><div class="mal-group-invites" data-group-invites></div><div class="mal-group-list" data-group-list><p class="mal-group-muted">Chargement des groupes…</p></div><div class="mal-group-thread" data-group-thread hidden></div><div class="mal-group-dialog" data-group-dialog hidden><form data-group-create-form><header><b>Créer un groupe</b><button type="button" data-group-close aria-label="Fermer">×</button></header><label>Nom du groupe<input name="name" maxlength="60" minlength="2" required placeholder="Ex. Les amis du quartier"></label><label>Inviter des membres<input name="members" required placeholder="noms d’utilisateur séparés par des virgules"></label><small>Les invitations restent en attente jusqu’à leur acceptation.</small><footer><button type="button" data-group-close>Annuler</button><button type="submit">Créer le groupe</button></footer></form></div><div class="mal-group-status" role="status" aria-live="polite"></div></section>'}
  async function mount(force){
@@ -93,6 +93,7 @@
   if(!uid||!groupId||!['audio','video'].includes(mode))return;
   var audio=el&&el.querySelector('[data-group-call-audio]'),video=el&&el.querySelector('[data-group-call-video]');
   if(audio)audio.disabled=true;if(video)video.disabled=true;
+  if(groupCallStarting||groupCallApi)return;groupCallStarting=true;
   try{
    if(window.malIsDirectCallActive&&window.malIsDirectCallActive())throw new Error('Termine d’abord ton appel individuel.');
    var result=await client().rpc('start_chat_group_call',{p_group_id:groupId,p_mode:mode});
@@ -100,27 +101,27 @@
    if(result.error)throw result.error;
    var sessionId=typeof result.data==='string'?result.data:(result.data&&result.data.id);
    if(!sessionId)throw new Error('La session de groupe n’a pas été créée.');
-   await joinGroupCall(sessionId);
+   groupCallStarting=false;await joinGroupCall(sessionId);
   }catch(error){
    if(user()&&user().id===uid){var message=String(error&&error.message||'');status(el&&el.querySelector('.mal-group-status'),message.includes('group_call_already_active')?'Un appel est déjà en cours dans ce groupe.':message.includes('secure_call_provider')?'Le service d’appel sécurisé est momentanément indisponible.':message.includes('direct')?'Termine d’abord ton appel individuel.':'Impossible de démarrer l’appel de groupe. Réessaie.');}
   }finally{
-   if(audio)audio.disabled=false;if(video)video.disabled=false;
+   groupCallStarting=false;if(audio)audio.disabled=false;if(video)video.disabled=false;
    if(state.active===groupId)refreshGroupCall(groupId);
   }
  }
  async function joinGroupCall(sessionId){
   var uid=user()&&user().id,groupId=state.active,el=root();
-  if(!uid||!groupId||groupCallApi)return;
-  var api=null,overlay=null;
+  if(!uid||!groupId||groupCallApi||groupCallStarting)return;
+  groupCallStarting=true;var api=null,overlay=null;
   try{
    if(window.malIsDirectCallActive&&window.malIsDirectCallActive())throw new Error('Termine d’abord ton appel individuel.');
    if(typeof window.malLoadJaasSdkForGroup!=='function')throw new Error('Le service d’appel n’est pas prêt.');
    var appId=await window.malLoadJaasSdkForGroup();
-   if(!user()||user().id!==uid||state.active!==groupId)return;
+   if(!user()||user().id!==uid||state.active!==groupId){groupCallStarting=false;return}
    var joined=await client().rpc('join_chat_group_call',{p_session_id:sessionId});
    if(joined.error)throw joined.error;
    var token=await client().functions.invoke('malachite-jaas-group-token',{body:{group_call_session_id:sessionId}});
-   if(!user()||user().id!==uid||state.active!==groupId)return;
+   if(!user()||user().id!==uid||state.active!==groupId){groupCallStarting=false;return}
    if(token.error||!token.data||typeof token.data.jwt!=='string'||token.data.domain!=='8x8.vc'||typeof token.data.roomName!=='string'||!token.data.roomName.startsWith(appId+'/'))throw token.error||new Error('Jeton d’appel de groupe invalide.');
    var session=state.callSession;
    if(!session||session.id!==sessionId){
@@ -133,7 +134,7 @@
    document.body.appendChild(overlay);groupCallOverlay=overlay;groupCallSessionId=sessionId;groupCallClosing=false;
    var mount=overlay.querySelector('[data-group-call-stage]');
    api=new window.JitsiMeetExternalAPI(token.data.domain,{roomName:token.data.roomName,jwt:token.data.jwt,parentNode:mount,width:'100%',height:'100%',userInfo:{displayName:(user()&&user().prenom)||'Membre Malachite'},configOverwrite:{prejoinConfig:{enabled:false,showAudioTest:false},enableWelcomePage:false,disableDeepLinking:true,disableInviteFunctions:true,startAudioOnly:session.mode==='audio',startWithAudioMuted:false,startWithVideoMuted:session.mode==='audio',p2p:{enabled:false},toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:[],SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,SHOW_POWERED_BY:false,DEFAULT_BACKGROUND:'#100d12'}});
-   groupCallApi=api;
+   groupCallApi=api;groupCallStarting=false;
    var frame=typeof api.getIFrame==='function'?api.getIFrame():null;
    if(frame){frame.setAttribute('allow','camera *; microphone *; autoplay *; speaker-selection *; fullscreen *');frame.setAttribute('allowfullscreen','true');frame.setAttribute('playsinline','true')}
    function current(){return groupCallApi===api&&groupCallSessionId===sessionId&&user()&&user().id===uid&&!groupCallClosing}
@@ -149,7 +150,7 @@
   }catch(error){
    if(api){try{api.dispose()}catch(_){}}
    if(overlay&&overlay.parentNode)overlay.parentNode.removeChild(overlay);
-   if(groupCallApi===api)groupCallApi=null;if(groupCallOverlay===overlay)groupCallOverlay=null;groupCallSessionId=null;
+   groupCallStarting=false;if(groupCallApi===api)groupCallApi=null;if(groupCallOverlay===overlay)groupCallOverlay=null;groupCallSessionId=null;
    if(user()&&user().id===uid)status(el&&el.querySelector('.mal-group-status'),String(error&&error.message||'').includes('direct')?'Termine d’abord ton appel individuel.':'Impossible de rejoindre cet appel. Vérifie ta connexion et réessaie.');
    try{await client().rpc('leave_chat_group_call',{p_session_id:sessionId})}catch(_){}
   }
