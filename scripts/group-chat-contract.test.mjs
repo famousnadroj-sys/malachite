@@ -45,6 +45,7 @@ test("group invitation and messaging workflows use the server-owned RPCs", () =>
   assert.match(groups, /function cleanThreadChannel\(\)/);
   const openGroup = groups.slice(groups.indexOf("async function openGroup"), groups.indexOf("async function loadMessages"));
   assert.match(openGroup, /cleanThreadChannel\(\)/);
+  assert.match(openGroup, /await loadMessages\(id\);[\s\S]*?state\.active!==id\|\|!user\(\)\|\|user\(\)\.id!==state\.uid/);
   assert.doesNotMatch(openGroup, /cleanChannel\(\)/);
   assert.match(openGroup, /data-group-back[\s\S]*?mount\(true\)/);
   assert.match(groups, /data-group-create-form/);
