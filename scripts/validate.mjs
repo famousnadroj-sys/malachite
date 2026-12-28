@@ -160,7 +160,7 @@ if (!coreSource.includes("payment:offres") || !coreSource.includes('class="mal-i
 }
 if (!coreSource.includes("function hearts(){/* Celebration stays in the dialog; no floating DOM particles. */}") ||
     !coreSource.includes("className='wel'") ||
-    !coreSource.includes('MALACHITE · RDC') || !coreSource.includes('Notre communauté se développe dans toute la RDC.') ||
+    !coreSource.includes('MALACHITE · RDC') || !coreSource.includes('Notre communauté se développe dans toute la RDC.') || !html.includes('MALACHITE · RDC') || html.includes('MALACHITE · LUBUMBASHI') ||
     !coreSource.includes("document.querySelector('#v .mal-discover-photo-strip')") || !coreSource.includes("document.querySelectorAll('#v .mal-discover-preview-grid')") || !coreSource.includes('malDiscoverAutoStrip.scrollLeft+=delta*0.012') || !coreSource.includes('grid.scrollLeft-=delta*0.045') || !coreSource.includes('rows.slice(0,6).map(discoverCard)')) {
   throw new Error('The original illustrated discovery experience and welcome effects must remain available.');
 }
@@ -1358,7 +1358,7 @@ if (!refinementStylesheet.includes('.mal-discover-photo-strip') ||
   throw new Error('The original Discover illustration gallery must scroll horizontally without changing profile-card layout.');
 }
 
-const refinementUrl = './malachite-refinement.css?v=20261228-drc-location-fields-v33';
+const refinementUrl = './malachite-refinement.css?v=20261228-drc-location-fields-v34';
 const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
 if (!html.includes(refinementUrl) ||
     !updateServiceWorker.includes(refinementUrl) ||
@@ -1822,7 +1822,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-drc-national-location-v13';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-drc-national-location-v13/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v452')) {
+    !serviceWorker.includes('malachite-static-v453')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
