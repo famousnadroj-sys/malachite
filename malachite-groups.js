@@ -1,13 +1,13 @@
 (function(){
  'use strict';
- var accountRevision=0;
+ var accountRevision=0,groupRecordedAudio=null,groupRecorder=null,groupRecordStream=null;
  var state={uid:null,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false};
  function client(){return window.sb}
  function user(){return window.me||null}
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function root(){return document.getElementById('malGroupsMount')}
  function status(node,msg){if(node)node.textContent=msg||''}
- function cleanThreadChannel(){if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
+ function stopGroupRecordingTracks(){if(groupRecorder&&groupRecorder.state!=='inactive'){try{groupRecorder.stop()}catch(_){}}if(groupRecordStream){groupRecordStream.getTracks().forEach(function(t){t.stop()});groupRecordStream=null}groupRecorder=null}\n function cleanThreadChannel(){stopGroupRecordingTracks();groupRecordedAudio=null;if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
  function cleanChannel(){cleanThreadChannel();if(state.listChannel&&client())client().removeChannel(state.listChannel);state.listChannel=null}
  window.malGroupsCleanup=function(){accountRevision++;cleanChannel();state={uid:null,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false};var el=root();if(el){el.innerHTML='';delete el.dataset.ready}};
  function markup(){return '<section class="mal-groups"><header><div><small>ESPACE COLLECTIF</small><h2>Groupes</h2><p>Retrouve tes groupes et les invitations reçues.</p></div><button type="button" data-group-create>＋ Créer</button></header><div class="mal-group-invites" data-group-invites></div><div class="mal-group-list" data-group-list><p class="mal-group-muted">Chargement des groupes…</p></div><div class="mal-group-thread" data-group-thread hidden></div><div class="mal-group-dialog" data-group-dialog hidden><form data-group-create-form><header><b>Créer un groupe</b><button type="button" data-group-close aria-label="Fermer">×</button></header><label>Nom du groupe<input name="name" maxlength="60" minlength="2" required placeholder="Ex. Les amis du quartier"></label><label>Inviter des membres<input name="members" required placeholder="noms d’utilisateur séparés par des virgules"></label><small>Les invitations restent en attente jusqu’à leur acceptation.</small><footer><button type="button" data-group-close>Annuler</button><button type="submit">Créer le groupe</button></footer></form></div><div class="mal-group-status" role="status" aria-live="polite"></div></section>'}
@@ -64,14 +64,30 @@
   var el=root();if(!el)return;cleanThreadChannel();state.active=id;
   var g=state.groups.find(x=>x.id===id);if(!g)return;
   var thread=el.querySelector('[data-group-thread]');thread.hidden=false;
-  thread.innerHTML='<header><button type="button" data-group-back>←</button><div><b>'+esc(g.name)+'</b><small>Conversation de groupe</small></div><button type="button" data-group-leave>Quitter</button></header><div class="mal-group-messages" data-group-messages><p>Chargement des messages…</p></div><form data-group-send><textarea name="body" maxlength="4000" rows="2" placeholder="Écrire un message…" aria-label="Message du groupe"></textarea><label class="mal-group-attach">＋<input type="file" name="media" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"></label><button type="submit">Envoyer</button></form>';
+  thread.innerHTML='<header><button type="button" data-group-back>←</button><div><b>'+esc(g.name)+'</b><small>Conversation de groupe</small></div><button type="button" data-group-leave>Quitter</button></header><div class="mal-group-messages" data-group-messages><p>Chargement des messages…</p></div><form data-group-send><textarea name="body" maxlength="4000" rows="2" placeholder="Écrire un message…" aria-label="Message du groupe"></textarea><label class="mal-group-attach" title="Ajouter une photo, vidéo ou un audio">＋<input type="file" name="media" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"></label><button type="button" class="mal-group-record" data-group-record>🎙️ Audio</button><button type="button" class="mal-group-record-stop" data-group-record-stop hidden>Terminer</button><button type="submit">Envoyer</button></form>';
   thread.querySelector('[data-group-back]').addEventListener('click',()=>{cleanThreadChannel();state.active=null;thread.hidden=true;mount(true)});
   thread.querySelector('[data-group-leave]').addEventListener('click',async()=>{if(!confirm('Quitter ce groupe ?'))return;var r=await client().rpc('leave_chat_group',{p_group_id:id});if(r.error){status(el.querySelector('.mal-group-status'),'Impossible de quitter ce groupe.');return}thread.hidden=true;state.active=null;await mount(true)});
   thread.querySelector('[data-group-send]').addEventListener('submit',sendMessage);
+  thread.querySelector('[data-group-record]').addEventListener('click',startGroupRecording);
+  thread.querySelector('[data-group-record-stop]').addEventListener('click',stopGroupRecording);
   await loadMessages(id);
   if(state.active!==id||!user()||user().id!==state.uid)return;
   state.channel=client().channel('mal-group-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_group_messages',filter:'group_id=eq.'+id},()=>loadMessages(id)).subscribe();
  }
+ async function startGroupRecording(){
+  var el=root(),thread=el&&el.querySelector('[data-group-thread]'),start=thread&&thread.querySelector('[data-group-record]'),stop=thread&&thread.querySelector('[data-group-record-stop]');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){status(el&&el.querySelector('.mal-group-status'),'L’enregistrement audio n’est pas pris en charge par ce navigateur.');return}
+  if(!window.isSecureContext){status(el&&el.querySelector('.mal-group-status'),'Autorise le microphone depuis une connexion HTTPS sécurisée.');return}
+  try{
+   groupRecordedAudio=null;groupRecordStream=await navigator.mediaDevices.getUserMedia({audio:true});
+   var mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(function(t){return MediaRecorder.isTypeSupported(t)});
+   groupRecorder=new MediaRecorder(groupRecordStream,mime?{mimeType:mime}:undefined);
+   var chunks=[];groupRecorder.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+   groupRecorder.onstop=function(){var type=groupRecorder&&groupRecorder.mimeType||'audio/webm';groupRecordedAudio=chunks.length?new Blob(chunks,{type:type}):null;if(groupRecordStream){groupRecordStream.getTracks().forEach(function(t){t.stop()});groupRecordStream=null}if(start)start.hidden=false;if(stop)stop.hidden=true;status(el&&el.querySelector('.mal-group-status'),groupRecordedAudio?'Message vocal prêt à être envoyé.':'Aucun audio enregistré.')};
+   groupRecorder.start(250);if(start)start.hidden=true;if(stop)stop.hidden=false;status(el&&el.querySelector('.mal-group-status'),'Enregistrement en cours… Appuie sur Terminer quand tu as fini.');
+  }catch(e){stopGroupRecordingTracks();status(el&&el.querySelector('.mal-group-status'),'Microphone indisponible : vérifie son autorisation puis réessaie.')}
+ }
+ function stopGroupRecording(){if(groupRecorder&&groupRecorder.state!=='inactive')groupRecorder.stop()}
  async function loadMessages(id,forceBottom){
   var el=root(),box=el&&el.querySelector('[data-group-messages]'),u=user();if(!box||state.active!==id||!u)return;
   var requestUid=u.id;
@@ -101,18 +117,18 @@
  }
  async function sendMessage(ev){
   ev.preventDefault();var form=ev.currentTarget,id=state.active,u=user();if(!id||!u)return;
-  var body=form.elements.body.value.trim(),file=form.elements.media.files[0],path=null,type=null,send=form.querySelector('button[type=submit]');
+  var body=form.elements.body.value.trim(),file=form.elements.media.files[0]||groupRecordedAudio,path=null,type=null,send=form.querySelector('button[type=submit]');
   if(!body&&!file)return;send.disabled=true;
   try{
    if(file){
     if(file.size>20*1024*1024)throw new Error('size');
     type=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'document';
-    var ext=(file.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'').slice(0,8)||'bin';
+    var ext=((file.name&&file.name.split('.').pop())||(type==='audio'?'webm':'bin')).replace(/[^a-z0-9]/gi,'').slice(0,8)||'bin';
     path=id+'/'+u.id+'/'+(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2)))+'.'+ext;
     var up=await client().storage.from('group-chat-media').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
    }
    var r=await client().rpc('send_chat_group_message',{p_group_id:id,p_body:body,p_media_path:path,p_media_type:type});if(r.error)throw r.error;
-   form.reset();await loadMessages(id,true);
+   form.reset();groupRecordedAudio=null;await loadMessages(id,true);
   }catch(e){if(path){try{await client().storage.from('group-chat-media').remove([path])}catch(_){}}var el=root();if(el)status(el.querySelector('.mal-group-status'),e.message==='size'?'Fichier trop volumineux (20 Mo maximum).':'Envoi impossible. Vérifie ta connexion et réessaie.')}
   finally{send.disabled=false}
  }
