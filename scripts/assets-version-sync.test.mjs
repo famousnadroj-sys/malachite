@@ -316,7 +316,7 @@ test('member social feed is versioned, secured and mounted on discovery', () => 
   const socialCssKey = './malachite-social.css?v=20261228-social-feed-v3';
   const social = read('malachite-social.js');
   const migration = read('supabase/migrations/20261228180000_community_social_feed_v1.sql');
-  assert.ok(html.includes('malSocialFeedMount') && html.includes(socialKey), 'discovery must mount the member social feed after the core loads');
+  assert.ok(appCore.includes('malSocialFeedMount') && html.includes(socialKey), 'discovery must mount the member social feed after the core loads');
   assert.ok(worker.includes(socialKey) && worker.includes(socialCssKey), 'service worker must cache the social module and its styles');
   assert.ok(social.includes("from('community_posts')") && social.includes("from('community_post_reactions')") && social.includes("from('community_post_comments')"), 'social feed must load posts, reactions and comments from the dedicated schema');
   assert.ok(social.includes("storage.from('community-media').upload") && social.includes("preload=\"metadata\""), 'social media uploads must use private storage and lazy video metadata loading');
