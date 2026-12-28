@@ -35,6 +35,11 @@ test("group invitation and messaging workflows use the server-owned RPCs", () =>
   assert.match(groups, /postgres_changes/);
   assert.match(realtimeMembers, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.chat_group_members/);
   assert.match(groups, /malGroupsOpenGroupById/);
+  assert.match(groups, /function cleanThreadChannel\(\)/);
+  const openGroup = groups.slice(groups.indexOf("async function openGroup"), groups.indexOf("async function loadMessages"));
+  assert.match(openGroup, /cleanThreadChannel\(\)/);
+  assert.doesNotMatch(openGroup, /cleanChannel\(\)/);
+  assert.match(openGroup, /data-group-back[\s\S]*?mount\(true\)/);
   assert.match(groups, /data-group-create-form/);
   assert.doesNotMatch(groups, /prompt\(/);
   assert.match(read('malachite-user-experience.js'), /action_type === .group./);
