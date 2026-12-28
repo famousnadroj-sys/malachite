@@ -8,7 +8,7 @@
  function root(){return document.getElementById('malGroupsMount')}
  function status(node,msg){if(node)node.textContent=msg||''}
  function stopGroupRecordingTracks(){if(groupRecorder&&groupRecorder.state!=='inactive'){try{groupRecorder.stop()}catch(_){}}if(groupRecordStream){groupRecordStream.getTracks().forEach(function(t){t.stop()});groupRecordStream=null}groupRecorder=null}
- function cleanThreadChannel(){stopGroupRecordingTracks();groupRecordedAudio=null;if(groupCallApi||groupCallOverlay)closeGroupCall(true);if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
+ function cleanThreadChannel(){stopGroupRecordingTracks();groupRecordedAudio=null;if(groupCallApi||groupCallOverlay||groupCallSessionId)closeGroupCall(true);else if(groupCallStarting)groupCallStarting=false;if(state.channel&&client())client().removeChannel(state.channel);state.channel=null}
  function cleanChannel(){cleanThreadChannel();if(state.listChannel&&client())client().removeChannel(state.listChannel);state.listChannel=null}
  window.malIsGroupCallActive=function(){return groupCallStarting||!!groupCallApi||!!groupCallSessionId};
  window.malGroupsCleanup=function(){accountRevision++;cleanChannel();state={uid:null,groups:[],pending:[],active:null,channel:null,listChannel:null,loading:false,loaded:false};var el=root();if(el){el.innerHTML='';delete el.dataset.ready}};
@@ -101,10 +101,11 @@
   try{
    if(window.malIsDirectCallActive&&window.malIsDirectCallActive())throw new Error('Termine d’abord ton appel individuel.');
    var result=await client().rpc('start_chat_group_call',{p_group_id:groupId,p_mode:mode});
-   if(!user()||user().id!==uid||state.active!==groupId)return;
    if(result.error)throw result.error;
    var sessionId=typeof result.data==='string'?result.data:(result.data&&result.data.id);
    if(!sessionId)throw new Error('La session de groupe n’a pas été créée.');
+   groupCallSessionId=sessionId;
+   if(!user()||user().id!==uid||state.active!==groupId){groupCallStarting=false;try{await client().rpc('leave_chat_group_call',{p_session_id:sessionId})}catch(_){}return}
    groupCallStarting=false;await joinGroupCall(sessionId);
   }catch(error){
    if(user()&&user().id===uid){var message=String(error&&error.message||'');status(el&&el.querySelector('.mal-group-status'),message.includes('group_call_already_active')?'Un appel est déjà en cours dans ce groupe.':message.includes('secure_call_provider')?'Le service d’appel sécurisé est momentanément indisponible.':message.includes('call_entitlement_required')?'Premium actif ou un Pass Appels validé est nécessaire pour lancer un appel de groupe.':message.includes('direct')?'Termine d’abord ton appel individuel.':'Impossible de démarrer l’appel de groupe. Réessaie.');}
@@ -116,7 +117,7 @@
  async function joinGroupCall(sessionId){
   var uid=user()&&user().id,groupId=state.active,el=root();
   if(!uid||!groupId||groupCallApi||groupCallStarting)return;
-  groupCallStarting=true;var api=null,overlay=null;
+  groupCallStarting=true;groupCallSessionId=sessionId;var api=null,overlay=null;
   try{
    if(window.malIsDirectCallActive&&window.malIsDirectCallActive())throw new Error('Termine d’abord ton appel individuel.');
    if(typeof window.malLoadJaasSdkForGroup!=='function')throw new Error('Le service d’appel n’est pas prêt.');
@@ -162,7 +163,7 @@
  async function closeGroupCall(notifyServer){
   if(groupCallClosing)return;groupCallClosing=true;
   var api=groupCallApi,overlay=groupCallOverlay,sessionId=groupCallSessionId,uid=user()&&user().id;
-  groupCallApi=null;groupCallOverlay=null;groupCallSessionId=null;
+  groupCallApi=null;groupCallOverlay=null;groupCallSessionId=null;groupCallStarting=false;
   if(api){try{api.dispose()}catch(_){}}
   if(overlay&&overlay.parentNode)overlay.parentNode.removeChild(overlay);
   if(notifyServer&&sessionId&&client()&&uid){
