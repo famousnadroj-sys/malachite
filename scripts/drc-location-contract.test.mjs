@@ -124,7 +124,7 @@ test("narrow-screen install and share controls stay readable without overlap", (
 
 
 test("voluntary update notice does not overlap the install banner on narrow screens", () => {
-  assert.match(html, /malachite-refinement\\.css\\?v=20261228-dating-discovery-feed-v39/);
+  assert.match(html, /malachite-refinement\.css\?v=20261228-dating-discovery-feed-v39/);
   assert.match(css, /@media\(max-width:640px\)\{\s*body:has\(#malSwUpdateNotice\) #malInstallBanner/);
   assert.match(css, /margin-top:112px!important/);
   assert.match(app, /Never activate or reload automatically: each member chooses when to refresh/);
