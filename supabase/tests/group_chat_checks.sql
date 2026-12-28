@@ -15,6 +15,22 @@ SELECT set_config(
  false
 );
 SELECT public.send_chat_group_message(current_setting('test.group_id')::uuid,'Premier message avant acceptation');
+DO $helper_scope$
+BEGIN
+ IF private.is_active_chat_group_member(current_setting('test.group_id')::uuid,'10000000-0000-0000-0000-000000000002') THEN
+  RAISE EXCEPTION 'group membership helper must not reveal another user membership';
+ END IF;
+ IF private.can_read_chat_group(current_setting('test.group_id')::uuid,'10000000-0000-0000-0000-000000000002') THEN
+  RAISE EXCEPTION 'group read helper must not reveal another user membership';
+ END IF;
+ IF private.can_read_chat_group_message((SELECT min(id) FROM public.chat_group_messages),'10000000-0000-0000-0000-000000000002') THEN
+  RAISE EXCEPTION 'group message helper must not reveal another user membership';
+ END IF;
+ IF NOT private.is_active_chat_group_member(current_setting('test.group_id')::uuid,auth.uid()) THEN
+  RAISE EXCEPTION 'group owner must retain access to own membership';
+ END IF;
+END
+$helper_scope$;
 RESET ROLE;
 
 DO $check$
