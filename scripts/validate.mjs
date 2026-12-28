@@ -1187,8 +1187,8 @@ if (!memberExperience.includes('button.parentNode !== header') ||
   throw new Error('Settings icon must be restored in the live header and navigation SVGs must remain visible with a clear active state.');
 }
 
-if (!html.includes('malachite-user-experience.js?v=20261228-story-push-deep-link-v5') ||
-    !sw.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v5') ||
+if (!html.includes('malachite-user-experience.js?v=20261228-story-push-deep-link-v6') ||
+    !sw.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v6') ||
     !sw.includes('malachite-static-v319')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
@@ -1213,8 +1213,8 @@ if (callsSource.includes('class="mal-call-entry"') || !callsSource.includes('win
   throw new Error('Call controls must not duplicate a large Match panel and must remain connected to the secure call provider.');
 }
 
-if (!html.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v5') ||
-    !sw.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v5')) {
+if (!html.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v6') ||
+    !sw.includes('./malachite-user-experience.js?v=20261228-story-push-deep-link-v6')) {
   throw new Error('The mobile header layout fix must be loaded and cached under its current asset version.');
 }
 if (!memberExperience.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
@@ -1822,7 +1822,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-drc-national-location-v14';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-drc-national-location-v14/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v456')) {
+    !serviceWorker.includes('malachite-static-v457')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
