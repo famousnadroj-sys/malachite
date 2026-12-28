@@ -47,3 +47,8 @@
 .mal-group-dialog small{color:#977f8c;font-size:10px}
 .mal-group-dialog footer button{border:0;border-radius:10px;padding:9px 12px;background:#f5eaf0;color:#78576a;font-size:11px;font-weight:800}
 .mal-group-dialog footer button[type=submit]{background:#d91d62;color:white}
+
+.mal-group-thread .mal-group-record,.mal-group-thread .mal-group-record-stop{min-height:34px;padding:7px 9px;border:1px solid #efd6e1;border-radius:10px;background:#fff7fa;color:#a52b5d;font-size:10px;font-weight:800;white-space:nowrap}
+.mal-group-thread .mal-group-record[hidden],.mal-group-thread .mal-group-record-stop[hidden]{display:none}
+.mal-group-thread .mal-group-attach{flex:none}
+@media(max-width:480px){.mal-group-thread form{gap:5px;padding:7px}.mal-group-thread form>button{font-size:10px;padding:7px 8px}.mal-group-thread .mal-group-record,.mal-group-thread .mal-group-record-stop{font-size:9px;padding:7px}}
