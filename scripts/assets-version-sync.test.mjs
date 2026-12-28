@@ -130,7 +130,7 @@ test('AI Manager timeout release is versioned in HTML and service worker', () =>
 });
 
 test('offer cards use compact integrated Malachite visuals with synchronized cache keys', () => {
-  const offerKey = '20261225-offer-name-labels-v1';
+  const offerKey = '20261228-group-call-sdk-bridge-v1';
   const calls = read('calls.js');
   assert.ok(html.includes('./calls.js?v=' + offerKey), 'HTML missing compact offer visual URL');
   assert.ok(worker.includes('./calls.js?v=' + offerKey), 'service worker missing compact offer visual URL');
@@ -241,7 +241,16 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v465'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v466'), 'the PWA cache must be invalidated for the new location asset');
+  const groupJs = './malachite-groups.js?v=20261228-groups-v7';
+  const groupCss = './malachite-groups.css?v=20261228-groups-v4';
+  const callsJs = './calls.js?v=20261228-group-call-sdk-bridge-v1';
+  for (const asset of [groupJs, groupCss, callsJs]) {
+    assert.ok(html.includes(asset), 'HTML missing ' + asset);
+    assert.ok(worker.includes(asset), 'service worker missing ' + asset);
+  }
+  assert.ok(read('malachite-groups.js').includes('start_chat_group_call'), 'group call controls must use the isolated group-call RPC');
+  assert.ok(read('calls.js').includes('malLoadJaasSdkForGroup'), 'direct call module must expose only the shared SDK loader to group calls');
   assert.ok(html.includes('locations.onload=loadCore'), 'app-core must wait for the location catalog before initializing');
   assert.ok(catalog.includes('CD10') && catalog.includes('CD92'), 'catalog must include the eastern and western province ranges');
   assert.ok(catalog.includes('CD83-CITY-LUMUMBAVILLE'), 'catalog must include Lumumbaville in Sankuru');
