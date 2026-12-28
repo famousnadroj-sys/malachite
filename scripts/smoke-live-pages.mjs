@@ -69,7 +69,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261228-staging-login-help-v19") || !html.includes("./malachite-business.js?v=20261228-real-photo-signup-v32") || !html.includes("./malachite-business.css?v=20261228-signup-choice-polish-v13") ||
+  if (!html.includes("./app-core.js?v=20261228-session-restore-v20") || !html.includes("./malachite-business.js?v=20261228-real-photo-signup-v32") || !html.includes("./malachite-business.css?v=20261228-signup-choice-polish-v13") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -155,7 +155,7 @@ async function get(path, expected, cacheBust = false) {
   throw lastError;
 }
 
-const appCoreAsset = "app-core.js?v=20261228-staging-login-help-v19";
+const appCoreAsset = "app-core.js?v=20261228-session-restore-v20";
 const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
 const financeAsset = "malachite-founder-finance.js?v=20261222-push-prompt-v2";
 const html = await get("", "./" + appCoreAsset, true);
@@ -232,7 +232,7 @@ if (!isPullRequest && (!app.includes("window.addEventListener('click',malActivat
     !app.includes("sessionStorage.getItem('malachite:fast-home:v2')"))) {
   throw new Error("Live app core is missing persistent delegated mobile navigation or still forces Admin on refresh.");
 }
-if (!isPullRequest && (!html.includes("./app-core.js?v=20261228-staging-login-help-v19") || !html.includes("./malachite-business.js?v=20261228-real-photo-signup-v32"))) {
+if (!isPullRequest && (!html.includes("./app-core.js?v=20261228-session-restore-v20") || !html.includes("./malachite-business.js?v=20261228-real-photo-signup-v32"))) {
   throw new Error("Public homepage is not referencing the current auth-session recovery asset.");
 }
 if (!isPullRequest && !html.includes("./calls.js?v=" + callCacheKey)) {
