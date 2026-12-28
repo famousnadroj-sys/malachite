@@ -69,8 +69,8 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   const businessIllustration = read('assets/signup-business.svg');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
-  assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v9'), 'HTML missing signup choice overlay polish');
-  assert.ok(worker.includes('malachite-business.css?v=20261228-signup-choice-polish-v9'), 'service worker missing signup choice overlay polish');
+  assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v10'), 'HTML missing signup choice overlay polish');
+  assert.ok(worker.includes('malachite-business.css?v=20261228-signup-choice-polish-v10'), 'service worker missing signup choice overlay polish');
   assert.ok(validation.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'validation missing current business signup URL');
   assert.ok(liveSmoke.includes(businessKey), 'live smoke missing current business signup URL');
   assert.ok(artifactSmoke.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'artifact smoke missing current business signup URL');
@@ -265,7 +265,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v469'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v470'), 'the PWA cache must be invalidated for the new location asset');
   const groupJs = './malachite-groups.js?v=20261228-groups-v7';
   const groupCss = './malachite-groups.css?v=20261228-groups-v4';
   const callsJs = './calls.js?v=20261228-group-call-sdk-bridge-v1';
