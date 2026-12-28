@@ -99,11 +99,11 @@ test('community feed database policies protect private profiles, blocks, suspens
 
 test('community feed network reads and reactions are bounded so slow connections cannot lock the feed', () => {
   const social = readFileSync('malachite-social.js', 'utf8');
-  assert.match(social, /function bounded\\(request,ms,label\\)/);
-  assert.match(social, /function optional\\(request,ms,label\\)/, 'profile and engagement side queries must fail softly without hiding the feed');
-  assert.match(social, /optional\\(c\\.from\\('profiles'\\)/);
-  assert.match(social, /optional\\(c\\.from\\('community_post_reactions'\\)/);
-  assert.match(social, /optional\\(c\\.from\\('community_post_comments'\\)/);
-  assert.match(social, /bounded\\(c\\.from\\('community_posts'\\)/);
-  assert.match(social, /finally\\(function\\(\\)\\{if\\(timer\\)window\\.clearTimeout\\(timer\\)\\}\\)/);
+  assert.ok(social.includes('function bounded(request,ms,label)'));
+  assert.ok(social.includes('function optional(request,ms,label)'), 'profile and engagement side queries must fail softly without hiding the feed');
+  assert.ok(social.includes("optional(c.from('profiles')"));
+  assert.ok(social.includes("optional(c.from('community_post_reactions')"));
+  assert.ok(social.includes("optional(c.from('community_post_comments')"));
+  assert.ok(social.includes("bounded(c.from('community_posts')"));
+  assert.ok(social.includes('.finally(function(){if(timer)window.clearTimeout(timer)})'));
 });
