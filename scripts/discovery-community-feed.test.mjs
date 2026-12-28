@@ -92,6 +92,7 @@ test('community feed database policies protect private profiles, blocks, suspens
   assert.match(migration, /not private\.is_blocked_with\(author_id\) and not private\.is_suspended\(author_id\)/);
   assert.match(migration, /author_id=\(select auth\.uid\(\)\)/, 'members may read their own private posts');
   assert.match(migration, /p\.visibility='public' and p\.author_id<>\(select auth\.uid\(\)\)/, 'reactions and comments are limited to other members’ public posts');
-  assert.match(migration, /create policy community_media_read_allowed[\s\S]*?public=false/s);
+  assert.match(migration, /values\('community-media','community-media',false,52428800/);
+  assert.match(migration, /create policy community_media_read_allowed[\s\S]*?bucket_id='community-media'/);
   assert.match(migration, /bucket_id='community-media' and \(\s*\(storage\.foldername\(name\)\)\[1\]=\(select auth\.uid\(\)\)::text or exists/s);
 });
