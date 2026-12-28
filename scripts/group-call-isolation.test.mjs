@@ -64,7 +64,7 @@ test('group and one-to-one calls explicitly block overlap in both directions', (
   assert.match(groups, /if\(window\.malIsDirectCallActive&&window\.malIsDirectCallActive\(\)\)throw new Error\('Termine d’abord ton appel individuel\.'/);
   assert.match(directCalls, /window\.malIsDirectCallActive=function\(\)\{return !!callState\|\|!!jitsiApi\|\|callBusy\|\|!!incoming\}/);
   assert.match(directCalls, /async function acceptIncoming\(\)[\s\S]*?if\(window\.malIsGroupCallActive&&window\.malIsGroupCallActive\(\)\)\{alert\('Termine d’abord l’appel de groupe avant de répondre/);
-  assert.match(groups, /async function joinGroupCall\(sessionId\)[\s\S]*?if\(window\.malIsDirectCallActive\(\)\)throw new Error\('Termine d’abord ton appel individuel avant de rejoindre/);
+  assert.match(groups, /async function joinGroupCall\(sessionId\)[\s\S]*?if\(window\.malIsDirectCallActive&&window\.malIsDirectCallActive\(\)\)throw new Error\('Termine d’abord ton appel individuel avant de rejoindre/);
   assert.match(groups, /window\.malIsGroupCallActive=function\(\)\{return groupCallStarting\|\|!!groupCallApi\|\|!!groupCallSessionId\}/);
 });
 
