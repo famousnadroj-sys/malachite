@@ -74,6 +74,10 @@ test('community feed remounts and reloads when a different member signs in', () 
 
 test('private community posts cannot be redistributed and own posts do not expose unsupported self-interactions', () => {
   const social = readFileSync('malachite-social.js', 'utf8');
+  const socialCss = readFileSync('malachite-social.css', 'utf8');
+  assert.match(social, /malachite-social\.css\?v=20261228-social-feed-v5/);
+  assert.match(sw, /malachite-social\.css\?v=20261228-social-feed-v5/);
+  assert.match(socialCss, /\.mal-social-private-label\{/);
   assert.match(social, /if\(p\.visibility==='public'\)/, 'share actions must be restricted to public posts');
   assert.match(social, /else actions='<span class="mal-social-private-label">Publication privée · visible par toi<\/span>'/);
   assert.match(social, /if\(p\.author_id!==u\.id\)actions\+='.*data-social-like/s, 'like and comment controls must not appear on the author’s own post');
