@@ -63,6 +63,13 @@ if (!usernameLoginSource.includes(expectedBearerParser) ||
 
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
 const businessSignupSource = fs.readFileSync('malachite-business.js', 'utf8');
+if (!coreSource.includes('MAL_INSTALL_BANNER_HANDLED_KEY') ||
+    !coreSource.includes('malInstallIsStandalone()') ||
+    !coreSource.includes('malMarkInstallBannerHandled()') ||
+    !html.includes('id="mal-install-banner-memory"') ||
+    !html.includes("localStorage.getItem('mal-install-banner-handled:v1')==='1")) {
+  throw new Error('The install banner must be remembered after the member choice and hidden in installed PWA mode.');
+}
 const memberExperienceSource = fs.readFileSync('malachite-user-experience.js', 'utf8');
 if (!coreSource.includes('malMessagePushPromptHandledForCurrentUser') ||
     !coreSource.includes('malDismissMessagePushPromptFromChat') ||
