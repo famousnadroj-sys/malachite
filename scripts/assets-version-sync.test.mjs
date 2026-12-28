@@ -60,7 +60,7 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 });
 
 test('signup uses real-person photography and matching versioned app and PWA assets', () => {
-  const appCoreKey = './app-core.js?v=20261228-real-people-hero-v21';
+  const appCoreKey = './app-core.js?v=20261228-notification-choice-v22';
   const businessKey = './malachite-business.js?v=20261228-real-photo-signup-v32';
   const couplePhoto = 'https://images.pexels.com/photos/32103487/';
   const professionalPhoto = 'https://images.pexels.com/photos/3869649/';
@@ -250,7 +250,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v477'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v478'), 'the PWA cache must be invalidated for the new location asset');
   const groupJs = './malachite-groups.js?v=20261228-groups-v7';
   const groupCss = './malachite-groups.css?v=20261228-groups-v4';
   const callsJs = './calls.js?v=20261228-group-call-sdk-bridge-v1';
