@@ -60,7 +60,7 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 });
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
-  const appCoreKey = './app-core.js?v=20261228-signup-visual-assets-v16';
+  const appCoreKey = './app-core.js?v=20261228-signup-visual-assets-v17';
   const businessKey = './malachite-business.js?v=20261228-signup-visual-assets-v31';
   const coupleUrl = './assets/signup-meetings.svg';
   const professionalUrl = './assets/signup-business.svg';
@@ -69,8 +69,8 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   const businessIllustration = read('assets/signup-business.svg');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
-  assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v11'), 'HTML missing signup choice overlay polish');
-  assert.ok(worker.includes('malachite-business.css?v=20261228-signup-choice-polish-v11'), 'service worker missing signup choice overlay polish');
+  assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v12'), 'HTML missing signup choice overlay polish');
+  assert.ok(worker.includes('malachite-business.css?v=20261228-signup-choice-polish-v12'), 'service worker missing signup choice overlay polish');
   assert.ok(read('malachite-business.css').includes('body:has(.mb-choice-page) .mb-choice-bottom-actions{display:none!important}'), 'signup choice screen must not show duplicate floating navigation');
   assert.ok(read('malachite-business.css').includes('body:has(.mb-choice-page) nav#nav,body:has(.mb-choice-page) #ml-mascot,body:has(.mb-choice-page) #malachite-mascot{display:none!important}'), 'signup choice screen must hide global navigation and floating mascot');
   assert.ok(validation.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'validation missing current business signup URL');
@@ -89,9 +89,9 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(businessIllustration.includes('<svg') && businessIllustration.includes('Équipe professionnelle en réunion'), 'business signup illustration must be a local vector asset');
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261228-signup-visual-assets-v16'), 'validation missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261228-signup-visual-assets-v17'), 'validation missing current app-core URL');
   assert.ok(liveSmoke.includes(appCoreKey), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-signup-visual-assets-v16'), 'artifact smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-signup-visual-assets-v17'), 'artifact smoke missing current app-core URL');
   for (const file of [
     './malachite-user-experience.js?v=20261228-story-push-deep-link-v6',
     './malachite-avatar-ui.js?v=20261223-approved-offers-v2'
@@ -267,7 +267,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v471'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v472'), 'the PWA cache must be invalidated for the new location asset');
   const groupJs = './malachite-groups.js?v=20261228-groups-v7';
   const groupCss = './malachite-groups.css?v=20261228-groups-v4';
   const callsJs = './calls.js?v=20261228-group-call-sdk-bridge-v1';
