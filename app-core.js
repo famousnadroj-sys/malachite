@@ -800,7 +800,7 @@ async function auth(){
   else{msg=raw;var ae=$('ae');if(ae)ae.textContent=msg}
  }finally{unlock()}
 }
-async function out(){try{var result=await malBoundedRequest(sb.auth.signOut(),8000,'Déconnexion');if(result&&result.error)throw result.error}catch(error){console.warn('Déconnexion non confirmée',error);msg='Déconnexion impossible pour le moment. Réessaie.';draw(true)}}
+async function out(){try{var result=await malBoundedRequest(sb.auth.signOut(),8000,'Déconnexion');if(result&&result.error)throw result.error;if(window.malGroupsCleanup)window.malGroupsCleanup()}catch(error){console.warn('Déconnexion non confirmée',error);msg='Déconnexion impossible pour le moment. Réessaie.';draw(true)}}
 function mascotHint(){return '<aside class="mascot-hint" aria-label="Conseil Malachite"><div class="mascot" role="img" aria-label="Mascotte Malachite"><i class="eyes"></i><i class="smile"></i><span class="heart">💗</span></div><div><b>Un petit conseil de Malachite</b><div class="note">Prends le temps de découvrir les personnes et reste toi-même. Les belles rencontres commencent par une conversation sincère.</div></div></aside>'}
 var malDiscoverVisibleCount=6;
 function malDiscoverOrderedProfiles(){
