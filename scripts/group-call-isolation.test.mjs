@@ -24,7 +24,7 @@ test('group call RPCs require active group membership and reject suspended accou
   assert.match(start, /private\.is_suspended\(v_uid\)/);
   assert.match(start, /private\.is_active_chat_group_member\(p_group_id,v_uid\)/);
   assert.match(start, /pg_advisory_xact_lock/);
-  assert.match(start, /chat_group_call_one_active_per_group/);
+  assert.match(migration, /chat_group_call_one_active_per_group/);
   assert.match(join, /private\.is_suspended\(v_uid\)/);
   assert.match(join, /private\.is_active_chat_group_member\(v_session\.group_id,v_uid\)/);
   assert.match(invitationHardening, /group_call_invitation_required/);
