@@ -1360,7 +1360,7 @@ if (!refinementStylesheet.includes('.mal-discover-photo-strip') ||
   throw new Error('The original Discover illustration gallery must scroll horizontally without changing profile-card layout.');
 }
 
-const refinementUrl = './malachite-refinement.css?v=20261228-dating-discovery-feed-v39';
+const refinementUrl = './malachite-refinement.css?v=20261228-sitewide-finish-v40';
 const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
 if (!html.includes(refinementUrl) ||
     !updateServiceWorker.includes(refinementUrl) ||
@@ -1368,7 +1368,7 @@ if (!html.includes(refinementUrl) ||
     !refinementLayer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header') ||
     !refinementLayer.includes('main#v .card') ||
     refinementLayer.includes('body.mal-chat-mode main#v .card') || refinementLayer.includes('body.mal-chat-inbox-mode main#v .card') ||
-    Number(currentCacheMatch?.[1] || 0) < 365) {
+    Number(currentCacheMatch?.[1] || 0) < 465) {
   throw new Error('Professional v25 styling must be versioned across both PWA shells, refine the complete product surfaces, and advance the static cache.');
 }
 
