@@ -2064,3 +2064,13 @@ const groupChatCss = fs.readFileSync('malachite-groups.css', 'utf8');
 if (!groupChatCss.includes('min-height:220px;max-height:55dvh')) {
   throw new Error('Mobile group conversation panel must retain a readable, scrollable height.');
 }
+
+
+// Group conversations support in-browser voice notes as well as uploaded audio files.
+if (!groupChatSource.includes('function startGroupRecording()') ||
+    !groupChatSource.includes('navigator.mediaDevices.getUserMedia({audio:true})') ||
+    !groupChatSource.includes('new Blob(chunks,{type:type})') ||
+    !groupChatSource.includes('groupRecordedAudio') ||
+    !groupChatSource.includes('data-group-record-stop')) {
+  throw new Error('Group chat must support recording, reviewing and sending a voice note.');
+}
