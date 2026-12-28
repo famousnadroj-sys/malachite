@@ -1998,3 +1998,22 @@ if (!suspendedProfilePhotoMigration.includes('profile photos update own') ||
     !suspendedProfilePhotoMigration.includes('not private.is_suspended((select auth.uid()))')) {
   throw new Error('Profile photo update policy must remain owner-scoped and reject suspended accounts.');
 }
+
+
+// Business publishing and owner mutations must respect account suspension.
+const suspendedBusinessMigration = fs.readFileSync('supabase/migrations/20261228133000_block_suspended_business_content_mutations.sql', 'utf8').toLowerCase();
+for (const required of [
+  'business_catalog_owner_update',
+  'business posts owner insert',
+  'business posts owner update',
+  'business profile owner update',
+  'business stories owner insert',
+  'business story reactions own insert',
+  'business story views own insert',
+  'business_media_owner_update',
+  'not private.is_suspended'
+]) {
+  if (!suspendedBusinessMigration.includes(required)) {
+    throw new Error('Suspended Business account write protection is missing: ' + required);
+  }
+}
