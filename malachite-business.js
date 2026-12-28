@@ -127,22 +127,22 @@
     mbAccountLoadingUid=uid;mbState.busy=true;mbState.error="";
     try{
       var r=await client.from("business_accounts").select("id,business_type,plan,account_status,verification_status,subscription_status,subscription_ends_at,created_at").eq("owner_id",uid).maybeSingle();
-      if(revision!==mbAccountLoadRevision)return null;
+      if(revision!==mbAccountLoadRevision||!window.me||window.me.id!==uid)return null;
       if(r.error)throw r.error;
       var account=r.data||null,profile=null,mediaUrls={logo:"",cover:""};
       if(account){
         var p=await client.from("business_profiles").select("*").eq("business_id",account.id).maybeSingle();
-        if(revision!==mbAccountLoadRevision)return null;
+        if(revision!==mbAccountLoadRevision||!window.me||window.me.id!==uid)return null;
         if(p.error)throw p.error;
         profile=p.data||null;
         var urls=await Promise.all([
           profile&&profile.logo_path?mbSigned(profile.logo_path):Promise.resolve(""),
           profile&&profile.cover_path?mbSigned(profile.cover_path):Promise.resolve("")
         ]);
-        if(revision!==mbAccountLoadRevision)return null;
+        if(revision!==mbAccountLoadRevision||!window.me||window.me.id!==uid)return null;
         mediaUrls={logo:urls[0],cover:urls[1]};
       }
-      if(revision!==mbAccountLoadRevision)return null;
+      if(revision!==mbAccountLoadRevision||!window.me||window.me.id!==uid)return null;
       mbState.account=account;mbState.profile=profile;mbState.profileMediaUrls=mediaUrls;
       mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;window.malBusinessAccount=account;
       return account;
