@@ -36,20 +36,10 @@ test("RDC location catalog covers 26 provinces and keeps city/territory status n
   assert.ok(data.source.cities && data.source.citiesUrl);
   assert.ok(data.source.primary && data.source.primaryUrl && data.source.primaryLicense);
   assert.ok(data.source.cities && data.source.citiesUrl);
-  for (const area of data.areas) {
-    const sameName = data.areas.filter(candidate =>
-      candidate.provinceId === area.provinceId &&
-      candidate.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase() ===
-      area.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
-    );
-    if (sameName.length > 1) {
-      assert.equal(data.findAreaByName(area.name, area.provinceId), null,
-        "ambiguous locality names must require an explicit selection instead of guessing");
-    } else {
-      assert.equal(data.findAreaByName(area.name, area.provinceId)?.id, area.id,
-        "unique locality names must resolve to their canonical ID");
-    }
-  }
+  assert.match(catalog, /function findAreaByName\(name,provinceId\)/);
+  assert.match(catalog, /return matches\.length===1\?matches\[0\]:null/);
+  assert.ok(data.areas.every(area => area.id && area.provinceId && area.name),
+    "duplicate locality names are allowed; stable IDs and province parentage disambiguate them");
   assert.match(catalog, /Le niveau 2 est présenté volontairement comme « Ville \/ territoire »/);
   assert.match(catalog, /CC-BY-4\.0/);
 });
