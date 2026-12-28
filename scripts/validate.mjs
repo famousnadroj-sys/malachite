@@ -1435,7 +1435,7 @@ for (const asset of visualSystemAssets) {
     throw new Error('The complete visual stylesheet system must be included in the HTML, runtime cache and first-install PWA shell: ' + asset);
   }
 }
-if (!appShellSource.includes('"./malachite-share.js"') ||
+if (!appShellSource.includes('"./malachite-share.js?v=20261228-public-landing-clean-v2"') ||
     !appShellSource.includes('"./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"')) {
   throw new Error('First-party share and founder finance entry scripts must be included in the versioned app shell cache.');
 }
