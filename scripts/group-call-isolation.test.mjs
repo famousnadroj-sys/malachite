@@ -8,6 +8,7 @@ const migration = readFileSync('supabase/migrations/20261228150000_group_call_se
 const invitationHardening = readFileSync('supabase/migrations/20261228153000_harden_group_call_invitation_and_owner_exit.sql', 'utf8');
 const entitlementHardening = readFileSync('supabase/migrations/20261228154500_harden_group_call_entitlement_and_session_rules.sql', 'utf8');
 const token = readFileSync('supabase/functions/malachite-jaas-group-token/index.ts', 'utf8');
+const invitations = readFileSync('supabase/migrations/20261228160000_notify_group_call_invites.sql', 'utf8');
 
 test('group call persistence is separate and does not alter direct call sessions', () => {
   assert.match(migration, /create table if not exists public\.chat_group_call_sessions/);
@@ -33,6 +34,9 @@ test('group call RPCs require active group membership and reject suspended accou
   assert.match(entitlementHardening, /call_entitlement_required/);
   assert.match(entitlementHardening, /p\.offre='Appels'/);
   assert.match(entitlementHardening, /s\.premium_until>now\(\)/);
+  assert.match(invitations, /user_notifications/);
+  assert.match(invitations, /'group_invitation'/);
+  assert.match(invitations, /'group',p_group_id::text/);
 });
 
 test('group JaaS tokens are issued only to joined active group-call participants', () => {
