@@ -1823,7 +1823,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 }
 const profileOnboardingAsset = './app-core.js?v=20261228-real-photo-signup-v18';
 if (!html.includes(profileOnboardingAsset) ||
-    (serviceWorker.match(/\.\/app-core\.js\?v=20261228-signup-visual-assets-v17/g) || []).length !== 2 ||
+    (serviceWorker.match(/\.\/app-core\.js\?v=20261228-real-photo-signup-v18/g) || []).length !== 2 ||
     !serviceWorker.includes('malachite-static-v475')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
