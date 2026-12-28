@@ -69,6 +69,7 @@ if (!coreSource.includes('function malHasBusinessSignupIntent()') ||
     !businessSignupSource.includes('malachite:business-signup-intent:v1') ||
     !businessSignupSource.includes('window.mode="up";window.malSignupChoiceResolved=true') ||
     !businessSignupSource.includes('malBusinessLoginExisting') ||
+    !businessSignupSource.includes('if(window.me){window.malBusinessBeginSignup();return;}') ||
     !businessSignupSource.includes('malClearBusinessSignupIntent')) {
   throw new Error('Business onboarding must reuse one Malachite identity, restore its pending destination after confirmation/login, and offer direct login to existing members.');
 }
