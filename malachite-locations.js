@@ -13,6 +13,15 @@
  var provinceById=Object.create(null),areaById=Object.create(null),areasByProvince=Object.create(null);
  data.provinces.forEach(function(p){provinceById[p.id]=p});
  data.areas.forEach(function(a){
+  if(a.id.indexOf('-CITY-')>=0){
+   a.source=data.source.cities;
+   a.source_url=data.source.citiesUrl;
+   a.source_license='CENI 2023 — official electoral reference';
+  }else{
+   a.source=data.source.primary;
+   a.source_url=data.source.primaryUrl;
+   a.source_license=data.source.primaryLicense;
+  }
   areaById[a.id]=a;
   if(!areasByProvince[a.provinceId])areasByProvince[a.provinceId]=[];
   areasByProvince[a.provinceId].push(a);
