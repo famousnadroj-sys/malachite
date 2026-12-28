@@ -161,8 +161,10 @@ if (!coreSource.includes("payment:offres") || !coreSource.includes('class="mal-i
 if (!coreSource.includes("function hearts(){/* Celebration stays in the dialog; no floating DOM particles. */}") ||
     !coreSource.includes("className='wel'") ||
     !coreSource.includes('MALACHITE · RDC') || !coreSource.includes('Notre communauté se développe dans toute la RDC.') || !html.includes('MALACHITE · RDC') || html.includes('MALACHITE · LUBUMBASHI') ||
-    !coreSource.includes("document.querySelector('#v .mal-discover-photo-strip')") || !coreSource.includes("document.querySelectorAll('#v .mal-discover-preview-grid')") || !coreSource.includes('malDiscoverAutoStrip.scrollLeft+=delta*0.012') || !coreSource.includes('grid.scrollLeft-=delta*0.045') || !coreSource.includes('rows.slice(0,6).map(discoverCard)')) {
-  throw new Error('The original illustrated discovery experience and welcome effects must remain available.');
+    !coreSource.includes('rows.slice(0,6).map(discoverCard)') ||
+    !coreSource.includes('function malCommunityFeed(rows)') || !coreSource.includes('malCommunityFeed(o)') ||
+    !coreSource.includes('!p.profile_private')) {
+  throw new Error('The dating-first discovery experience, public member feed and welcome effects must remain available.');
 }
 const shareSource = fs.readFileSync('malachite-share.js', 'utf8');
 if (!shareSource.includes('#D81B60') || shareSource.includes('#17634c')) {
