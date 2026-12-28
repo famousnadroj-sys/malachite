@@ -57,7 +57,7 @@ for (const url of [
 if (productionHtml.includes("supabase.min.js")) throw new Error("Production page still references the nonexistent Supabase minified UMD path.");
 
 const productionAssets = [
-  ["malachite-refinement.css?v=20261228-drc-location-fields-v36", "MALACHITE v24 — complete product-surface refinement"],
+  ["malachite-refinement.css?v=20261228-drc-location-fields-v37", "MALACHITE v24 — complete product-surface refinement"],
   ["malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "v333 — legible dark Story composer and restrained mobile proportions"],
   ["malachite-stories.js?v=20261228-story-push-deep-link-v7", "MAX_VIDEO_SECONDS=60"],
   ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
@@ -85,7 +85,7 @@ const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtim
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
 const deployedWorker = await get("sw.js", "const CACHE =");
 if (!/const CACHE = ["']malachite-static-v\d+["'];/.test(deployedWorker)) throw new Error("Deployed service worker must declare a versioned static cache key.");
-if (!deployedWorker.includes("./malachite-locations.js?v=20261228-drc-location-catalog-v2") || !deployedWorker.includes("malachite-static-v462")) {
+if (!deployedWorker.includes("./malachite-locations.js?v=20261228-drc-location-catalog-v2") || !deployedWorker.includes("malachite-static-v463")) {
   throw new Error("Deployed service worker must precache the national RDC location catalog under the current static cache.");
 }
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
