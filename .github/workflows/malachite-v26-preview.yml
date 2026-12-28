@@ -81,7 +81,7 @@ jobs:
                 }
                 // CI intentionally blocks third-party media requests; validate the real-photo source URLs
                 // without treating the isolated browser's network policy as a broken website asset.
-                const expectedPhotoIds = ['32103487', '35752214'];
+                const expectedPhotoIds = ['32103487', '3869649'];
                 if (expectedPhotoIds.some(id => !imageResults.some(img => img.src.includes('/photos/' + id + '/')))) {
                   errors.push(v.name + ': signup real-photo sources are incomplete; ' + JSON.stringify(imageResults));
                 }
