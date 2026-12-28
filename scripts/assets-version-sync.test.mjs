@@ -75,6 +75,7 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(read('malachite-business.css').includes('body:has(.mb-choice-page) nav#nav,body:has(.mb-choice-page) #ml-mascot,body:has(.mb-choice-page) #malachite-mascot{display:none!important}'), 'signup choice screen must hide global navigation and floating mascot');
   assert.ok(appCore.includes("document.body.classList.toggle('mal-signup-choice-screen',malSignupChoiceActive)"), 'signup choice screen must explicitly scope global shell visibility');
   assert.ok(read('malachite-business.css').includes('body.mal-signup-choice-screen #nav,body.mal-signup-choice-screen #ml-mascot,body.mal-signup-choice-screen #malachite-mascot,body.mal-signup-choice-screen #malachite-companion'), 'signup choice screen must hide the global nav and all floating mascots on older mobile WebViews');
+  assert.ok(read('malachite-business.css').includes('.mb-choice-page>nav.mb-top{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;'), 'signup brand header must not inherit the global fixed bottom-nav rules');
   assert.ok(validation.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'validation missing current business signup URL');
   assert.ok(liveSmoke.includes(businessKey), 'live smoke missing current business signup URL');
   assert.ok(artifactSmoke.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'artifact smoke missing current business signup URL');
