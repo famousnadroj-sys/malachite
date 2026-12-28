@@ -160,7 +160,7 @@ if (!coreSource.includes("payment:offres") || !coreSource.includes('class="mal-i
 }
 if (!coreSource.includes("function hearts(){/* Celebration stays in the dialog; no floating DOM particles. */}") ||
     !coreSource.includes("className='wel'") ||
-    !coreSource.includes('MALACHITE · RDC') || !coreSource.includes('Notre communauté se développe dans toute la RDC.') || !html.includes('MALACHITE · RDC') || html.includes('MALACHITE · LUBUMBASHI') ||
+    !coreSource.includes('MALACHITE · RENCONTRES EN RDC') || !coreSource.includes('Et si cette rencontre') || !html.includes('MALACHITE · RDC') || html.includes('MALACHITE · LUBUMBASHI') ||
     !coreSource.includes('rows.slice(0,6).map(discoverCard)') ||
     !coreSource.includes('function malCommunityFeed(rows)') || !coreSource.includes('malCommunityFeed(o)') ||
     !coreSource.includes('!p.profile_private')) {
