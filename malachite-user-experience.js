@@ -51,6 +51,18 @@
     var user = currentUser();
     return !!(user && messagePushOwnerId === user.id && messagePushEnabled && window.__malMessagePushReadyUserId === user.id);
   };
+  window.malMessagePushPromptHandledForCurrentUser = function () {
+    var user = currentUser();
+    return !!(user && safeLocalStorage.getItem('mal-message-push-prompt-handled:' + user.id) === '1');
+  };
+  window.malDismissMessagePushPromptFromChat = function (button) {
+    var user = currentUser();
+    if (!user) return false;
+    safeLocalStorage.setItem('mal-message-push-prompt-handled:' + user.id, '1');
+    var prompt = button && button.closest ? button.closest('.mal-chat-push-prompt') : document.querySelector('.mal-chat-push-prompt');
+    if (prompt) prompt.remove();
+    return true;
+  };
   window.malActivateMessagePushFromChat = async function (button) {
     var user = currentUser();
     if (!user || typeof window.malEnableMessagePush !== 'function') return false;
@@ -63,6 +75,9 @@
     if (!currentUser() || currentUser().id !== user.id) return false;
     messagePushOwnerId = user.id;
     messagePushEnabled = enabled === true;
+    // Remember the member's choice on this device, including a browser refusal;
+    // settings remain the place to retry or change the preference later.
+    safeLocalStorage.setItem('mal-message-push-prompt-handled:' + user.id, '1');
     safeLocalStorage.setItem('mal-message-push:' + user.id, messagePushEnabled ? 'on' : 'off');
     if (messagePushEnabled) {
       persistAppSettings();
