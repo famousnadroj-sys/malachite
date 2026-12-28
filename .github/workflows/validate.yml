@@ -60,6 +60,7 @@ jobs:
           node --check app-core.js
           node --check malachite-business.js
           node --check malachite-share.js
+          node --check malachite-social.js
           node --check sw.js
           node --check malachite-user-experience.js
           node --check malachite-groups.js
