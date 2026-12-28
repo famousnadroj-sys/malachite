@@ -5,6 +5,7 @@
  function client(){return bridge&&bridge.client?bridge.client():null}
  function user(){return bridge&&bridge.user?bridge.user():null}
  function bounded(request,ms,label){var timer;return Promise.race([Promise.resolve(request),new Promise(function(_,reject){timer=window.setTimeout(function(){reject(new Error(label||'La requête a expiré.'))},ms||12000)})]).finally(function(){if(timer)window.clearTimeout(timer)})}
+ function optional(request,ms,label){return bounded(request,ms,label).then(function(result){if(result&&result.error){console.warn(label,result.error);return {data:[],error:null}}return result}).catch(function(error){console.warn(label,error);return {data:[],error:null}})}
  function id(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
  function root(){return document.getElementById(rootId)}
  function fileExt(file){var m=(file.name||'').match(/\.([a-z0-9]{2,5})$/i);return m?m[1].toLowerCase():(file.type==='video/mp4'?'mp4':file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg')}
@@ -23,9 +24,9 @@
    var profs={},reacts={},comments={},urls={};
    if(ids.length){
     var extras=await Promise.all([
-     bounded(c.from('profiles').select('id,prenom,username,photos,avatar,ville').in('id',ids),10000,'Le chargement des profils a expiré.'),
-     bounded(c.from('community_post_reactions').select('post_id,user_id,reaction').in('post_id',posts.map(function(p){return p.id})),10000,'Le chargement des réactions a expiré.'),
-     bounded(c.from('community_post_comments').select('post_id').in('post_id',posts.map(function(p){return p.id})),10000,'Le chargement des commentaires a expiré.')
+     optional(c.from('profiles').select('id,prenom,username,photos,avatar,ville').in('id',ids),10000,'Profils indisponibles :'),
+     optional(c.from('community_post_reactions').select('post_id,user_id,reaction').in('post_id',posts.map(function(p){return p.id})),10000,'Réactions indisponibles :'),
+     optional(c.from('community_post_comments').select('post_id').in('post_id',posts.map(function(p){return p.id})),10000,'Commentaires indisponibles :')
     ]);
     if(extras[0].error)throw extras[0].error;
     (extras[0].data||[]).forEach(function(p){profs[p.id]=p});
