@@ -1382,7 +1382,7 @@ if (!currentCacheMatch || Number(currentCacheMatch[1]) < 359 ||
     !/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker)) {
   throw new Error('Service worker must declare an advanced static cache version for this release.');
 }
-if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || !updateServiceWorker.includes('malachite-stories.js?v=20261228-story-push-deep-link-v7')) {
+if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || !updateServiceWorker.includes('malachite-stories.js?v=20261228-story-social-prefill-v8')) {
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8');
@@ -1436,7 +1436,7 @@ for (const asset of visualSystemAssets) {
   }
 }
 if (!appShellSource.includes('"./malachite-share.js?v=20261228-public-landing-clean-v2"') ||
-    !appShellSource.includes('"./malachite-social.js?v=20261228-social-feed-v5"') ||
+    !appShellSource.includes('"./malachite-social.js?v=20261228-social-feed-v6"') ||
     !appShellSource.includes('"./malachite-social.css?v=20261228-social-feed-v4"') ||
     !appShellSource.includes('"./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"')) {
   throw new Error('First-party share and founder finance entry scripts must be included in the versioned app shell cache.');
@@ -1858,7 +1858,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-social-bridge-v30';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-social-bridge-v30/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v498')) {
+    !serviceWorker.includes('malachite-static-v499')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
