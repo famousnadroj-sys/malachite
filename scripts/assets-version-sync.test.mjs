@@ -63,7 +63,7 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   const appCoreKey = './app-core.js?v=20261228-real-photo-signup-v18';
   const businessKey = './malachite-business.js?v=20261228-real-photo-signup-v32';
   const couplePhoto = 'https://images.pexels.com/photos/32103487/';
-  const professionalPhoto = 'https://images.pexels.com/photos/35752214/';
+  const professionalPhoto = 'https://images.pexels.com/photos/3869649/';
   const businessModule = read('malachite-business.js');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
