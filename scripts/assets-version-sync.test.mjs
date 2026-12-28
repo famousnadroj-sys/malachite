@@ -290,7 +290,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v491'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v492'), 'the PWA cache must be invalidated for the new location asset');
   const groupJs = './malachite-groups.js?v=20261228-groups-v7';
   const groupCss = './malachite-groups.css?v=20261228-groups-v4';
   const callsJs = './calls.js?v=20261228-group-call-sdk-bridge-v1';
@@ -312,8 +312,8 @@ test('national RDC location catalog loads before app-core and is cached for inst
   assert.ok(parsedCatalog.areas.every(area => parsedCatalog.provinces.some(province => province.id === area.provinceId)), 'every city/territory must belong to a known province');
 });
 test('member social feed is versioned, secured and mounted on discovery', () => {
-  const socialKey = './malachite-social.js?v=20261228-social-feed-v1';
-  const socialCssKey = './malachite-social.css?v=20261228-social-feed-v1';
+  const socialKey = './malachite-social.js?v=20261228-social-feed-v2';
+  const socialCssKey = './malachite-social.css?v=20261228-social-feed-v2';
   const social = read('malachite-social.js');
   const migration = read('supabase/migrations/20261228180000_community_social_feed_v1.sql');
   assert.ok(html.includes('malSocialFeedMount') && html.includes(socialKey), 'discovery must mount the member social feed after the core loads');
