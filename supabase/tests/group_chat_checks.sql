@@ -1,11 +1,13 @@
 INSERT INTO auth.users(id,email) VALUES
  ('10000000-0000-0000-0000-000000000001','owner@test.invalid'),
  ('10000000-0000-0000-0000-000000000002','member@test.invalid'),
- ('10000000-0000-0000-0000-000000000003','blocked@test.invalid');
+ ('10000000-0000-0000-0000-000000000003','blocked@test.invalid'),
+ ('10000000-0000-0000-0000-000000000004','suspended@test.invalid');
 INSERT INTO public.profiles(id,prenom,username) VALUES
  ('10000000-0000-0000-0000-000000000001','Aline','aline'),
  ('10000000-0000-0000-0000-000000000002','Benoit','benoit'),
- ('10000000-0000-0000-0000-000000000003','Chantal','chantal');
+ ('10000000-0000-0000-0000-000000000003','Chantal','chantal'),
+ ('10000000-0000-0000-0000-000000000004','David','david');
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
@@ -82,6 +84,42 @@ BEGIN
  END IF;
 END
 $message$;
+
+INSERT INTO public.suspensions(user_id) VALUES ('10000000-0000-0000-0000-000000000004');
+INSERT INTO public.chat_group_members(group_id,user_id,role,status,invited_by,joined_at)
+VALUES (current_setting('test.group_id')::uuid,'10000000-0000-0000-0000-000000000004','admin','active','10000000-0000-0000-0000-000000000001',now());
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000004',false);
+DO $suspended_group_actor$
+DECLARE v_blocked boolean;
+BEGIN
+ v_blocked:=false;
+ BEGIN
+  PERFORM public.mark_chat_group_messages_read(current_setting('test.group_id')::uuid,(SELECT max(id) FROM public.chat_group_messages WHERE group_id=current_setting('test.group_id')::uuid));
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='account_suspended' THEN v_blocked:=true; ELSE RAISE; END IF;
+ END;
+ IF NOT v_blocked THEN RAISE EXCEPTION 'suspended member must not mark group messages read'; END IF;
+
+ v_blocked:=false;
+ BEGIN
+  PERFORM public.leave_chat_group(current_setting('test.group_id')::uuid);
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='account_suspended' THEN v_blocked:=true; ELSE RAISE; END IF;
+ END;
+ IF NOT v_blocked THEN RAISE EXCEPTION 'suspended member must not mutate group membership'; END IF;
+
+ v_blocked:=false;
+ BEGIN
+  PERFORM public.remove_chat_group_member(current_setting('test.group_id')::uuid,'10000000-0000-0000-0000-000000000002');
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='account_suspended' THEN v_blocked:=true; ELSE RAISE; END IF;
+ END;
+ IF NOT v_blocked THEN RAISE EXCEPTION 'suspended admin must not remove another group member'; END IF;
+END
+$suspended_group_actor$;
+RESET ROLE;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
