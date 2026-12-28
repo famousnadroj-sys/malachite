@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+<title id="title">Équipe professionnelle en réunion</title>
+<desc id="desc">Illustration éditoriale de professionnels africains qui collaborent autour d’une table dans un bureau lumineux.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e5eee7"/><stop offset="1" stop-color="#d6e3dc"/></linearGradient>
+ <linearGradient id="window" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9f3e8"/><stop offset="1" stop-color="#cbded4"/></linearGradient>
+ <linearGradient id="jacket" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#344d55"/><stop offset="1" stop-color="#203740"/></linearGradient>
+ <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a86a4d"/><stop offset="1" stop-color="#74432f"/></linearGradient>
+ <linearGradient id="skin2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c1835d"/><stop offset="1" stop-color="#8d553d"/></linearGradient>
+ <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c76e5e"/><stop offset="1" stop-color="#9e4d49"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="22"/></filter>
+ </defs>
+ <rect width="1200" height="900" rx="44" fill="url(#bg)"/>
+ <rect x="95" y="90" width="1010" height="470" rx="38" fill="url(#window)" opacity=".9"/>
+ <path d="M595 90v470M95 325h1010" stroke="#b6c9bf" stroke-width="14" opacity=".6"/>
+ <circle cx="965" cy="190" r="72" fill="#e8c99f" opacity=".8"/>
+ <path d="M130 470c100-150 190-135 290 0M800 470c100-150 190-135 270 0" stroke="#9fb7a5" stroke-width="22" fill="none" opacity=".5"/>
+ <ellipse cx="590" cy="790" rx="450" ry="48" fill="#435a51" opacity=".2" filter="url(#shadow)"/>
+ <!-- table -->
+ <path d="M130 590q460-70 940 0l-42 86H172Z" fill="#b88e70"/>
+ <path d="M220 675h35v135h-35zm720 0h35v135h-35z" fill="#8b6b58"/>
+ <!-- left professional -->
+ <path d="M210 435c-8-76 35-128 101-133 72-6 116 46 116 127v132H202Z" fill="url(#jacket)"/>
+ <ellipse cx="311" cy="340" rx="61" ry="76" fill="url(#skin2)"/>
+ <path d="M250 336c-2-66 39-111 91-103 41 7 61 38 60 79-24-19-49-24-75-15-25 8-46 24-76 39Z" fill="#201b19"/>
+ <path d="M277 349q12 7 24 0m34 0q12 7 24 0" stroke="#33221d" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M301 381q15 12 30 0" stroke="#743a35" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M272 427q42 22 82 0" stroke="#e0b28f" stroke-width="4" opacity=".4" fill="none"/>
+ <!-- central professional -->
+ <path d="M455 390c0-88 49-137 125-137s128 51 128 137v180H448Z" fill="url(#top)"/>
+ <path d="M520 280c-21-27-14-72 12-97 33-31 92-26 118 10 23 31 16 74-10 99-31 30-91 21-120-12Z" fill="#211b1a"/>
+ <ellipse cx="584" cy="310" rx="62" ry="76" fill="url(#skin)"/>
+ <path d="M522 309c5-67 53-102 104-82 29 11 45 34 48 66-31-18-59-22-88-11-22 8-43 19-64 27Z" fill="#201a19"/>
+ <path d="M551 320q12 8 24 0m35 0q12 8 24 0" stroke="#32201c" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M574 353q16 13 32 0" stroke="#6e3532" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M541 395q44 22 89 0" stroke="#e4b18d" stroke-width="4" opacity=".45" fill="none"/>
+ <!-- right professional -->
+ <path d="M755 435c0-75 40-127 105-132 72-6 113 47 113 125v140H750Z" fill="#e3e8df"/>
+ <ellipse cx="858" cy="340" rx="60" ry="75" fill="url(#skin2)"/>
+ <path d="M798 338c-7-57 31-103 78-103 47 0 74 33 77 78-30-16-60-17-87-3-20 10-42 22-68 28Z" fill="#251b19"/>
+ <path d="M823 350q12 7 24 0m34 0q12 7 24 0" stroke="#38241f" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M847 382q15 12 30 0" stroke="#733c35" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <!-- laptop and notes -->
+ <path d="M420 565h210l-18 108H438Z" fill="#52666b"/><path d="M400 670h250l-20 16H420Z" fill="#30454b"/>
+ <rect x="690" y="565" width="145" height="86" rx="8" fill="#f7f1e6" transform="rotate(-5 690 565)"/>
+ <path d="M711 585l88-8m-83 29 74-7m-71 28 53-5" stroke="#8eaa9b" stroke-width="6" stroke-linecap="round"/>
+ <path d="M1000 535q45-55 82-5" stroke="#6c927a" stroke-width="12" fill="none" stroke-linecap="round"/>
+ <g fill="#73967e"><ellipse cx="1050" cy="480" rx="25" ry="54" transform="rotate(35 1050 480)"/><ellipse cx="1090" cy="510" rx="25" ry="48" transform="rotate(-32 1090 510)"/></g>
+ <g fill="#f8f1e6" opacity=".9"><circle cx="160" cy="170" r="8"/><circle cx="1030" cy="360" r="7"/><circle cx="210" cy="505" r="5"/></g>
+</svg>
