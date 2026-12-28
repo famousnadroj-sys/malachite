@@ -145,7 +145,7 @@ test('full-community search paginates through local area, province, then other p
   assert.ok(query.includes("if(localPriority&&phase===0){if(ownArea){query=query.eq('location_area_id',ownArea);if(ownCommune)query=query.eq('commune',ownCommune)}else if(ownProvince)query=query.eq('province_id',ownProvince);else if(ownCity){query=query.eq('ville',ownCity);if(ownCommune)query=query.eq('commune',ownCommune)}}"));
   assert.ok(query.includes("else if(localPriority&&phase===1){if(ownProvince&&ownArea)query=query.eq('province_id',ownProvince).or('location_area_id.neq.'+ownArea+',location_area_id.is.null');else if(ownCity&&ownCommune)query=query.eq('ville',ownCity).or('commune.neq.'+ownCommune+',commune.is.null');}"));
   assert.ok(query.includes("else if(localPriority&&phase===2){if(ownProvince)query=query.or('province_id.neq.'+ownProvince+',province_id.is.null');else if(ownCity)query=query.or('ville.neq.'+ownCity+',ville.is.null');}"));
-  assert.match(query, /localPriority=!!\(\(ownProvince\|\|ownCity\)&amp;&amp;!Q\.province_id/);
+  assert.ok(query.includes("var localPriority=!!((ownProvince||ownCity)&&!Q.province_id&&!Q.location_area_id&&!Q.city&&!Q.area&&!Q.c);"));
   const loaderStart = core.indexOf('async function loadMoreSearchProfiles(reset){');
   const loaderEnd = core.indexOf('\nfunction row(p)', loaderStart);
   const loader = core.slice(loaderStart, loaderEnd);
