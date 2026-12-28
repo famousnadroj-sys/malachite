@@ -2503,7 +2503,11 @@ function persistMalView(){
  var allowed=['home','match','search','chat','calls','rdv','offres','me','adm','business'];
  var savedTab=allowed.indexOf(tab)>=0?tab:'home';
  var savedOpen=savedTab==='chat'&&open&&open!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(open))?String(open):null;
- try{sessionStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify({uid:me.id,tab:savedTab,open:savedOpen,at:Date.now()}))}catch(e){}
+ var snapshot={uid:me.id,tab:savedTab,open:savedOpen,at:Date.now()};
+ // localStorage survives closing/reopening Chrome and installed PWA; only a tab
+ // identifier and a conversation UUID are stored, never message content.
+ try{localStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify(snapshot))}catch(e){}
+ try{sessionStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify(snapshot))}catch(e){}
 }
 function restoreMalView(){
  var allowed=['home','match','search','chat','calls','rdv','offres','me','adm','business'];
@@ -2513,16 +2517,22 @@ function restoreMalView(){
   var requestedChat=params.get('open_chat');
   if(me&&requestedChat&&requestedChat!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedChat)){
    tab='chat';open=requestedChat;
-   try{sessionStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify({uid:me.id,tab:'chat',open:requestedChat}))}catch(e){}
+   var pushView={uid:me.id,tab:'chat',open:requestedChat,at:Date.now()};
+   try{localStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify(pushView))}catch(e){}
+   try{sessionStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify(pushView))}catch(e){}
    try{params.delete('open_chat');var cleanUrl=window.location.pathname+(params.toString()?'?'+params.toString():'')+window.location.hash;window.history.replaceState(window.history.state,'',cleanUrl)}catch(e){}
    return true;
   }
  }catch(e){}
  try{
-  var raw=sessionStorage.getItem(MAL_VIEW_STATE_KEY),saved=raw?JSON.parse(raw):null;
+  var raw=null;
+  try{raw=localStorage.getItem(MAL_VIEW_STATE_KEY)}catch(e){}
+  if(!raw){try{raw=sessionStorage.getItem(MAL_VIEW_STATE_KEY)}catch(e){}}
+  var saved=raw?JSON.parse(raw):null;
   if(saved&&me&&saved.uid===me.id&&allowed.indexOf(saved.tab)>=0){
    tab=saved.tab;
    open=tab==='chat'&&saved.open&&saved.open!==me.id&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(saved.open))?String(saved.open):null;
+   try{localStorage.setItem(MAL_VIEW_STATE_KEY,JSON.stringify(saved))}catch(e){}
    return true;
   }
  }catch(e){}
@@ -2530,6 +2540,8 @@ function restoreMalView(){
  if(!me||tab!=='chat'||!open||open===me.id)open=null;
  return false;
 }
+window.addEventListener('pagehide',persistMalView);
+document.addEventListener('visibilitychange',function(){if(document.hidden)persistMalView()});
 async function malReadSessionWithRetry(){
  if(malSessionReadPromise)return malSessionReadPromise;
  var task=(async function(){
