@@ -87,9 +87,9 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   }
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261228-real-photo-signup-v18'), 'validation missing current app-core URL');
-  assert.ok(liveSmoke.includes('app-core.js?v=20261228-real-photo-signup-v18'), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-real-photo-signup-v18'), 'artifact smoke missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261228-notification-choice-v22'), 'validation missing current app-core URL');
+  assert.ok(liveSmoke.includes('app-core.js?v=20261228-notification-choice-v22'), 'live smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-notification-choice-v22'), 'artifact smoke missing current app-core URL');
 });
 test('signup captures an optional conversation prompt and profile completion rewards profile content rather than private phone disclosure', () => {
   assert.ok(appCore.includes('id="suPromptQuestion"'), 'signup must offer a prompt question');
@@ -104,9 +104,12 @@ test('signup captures an optional conversation prompt and profile completion rew
   assert.equal(meter.includes('priv.telephone'), false, 'private phone disclosure must not be required for profile completion');
 });
 
-test('message notification prompt disappears only after activation succeeds', () => {
+test('message notification prompt remembers activation and dismissal choices', () => {
   const app = read('app-core.js');
-  assert.ok(app.includes('if(ok){var prompt=button.closest(\".mal-chat-push-prompt\");if(prompt)prompt.remove()}'), 'notification prompt must disappear after successful activation');
+  const experience = read('malachite-user-experience.js');
+  assert.ok(app.includes('malMessagePushPromptHandledForCurrentUser'), 'the message prompt must stay hidden after a member has made a choice');
+  assert.ok(app.includes('malDismissMessagePushPromptFromChat'), 'members must be able to dismiss the prompt');
+  assert.ok(experience.includes('mal-message-push-prompt-handled:'), 'the choice must persist per member on this device');
 });
 
 test('Découvrir profile photo recovery is shipped with the current app-core and cache versions', () => {
