@@ -375,7 +375,7 @@ function dismissIncoming(id){
   return jaasSdkPromise;
  }
  // Group calls reuse only the verified JaaS SDK loader; their sessions and tokens remain separate.
- window.malIsDirectCallActive=function(){return !!callState||!!jitsiApi||callBusy};
+ window.malIsDirectCallActive=function(){return !!callState||!!jitsiApi||callBusy||!!incoming};
  window.malLoadJaasSdkForGroup=async function(){
   var uid=me&&me.id;
   if(!uid)throw new Error('Connecte-toi pour rejoindre un appel de groupe.');
