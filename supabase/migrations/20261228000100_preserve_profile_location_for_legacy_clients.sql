@@ -39,7 +39,7 @@ begin
        'commune',
        case when excluded.prefs->'profile_private' ? 'commune'
         then excluded.prefs->'profile_private'->'commune'
-        else public.prives.prefs->'profile_private'->'commune' end$ new$
+        else public.prives.prefs->'profile_private'->'commune' end$new$
   );
   if v_definition=v_original or position('public.prives.prefs->''profile_private''->''ville''' in v_definition)=0 then
    raise exception 'Could not preserve private city fields for legacy profile clients; migration stopped.';
