@@ -127,7 +127,7 @@ using (
   bucket_id='business-media'
   and exists (
     select 1 from public.business_accounts b
-    where b.id=(storage.foldername(objects.name))[1]::uuid
+    where b.id::text=(storage.foldername(objects.name))[1]
       and b.owner_id=(select auth.uid())
       and not private.is_suspended(b.owner_id)
   )
@@ -138,7 +138,7 @@ with check (
   and not private.is_suspended((select auth.uid()))
   and exists (
     select 1 from public.business_accounts b
-    where b.id=(storage.foldername(objects.name))[1]::uuid
+    where b.id::text=(storage.foldername(objects.name))[1]
       and b.owner_id=(select auth.uid())
       and b.account_status='active'
       and b.subscription_status='active'
