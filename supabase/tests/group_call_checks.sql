@@ -8,6 +8,7 @@ INSERT INTO public.profiles(id,prenom,username) VALUES
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc1','Owner','gcall-owner'),
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc2','Member','gcall-member'),
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc3','Late','gcall-late');
+INSERT INTO public.statuts(user_id,premium_until) VALUES ('cccccccc-cccc-4ccc-8ccc-ccccccccccc1',now()+interval '1 day');
 INSERT INTO public.chat_groups(id,owner_id,name,description) VALUES
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc9','cccccccc-cccc-4ccc-8ccc-ccccccccccc1','Group Call Runtime Test','Temporary');
 INSERT INTO public.chat_group_members(group_id,user_id,role,status,invited_by,joined_at) VALUES
