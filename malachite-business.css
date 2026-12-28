@@ -507,3 +507,8 @@ main.mb-workspace nav.mb-business-bottom-nav>button small{display:block!importan
 main.mb-workspace nav.mb-business-bottom-nav>button.active{background:#fff0f5!important;color:#c51d59!important;font-weight:800!important;box-shadow:inset 0 2px 0 #d81b60!important}
 main.mb-workspace{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
 @media(min-width:761px){main.mb-workspace nav.mb-business-bottom-nav{left:50%!important;right:auto!important;width:min(100%,760px)!important;transform:translateX(-50%)!important;border:1px solid #eadde3!important;border-bottom:0!important;border-radius:15px 15px 0 0!important}}
+
+/* Keep global floating actions away from the two signup choice cards. */
+body:has(.mb-choice-page) #mal-share-launcher,
+body:has(.mb-choice-page) #mal-share-overlay,
+body:has(.mb-choice-page) .mascot-hint{display:none!important}
