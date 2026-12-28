@@ -44,6 +44,8 @@ test("group media uploads use the private bucket and participant-scoped path", (
   assert.match(groups, /storage\.from\('group-chat-media'\)\.upload\(path,file/);
   assert.match(groups, /path=id\+'\/'\+u\.id\+'/);
   assert.match(groups, /file\.size>20\*1024\*1024/);
+  assert.match(groups, /accept="image\/\*,video\/\*,audio\/\*,\.pdf,\.doc,\.docx,\.xls,\.xlsx"/);
+  assert.doesNotMatch(groups, /accept="[^"]*\.(?:txt|csv)/);
   assert.match(migration, /bucket_id='group-chat-media'/);
   assert.match(migration, /split_part\(name,'\/',2\)=\(select auth\.uid\(\)\)::text/);
   assert.match(migration, /m\.status='active'/);
