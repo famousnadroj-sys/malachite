@@ -61,6 +61,20 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 
 test('storage, avatar and profile-refresh app-core URLs are versioned consistently in HTML and service worker', () => {
   const appCoreKey = './app-core.js?v=20261228-signup-visual-assets-v15';
+  const businessKey = './malachite-business.js?v=20261228-signup-visual-assets-v30';
+  const coupleUrl = 'https://images.pexels.com/photos/35413691/pexels-photo-35413691.jpeg?cs=srgb&dl=pexels-conrad-roy-2153832154-35413691.jpg&fm=jpg';
+  const professionalUrl = 'https://images.pexels.com/photos/30689320/pexels-photo-30689320.jpeg?cs=srgb&dl=pexels-ninthgrid-2149521550-30689320.jpg&fm=jpg';
+  const businessModule = read('malachite-business.js');
+  assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
+  assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
+  assert.ok(validation.includes('malachite-business.js?v=20261228-signup-visual-assets-v30'), 'validation missing current business signup URL');
+  assert.ok(liveSmoke.includes(businessKey), 'live smoke missing current business signup URL');
+  assert.ok(artifactSmoke.includes('malachite-business.js?v=20261228-signup-visual-assets-v30'), 'artifact smoke missing current business signup URL');
+  for (const source of [appCore, businessModule]) {
+    assert.ok(source.includes(coupleUrl), 'signup must use the verified dating illustration');
+    assert.ok(source.includes(professionalUrl), 'signup must use the verified professional illustration');
+    assert.ok(source.includes('loading="eager" decoding="async" fetchpriority="high"'), 'signup illustrations must load eagerly');
+  }
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
   assert.ok(validation.includes('app-core.js?v=20261228-signup-visual-assets-v15'), 'validation missing current app-core URL');
