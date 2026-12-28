@@ -9,6 +9,7 @@ const groups = read("malachite-groups.js");
 const css = read("malachite-groups.css");
 const sw = read("sw.js");
 const migration = read("supabase/migrations/20261228001000_malachite_group_chat_foundation.sql");
+const hardening = read("supabase/migrations/20261228003000_harden_group_chat_media_for_suspended_members.sql");
 
 test("group conversations are mounted only inside the authenticated Messages inbox", () => {
   assert.match(app, /id="malGroupsMount"/);
@@ -37,6 +38,7 @@ test("group media uploads use the private bucket and participant-scoped path", (
   assert.match(migration, /bucket_id='group-chat-media'/);
   assert.match(migration, /split_part\(name,'\/',2\)=\(select auth\.uid\(\)\)::text/);
   assert.match(migration, /m\.status='active'/);
+  assert.match(hardening, /not private\.is_suspended/);
 });
 
 test("group tables expose no direct member writes and all member access is RLS-scoped", () => {
