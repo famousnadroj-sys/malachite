@@ -57,7 +57,7 @@
   var el=root();if(!el)return;cleanChannel();state.active=id;
   var g=state.groups.find(x=>x.id===id);if(!g)return;
   var thread=el.querySelector('[data-group-thread]');thread.hidden=false;
-  thread.innerHTML='<header><button type="button" data-group-back>←</button><div><b>'+esc(g.name)+'</b><small>Conversation de groupe</small></div><button type="button" data-group-leave>Quitter</button></header><div class="mal-group-messages" data-group-messages><p>Chargement des messages…</p></div><form data-group-send><textarea name="body" maxlength="4000" rows="2" placeholder="Écrire un message…" aria-label="Message du groupe"></textarea><label class="mal-group-attach">＋<input type="file" name="media" accept="image/*,video/mp4,video/webm,audio/*,.pdf,.doc,.docx,.xls,.xlsx"></label><button type="submit">Envoyer</button></form>';
+  thread.innerHTML='<header><button type="button" data-group-back>←</button><div><b>'+esc(g.name)+'</b><small>Conversation de groupe</small></div><button type="button" data-group-leave>Quitter</button></header><div class="mal-group-messages" data-group-messages><p>Chargement des messages…</p></div><form data-group-send><textarea name="body" maxlength="4000" rows="2" placeholder="Écrire un message…" aria-label="Message du groupe"></textarea><label class="mal-group-attach">＋<input type="file" name="media" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"></label><button type="submit">Envoyer</button></form>';
   thread.querySelector('[data-group-back]').addEventListener('click',()=>{cleanChannel();state.active=null;thread.hidden=true});
   thread.querySelector('[data-group-leave]').addEventListener('click',async()=>{if(!confirm('Quitter ce groupe ?'))return;var r=await client().rpc('leave_chat_group',{p_group_id:id});if(r.error){status(el.querySelector('.mal-group-status'),'Impossible de quitter ce groupe.');return}thread.hidden=true;state.active=null;await mount()});
   thread.querySelector('[data-group-send]').addEventListener('submit',sendMessage);
@@ -99,7 +99,7 @@
    }
    var r=await client().rpc('send_chat_group_message',{p_group_id:id,p_body:body,p_media_path:path,p_media_type:type});if(r.error)throw r.error;
    form.reset();await loadMessages(id);
-  }catch(e){status(root().querySelector('.mal-group-status'),e.message==='size'?'Fichier trop volumineux (20 Mo maximum).':'Envoi impossible. Vérifie ta connexion et réessaie.')}
+  }catch(e){if(path){try{await client().storage.from('group-chat-media').remove([path])}catch(_){}}status(root().querySelector('.mal-group-status'),e.message==='size'?'Fichier trop volumineux (20 Mo maximum).':'Envoi impossible. Vérifie ta connexion et réessaie.')}
   finally{send.disabled=false}
  }
  window.malGroupsMount=mount;
