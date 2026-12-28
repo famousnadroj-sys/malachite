@@ -238,6 +238,16 @@ test('Découvrir profile cards use a compact responsive editorial layout without
 });
 
 
+test('public first impression explains the integrated social universe without imitating other apps', () => {
+  const features = ['Découvrir', 'Match', 'Stories & moments', 'Communautés', 'Messages & appels', 'Business'];
+  for (const feature of features) {
+    assert.ok(html.includes('>' + feature + '</b>'), 'first public paint must explain ' + feature);
+    assert.ok(appCore.includes('>' + feature + '</b>'), 'interactive landing must explain ' + feature);
+  }
+  assert.ok(html.includes('Un univers, plusieurs façons de se connecter.'), 'public introduction must present one coherent universe');
+  assert.ok(appCore.includes('Rencontre de nouvelles personnes, partage des moments'), 'interactive introduction must explain the blended social experience');
+});
+
 test('install prompt is shown once and stays hidden in installed PWA mode', () => {
   assert.ok(html.includes('id="mal-install-banner-memory"'), 'first HTML response must suppress an already handled install prompt');
   assert.ok(html.includes("localStorage.getItem('mal-install-banner-handled:v1')==='1"), 'install choice must persist between visits');
