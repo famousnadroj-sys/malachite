@@ -65,6 +65,9 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   const couplePhoto = 'https://images.pexels.com/photos/32103487/';
   const professionalPhoto = 'https://images.pexels.com/photos/3869649/';
   const businessModule = read('malachite-business.js');
+  const publicHeroPhoto = 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=720&h=900&fit=crop&crop=faces&auto=format&q=75';
+  assert.ok(html.includes(publicHeroPhoto), 'first public paint must show authentic people, not abstract placeholder artwork');
+  assert.ok(read('app-core.js').includes(publicHeroPhoto), 'interactive public landing must keep the same authentic photo hero');
   assert.ok(html.includes(businessKey), 'HTML missing current business signup URL');
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
   assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v13'), 'HTML missing signup choice overlay polish');
