@@ -71,6 +71,7 @@ test('storage, avatar and profile-refresh app-core URLs are versioned consistent
   assert.ok(worker.includes(businessKey), 'service worker missing current business signup URL');
   assert.ok(html.includes('malachite-business.css?v=20261228-signup-choice-polish-v10'), 'HTML missing signup choice overlay polish');
   assert.ok(worker.includes('malachite-business.css?v=20261228-signup-choice-polish-v10'), 'service worker missing signup choice overlay polish');
+  assert.ok(read('malachite-business.css').includes('body:has(.mb-choice-page) .mb-choice-bottom-actions{display:none!important}'), 'signup choice screen must not show duplicate floating navigation');
   assert.ok(validation.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'validation missing current business signup URL');
   assert.ok(liveSmoke.includes(businessKey), 'live smoke missing current business signup URL');
   assert.ok(artifactSmoke.includes('malachite-business.js?v=20261228-signup-visual-assets-v31'), 'artifact smoke missing current business signup URL');
