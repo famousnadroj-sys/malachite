@@ -46,6 +46,14 @@ begin
      or has_table_privilege('authenticated','public.drc_local_areas','UPDATE') then
     raise exception 'location_reference_permissions_invalid';
   end if;
+  if not has_column_privilege('authenticated','public.profiles','province_id','SELECT')
+     or not has_column_privilege('authenticated','public.profiles','location_area_id','SELECT')
+     or not has_column_privilege('authenticated','public.profiles','ville','SELECT')
+     or has_column_privilege('authenticated','public.profiles','province_id','UPDATE')
+     or has_column_privilege('authenticated','public.profiles','location_area_id','UPDATE')
+     or has_column_privilege('authenticated','public.profiles','ville','UPDATE') then
+    raise exception 'profile_location_column_acl_invalid';
+  end if;
 
   if (select count(*) from public.drc_provinces) <> 26
      or (select count(*) from public.drc_local_areas) <> 169
@@ -245,6 +253,15 @@ $preference_checks$;
 
 -- Private profiles retain the member's location in the owner-only JSON
 -- record while exposing no structured location columns to other members.
+select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000001',true);
+do $private_profile_not_visible$
+begin
+  if exists(select 1 from public.profiles where id='40000000-0000-0000-0000-000000000001') then
+    raise exception 'private_profile_location_row_visible_to_other_member';
+  end if;
+end
+$private_profile_not_visible$;
+
 select set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000001',true);
 select public.save_my_profile(
   '{"id":"40000000-0000-0000-0000-000000000001","username":"private_user","prenom":"Privé","age":null,"profile_private":true,"province_id":"CD10","location_area_id":"CD1000","ville":null,"commune":null,"avatar":{}}'::jsonb,
