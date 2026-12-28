@@ -5,9 +5,9 @@ if (!siteUrl) throw new Error("SITE_URL is required from the GitHub Pages deploy
 
 const base = new URL(siteUrl);
 const localSmoke = base.hostname === "127.0.0.1" || base.hostname === "localhost";
-const expectedCoreKey = localSmoke ? "app-core.js?v=20261228-real-people-hero-v21" : "app-core.js?v=20261228-signup-visual-assets-v17";
+const expectedCoreKey = localSmoke ? "app-core.js?v=20261228-notification-choice-v22" : "app-core.js?v=20261228-signup-visual-assets-v17";
 const expectedBusinessKey = localSmoke ? "malachite-business.js?v=20261228-real-photo-signup-v32" : "malachite-business.js?v=20261228-signup-visual-assets-v31";
-const expectedStaticCache = localSmoke ? "malachite-static-v477" : "malachite-static-v473";
+const expectedStaticCache = localSmoke ? "malachite-static-v478" : "malachite-static-v473";
 if (base.protocol !== "https:" && !localSmoke) throw new Error("The deployed site must use HTTPS.");
 if (!base.pathname.endsWith("/")) base.pathname += "/";
 
@@ -71,7 +71,7 @@ const productionAssets = [
   ...(localSmoke ? [[expectedBusinessKey, "https://images.pexels.com/photos/32103487/"], [expectedBusinessKey, "https://images.pexels.com/photos/3869649/"]] : []),
   ["malachite-business.css?v=20261228-signup-choice-polish-v13", ".mb-choice-bottom-actions"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["malachite-user-experience.js?v=20261228-story-push-deep-link-v6", "action: 'checkForUpdates'"],
+  ["malachite-user-experience.js?v=20261228-notification-choice-v7", "action: 'checkForUpdates'"],
   ["sw.js", "const CACHE ="],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
@@ -156,7 +156,7 @@ if (!calls.includes("Boost — 0,40 USD / 30 jours") ||
     !calls.includes("Paiements temporairement désactivés")) {
   throw new Error("Les offres doivent afficher leurs tarifs, durées et avantages approuvés sans activer les paiements.");
 }
-if (!productionHtml.includes("malachite-user-experience.js?v=20261228-story-push-deep-link-v6") ||
+if (!productionHtml.includes("malachite-user-experience.js?v=20261228-notification-choice-v7") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261223-approved-offers-v2") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("Souscription suspendue") ||
