@@ -73,6 +73,7 @@ $late_member$;
 
 SELECT set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-ccccccccccc1',true);
 SELECT public.leave_chat_group_call((SELECT id FROM public.chat_group_call_sessions WHERE group_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc9'));
+RESET ROLE;
 DO $end_check$
 DECLARE v_direct_count bigint;
 BEGIN
