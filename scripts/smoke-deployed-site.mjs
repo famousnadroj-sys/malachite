@@ -69,7 +69,7 @@ const productionAssets = [
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
-  ["malachite-locations.js?v=20261228-drc-location-catalog-v1", "CD83-CITY-LUMUMBAVILLE"],
+  ["malachite-locations.js?v=20261228-drc-location-catalog-v2", "CD83-CITY-LUMUMBAVILLE"],
   ["malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "malAiLoadDashboard"],
   ["malachite-performance.js", "mal-low-power"],
   ["malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()"],
@@ -85,7 +85,7 @@ const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtim
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
 const deployedWorker = await get("sw.js", "const CACHE =");
 if (!/const CACHE = ["']malachite-static-v\d+["'];/.test(deployedWorker)) throw new Error("Deployed service worker must declare a versioned static cache key.");
-if (!deployedWorker.includes("./malachite-locations.js?v=20261228-drc-location-catalog-v1") || !deployedWorker.includes("malachite-static-v455")) {
+if (!deployedWorker.includes("./malachite-locations.js?v=20261228-drc-location-catalog-v2") || !deployedWorker.includes("malachite-static-v456")) {
   throw new Error("Deployed service worker must precache the national RDC location catalog under the current static cache.");
 }
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
