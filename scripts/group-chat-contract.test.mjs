@@ -11,6 +11,7 @@ const sw = read("sw.js");
 const migration = read("supabase/migrations/20261228001000_malachite_group_chat_foundation.sql");
 const hardening = read("supabase/migrations/20261228003000_harden_group_chat_media_for_suspended_members.sql");
 const mobileMime = read("supabase/migrations/20261228004000_expand_group_media_mobile_mime_support.sql");
+const realtimeMembers = read("supabase/migrations/20261228006000_add_group_members_to_realtime_publication.sql");
 
 test("group conversations are mounted only inside the authenticated Messages inbox", () => {
   assert.match(app, /id="malGroupsMount"/);
@@ -30,6 +31,7 @@ test("group invitation and messaging workflows use the server-owned RPCs", () =>
   assert.match(groups, /chat_group_members/);
   assert.match(groups, /chat_group_messages/);
   assert.match(groups, /postgres_changes/);
+  assert.match(realtimeMembers, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.chat_group_members/);
   assert.match(groups, /malGroupsOpenGroupById/);
   assert.match(groups, /data-group-create-form/);
   assert.doesNotMatch(groups, /prompt\(/);
