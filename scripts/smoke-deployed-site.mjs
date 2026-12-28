@@ -64,7 +64,7 @@ const productionAssets = [
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
   ["calls.js?v=20261228-group-call-sdk-bridge-v1", "JitsiMeetExternalAPI"],
   ["malachite-business.js?v=20261228-signup-visual-assets-v31", "var couplePhoto="],
-  ["malachite-business.css?v=20261228-signup-choice-polish-v12", ".mb-choice-bottom-actions"],
+  ["malachite-business.css?v=20261228-signup-choice-polish-v13", ".mb-choice-bottom-actions"],
   ["assets/signup-meetings.svg", "Deux personnes qui se rencontrent"],
   ["assets/signup-business.svg", "Équipe professionnelle en réunion"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
@@ -89,7 +89,7 @@ const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtim
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
 const deployedWorker = await get("sw.js", "const CACHE =");
 if (!/const CACHE = ["']malachite-static-v\d+["'];/.test(deployedWorker)) throw new Error("Deployed service worker must declare a versioned static cache key.");
-if (!deployedWorker.includes("./malachite-locations.js?v=20261228-drc-location-catalog-v2") || !deployedWorker.includes("malachite-static-v472")) {
+if (!deployedWorker.includes("./malachite-locations.js?v=20261228-drc-location-catalog-v2") || !deployedWorker.includes("malachite-static-v473")) {
   throw new Error("Deployed service worker must precache the national RDC location catalog under the current static cache.");
 }
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
