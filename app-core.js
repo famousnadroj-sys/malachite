@@ -2591,13 +2591,13 @@ function malRecoverInitialSession(session){
   if(!isCurrentInitialSession())return;
   if(!me){mode='landing';draw();return}
   if(typeof window.malSyncMessagePushForCurrentUser==='function')window.malSyncMessagePushForCurrentUser();
-  restoreMalView();if(malHasBusinessSignupIntent())tab='business';malRenderNavigation();draw(true);
+  restoreMalView();if(typeof malHasBusinessSignupIntent==='function'&&malHasBusinessSignupIntent())tab='business';malRenderNavigation();draw(true);
   var profileLoad;try{profileLoad=load()}catch(error){profileLoad=Promise.reject(error)}
   Promise.resolve(profileLoad).then(async function(){
    if(!isCurrentInitialSession())return;
    try{await malAttachPendingSignupAvatar()}catch(error){if(isCurrentInitialSession())console.warn('Pending signup avatar could not be attached',error)}
    if(!isCurrentInitialSession())return;
-   if(malHasBusinessSignupIntent()){window.malBusinessOpenAfterLogin=true;if(typeof window.malBusinessBeginSignup==='function'){await window.malBusinessBeginSignup();return}}
+   if(typeof malHasBusinessSignupIntent==='function'&&malHasBusinessSignupIntent()){window.malBusinessOpenAfterLogin=true;if(typeof window.malBusinessBeginSignup==='function'){await window.malBusinessBeginSignup();return}}
    if(tab==='chat')try{await loadChat()}catch(error){if(isCurrentInitialSession())console.warn('Chargement initial des messages différé',error)}
    if(!isCurrentInitialSession())return;
    try{draw(true)}catch(error){console.warn('Restauration visuelle Malachite différée',error)}
