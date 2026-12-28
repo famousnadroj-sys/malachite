@@ -94,7 +94,10 @@ if (isPullRequest) {
       !app.includes("function malHasAdminHint(uid)") ||
       !app.includes("malSetAdminHint(uid,allowed);") ||
       app.includes('onclick="goTab(') || app.includes('malFounderLandingDone') ||
-      !app.includes("sessionStorage.getItem('malachite:fast-home:v2')")) {
+      !app.includes("sessionStorage.getItem('malachite:fast-home:v2')") ||
+      !app.includes("localStorage.setItem(MAL_VIEW_STATE_KEY") ||
+      !app.includes("localStorage.getItem(MAL_VIEW_STATE_KEY") ||
+      !app.includes("window.addEventListener('pagehide',persistMalView)")) {
     throw new Error("PR candidate navigation must use one persistent delegated listener and preserve restored-tab behavior.");
   }
   if (!html.includes("malachite-user-experience.js?v=20261228-story-push-deep-link-v6") ||
