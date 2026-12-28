@@ -35,7 +35,7 @@
     document.body.appendChild(btn);document.body.appendChild(overlay);
     function syncPublicLanding(){
       var publicLanding=!!document.querySelector('#mal-public-first-paint,.ml-public-entry');
-      btn.style.display=publicLanding?'none':'flex';
+      if(publicLanding)btn.style.display='none';else btn.style.removeProperty('display');
       var installBanner=document.getElementById('malInstallBanner');
       if(installBanner){
         if(publicLanding){
