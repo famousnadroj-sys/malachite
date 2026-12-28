@@ -12,11 +12,12 @@ CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
 CREATE TABLE public.profiles(id uuid PRIMARY KEY REFERENCES auth.users(id),profile_private boolean NOT NULL DEFAULT false,prenom text,username text);
+CREATE TABLE public.suspensions(user_id uuid PRIMARY KEY REFERENCES auth.users(id));
 CREATE TABLE public.blocages(user_id uuid NOT NULL,cible uuid NOT NULL,PRIMARY KEY(user_id,cible));
 CREATE OR REPLACE FUNCTION private.is_suspended(p_user_id uuid)
-RETURNS boolean LANGUAGE sql STABLE AS $$
- SELECT false
-$$;
+RETURNS boolean LANGUAGE sql STABLE AS $
+ SELECT EXISTS(SELECT 1 FROM public.suspensions s WHERE s.user_id=p_user_id)
+$;
 CREATE OR REPLACE FUNCTION private.is_blocked_with(p_other uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
 AS $$
