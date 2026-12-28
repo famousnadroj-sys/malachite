@@ -14,6 +14,7 @@ test('group call persistence is separate and does not alter direct call sessions
   assert.match(migration, /create table if not exists public\.chat_group_call_participants/);
   assert.doesNotMatch(migration, /alter table public\.call_sessions|update public\.call_sessions|delete from public\.call_sessions|drop table public\.call_sessions/i);
   assert.match(directCalls, /rpc\('start_call_session'/);
+  assert.match(directCalls, /window\.malIsGroupCallActive/);
   assert.doesNotMatch(directCalls, /start_chat_group_call|join_chat_group_call|group_call_token_eligible/);
 });
 
@@ -26,6 +27,12 @@ test('group call RPCs require active group membership and reject suspended accou
   assert.match(start, /chat_group_call_one_active_per_group/);
   assert.match(join, /private\.is_suspended\(v_uid\)/);
   assert.match(join, /private\.is_active_chat_group_member\(v_session\.group_id,v_uid\)/);
+  assert.match(invitationHardening, /group_call_invitation_required/);
+  assert.match(invitationHardening, /v_session\.creator_id=v_uid/);
+  assert.match(entitlementHardening, /public\.call_provider_is_enabled\(\)/);
+  assert.match(entitlementHardening, /call_entitlement_required/);
+  assert.match(entitlementHardening, /p\.offre='Appels'/);
+  assert.match(entitlementHardening, /s\.premium_until>now\(\)/);
 });
 
 test('group JaaS tokens are issued only to joined active group-call participants', () => {
