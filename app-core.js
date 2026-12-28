@@ -796,6 +796,7 @@ async function auth(){
   var raw=err&&err.message?err.message:'Impossible de traiter cette demande.';
   if(/already registered|already exists|user already/i.test(raw))showFieldError('suEmail','Cette adresse e-mail est déjà utilisée. Connecte-toi ou utilise une autre adresse.');
   else if(/username|duplicate key|profiles_username/i.test(raw))showFieldError(mode==='up'?'suUsername':'loginId','Ce nom d’utilisateur est indisponible ou incorrect.');
+  else if(mode==='in'&&malCallPreviewHost&&/invalid login credentials|invalid_credentials/i.test(raw))showFieldError('pw','Ton compte du site principal n’est pas présent dans cet environnement de test. Pour retrouver ton vrai compte, ouvre https://famousnadroj-sys.github.io/malachite/ . Pour tester cette préversion, crée un compte de test séparé.');
   else if(mode==='in')showFieldError('pw','E-mail/nom d’utilisateur ou mot de passe incorrect.');
   else{msg=raw;var ae=$('ae');if(ae)ae.textContent=msg}
  }finally{unlock()}
