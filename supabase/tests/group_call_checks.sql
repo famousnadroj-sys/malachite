@@ -84,6 +84,9 @@ BEGIN
  END IF;
  SELECT count(*) INTO v_direct_count FROM public.call_sessions;
  IF v_direct_count<>0 THEN RAISE EXCEPTION 'direct_call_sessions_changed_during_group_call_test'; END IF;
+ IF public.group_call_token_eligible((SELECT id FROM public.chat_group_call_sessions WHERE group_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc9'),'cccccccc-cccc-4ccc-8ccc-ccccccccccc1') THEN
+  RAISE EXCEPTION 'ended_group_call_still_issues_tokens';
+ END IF;
 END
 $end_check$;
 RESET ROLE;
