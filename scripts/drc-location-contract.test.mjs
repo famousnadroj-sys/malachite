@@ -14,11 +14,11 @@ const legacyMigration = read("supabase/migrations/20261227233138_preserve_privat
 const profileChecks = read("supabase/tests/profile_write_authorization_checks.sql");
 
 function catalogData() {
-  const match = catalog.match(/var data=(\{[\s\S]*?\});\n function normalize/);
-  assert.ok(match, "the national location catalog must expose a parseable data object");
-  return JSON.parse(match[1]);
+  const context = { window: {} };
+  vm.runInNewContext(catalog, context, { filename: "malachite-locations.js" });
+  assert.ok(context.window.MALACHITE_DRC_LOCATIONS, "the national location catalog must initialize");
+  return context.window.MALACHITE_DRC_LOCATIONS;
 }
-
 test("national location scripts and app-core remain valid JavaScript", () => {
   assert.doesNotThrow(() => new vm.Script(catalog, { filename: "malachite-locations.js" }));
   assert.doesNotThrow(() => new vm.Script(app, { filename: "app-core.js" }));
