@@ -297,6 +297,10 @@ begin
   end if;
   update public.chat_group_members set status='active',joined_at=now(),left_at=null
    where group_id=p_group_id and user_id=v_uid and status='pending';
+  insert into public.chat_group_message_receipts(message_id,user_id,read_at)
+   select gm.id,v_uid,now() from public.chat_group_messages gm
+   where gm.group_id=p_group_id and gm.sender_id<>v_uid
+   on conflict(message_id,user_id) do nothing;
  else
   update public.chat_group_members set status='declined',left_at=now()
    where group_id=p_group_id and user_id=v_uid and status='pending';
