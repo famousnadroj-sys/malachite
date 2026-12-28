@@ -81,13 +81,13 @@ $location_persistence$;
 -- A legacy client that does not send the new keys must not erase the
 -- structured location already saved by a newer client.
 select public.save_my_profile(
-  '{"id":"30000000-0000-0000-0000-000000000001","username":"adult_user","prenom":"Adulte","age":25,"profile_private":false,"ville":"Kinshasa","commune":"Gombe","avatar":{}}'::jsonb,
+  '{"id":"30000000-0000-0000-0000-000000000001","username":"adult_user","prenom":"Adulte","age":25,"profile_private":false,"commune":"Gombe","avatar":{}}'::jsonb,
   '{"nom_complet":"Adulte","profile_age":25,"prefs":{"profile_private":{"age":25,"bio":"privé"}}}'::jsonb
 );
 
 do $legacy_location_preservation$
 begin
-  if not exists(select 1 from public.profiles where id='30000000-0000-0000-0000-000000000001' and province_id='CD10' and location_area_id='CD1000') then
+  if not exists(select 1 from public.profiles where id='30000000-0000-0000-0000-000000000001' and province_id='CD10' and location_area_id='CD1000' and ville='Kinshasa') then
     raise exception 'legacy_profile_save_erased_structured_location';
   end if;
 end
@@ -266,7 +266,7 @@ $private_location_visibility$;
 -- IDs. The RPC must merge the old private location keys instead of deleting them.
 select public.save_my_profile(
   '{"id":"40000000-0000-0000-0000-000000000001","username":"private_user","prenom":"Privé","age":null,"profile_private":true,"ville":null,"commune":null,"avatar":{}}'::jsonb,
-  '{"nom_complet":"Privé","profile_age":25,"prefs":{"profile_visibility":{"mode":"private"},"profile_private":{"age":25,"ville":"Kinshasa","commune":"Gombe","bio":"mise à jour ancienne"}}}'::jsonb
+  '{"nom_complet":"Privé","profile_age":25,"prefs":{"profile_visibility":{"mode":"private"},"profile_private":{"age":25,"commune":"Gombe","bio":"mise à jour ancienne"}}}'::jsonb
 );
 
 do $private_location_legacy_preservation$
