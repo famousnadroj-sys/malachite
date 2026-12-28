@@ -1520,7 +1520,7 @@ if (!installShellSource.includes('"./app-core.js?v=20261228-photo-hero-refine-v2
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
-if (!installShellSource.includes('"./malachite-business.js?v=20261228-real-photo-signup-v32"') ||
+if (!installShellSource.includes('"./malachite-business.js?v=20261228-single-identity-business-v33"') ||
     !installShellSource.includes('"./malachite-business.css?v=20261228-signup-choice-polish-v13"')) {
   throw new Error('Fresh PWA installations must precache the Malachite Business workspace assets.');
 }
@@ -1856,7 +1856,7 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 const profileOnboardingAsset = './app-core.js?v=20261228-photo-hero-refine-v25';
 if (!html.includes(profileOnboardingAsset) ||
     (serviceWorker.match(/\.\/app-core\.js\?v=20261228-photo-hero-refine-v25/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v481')) {
+    !serviceWorker.includes('malachite-static-v482')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
