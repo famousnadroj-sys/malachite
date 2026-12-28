@@ -106,9 +106,9 @@ test("public first paint is national and an empty bottom navigation never covers
 });
 
 
-test("narrow-screen install and share controls stay readable without mascot overlap", () => {
+test("narrow-screen install and share controls stay readable without overlap", () => {
   assert.match(css, /@media\(max-width:420px\)/);
-  assert.match(css, /#malachite-mascot\{display:none!important\}/);
-  assert.match(css, /#mal-share-launcher\{/);
+  assert.match(css, /\.mal-share-row\{display:none!important\}/);
+  assert.match(css, /#mal-share-launcher\{\s*right:80px!important/);
   assert.match(css, /min-width:54px/);
 });
