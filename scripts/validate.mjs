@@ -63,6 +63,30 @@ if (!usernameLoginSource.includes(expectedBearerParser) ||
 
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
 const businessSignupSource = fs.readFileSync('malachite-business.js', 'utf8');
+const memberBusinessSignupMigrationPath = 'supabase/migrations/20261228200500_malachite_business_member_self_signup.sql';
+if (!fs.existsSync(memberBusinessSignupMigrationPath)) {
+  throw new Error('Ordinary members need a dedicated Business self-signup migration.');
+}
+const memberBusinessSignupMigration = fs.readFileSync(memberBusinessSignupMigrationPath, 'utf8').toLowerCase();
+const privateBusinessSignupStart = memberBusinessSignupMigration.indexOf('create or replace function private.mal_business_create_member_account');
+const publicBusinessSignupStart = memberBusinessSignupMigration.indexOf('create or replace function public.mal_business_create_member_account');
+const publicBusinessSignup = memberBusinessSignupMigration.slice(publicBusinessSignupStart);
+if (privateBusinessSignupStart < 0 || publicBusinessSignupStart < 0 ||
+    !memberBusinessSignupMigration.includes('security definer') ||
+    !memberBusinessSignupMigration.includes("set search_path = ''") ||
+    !memberBusinessSignupMigration.includes('private.is_suspended(v_uid)') ||
+    !memberBusinessSignupMigration.includes('where owner_id = v_uid') ||
+    !memberBusinessSignupMigration.includes('verification_status') ||
+    !memberBusinessSignupMigration.includes('revoke all on function private.mal_business_create_member_account(text,text,text) from public, anon') ||
+    !memberBusinessSignupMigration.includes('grant execute on function private.mal_business_create_member_account(text,text,text) to authenticated') ||
+    !publicBusinessSignup.includes('security invoker') ||
+    !publicBusinessSignup.includes('revoke all on function public.mal_business_create_member_account(text,text,text) from public, anon') ||
+    !publicBusinessSignup.includes('grant execute on function public.mal_business_create_member_account(text,text,text) to authenticated') ||
+    !businessSignupSource.includes('"mal_business_create_member_account"') ||
+    businessSignupSource.includes(':"mal_business_create_founder_account"')) {
+  throw new Error('Business self-signup must use an authenticated invoker wrapper over a private, suspended-account-aware owner-scoped function.');
+}
+
 if (businessSignupSource.includes('$3 <small>/ 30 jours') || businessSignupSource.includes('$5 <small>/ 30 jours') || !businessSignupSource.includes('Aucun forfait ni paiement n’est demandé actuellement.') || !businessSignupSource.includes('Les paiements professionnels ne sont pas ouverts.')) {
   throw new Error('Business onboarding must remain free of unapproved prices and payment requests during the preparation phase.');
 }
