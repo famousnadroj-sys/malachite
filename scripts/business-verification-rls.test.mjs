@@ -65,7 +65,7 @@ const businessClient = readFileSync('malachite-business.js', 'utf8');
 test('Business account switches invalidate older account lookups and clear previous member data', () => {
   for (const required of [
     'mbAccountLoadRevision', 'mbAccountLoadingUid',
-    'if(revision!==mbAccountLoadRevision)return null',
+    'if(revision!==mbAccountLoadRevision||!window.me||window.me.id!==uid)return null',
     'mbState.posts=[];mbState.stories=[];mbState.catalogItems=[]',
     'window.malBusinessAccount=null', 'window.me.id!==uid'
   ]) assert.ok(businessClient.includes(required), 'Missing account-switch isolation: '+required);
