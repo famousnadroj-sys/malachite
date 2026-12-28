@@ -5,7 +5,9 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(path, 'utf8');
 const css = read('malachite-refinement.css');
 const worker = read('sw.js');
-const layer = css.slice(css.indexOf('/* v19 — narrative editorial finish across member surfaces.'));
+const v19Start = css.indexOf('/* v19 — narrative editorial finish across member surfaces.');
+const v20Start = css.indexOf('/* v20 — visual polish only; preserves existing page structure and layout.', v19Start);
+const layer = css.slice(v19Start, v20Start > v19Start ? v20Start : undefined);
 const stylesheet = './' + read('index.html').match(/malachite-refinement[.]css[?]v=([^\"' ]+)/)?.[0];
 
 test('v19 refines the existing member pages with CSS only and preserves Malachite surfaces', () => {
