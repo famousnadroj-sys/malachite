@@ -1,10 +1,12 @@
 # Rapprochement des migrations — projet Supabase de test
 
-- Dépôt/branche inspectés : `22a3c16a0ceb6db5df311385b65031f170d9ead3` (arbre Git `22a3c16a0ceb6db5df311385b65031f170d9ead3`).
+- HEAD actuel de la branche au dernier contrôle : `fabf7875ceac728402afa6e6ebefe0653dcbcf15`.
+- Inventaire initial des fichiers SQL : commit `22a3c16a0ceb6db5df311385b65031f170d9ead3`.
+- Recontrôle du HEAD `fabf787` : **162 fichiers SQL**, mêmes chemins et mêmes SHA Git blob que dans `22a3c16`; aucune migration n'a été ajoutée, retirée ou modifiée entre ces deux commits.
+- Arbre Git actuel : `fabf7875ceac728402afa6e6ebefe0653dcbcf15`.
 - Projet inspecté : `sbawknyxcjslvhknomkd` uniquement.
-- Fichiers SQL dans le candidat : **162**.
-- Entrées dans `supabase_migrations.schema_migrations` via l'API Supabase : **208**.
-- Inventaire en lecture seule; aucune migration exécutée et aucun schéma modifié.
+- Historique dans `supabase_migrations.schema_migrations` : **208 entrées** (inventaire lecture seule).
+- Aucune migration exécutée; aucun schéma ni donnée modifiés.
 
 ## Limites de preuve
 - Le SHA Git ci-dessous est l'empreinte de l'objet blob du fichier candidat (SHA-1 Git); il identifie le fichier courant dans le dépôt.
