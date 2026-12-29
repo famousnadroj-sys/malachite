@@ -421,3 +421,13 @@ Dépendances concernées : les politiques RLS `community_posts_*`, `community_po
 
 ## E. Règle de correction
 Aucune migration historique ne sera rejouée pour aligner les compteurs. Toute autre divergence devra être corrigée par une migration additive et ciblée après comparaison des objets PostgreSQL (tables, colonnes, contraintes, index, fonctions, triggers, RLS/ACL), Storage, Realtime et Edge Functions. Le projet de production ne doit jamais être ciblé.
+
+## F. Contrôles complémentaires du projet test — lecture seule
+- Projet : `sbawknyxcjslvhknomkd`, état `ACTIVE_HEALTHY`; URL API confirmée `https://sbawknyxcjslvhknomkd.supabase.co`.
+- Edge Functions : 11 fonctions actives sur ce projet.
+- Storage : 11 buckets; les 11 ont `public=false`. Les politiques d'objets consultées sont limitées à `authenticated` et vérifient les propriétaires, participants, audiences de Stories, ou administrateurs selon le bucket.
+- Realtime : 12 tables dans `supabase_realtime`. `paiements` est présent dans la publication, mais sa politique SELECT n'autorise que le propriétaire du paiement ou un administrateur. Aucun paiement réel n'a été lancé; l'application garde les paiements désactivés.
+- Tables RLS sans politique : 20 tables relevées par l'advisor. Le contrôle des privilèges confirme qu'aucun accès table-level `anon` ou `authenticated` ne leur est accordé; ces tables restent fermées aux clients.
+- SECURITY DEFINER : l'advisor relève 42 fonctions exécutables par `authenticated` et une par `anon`. La fonction publique `get_malachite_referrer_preview(uuid)` a été inspectée : elle ne renvoie que prénom/username pour un profil public non suspendu; si l'appelant est connecté, le contrôle de blocage s'applique aussi. Elle paraît correspondre à l'aperçu public de parrainage.
+- Les wrappers sensibles `traiter_paiement`, `traiter_lot_paiements`, `moderate_user` et `publish_user_announcement` ont été suivis jusqu'aux fonctions privées : traitement de paiement et modération exigent `private.is_admin()`; les fonctions de notification exigent une session authentifiée, et la publication générale exige un administrateur. Les RPC SECURITY DEFINER restantes nécessitent une revue exhaustive avant de clore l'audit complet.
+- Ces contrôles n'ont modifié aucune configuration Storage, publication Realtime, fonction Edge ou donnée métier.
