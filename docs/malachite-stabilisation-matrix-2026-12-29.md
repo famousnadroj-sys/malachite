@@ -131,3 +131,19 @@ Différences de configuration particulièrement importantes :
 - `malachite-ad-creative` et `malachite-ai-worker` sont présentes en production mais absentes du projet de test.
 
 Décision : ne pas déployer en bloc les Edge Functions du test vers la production. Il faut comparer chaque source et chaque secret attendu, corriger les origines CORS pour l'environnement cible, préserver les paramètres JWT de production et tester les appels signés/non signés avec les rôles appropriés. Aucun déploiement Edge n'a été effectué.
+
+
+## CI du commit documentaire courant `77394b4`
+
+- GitHub retourne 46 checks pour ce commit : 45 réussis, 1 ignoré, 0 échec et 0 en attente.
+- Les checks couvrent notamment la validation, ACL authentifiée, profils privés, âge, visibilité des photos, Push message, Groupes, expiration des appels, suspension, expiration Premium et prix d'expiration.
+- Les checks réussis ne remplacent pas la recette interactive authentifiée sur téléphone; ils prouvent seulement les scénarios automatisés du workflow.
+
+## Diagnostic des anciens aperçus Render
+
+- `malachite-staging-preview-v3` : service suspendu par l'utilisateur, déploiement auto désactivé, branche `stabilisation-2027-safe-base`, ancienne publication marquée LIVE dans l'historique mais service actuellement suspendu. Sa liste IP est `0.0.0.0/0` : il n'est pas privé.
+- `malachite-staging-preview-v4` : service actif, branche de stabilisation, build de préparation remplaçant les références Supabase production par celles du projet test et générant un dossier statique `render-site`; accès IP également ouvert à `0.0.0.0/0`. La bannière et `noindex` ne constituent pas une authentification.
+- `malachite-pr678-owner-preview-2027` : malgré son nom, l'aperçu accepte aussi `0.0.0.0/0`; il ne faut pas le présenter comme privé.
+- Aucun de ces services n'a été repris, réactivé ou modifié pendant le diagnostic. Le v3 reste suspendu conformément à son état actuel.
+
+Décision : ne pas renvoyer ces URL comme aperçu propriétaire. Avant de les utiliser, il faut ajouter une vraie barrière d'accès côté serveur ou une authentification propriétaire vérifiée contre le projet de test, puis confirmer que le site complet se charge avec ses ressources et ses routes profondes.
