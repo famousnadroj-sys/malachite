@@ -156,6 +156,22 @@ try {
           await page.locator("#suVille").selectOption(cities[0].value);
           await page.locator('button[onclick="signupNext()"]').click();
           await page.waitForSelector("#malConsent", { timeout: 10000 });
+          const welcomeMedia = await page.evaluate(() => {
+            const video = document.querySelector(".mal-welcome-video-player");
+            const source = video?.querySelector("source");
+            return {
+              poster: video?.poster || "",
+              sourceMedia: source?.media || "",
+              currentSrc: video?.currentSrc || "",
+              soundButtonHidden: Boolean(document.querySelector(".mal-welcome-video-sound")?.hidden)
+            };
+          });
+          const posterResponse = await page.request.get(new URL("/assets/malachite-welcome-poster.svg", base).toString());
+          if (posterResponse.status() !== 200 || !welcomeMedia.poster.endsWith("/assets/malachite-welcome-poster.svg") ||
+              welcomeMedia.sourceMedia !== "not all" || welcomeMedia.currentSrc ||
+              !welcomeMedia.soundButtonHidden) {
+            errors.push({ viewport: viewport.name, type: "welcome-media", message: "Staging welcome poster fallback is not active: " + JSON.stringify(welcomeMedia) });
+          }
           await page.locator("#malConsent").check();
           const finishEnabled = await page.locator("#malFinishSignup").isEnabled();
           if (!finishEnabled) errors.push({ viewport: viewport.name, type: "personal-signup", message: "Final consent step did not enable signup." });
@@ -287,7 +303,7 @@ try {
   }
   if (!registration.active || !registration.scriptURL?.endsWith("/sw.js") ||
       !registration.cacheNames.includes("malachite-static-v502")) {
-    errors.push({ viewport: "pwa-mobile", type: "service-worker", message: "PWA worker did not activate with the v501 cache: " + JSON.stringify(registration) });
+    errors.push({ viewport: "pwa-mobile", type: "service-worker", message: "PWA worker did not activate with the v502 cache: " + JSON.stringify(registration) });
   }
   await pwaPage.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
   await pwaPage.waitForTimeout(1200);
@@ -313,12 +329,16 @@ try {
   await browser.close();
 }
 
+const criticalFailedRequests = failedRequests.filter(item =>
+  item.url.startsWith(base) || item.url.includes("sbawknyxcjslvhknomkd.supabase.co/storage/")
+);
 const summary = {
   base,
   pageResults,
   pwaResults,
   badResponses,
   failedRequests: failedRequests.slice(0, 80),
+  criticalFailedRequests,
   errors: errors.slice(0, 120)
 };
 console.log(JSON.stringify(summary, null, 2));
@@ -329,7 +349,7 @@ if (!first || first.httpStatus !== 200 || first.bodyHtmlLength < 1000 ||
     /render.*error|service unavailable|not found/i.test(first.bodyText.slice(0, 500))) {
   process.exitCode = 1;
 }
-if (errors.length || badResponses.length || !pwaResults[0]?.controlledAfterReturn) process.exitCode = 1;
+if (errors.length || badResponses.length || criticalFailedRequests.length || !pwaResults[0]?.controlledAfterReturn) process.exitCode = 1;
 if (pageResults.some(result => result.assets?.some(asset => asset.status >= 400))) process.exitCode = 1;
 if (pageResults.some(result => !result.stagingBanner || !result.robotsNoIndex || !result.canonicalRemoved ||
     !result.supabaseTestHostMentioned || result.productionHostMentioned ||
