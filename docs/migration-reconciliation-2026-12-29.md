@@ -3,11 +3,12 @@
 - Commit documentaire de référence du contrôle SQL : `0b1f4c6747d33f8509453bd4e40fc2ab2fa2531c`.
 - HEAD applicatif testé : `fabf7875ceac728402afa6e6ebefe0653dcbcf15`.
 - Inventaire initial des fichiers SQL : commit `22a3c16a0ceb6db5df311385b65031f170d9ead3`.
-- Recontrôle du HEAD applicatif `fabf787` : **162 fichiers SQL**, mêmes chemins et mêmes SHA Git blob que dans `22a3c16`; aucune migration n'a été ajoutée, retirée ou modifiée entre ces commits.
-- Arbre Git courant : `0b1f4c6747d33f8509453bd4e40fc2ab2fa2531c`.
-- Projet inspecté : `sbawknyxcjslvhknomkd` uniquement.
-- Historique dans `supabase_migrations.schema_migrations` : **208 entrées** (inventaire lecture seule).
-- Aucune migration exécutée; aucun schéma ni donnée modifiés.
+- HEAD applicatif testé avant correction ACL : `fabf7875ceac728402afa6e6ebefe0653dcbcf15`.
+- Les 162 fichiers SQL de ce candidat sont identiques (chemins et SHA Git blob) à ceux de `22a3c16`.
+- Correction additionnelle : `20261229193441_revoke_unsafe_client_table_privileges.sql`, SHA Git blob `b1949cf532250df3f100c495e2166f297b44da9c`.
+- Projet inspecté et corrigé : `sbawknyxcjslvhknomkd` uniquement.
+- Après correction : **163 fichiers SQL** dans le candidat et **209 entrées** dans l'historique Supabase test.
+- La correction ACL est ciblée; aucune ligne métier n'a été supprimée ni modifiée.
 
 ## Limites de preuve
 - Le SHA Git ci-dessous est l'empreinte de l'objet blob du fichier candidat (SHA-1 Git); il identifie le fichier courant dans le dépôt.
@@ -181,6 +182,8 @@
 | `supabase/migrations/20261228190000_community_feed_realtime.sql` | `20261228190000` | `community_feed_realtime` | `8da7bbd0ee9519fb86ec109172f7c6395521bd2b` | nom seulement (20261228164208) |
 | `supabase/migrations/20261228200000_add_community_comment_author_index.sql` | `20261228200000` | `add_community_comment_author_index` | `65906df61afcf410610529043c645b4ecd65fd65` | nom seulement (20261228171840) |
 | `supabase/migrations/20261228200337_malachite_business_member_self_signup.sql` | `20261228200337` | `malachite_business_member_self_signup` | `e838a85bca7316a1eb7b48acca1a81f0fd1e0612` | version + nom exact (20261228200337) |
+
+| `supabase/migrations/20261229193441_revoke_unsafe_client_table_privileges.sql` | `20261229193441` | `revoke_unsafe_client_table_privileges` | `b1949cf532250df3f100c495e2166f297b44da9c` | version+nom exact; appliquée sur le projet test |
 
 ## B. Chaque entrée de l'historique Supabase test
 
@@ -395,14 +398,26 @@
 | `20261228171840` | `add_community_comment_author_index` | `supabase/migrations/20261228200000_add_community_comment_author_index.sql` (nom seulement) | enregistré comme appliqué dans l'historique; contenu exécuté non exposé | non établies depuis les métadonnées |
 | `20261228200337` | `malachite_business_member_self_signup` | `supabase/migrations/20261228200337_malachite_business_member_self_signup.sql` (version+nom exact) | enregistré comme appliqué dans l'historique; contenu exécuté non exposé | non établies depuis les métadonnées |
 
+| `20261229193441` | `revoke_unsafe_client_table_privileges` | `supabase/migrations/20261229193441_revoke_unsafe_client_table_privileges.sql` (version+nom exact) | appliquée sur le projet test par l'outil Supabase; mêmes instructions DDL, commentaires ajoutés au fichier Git | `community_posts`, `community_post_comments`, `community_post_reactions`; privilèges `anon` et `authenticated` |
+
 ## C. Lecture des écarts
 
-- Fichiers candidats ayant au moins une entrée historique de même nom logique : **86**.
+- Fichiers candidats ayant au moins une entrée historique de même nom logique : **87**.
 - Fichiers candidats sans correspondance de nom logique : **76**.
 - Entrées historiques sans fichier candidat correspondant par nom ou version : **115**.
 - Plusieurs entrées historiques portent des noms répétés; les doublons sont conservés ligne par ligne et ne sont pas fusionnés.
 - Les migrations historiques absentes du candidat peuvent provenir de baselines de snapshot, de migrations propres au projet test, de migrations retirées/renommées, ou de dérives historiques. Cette provenance ne peut pas être affirmée à partir des seuls noms; elle doit être classée après inspection du SQL historique disponible, des objets actuels et des commits Git.
 
-## D. Règle de correction
+## D. Correction ACL appliquée sur le projet test
 
-Aucune migration ne sera rejouée pour aligner les compteurs. Avant toute correction sur le projet de test, il faut comparer les définitions réelles des objets PostgreSQL (tables, colonnes, contraintes, index, fonctions, triggers, RLS/ACL), Storage, Realtime et Edge Functions, puis produire une migration corrective additive et ciblée avec sauvegarde/rollback. Le projet de production ne doit jamais être ciblé.
+Une anomalie dangereuse a été confirmée sur les trois tables du Social feed : les rôles `anon` et `authenticated` possédaient `TRUNCATE`, qui contourne RLS. Les politiques RLS existantes ne visaient que `authenticated`, mais cela ne protège pas contre TRUNCATE.
+La migration `20261229193441_revoke_unsafe_client_table_privileges` a été appliquée uniquement à `sbawknyxcjslvhknomkd` :
+- `anon` : retrait de tous les privilèges sur les trois tables;
+- `authenticated` : retrait de `TRUNCATE`, `REFERENCES` et `TRIGGER`;
+- `authenticated` conserve `SELECT`, `INSERT`, `UPDATE`, `DELETE`;
+- vérification SQL après application : aucun privilège `TRUNCATE` pour anon/authenticated; le CRUD authenticated reste disponible;
+- aucune donnée, ligne, politique RLS ou fonction métier n'a été supprimée ou modifiée.
+Dépendances concernées : les politiques RLS `community_posts_*`, `community_post_comments_*`, `community_post_reactions_*`; le rôle de service conserve ses privilèges pour les traitements serveur.
+
+## E. Règle de correction
+Aucune migration historique ne sera rejouée pour aligner les compteurs. Toute autre divergence devra être corrigée par une migration additive et ciblée après comparaison des objets PostgreSQL (tables, colonnes, contraintes, index, fonctions, triggers, RLS/ACL), Storage, Realtime et Edge Functions. Le projet de production ne doit jamais être ciblé.
