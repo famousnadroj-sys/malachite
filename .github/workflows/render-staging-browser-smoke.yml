@@ -26,5 +26,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test the real Render staging site in mobile and desktop browsers
         env:
-          MALACHITE_STAGING_URL: https://malachite-staging-preview-v3.onrender.com
+          MALACHITE_STAGING_URL: https://malachite-staging-preview-v4.onrender.com
         run: node scripts/render-staging-browser-smoke.mjs
