@@ -278,3 +278,13 @@ Les définitions SQL ont été lues pour les RPC de création, invitation, gesti
 - Les fonctions RPC mutantes ne sont pas exposées via des policies INSERT/UPDATE génériques sur les tables de groupe; les tables restent RLS protégées et les changements passent par les fonctions contrôlées.
 
 Cette revue de code SQL confirme les garde-fous déclarés, mais les parcours à deux comptes et les cas de refus doivent rester dans les tests runtime avant publication. Aucune donnée de groupe ou de test n'a été modifiée pendant cet audit.
+
+
+## Reprise de session et restauration du dernier espace
+
+- `app-core.js` enregistre le dernier onglet et, si nécessaire, l'identifiant de la conversation dans `localStorage` et `sessionStorage` à la navigation, à la fermeture de page et au passage en arrière-plan.
+- Le stockage ne contient pas le contenu des messages : seulement l'identifiant utilisateur, le nom de l'espace, l'identifiant de conversation et l'horodatage.
+- À `INITIAL_SESSION`, le code récupère l'utilisateur déjà authentifié, diffère les requêtes jusqu'à la fin du callback Supabase pour éviter le verrou Auth, restaure le dernier onglet puis recharge les données.
+- La restauration est liée au même identifiant utilisateur; un changement de compte ne réutilise pas la conversation de l'ancien membre.
+- Les liens profonds `open_chat` depuis une notification sont validés comme UUID, restaurés après authentification puis retirés de l'URL.
+- Ce contrôle confirme la persistance/navigation côté code. Il reste à valider le comportement réel après fermeture forcée et réouverture de Chrome et de l'application PWA Android/iOS avec un compte de test.
