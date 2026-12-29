@@ -67,6 +67,14 @@ try {
       const result = await page.request.get(new URL(path, base).toString());
       assets.push({ path, status: result.status(), contentType: result.headers()["content-type"] || "" });
     }
+    const coreResponse = await page.request.get(new URL("/app-core.js", base).toString());
+    const coreText = await coreResponse.text();
+    pageResults[pageResults.length - 1].supabaseTestHostMentioned =
+      coreText.includes("sbawknyxcjslvhknomkd.supabase.co") &&
+      coreText.includes("sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5");
+    pageResults[pageResults.length - 1].productionHostMentioned =
+      coreText.includes("tscsmemsvgacqioncash.supabase.co") ||
+      coreText.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0");
     pageResults[pageResults.length - 1].assets = assets;
     await context.close();
   }
