@@ -52,6 +52,26 @@ if (!polishBlock || /@keyframes|animation:\s*[^n]|transition:\s*[^n]|transform:\
 
 
 const usernameLoginSource = fs.readFileSync('supabase/functions/username-login/index.ts', 'utf8');
+const testSupabaseUrl = 'https://sbawknyxcjslvhknomkd.supabase.co';
+const testStagingOrigin = 'https://malachite-staging-preview-v4.onrender.com';
+const stagingOriginFunctions = [
+  'supabase/functions/username-login/index.ts',
+  'supabase/functions/malachite-jaas-token/index.ts',
+  'supabase/functions/malachite-jaas-group-token/index.ts',
+  'supabase/functions/malachite-call-push/index.ts',
+  'supabase/functions/malachite-message-push/index.ts',
+  'supabase/functions/malachite-admin-push/index.ts',
+  'supabase/functions/malachite-ai-manager/index.ts',
+  'supabase/functions/admin-user-moderation/index.ts',
+  'supabase/functions/malachite-ad-creative/index.ts',
+];
+for (const functionPath of stagingOriginFunctions) {
+  const source = fs.readFileSync(functionPath, 'utf8');
+  if (!source.includes(testSupabaseUrl) || !source.includes(testStagingOrigin) ||
+      !source.includes('Deno.env.get("SUPABASE_URL") === TEST_SUPABASE_URL')) {
+    throw new Error('Render origin must be allowed only when the Edge Function is running on the isolated test Supabase project: ' + functionPath);
+  }
+}
 const expectedBearerParser = String.raw`authHeader.replace(/^Bearer\s+/i, "")`;
 const malformedBearerParser = String.raw`authHeader.replace(/^Bearer\\s+/i, "")`;
 const bearerToken = new RegExp(String.raw`^Bearer\s+(.+)$`, 'i').exec('Bearer malachite-test')?.[1];
