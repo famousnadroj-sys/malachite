@@ -116,7 +116,7 @@ def build() -> None:
             raise SystemExit("Production Supabase reference detected in shipped asset: " + relative)
         if re.search(r"sb_secret_[A-Za-z0-9_-]+|service_role|SUPABASE_SERVICE_ROLE_KEY|BEGIN (RSA |EC )?PRIVATE KEY", source, re.I):
             raise SystemExit("Possible server secret detected in shipped asset: " + relative)
-        if re.search(r"MAL_PAYMENTS_ENABLED\\s*=\\s*true|paymentsEnabled\\s*:\\s*true", source, re.I):
+        if re.search(r"MAL_PAYMENTS_ENABLED\s*=\s*true|paymentsEnabled\s*:\s*true", source, re.I):
             raise SystemExit("Real payment activation detected in shipped asset: " + relative)
 
     sha = os.environ.get("VERCEL_GIT_COMMIT_SHA") or (os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("RENDER_GIT_COMMIT", "local-build"))
