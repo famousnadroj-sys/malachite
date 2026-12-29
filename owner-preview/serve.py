@@ -169,6 +169,14 @@ class OwnerHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if not self._guard():
             return
+        if self.path.split("?", 1)[0] == "/healthz":
+            payload = json.dumps({"status": "ok", "service": "malachite-owner-preview"}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         super().do_GET()
 
     def do_HEAD(self):
