@@ -305,3 +305,19 @@ Limites importantes :
 - Les tests visuels automatisés et captures ne remplacent pas les parcours authentifiés interactifs sur appareils réels.
 - Le run de vérification Pages confirme l'état du site actuellement publié, pas la publication du candidat.
 - Aucun déploiement de candidat ni changement Supabase production n'a eu lieu.
+
+
+## Vérification ciblée de la reprise de session et des mises à jour PWA
+
+Revue du code candidat `app-core.js` sur la branche de stabilisation :
+
+- Supabase Auth est configuré avec `persistSession: true`, `autoRefreshToken: true` et `localStorage`.
+- Le démarrage attend l'événement `INITIAL_SESSION`, puis diffère le rendu et les requêtes après le callback Auth pour éviter de conserver le verrou interne Supabase.
+- Une session valide restaure l'utilisateur, recharge son profil et reprend l'espace enregistré.
+- `persistMalView()` enregistre dans localStorage/sessionStorage uniquement l'identifiant de l'espace et, le cas échéant, l'UUID de conversation; aucun contenu de message n'est stocké dans cet état de navigation.
+- `restoreMalView()` vérifie que l'identifiant utilisateur enregistré correspond au membre actuellement authentifié avant de restaurer l'espace; elle prend aussi en charge le lien profond `open_chat` d'une notification.
+- L'état est sauvegardé à la navigation, à `pagehide` et lorsque l'application passe en arrière-plan.
+- Le service worker affiche un avis « Nouvelle actualisation du site Malachite » et attend le clic du membre sur « Actualiser maintenant ». La vérification périodique des mises à jour n'installe pas automatiquement une version en attente.
+- Si un appel ou une édition est en cours, l'actualisation est différée et un contrôle explicite est proposé avant le redémarrage.
+
+Statut : **présent dans le code et cohérent à la revue statique**. La persistance et la reprise sur appareil réel restent à confirmer par un parcours manuel authentifié Android et iPhone; aucune affirmation de test mobile réel n'est faite ici.
