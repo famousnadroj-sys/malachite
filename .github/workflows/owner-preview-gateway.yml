@@ -65,6 +65,8 @@ jobs:
         run: python -m py_compile owner-preview/serve.py
       - name: Install Next.js wrapper
         run: npm install
+      - name: Audit private preview dependencies
+        run: npm audit --audit-level=high
       - name: Build isolated Malachite app
         run: npm run build
       - name: Test owner login, session expiry, protected assets and paths
