@@ -132,12 +132,36 @@ try {
           errors.push({ viewport: viewport.name, type: "personal-signup", message: "Personal signup choice is not actionable." });
         } else {
           await personal.click();
-          await page.waitForTimeout(700);
-          const personalForm = await page.locator("input").count();
-          if (personalForm < 2) errors.push({ viewport: viewport.name, type: "personal-signup", message: "Personal signup form did not render." });
+          await page.waitForSelector("#suFirst", { timeout: 10000 });
+          await page.locator("#suFirst").fill("Test Parcours");
+          await page.locator("#suUsername").fill("mal_smoke_" + Date.now().toString(36));
+          await page.locator("#suEmail").fill("malachite-flow@example.invalid");
+          await page.locator("#suPassword").fill("MalachiteFlow-2026!");
+          await page.locator("#suPasswordConfirm").fill("MalachiteFlow-2026!");
+          await page.locator('button[onclick="signupNext()"]').click();
+          await page.waitForSelector("#suAge", { timeout: 15000 });
+          await page.locator("#suAge").fill("30");
+          const provinces = await page.locator("#suProvince option").evaluateAll(options =>
+            options.map(option => ({ value: option.value, label: (option.textContent || "").trim() }))
+              .filter(option => option.value && option.value !== "__other__")
+          );
+          if (!provinces.length) throw new Error("Signup flow did not load selectable provinces.");
+          await page.locator("#suProvince").selectOption(provinces[0].value);
+          await page.waitForTimeout(500);
+          const cities = await page.locator("#suVille option").evaluateAll(options =>
+            options.map(option => ({ value: option.value, label: (option.textContent || "").trim() }))
+              .filter(option => option.value && option.value !== "__other__")
+          );
+          if (!cities.length) throw new Error("Signup flow did not load selectable cities.");
+          await page.locator("#suVille").selectOption(cities[0].value);
+          await page.locator('button[onclick="signupNext()"]').click();
+          await page.waitForSelector("#malConsent", { timeout: 10000 });
+          await page.locator("#malConsent").check();
+          const finishEnabled = await page.locator("#malFinishSignup").isEnabled();
+          if (!finishEnabled) errors.push({ viewport: viewport.name, type: "personal-signup", message: "Final consent step did not enable signup." });
         }
 
-        await page.evaluate(() => { window.mode = "signup-choice"; if (window.draw) window.draw(true); });
+        await page.evaluate(() => { window.mode = "signup-choice"; window.signupStep = 1; if (window.draw) window.draw(true); });
         await page.waitForTimeout(500);
         const businessExplore = page.getByRole("button", { name: /Découvrir l’espace Business/i }).first();
         if (!(await businessExplore.count())) {
