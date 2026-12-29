@@ -49,6 +49,8 @@ try {
       scriptSources: [...document.scripts].map(script => script.src).filter(Boolean),
       stylesheetLinks: [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => link.href),
       stagingBanner: Boolean(document.querySelector("#mal-staging-banner")),
+      robotsNoIndex: /noindex/i.test(document.querySelector('meta[name="robots"]')?.content || ""),
+      canonicalRemoved: !document.querySelector('link[rel="canonical"]'),
       supabaseTestHostMentioned: document.documentElement.innerHTML.includes("sbawknyxcjslvhknomkd"),
       productionHostMentioned: document.documentElement.innerHTML.includes("tscsmemsvgacqioncash"),
       horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
@@ -92,6 +94,22 @@ try {
       coreText.includes("tscsmemsvgacqioncash.supabase.co") ||
       coreText.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0");
     pageResults[pageResults.length - 1].assets = assets;
+    const forbiddenPaths = [
+      "/supabase/migrations/20261228200337_malachite_business_member_self_signup.sql",
+      "/scripts/validate.mjs",
+      "/.github/workflows/deploy-call-test-preview.yml",
+      "/android/build.gradle.kts",
+      "/upload-campaign-videos.html",
+      "/vercel.json",
+      "/sitemap.xml"
+    ];
+    const forbiddenResults = [];
+    for (const path of forbiddenPaths) {
+      const result = await page.request.get(new URL(path, base).toString());
+      forbiddenResults.push({ path, status: result.status() });
+      if (result.status() !== 404) errors.push({ viewport: viewport.name, type: "public-source-exposure", message: path + " unexpectedly returned HTTP " + result.status() });
+    }
+    pageResults[pageResults.length - 1].forbiddenPaths = forbiddenResults;
 
     if (viewport.name === "android-small") {
       const signup = page.getByRole("button", { name: /Créer mon compte/i }).first();
@@ -209,5 +227,7 @@ if (!first || first.httpStatus !== 200 || first.bodyHtmlLength < 1000 ||
 }
 if (errors.length || badResponses.length || !pwaResults[0]?.controlledAfterReturn) process.exitCode = 1;
 if (pageResults.some(result => result.assets?.some(asset => asset.status >= 400))) process.exitCode = 1;
-if (pageResults.some(result => !result.stagingBanner || !result.supabaseTestHostMentioned || result.productionHostMentioned ||
-    !result.businessModuleFreeDemo || !result.coreFallbackFreeDemo || !result.serviceWorkerCacheCurrent)) process.exitCode = 1;
+if (pageResults.some(result => !result.stagingBanner || !result.robotsNoIndex || !result.canonicalRemoved ||
+    !result.supabaseTestHostMentioned || result.productionHostMentioned ||
+    !result.businessModuleFreeDemo || !result.coreFallbackFreeDemo || !result.serviceWorkerCacheCurrent ||
+    result.forbiddenPaths?.some(item => item.status !== 404))) process.exitCode = 1;
