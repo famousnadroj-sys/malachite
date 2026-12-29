@@ -321,3 +321,15 @@ Revue du code candidat `app-core.js` sur la branche de stabilisation :
 - Si un appel ou une édition est en cours, l'actualisation est différée et un contrôle explicite est proposé avant le redémarrage.
 
 Statut : **présent dans le code et cohérent à la revue statique**. La persistance et la reprise sur appareil réel restent à confirmer par un parcours manuel authentifié Android et iPhone; aucune affirmation de test mobile réel n'est faite ici.
+
+
+## Revue statique des modules Stories, Groupes, Social et Business
+
+Modules présents dans la branche candidate et inspectés :
+
+- `malachite-stories.js` : bucket `story-media`; publication via RPC `create_story` après vérification `auth.getUser()` et upload; état utilisateur séparé; lecteur avec navigation par auteur/index, minuterie, compteurs de vues et réactions; gestion des vues et réactions.
+- `malachite-groups.js` : médias envoyés vers `group-chat-media`; messages créés via RPC `send_chat_group_message`; contrôles asynchrones bornés afin qu'une erreur réseau ne bloque pas indéfiniment l'écran.
+- `malachite-social.js` : fil distinct `community_posts`; médias dans `community-media`; publications publiques et privées; réactions/commentaires; actions de partage, partage vers un groupe et conversion en Story; rafraîchissement Realtime.
+- `malachite-business.js` : espace Business distinct, catalogue, publications, médias, Stories, réactions, commentaires, partage, suppression et statut de suspension/expiration.
+
+Cette revue confirme la présence des modules et des appels de données correspondants dans la branche; elle ne prouve pas à elle seule que tous les parcours sont opérationnels en conditions réelles. La validation d'autorisation dépend des policies et RPC du projet de test; la compatibilité production reste bloquée par les écarts de tables, colonnes, Storage et Edge déjà recensés.
