@@ -234,3 +234,13 @@ Inspection du chargement réel des scripts et du rendu de la page :
 - `malachite-social.js` monte le fil dans ce conteneur, ajoute sa feuille CSS, charge les publications, génère des URL signées pour les médias privés, et gère publication, réactions, commentaires, partage natif, partage en groupe et préparation d'une Story.
 - Le fil est présenté dans l'espace Découvrir, sous les profils et avant les explications de Match; il reste distinct des publications commerciales Business. Il ne constitue pas un nouvel onglet inférieur, ce qui évite d'ajouter un neuvième onglet mobile.
 - Ce contrôle confirme l'intégration statique et l'ordre de chargement, mais ne remplace pas un parcours utilisateur connecté de bout en bout sur le téléphone.
+
+
+## PWA et mise à jour sans rechargement forcé — vérification statique
+
+- `index.html` enregistre `./sw.js` avec `updateViaCache: 'none'`, appelle `registration.update()` et surveille `updatefound`.
+- Lorsqu'un worker attend, le cœur affiche un avis `Nouvelle actualisation du site Malachite` avec le bouton explicite `Actualiser maintenant`.
+- Le code ne fait pas `skipWaiting()` de lui-même : le message `SKIP_WAITING` est envoyé uniquement par l'action du bouton. Si un appel ou une saisie est en cours, le bouton refuse l'activation et invite à terminer l'action.
+- Le service worker ne navigue pas les onglets existants lors de son activation. Le rechargement est déclenché dans l'onglet qui a accepté l'actualisation après `controllerchange`; le premier contrôle d'un onglet non contrôlé est ignoré.
+- Le cache de la version en attente est préparé avant activation; si le téléchargement de l'app-shell échoue, le nouveau cache est supprimé et l'ancienne version reste en place.
+- Cette vérification confirme le mécanisme dans le code; le test réel d'une mise à jour PWA installée sur Android et iPhone reste à effectuer sur un appareil.
