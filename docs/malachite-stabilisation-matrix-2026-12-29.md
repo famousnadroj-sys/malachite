@@ -150,3 +150,13 @@ Décision : ne pas renvoyer ces URL comme aperçu propriétaire. Avant de les ut
 
 
 Précision supplémentaire sur la cause des liens obsolètes : le dernier déploiement Render v4 visible est le commit `aa8f516ef4b4f2914db50f9f6a69bfb9d1a1cef2` du 29 décembre à 09:49, alors que la branche candidate a continué d'avancer jusqu'au commit documentaire `dad4349`. Le service a `autoDeploy=no`; il ne suit donc pas les nouveaux commits automatiquement. Le v3 est lui aussi en `autoDeploy=no` et son dernier déploiement est le commit `0749fab27cae953a21abf6ad06a9712a5b17e426`, avant sa suspension. Le nom du domaine ne garantit donc pas qu'il sert la dernière version.
+
+
+## Comparaison Storage et Realtime (lecture seule)
+
+- Les deux projets partagent 8 buckets : `business-media`, `chat-media`, `malachite-campaign-media`, `malachite-campaigns`, `payment-receipts`, `photos`, `profile-photos`, `story-media`.
+- Test seulement : `community-media` et `group-chat-media`. Ils sont privés, avec types MIME étendus pour les médias sociaux et de groupes. Il faut migrer leurs politiques Storage en même temps que les tables et contrôles RLS correspondants; ne pas rendre ces buckets publics.
+- Différence critique de configuration : `malachite-campaign-media` est public en production mais privé sur test. Ne pas recopier la configuration du test ni celle de production sans examiner si le bucket public est encore utilisé; les migrations antérieures indiquent une volonté de désactiver l'exposition publique des campagnes.
+- Realtime production : `call_sessions`, `message_receipts`, `messages`, `paiements`, `user_notifications`.
+- Realtime test ajoute les tables d'appels de groupe (`chat_group_call_participants`, `chat_group_call_sessions`), groupes (`chat_group_members`, `chat_group_messages`) et fil social (`community_post_comments`, `community_post_reactions`, `community_posts`).
+- Le déploiement de ces publications doit être coordonné avec les tables, index, triggers, RLS et abonnements clients. Aucun bucket ni publication Realtime n'a été modifié en production.
