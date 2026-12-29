@@ -1,0 +1,54 @@
+name: Malachite owner preview gateway
+on:
+  push:
+    branches:
+      - stabilisation-2027-safe-base
+    paths:
+      - "owner-preview/**"
+      - ".github/workflows/owner-preview-gateway.yml"
+      - "app-core.js"
+      - "index.html"
+      - "sw.js"
+      - "*.js"
+      - "*.css"
+      - "assets/**"
+      - "icons/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "owner-preview/**"
+      - ".github/workflows/owner-preview-gateway.yml"
+      - "app-core.js"
+      - "index.html"
+      - "sw.js"
+      - "*.js"
+      - "*.css"
+      - "assets/**"
+      - "icons/**"
+permissions:
+  contents: read
+concurrency:
+  group: malachite-owner-preview-gateway
+  cancel-in-progress: false
+jobs:
+  gateway:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MALACHITE_TEST_PROJECT_ID: sbawknyxcjslvhknomkd
+      MALACHITE_TEST_SUPABASE_URL: https://sbawknyxcjslvhknomkd.supabase.co
+      MALACHITE_PAYMENTS_ENABLED: "false"
+      MALACHITE_OWNER_USER: preview-ci
+      MALACHITE_OWNER_PASSWORD: ci-only-owner-preview-password-0123456789
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile gateway
+        run: python -m py_compile owner-preview/serve.py
+      - name: Build isolated client and verify owner gate
+        run: |
+          python owner-preview/serve.py build
+          python owner-preview/serve.py self-test
