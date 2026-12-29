@@ -1,11 +1,48 @@
 import { spawn } from "node:child_process";
 import { createHmac } from "node:crypto";
+import { createServer } from "node:http";
 
 const port = 3197;
 const base = `http://127.0.0.1:${port}`;
+const registryPort = 3198;
+const registryBase = `http://127.0.0.1:${registryPort}`;
+const registrySessions = new Map();
+const registryServer = createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  let payload = {};
+  try { payload = JSON.parse(body); } catch {}
+  const secretOk = payload.p_secret === "local-only-registry-test-secret-000000000000000000000000000000000000000000000000";
+  let result = false;
+  if (secretOk && req.method === "POST") {
+    if (req.url === "/rest/v1/rpc/malachite_owner_session_register") {
+      const expires = Date.parse(payload.p_expires_at);
+      if (/^[a-f0-9]{64}$/.test(payload.p_jti || "") && expires > Date.now() && expires <= Date.now() + 31 * 60 * 1000) {
+        registrySessions.set(payload.p_jti, { expires, revoked: false });
+        result = true;
+      }
+    } else if (req.url === "/rest/v1/rpc/malachite_owner_session_validate") {
+      const session = registrySessions.get(payload.p_jti);
+      result = !!session && !session.revoked && session.expires > Date.now();
+    } else if (req.url === "/rest/v1/rpc/malachite_owner_session_revoke") {
+      const session = registrySessions.get(payload.p_jti);
+      if (session && !session.revoked) { session.revoked = true; result = true; }
+    }
+  }
+  res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(result));
+});
+await new Promise((resolve, reject) => {
+  registryServer.once("error", reject);
+  registryServer.listen(registryPort, "127.0.0.1", resolve);
+});
 const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], {
   stdio: "ignore",
-  env: process.env
+  env: {
+    ...process.env,
+    MALACHITE_OWNER_SESSION_REGISTRY_TEST_MODE: "true",
+    MALACHITE_OWNER_SESSION_REGISTRY_TEST_URL: registryBase
+  }
 });
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function request(path, options = {}) {
@@ -96,12 +133,19 @@ try {
     await expect(response.status === 404, "Internal/configuration path was exposed: " + path);
   }
 
-  const expiredPayload = process.env.MALACHITE_OWNER_USER + "|" + String(Date.now() - 60000);
+  const expiredPayload = process.env.MALACHITE_OWNER_USER + "|" + String(Date.now() - 60000) + "|" + "a".repeat(64);
   const expiredEncoded = Buffer.from(expiredPayload).toString("base64url");
   const expiredSig = createHmac("sha256", process.env.MALACHITE_OWNER_SESSION_SECRET).update(expiredPayload).digest("base64url");
   const expired = await request("/index.html", { headers: { Cookie: "malachite_owner_session=" + expiredEncoded + "." + expiredSig } });
   await expect(expired.status === 307 && expired.headers.get("location")?.includes("/owner-login"), "Expired session was not rejected.");
   await expect((expired.headers.get("set-cookie") || "").toLowerCase().includes("max-age=0"), "Expired session cookie was not cleared.");
+
+  const unknownJti = "b".repeat(64);
+  const unknownPayload = process.env.MALACHITE_OWNER_USER + "|" + String(Date.now() + 60000) + "|" + unknownJti;
+  const unknownEncoded = Buffer.from(unknownPayload).toString("base64url");
+  const unknownSig = createHmac("sha256", process.env.MALACHITE_OWNER_SESSION_SECRET).update(unknownPayload).digest("base64url");
+  const unknown = await request("/index.html", { headers: { Cookie: "malachite_owner_session=" + unknownEncoded + "." + unknownSig } });
+  await expect(unknown.status === 307, "A correctly signed but unregistered owner session was accepted.");
 
   const traversal = await request("/%2e%2e/owner-preview/serve.py", { headers: { Cookie: cookie } });
   await expect(traversal.status === 400 || traversal.status === 404, "Path traversal was not rejected.");
@@ -116,8 +160,11 @@ try {
   const clearSiteData = (logout.headers.get("clear-site-data") || "").toLowerCase();
   await expect(clearSiteData.includes('"cache"'), "Owner logout did not clear the HTTP cache.");
   await expect(!clearSiteData.includes('"storage"'), "Owner logout must preserve the member Supabase storage/session.");
+  const replay = await request("/index.html", { headers: { Cookie: cookie } });
+  await expect(replay.status === 307 && replay.headers.get("location")?.includes("/owner-login"), "A copied owner session remained valid after server-side logout revocation.");
 
   console.log("Vercel owner gateway integration: PASS (unauthenticated block, CSRF rejection, valid/invalid login, proxy-origin handling, 30-minute signed session, expiry, app routes, JS/CSS/media, test-project metadata, healthz, internal paths, traversal).");
 } finally {
   child.kill("SIGTERM");
+  registryServer.close();
 }
