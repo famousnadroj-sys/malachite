@@ -116,3 +116,18 @@ Comparaison effectuée en retirant le préfixe horodaté des noms de fichiers, c
 - Plusieurs versions de l'historique de test portent un horodatage différent du nom de fichier candidat, notamment les migrations de localisation, Groupes, appels de groupe et Social. Il faut donc rapprocher par contenu et objets, pas uniquement copier les numéros de version.
 - Aucune des 39 migrations n'apparaît sous le même nom logique dans l'historique de production. Cela ne signifie pas que tous les objets sont absents : plusieurs fonctions et protections équivalentes existent déjà en production via des migrations antérieures ou renommées. Les écarts de schéma mesurés restent la source de vérité pour décider de chaque migration.
 - Conclusion opérationnelle : les migrations candidates ont été enregistrées comme appliquées sur le projet de test; ne pas les rejouer sur ce projet. En production, ne pas lancer les 39 en bloc. Préparer des migrations de convergence ciblées, idempotentes et vérifiées objet par objet, en tenant compte des protections déjà présentes.
+
+
+## Écart réel des fonctions Edge entre projets
+
+Inventaire Supabase lu en lecture seule : 10 fonctions actives en production et 12 en test. Les deux fonctions supplémentaires du test sont `malachite-match-preview` et `malachite-jaas-group-token`; la production possède `malachite-ad-creative` et `malachite-ai-worker`, absentes de la liste du test.
+
+Les fonctions homonymes ne sont pas identiques : les empreintes SHA-256 diffèrent pour `malachite-call-push`, `malachite-jaas-token`, `malachite-message-push`, `malachite-admin-push`, `username-login` et `malachite-story-cleanup`. Les versions diffèrent aussi. Certaines sources du projet de test contiennent explicitement l'URL de staging Render dans les origines CORS; elles ne doivent pas être copiées telles quelles en production.
+
+Différences de configuration particulièrement importantes :
+- `malachite-jaas-token` : `verify_jwt=false` en production, `true` en test.
+- `malachite-ai-manager` : `verify_jwt=true` en production, `false` en test.
+- `admin-user-moderation` : `verify_jwt=true` en production, `false` en test.
+- `malachite-ad-creative` et `malachite-ai-worker` sont présentes en production mais absentes du projet de test.
+
+Décision : ne pas déployer en bloc les Edge Functions du test vers la production. Il faut comparer chaque source et chaque secret attendu, corriger les origines CORS pour l'environnement cible, préserver les paramètres JWT de production et tester les appels signés/non signés avec les rôles appropriés. Aucun déploiement Edge n'a été effectué.
