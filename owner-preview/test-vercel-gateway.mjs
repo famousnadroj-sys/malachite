@@ -39,6 +39,13 @@ try {
   const health = await request("/healthz");
   await expect(health.status === 200 && (await health.text()).includes('"status":"ok"'), "Health endpoint did not return a minimal 200 response.");
 
+  const csrf = await request("/api/owner-login", {
+    method: "POST",
+    headers: { Origin: "https://evil.example", "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ username: process.env.MALACHITE_OWNER_USER, password: "wrong-password", next: "/index.html" })
+  });
+  await expect(csrf.status === 403, "Cross-origin owner login was not rejected.");
+
   const wrong = await request("/api/owner-login", {
     method: "POST",
     headers: { Origin: base, "Content-Type": "application/x-www-form-urlencoded" },
@@ -48,13 +55,14 @@ try {
 
   const login = await request("/api/owner-login", {
     method: "POST",
-    headers: { Origin: base, "Content-Type": "application/x-www-form-urlencoded" },
+    headers: { Origin: "https://127.0.0.1:" + port, "x-forwarded-proto": "https", "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ username: process.env.MALACHITE_OWNER_USER, password: process.env.MALACHITE_OWNER_PASSWORD, next: "/index.html" })
   });
   await expect(login.status === 303, "Valid owner credentials did not establish a session.");
   const setCookie = login.headers.get("set-cookie") || "";
   const cookie = setCookie.split(";")[0];
   await expect(cookie.startsWith("malachite_owner_session="), "Owner session cookie was not issued.");
+  await expect(setCookie.includes("HttpOnly") && setCookie.includes("Secure") && setCookie.includes("SameSite=Strict") && setCookie.includes("Max-Age=1800"), "Owner session cookie flags or 30-minute lifetime are incorrect.");
 
   const app = await request("/index.html", { headers: { Cookie: cookie } });
   const appHtml = await app.text();
@@ -68,6 +76,13 @@ try {
 
   const css = await request("/malachite-stories.css", { headers: { Cookie: cookie } });
   await expect(css.status === 200, "Authenticated CSS asset was not served.");
+
+  const media = await request("/assets/malachite-welcome-poster.svg", { headers: { Cookie: cookie } });
+  await expect(media.status === 200 && (media.headers.get("content-type") || "").includes("image/svg+xml"), "Authenticated media asset was not served.");
+
+  const version = await request("/preview-version.json", { headers: { Cookie: cookie } });
+  const versionData = await version.json();
+  await expect(version.status === 200 && versionData.supabase_project === "sbawknyxcjslvhknomkd" && versionData.payments_enabled === false, "Preview version metadata does not prove test-only Supabase and paused payments.");
 
   for (const path of ["/owner-preview/serve.py", "/supabase/migrations/private.sql", "/scripts/validate.mjs", "/.github/workflows/ci.yml", "/.env", "/vercel.json", "/package.json"]) {
     const response = await request(path, { headers: { Cookie: cookie } });
@@ -86,7 +101,7 @@ try {
   const appRoute = await request("/messages", { headers: { Cookie: cookie } });
   await expect(appRoute.status === 307 && appRoute.headers.get("location")?.endsWith("/index.html"), "Application route did not fall back to the app entry.");
 
-  console.log("Vercel owner gateway integration: PASS (unauthenticated block, valid/invalid login, 30-minute signed session, expiry, app routes, JS/CSS, healthz, internal paths, traversal).");
+  console.log("Vercel owner gateway integration: PASS (unauthenticated block, CSRF rejection, valid/invalid login, proxy-origin handling, 30-minute signed session, expiry, app routes, JS/CSS/media, test-project metadata, healthz, internal paths, traversal).");
 } finally {
   child.kill("SIGTERM");
 }
