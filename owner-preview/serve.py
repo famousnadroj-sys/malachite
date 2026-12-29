@@ -206,13 +206,16 @@ def self_test() -> None:
     thread.start()
     base = "http://127.0.0.1:" + str(server.server_port)
     try:
+        from http.client import HTTPConnection
         for path, expected in [("/", 401), ("/app-core.js", 401), ("/supabase/migrations/anything.sql", 401)]:
-            try:
-                urlopen(base + path, timeout=3)
-                raise SystemExit("Unauthenticated access unexpectedly succeeded: " + path)
-            except HTTPError as exc:
-                if exc.code != expected:
-                    raise SystemExit("Unexpected unauthenticated status for " + path + ": " + str(exc.code))
+            connection = HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+            connection.request("GET", path, headers={"Connection": "close"})
+            response = connection.getresponse()
+            status = response.status
+            response.read()
+            connection.close()
+            if status != expected:
+                raise SystemExit("Unauthenticated request returned " + str(status) + " for " + path)
         token = base64.b64encode((os.environ["MALACHITE_OWNER_USER"] + ":" + os.environ["MALACHITE_OWNER_PASSWORD"]).encode()).decode()
         request = Request(base + "/", headers={"Authorization": "Basic " + token})
         with urlopen(request, timeout=3) as response:
