@@ -62,7 +62,8 @@ try {
   const setCookie = login.headers.get("set-cookie") || "";
   const cookie = setCookie.split(";")[0];
   await expect(cookie.startsWith("malachite_owner_session="), "Owner session cookie was not issued.");
-  await expect(setCookie.includes("HttpOnly") && setCookie.includes("Secure") && setCookie.includes("SameSite=Strict") && setCookie.includes("Max-Age=1800"), "Owner session cookie flags or 30-minute lifetime are incorrect.");
+  const cookieAttributes = setCookie.toLowerCase();
+  await expect(cookieAttributes.includes("httponly") && cookieAttributes.includes("secure") && cookieAttributes.includes("samesite=strict") && cookieAttributes.includes("max-age=1800"), "Owner session cookie flags or 30-minute lifetime are incorrect: " + setCookie);
 
   const app = await request("/index.html", { headers: { Cookie: cookie } });
   const appHtml = await app.text();
