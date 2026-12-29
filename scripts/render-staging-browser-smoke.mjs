@@ -148,6 +148,6 @@ if (!first || first.httpStatus !== 200 || first.bodyHtmlLength < 1000 ||
     /render.*error|service unavailable|not found/i.test(first.bodyText.slice(0, 500))) {
   process.exitCode = 1;
 }
-if (badResponses.length) process.exitCode = 1;
+if (errors.length || badResponses.length) process.exitCode = 1;
 if (pageResults.some(result => result.assets?.some(asset => asset.status >= 400))) process.exitCode = 1;
 if (pageResults.some(result => !result.stagingBanner || !result.supabaseTestHostMentioned || result.productionHostMentioned)) process.exitCode = 1;
