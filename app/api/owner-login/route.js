@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { registerOwnerSession } from "../../../../lib/owner-session-registry.js";
+import { registerOwnerSession } from "../../../lib/owner-session-registry.js";
 
 export const runtime = "nodejs";
 const COOKIE = "malachite_owner_session";
