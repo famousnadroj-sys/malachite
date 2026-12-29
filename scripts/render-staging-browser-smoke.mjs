@@ -76,6 +76,57 @@ try {
       coreText.includes("tscsmemsvgacqioncash.supabase.co") ||
       coreText.includes("sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0");
     pageResults[pageResults.length - 1].assets = assets;
+
+    if (viewport.name === "android-small") {
+      const signup = page.getByRole("button", { name: /Créer mon compte/i }).first();
+      if (!(await signup.count()) || !(await signup.isEnabled())) {
+        errors.push({ viewport: viewport.name, type: "signup", message: "The public signup entry is missing or disabled." });
+      } else {
+        await signup.click();
+        await page.waitForTimeout(700);
+        const choiceCards = page.locator(".mb-choice-grid .mb-choice-card");
+        const cardCount = await choiceCards.count();
+        const choiceText = await page.locator(".mb-choice-grid").innerText().catch(() => "");
+        if (cardCount !== 2) errors.push({ viewport: viewport.name, type: "signup", message: "Expected personal and Business signup choices; found " + cardCount });
+        if (!choiceText.includes("ACCÈS DE DÉMONSTRATION") || /\\$\\s*[35]/.test(choiceText)) {
+          errors.push({ viewport: viewport.name, type: "business-pricing", message: "Business signup choice must show free demo access only; text=" + choiceText.slice(0, 1200) });
+        }
+
+        const personal = page.getByRole("button", { name: /Créer mon compte de rencontre/i }).first();
+        if (!(await personal.count()) || !(await personal.isEnabled())) {
+          errors.push({ viewport: viewport.name, type: "personal-signup", message: "Personal signup choice is not actionable." });
+        } else {
+          await personal.click();
+          await page.waitForTimeout(700);
+          const personalForm = await page.locator("input").count();
+          if (personalForm < 2) errors.push({ viewport: viewport.name, type: "personal-signup", message: "Personal signup form did not render." });
+        }
+
+        await page.evaluate(() => { window.mode = "signup-choice"; if (window.draw) window.draw(true); });
+        await page.waitForTimeout(500);
+        const businessExplore = page.getByRole("button", { name: /Découvrir l’espace Business/i }).first();
+        if (!(await businessExplore.count())) {
+          errors.push({ viewport: viewport.name, type: "business-preview", message: "Business preview entry is missing." });
+        } else {
+          await businessExplore.click();
+          await page.waitForTimeout(700);
+          const businessText = await page.locator("body").innerText();
+          if (!businessText.includes("Votre activité mérite") ||
+              !businessText.includes("Les paiements professionnels ne sont pas ouverts.")) {
+            errors.push({ viewport: viewport.name, type: "business-preview", message: "Business preview did not render its free preparation state." });
+          }
+          const vitrine = page.locator('.mb-tab[data-tab="shop"]').first();
+          if (await vitrine.count()) {
+            await vitrine.click();
+            await page.waitForTimeout(300);
+            const panel = await page.locator("#mbPreviewPanel").innerText().catch(() => "");
+            if (!panel.toLowerCase().includes("vitrine")) errors.push({ viewport: viewport.name, type: "business-tabs", message: "Business vitrine tab did not update the preview panel." });
+          } else {
+            errors.push({ viewport: viewport.name, type: "business-tabs", message: "Business preview navigation tabs are missing." });
+          }
+        }
+      }
+    }
     await context.close();
   }
 } finally {
