@@ -67,7 +67,9 @@ Audit en lecture seule. Les deux projets sont distincts; aucune migration ni fon
 - JavaScript, type-check Deno, contrôles de sécurité Edge et analyse syntaxique des migrations/fixtures SQL : réussis.
 - Tests PostgreSQL isolés profils, âge, accès privé, ACL, appels individuels, Push messages, Groupes, Premium/expiration, paiements en pause et relations de suppression : réussis.
 - `MALACHITE isolated website call-test artifact` : réussi, mais ne publie pas le candidat complet.
-- Vérification HTTPS du site Pages public sur `main` : réussie pour le commit `82afeb8`, pas pour le candidat `f166494`.
+- Run `MALACHITE live Pages verification` sur la PR : son job est en mode pull_request et vérifie des contrats du code candidat localement; il ne visite pas l'URL publique. Le run push `52324791650` sur `main` a, lui, exécuté le contrôle HTTPS réel du site officiel sur le commit `82afeb8`.
+- Les captures Playwright mobile/desktop sont des captures statiques de la page d'accueil uniquement; les requêtes Supabase sont explicitement bloquées pendant ces captures. Elles ne prouvent pas le fonctionnement des écrans connectés.
+- L'APK Debug QA généré est un wrapper Android qui ouvre explicitement l'URL de production `https://famousnadroj-sys.github.io/malachite/`; il n'est donc **pas** un APK de test du candidat. Il n'a pas été présenté comme tel ni publié en Release.
 - Recette propriétaire authentifiée Android/iPhone du candidat complet : non effectuée.
 
 ## Sécurité et publication
