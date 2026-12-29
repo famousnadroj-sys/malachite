@@ -2,7 +2,6 @@
 """Build a public-only Malachite preview isolated from production Supabase."""
 from pathlib import Path
 import shutil
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "vercel-staging-site"
@@ -71,7 +70,7 @@ for folder in ("assets", "icons"):
     source = ROOT / folder
     if source.is_dir():
         shutil.copytree(source, OUT / folder)
-(OUT / "robots.txt").write_text("User-agent: *\\nDisallow: /\\n", encoding="utf-8")
+(OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
 required = ["index.html", "decouvrir.html", "avatar-builder.html", "app-core.js", "malachite-business.js", "malachite-stories.js", "malachite-groups.js", "calls.js", "sw.js", "manifest.webmanifest"]
 missing = [name for name in required if not (OUT / name).is_file()]
 if missing:
