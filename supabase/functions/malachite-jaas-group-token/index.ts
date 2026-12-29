@@ -1,9 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const APP_ORIGIN = "https://famousnadroj-sys.github.io";
+const TEST_SUPABASE_URL = "https://sbawknyxcjslvhknomkd.supabase.co";
+const TEST_STAGING_ORIGIN = "https://malachite-staging-preview-v4.onrender.com";
 const PREVIEW_ORIGINS = new Set([
   "https://malachite-call-preview-git-stabilisation-2027-00cbcc-malachite4.vercel.app",
   "https://malachite-call-preview-nq94iyzxa-malachite4.vercel.app",
+  ...(Deno.env.get("SUPABASE_URL") === TEST_SUPABASE_URL ? [TEST_STAGING_ORIGIN] : []),
 ]);
 function isAllowedOrigin(origin: string | null): origin is string {
   return origin === APP_ORIGIN || (!!origin && PREVIEW_ORIGINS.has(origin));
