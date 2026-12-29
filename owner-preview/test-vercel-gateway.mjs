@@ -26,7 +26,7 @@ const registryServer = createServer(async (req, res) => {
       result = !!session && !session.revoked && session.expires > Date.now();
     } else if (req.url === "/rest/v1/rpc/malachite_owner_session_revoke") {
       const session = registrySessions.get(payload.p_jti);
-      if (session && !session.revoked) { session.revoked = true; result = true; }
+      if (session) { session.revoked = true; result = true; }
     }
   }
   res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -160,6 +160,8 @@ try {
   const clearSiteData = (logout.headers.get("clear-site-data") || "").toLowerCase();
   await expect(clearSiteData.includes('"cache"'), "Owner logout did not clear the HTTP cache.");
   await expect(!clearSiteData.includes('"storage"'), "Owner logout must preserve the member Supabase storage/session.");
+  const repeatedLogout = await request("/owner-logout", { headers: { Cookie: cookie } });
+  await expect(repeatedLogout.status === 303 && (repeatedLogout.headers.get("set-cookie") || "").toLowerCase().includes("max-age=0"), "Repeated owner logout was not idempotent.");
   const replay = await request("/index.html", { headers: { Cookie: cookie } });
   await expect(replay.status === 307 && replay.headers.get("location")?.includes("/owner-login"), "A copied owner session remained valid after server-side logout revocation.");
 
