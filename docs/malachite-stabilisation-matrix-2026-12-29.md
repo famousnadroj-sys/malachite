@@ -1,0 +1,78 @@
+# Malachite — matrice de stabilisation (29 décembre 2026)
+
+Commit audité : `f1664941bf364a218b1febabe81893cc4d709ca0`  
+Branche : `stabilisation-2027-safe-base`  
+PR : #678  
+Base Git réconciliée : `main` à `82afeb84e18598ffbde20582382ea363b1d0d35e`  
+Comparaison : 1 049 commits en avance, 0 en retard.
+
+## Légende
+- **Validé dans le périmètre CI** : le test nommé a réellement réussi sur ce commit ou sur une fixture isolée exécutée par ce commit.
+- **Présent, validation incomplète** : code ou schéma repéré, mais parcours complet sur appareil ou avec comptes authentifiés non exécuté.
+- **Non confirmé / à inventorier** : les éléments actuels ne permettent pas de conclure que la fonction est absente. Ne pas supprimer ni remplacer.
+
+## Matrice fonctionnelle
+
+| Espace | État | Preuves / limite précise |
+|---|---|---|
+| JavaScript de l'application et ordre de chargement | Validé dans le périmètre CI | Job `validate` réussi; contrôle JavaScript et tests de contrats exécutés. |
+| Fonctions Edge et types Deno | Validé dans le périmètre CI | Type-check Deno et smoke checks de sécurité Edge réussis; cela ne valide pas l'égalité des déploiements Edge entre les deux projets. |
+| Connexion, reprise de session et navigation restaurée | Présent, validation incomplète | Contrats de flux de connexion et de navigation persistante présents dans le dépôt; pas de recette de fermeture/réouverture sur Android et iPhone pour ce commit. |
+| Profils, confidentialité, âge et photos | Validé dans le périmètre CI pour les contrôles de sécurité | Jobs profil privé, projection, âge et visibilité photo réussis; persistance et rapidité des avatars à confirmer en parcours mobile réel. |
+| Découvrir et localisation | Présent, validation incomplète | Code et migrations géographiques présents; tables et colonnes de localisation disponibles sur test, pas sur production. |
+| Match, quotas et droits Premium | Présent, validation incomplète | Code et contrats présents; le workflow courant ne fournit pas de recette interactive complète de Match sur téléphone. |
+| Messages individuels | Présent, validation incomplète | Sécurité média et Push message testées; parcours complet de rédaction, pièces jointes, reçus et Realtime sur appareil non exécuté dans cette recette. |
+| Groupes et messages de groupe | Validé dans le périmètre CI pour le runtime SQL | Job PostgreSQL `group-chat-runtime` réussi avec fixtures et assertions; l'expérience mobile complète reste à tester. |
+| Appels audio/vidéo individuels | Validé dans le périmètre CI pour les règles serveur | Expiration, accès, suspension et transitions de session réussis; caméra, micro, réseau mobile et Push en arrière-plan non validés sur appareils. |
+| Appels de groupe | Présent, validation incomplète | Migrations, RPC et tables sont présentes sur test; le workflow courant parse les tests SQL mais ne comporte pas de job runtime dédié d'appel de groupe. Fonction Edge `malachite-jaas-group-token` absente de production. |
+| Stories | Présent, validation incomplète | Code et migrations présents; tests de contrat et SQL parsés; publication, lecteur, vues, réactions et notifications doivent être recettés de bout en bout sur téléphone. |
+| Fil social membre | Présent, validation incomplète | Module JS/CSS, posts, réactions, commentaires, partage et migrations présents sur test; aucune recette authentifiée complète ni validation de modération/performance média sur appareil. À garder distinct de Business. |
+| Business | Présent, validation incomplète | Tables Business présentes dans les deux projets; migrations et fonctions de compte membre, droits et médias à rapprocher; empreintes Edge différentes entre projets. |
+| Notifications et Push | Validé dans le périmètre CI pour le Push des messages | Job runtime Push message réussi; Push Stories, Groupes, appels et réception lorsque l'application est fermée à tester sur appareils. |
+| Premium, durées et notifications d'expiration | Validé dans le périmètre CI pour les règles serveur | Tests d'expiration, visibilité et tarifs réussis; paiement réel volontairement maintenu en pause. |
+| Administration propriétaire et délégués | Non confirmé / à inventorier | Des fonctions et tables d'administration existent; la matrice des permissions déléguées et leur révocation doivent être vérifiées par rôle, sans déduire leur absence de l'interface. |
+| PWA, cache et avis de mise à jour volontaire | Présent, validation incomplète | Contrats de version/cache et avis de mise à jour présents; installation et reprise sur Android Chrome/PWA et iOS Safari non recettées sur ce commit. |
+| Responsive et navigation basse | Présent, validation incomplète | CSS responsive social du commit `82afeb8` intégré; le CSS candidat conserve aussi les règles de lien profond et de publication privée. Pas de recette visuelle tactile sur appareil pour ce commit. |
+
+## Réconciliation des schémas Supabase
+
+Audit en lecture seule. Les deux projets sont distincts; aucune migration ni fonction Edge n'a été déployée en production.
+
+| Domaine / objet | Test | Production | Décision |
+|---|---|---|---|
+| Tables publiques | 64, toutes avec RLS | 48, toutes avec RLS | Différence de 16 tables à expliquer objet par objet. |
+| Groupes | Tables, RPC, politiques et bucket `group-chat-media` présents | Tables et bucket absents | Migration additive à préparer; vérifier ACL, fonctions, notifications, Storage et Realtime avant application. |
+| Appels de groupe | Tables et RPC présents; Edge `malachite-jaas-group-token` déployée sur test | Tables et Edge absentes | Déploiement séparé à planifier après tests de sécurité et de cycle de vie. |
+| Fil social | `community_posts`, réactions, commentaires et bucket privé `community-media` présents | Tables et bucket absents | Migration additive à préparer; vérifier partage, RLS, Storage et modération. |
+| Localisation RDC | `drc_provinces`, `drc_local_areas`, colonnes de profil présentes | Tables et colonnes absentes | Préparer migration de référence et contrôler les valeurs existantes avant ajout des contraintes. |
+| Notifications Groupes/Stories | Contraintes de type et d'action étendues | Les contraintes production n'incluent pas encore `group_invitation`, `group_message_received`, `story_reaction` ni l'action `group`/`story` | Migration de contraintes à séquencer avec les triggers et fonctions concernés. |
+| File Push de notifications | `user_notification_push_queue` présente | Absente | Vérifier les Edge Functions, triggers et cron avant toute activation. |
+| Conversations de test | `conversation_threads`, `conversation_members`, `conversation_pair_index` présents | Absents | Origine et dépendances à confirmer; ne pas appliquer uniquement sur la base du nom. |
+| Publicités/ledger de test | `malachite_ad_events` et structures de revenus présentes sur test | Absence constatée pour au moins `malachite_ad_events` | Ne pas fusionner ces objets avec les paiements; vérifier leur place dans la feuille de route et les migrations. |
+| Buckets Storage | 10, tous privés pour les deux nouveaux buckets | 8 | Les deux buckets supplémentaires sont dédiés aux nouveaux espaces Groupes et Social. |
+| Realtime | 12 tables | 5 tables | Les publications supplémentaires de Groupes et Social sont propres au test. |
+| Fonctions Edge | Fonctions preview et token de groupe présentes; plusieurs empreintes différentes | `malachite-ai-worker` et `malachite-ad-creative` en plus; plusieurs empreintes différentes | Comparer source, configuration `verify_jwt`, secrets et contrats avant tout déploiement. |
+
+### Ordre de réconciliation proposé (pas encore appliqué en production)
+
+1. Exporter et comparer les définitions réelles de tables, colonnes, index, contraintes, triggers, fonctions, politiques RLS, publications Realtime, buckets et politiques Storage.
+2. Faire correspondre les migrations par contenu et objets créés, pas uniquement par numéro de version ou nom de fichier. Les historiques affichent 128 entrées en production et 208 en test; seulement 29 noms d'entrées sont identiques.
+3. Préparer d'abord les prérequis communs et les migrations additives : champs géographiques et référentiel, puis contraintes/notifications, Groupes et Storage, appels de groupe, Social et Storage, enfin files Push et Business self-signup selon les dépendances confirmées.
+4. Appliquer uniquement sur une base de recette isolée représentative, exécuter les tests SQL/RLS/Realtime/Storage et vérifier les retours arrière. Ne jamais réinitialiser ni vider une base.
+5. Avant production, exécuter un nouvel audit en lecture seule, produire un plan de migration idempotent et une sauvegarde vérifiée, puis appliquer une migration à la fois avec contrôles après chaque étape.
+
+## Résultats de tests du commit f166494
+
+- `Malachite validation` : 17/17 jobs réussis.
+- JavaScript, type-check Deno, contrôles de sécurité Edge et analyse syntaxique des migrations/fixtures SQL : réussis.
+- Tests PostgreSQL isolés profils, âge, accès privé, ACL, appels individuels, Push messages, Groupes, Premium/expiration, paiements en pause et relations de suppression : réussis.
+- `MALACHITE isolated website call-test artifact` : réussi, mais ne publie pas le candidat complet.
+- Vérification HTTPS du site Pages public sur `main` : réussie pour le commit `82afeb8`, pas pour le candidat `f166494`.
+- Recette propriétaire authentifiée Android/iPhone du candidat complet : non effectuée.
+
+## Sécurité et publication
+
+- Contrôle Supabase production : aucun finding critique retourné; avertissements sécurité à examiner, dont fonctions SECURITY DEFINER exécutables par des rôles authentifiés et protection des mots de passe compromis désactivée.
+- Le workflow de publication construit le site public depuis `main` et refuse les migrations modifiées depuis l'audit production `fc941f75cf345eda0e7f006ebe1277fa753109a1`. Le candidat contient des migrations postérieures.
+- PR #678 reste en brouillon. Aucune fusion dans `main`, aucun déploiement du candidat, aucune migration ou Edge Function modifiée en production.
+- Toutes les requêtes sur Supabase production pendant cet audit étaient en lecture seule.
