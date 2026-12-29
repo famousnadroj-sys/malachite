@@ -63,6 +63,9 @@ function clearCookie(response) {
     maxAge: 0
   });
   response.headers.set("Cache-Control", "no-store");
+  // Remove this private origin's Cache Storage, service workers and local storage
+  // when an owner session is absent, expired, or explicitly cleared.
+  response.headers.set("Clear-Site-Data", '"cache", "storage"');
   return response;
 }
 
