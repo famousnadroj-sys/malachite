@@ -36,18 +36,18 @@ Comparaison : 1 049 commits en avance, 0 en retard.
 
 ## Réconciliation des schémas Supabase
 
-Audit en lecture seule. Les deux projets sont distincts; aucune migration ni fonction Edge n'a été déployée en production.
+Audit en lecture seule. Comparaison détaillée des colonnes : 344 colonnes publiques en production contre 455 en test; 111 colonnes existent uniquement en test, aucune colonne uniquement en production. Deux colonnes communes ont une nullabilité différente : `ai_manager_audit.admin_id` est NOT NULL en production mais nullable en test; `campagnes.cree_par` est nullable en production mais NOT NULL en test. Ces écarts doivent être résolus avant d'appliquer les migrations, sans modifier ni supprimer de données. Les deux projets sont distincts; aucune migration ni fonction Edge n'a été déployée en production.
 
 | Domaine / objet | Test | Production | Décision |
 |---|---|---|---|
-| Tables publiques | 64, toutes avec RLS | 48, toutes avec RLS | Différence de 16 tables à expliquer objet par objet. |
+| Tables publiques | 64, toutes avec RLS | 48, toutes avec RLS | Les 16 tables supplémentaires du test sont exactement : `chat_group_call_participants`, `chat_group_call_sessions`, `chat_group_members`, `chat_group_message_receipts`, `chat_group_messages`, `chat_groups`, `community_post_comments`, `community_post_reactions`, `community_posts`, `conversation_members`, `conversation_pair_index`, `conversation_threads`, `drc_local_areas`, `drc_provinces`, `malachite_ad_events`, `user_notification_push_queue`. Aucune table de production n'est absente du test. |
 | Groupes | Tables, RPC, politiques et bucket `group-chat-media` présents | Tables et bucket absents | Migration additive à préparer; vérifier ACL, fonctions, notifications, Storage et Realtime avant application. |
 | Appels de groupe | Tables et RPC présents; Edge `malachite-jaas-group-token` déployée sur test | Tables et Edge absentes | Déploiement séparé à planifier après tests de sécurité et de cycle de vie. |
 | Fil social | `community_posts`, réactions, commentaires et bucket privé `community-media` présents | Tables et bucket absents | Migration additive à préparer; vérifier partage, RLS, Storage et modération. |
 | Localisation RDC | `drc_provinces`, `drc_local_areas`, colonnes de profil présentes | Tables et colonnes absentes | Préparer migration de référence et contrôler les valeurs existantes avant ajout des contraintes. |
 | Notifications Groupes/Stories | Contraintes de type et d'action étendues | Les contraintes production n'incluent pas encore `group_invitation`, `group_message_received`, `story_reaction` ni l'action `group`/`story` | Migration de contraintes à séquencer avec les triggers et fonctions concernés. |
 | File Push de notifications | `user_notification_push_queue` présente | Absente | Vérifier les Edge Functions, triggers et cron avant toute activation. |
-| Conversations de test | `conversation_threads`, `conversation_members`, `conversation_pair_index` présents | Absents | Origine et dépendances à confirmer; ne pas appliquer uniquement sur la base du nom. |
+| Conversations de test | `conversation_threads`, `conversation_members`, `conversation_pair_index` présents | Absents | Origine et dépendances à confirmer; ne pas appliquer uniquement sur la base du nom. Les colonnes `messages.conversation_id`, `messages.sender_id` et `messages.sender_deleted_at` sont également propres au test. |
 | Publicités/ledger de test | `malachite_ad_events` et structures de revenus présentes sur test | Absence constatée pour au moins `malachite_ad_events` | Ne pas fusionner ces objets avec les paiements; vérifier leur place dans la feuille de route et les migrations. |
 | Buckets Storage | 10, tous privés pour les deux nouveaux buckets | 8 | Les deux buckets supplémentaires sont dédiés aux nouveaux espaces Groupes et Social. |
 | Realtime | 12 tables | 5 tables | Les publications supplémentaires de Groupes et Social sont propres au test. |
