@@ -223,3 +223,14 @@ Lecture des définitions SQL et ACL sur le projet de test, en comparaison avec l
 - Le rôle `authenticated` peut exécuter les wrappers concernés sur test, mais les helpers contrôlent l'autorisation. Il reste nécessaire de lancer des tests négatifs avec un membre ordinaire pour confirmer le refus, sans utiliser de vraies transactions ni modifier de données de production.
 
 Aucun privilège SQL, ACL, RPC ou donnée n'a été modifié pendant cette revue.
+
+
+## Vérification de l'intégration du fil social dans l'interface
+
+Inspection du chargement réel des scripts et du rendu de la page :
+
+- `index.html` charge d'abord `app-core.js`, puis charge dynamiquement `malachite-social.js` après le chargement du cœur. En cas d'échec du module social, le chargement du runtime d'appel continue : le module social ne bloque donc pas le reste du site.
+- `app-core.js` expose `window.malSocialBridge` avec le client Supabase et l'utilisateur courant, et sa fonction `home()` crée bien le conteneur `#malSocialFeedMount`.
+- `malachite-social.js` monte le fil dans ce conteneur, ajoute sa feuille CSS, charge les publications, génère des URL signées pour les médias privés, et gère publication, réactions, commentaires, partage natif, partage en groupe et préparation d'une Story.
+- Le fil est présenté dans l'espace Découvrir, sous les profils et avant les explications de Match; il reste distinct des publications commerciales Business. Il ne constitue pas un nouvel onglet inférieur, ce qui évite d'ajouter un neuvième onglet mobile.
+- Ce contrôle confirme l'intégration statique et l'ordre de chargement, mais ne remplace pas un parcours utilisateur connecté de bout en bout sur le téléphone.
