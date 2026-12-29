@@ -87,8 +87,19 @@ if (privateBusinessSignupStart < 0 || publicBusinessSignupStart < 0 ||
   throw new Error('Business self-signup must use an authenticated invoker wrapper over a private, suspended-account-aware owner-scoped function.');
 }
 
-if (businessSignupSource.includes('$3 <small>/ 30 jours') || businessSignupSource.includes('$5 <small>/ 30 jours') || !businessSignupSource.includes('Aucun forfait ni paiement n’est demandé actuellement.') || !businessSignupSource.includes('Les paiements professionnels ne sont pas ouverts.')) {
-  throw new Error('Business onboarding must remain free of unapproved prices and payment requests during the preparation phase.');
+const legacyBusinessPrices = [
+  'À partir de $3',
+  'Croissance · $5 / 30 jours',
+  'Essentiel · $3 / 30 jours',
+  '$3 <small>/ 30 jours',
+  '$5 <small>/ 30 jours'
+];
+if (legacyBusinessPrices.some(price => coreSource.includes(price) || businessSignupSource.includes(price)) ||
+    !coreSource.includes('ACCÈS DE DÉMONSTRATION') ||
+    !businessSignupSource.includes('ACCÈS DE DÉMONSTRATION') ||
+    !businessSignupSource.includes('Aucun forfait ni paiement n’est demandé actuellement.') ||
+    !businessSignupSource.includes('Les paiements professionnels ne sont pas ouverts.')) {
+  throw new Error('Business onboarding and fallback must show free demo access only, with no legacy prices or payment requests during preparation.');
 }
 if (!coreSource.includes('MAL_INSTALL_BANNER_HANDLED_KEY') ||
     !coreSource.includes('malInstallIsStandalone()') ||
