@@ -209,3 +209,17 @@ Lecture des expressions RLS réelles sur `storage.objects` :
 - Les règles de suppression restent majoritairement limitées au propriétaire; ne pas élargir les suppressions de médias à tous les membres d'une conversation.
 
 Ces divergences sont fonctionnelles et liées à la confidentialité. Aucun remplacement automatique de policy n'a été effectué.
+
+
+## Audit des RPC sensibles et wrappers SECURITY DEFINER
+
+Lecture des définitions SQL et ACL sur le projet de test, en comparaison avec la production :
+
+- Plusieurs wrappers publics sont `SECURITY DEFINER` sur test alors que leurs équivalents production sont `SECURITY INVOKER` : `moderate_user`, `publish_user_announcement`, `traiter_paiement` et `traiter_lot_paiements`. Les corps publics délèguent aux helpers du schéma privé; ceux-ci vérifient `auth.uid()` et `private.is_admin()` avant toute action privilégiée. Le contrôle existe dans les helpers inspectés, mais la différence de contexte d'exécution doit rester couverte par des tests non-admin.
+- `founder_create_sponsored_campaign`, `founder_record_campaign_revenue`, `founder_set_sponsored_campaign_status` et `founder_monetization_overview` délèguent à des helpers privés SECURITY DEFINER qui vérifient également une identité authentifiée et `private.is_admin()`.
+- `admin_duplicate_pending_payment_ids` vérifie `private.is_admin()` dans sa requête, même si son wrapper test est SECURITY DEFINER.
+- `mal_business_create_test_account` est un outil de recette uniquement : il vérifie un secret Vault contenant l'identifiant exact du projet test et échoue sinon (`business_trial_staging_only`). Il ne doit jamais être déployé ou activé en production.
+- Les fonctions privées de traitement de paiement et de modération ne donnent pas EXECUTE à `authenticated`; seuls les wrappers publics exposés sont appelables, et les contrôles admin sont exécutés dans les helpers.
+- Le rôle `authenticated` peut exécuter les wrappers concernés sur test, mais les helpers contrôlent l'autorisation. Il reste nécessaire de lancer des tests négatifs avec un membre ordinaire pour confirmer le refus, sans utiliser de vraies transactions ni modifier de données de production.
+
+Aucun privilège SQL, ACL, RPC ou donnée n'a été modifié pendant cette revue.
