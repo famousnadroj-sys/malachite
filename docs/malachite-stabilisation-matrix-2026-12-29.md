@@ -147,3 +147,6 @@ Décision : ne pas déployer en bloc les Edge Functions du test vers la producti
 - Aucun de ces services n'a été repris, réactivé ou modifié pendant le diagnostic. Le v3 reste suspendu conformément à son état actuel.
 
 Décision : ne pas renvoyer ces URL comme aperçu propriétaire. Avant de les utiliser, il faut ajouter une vraie barrière d'accès côté serveur ou une authentification propriétaire vérifiée contre le projet de test, puis confirmer que le site complet se charge avec ses ressources et ses routes profondes.
+
+
+Précision supplémentaire sur la cause des liens obsolètes : le dernier déploiement Render v4 visible est le commit `aa8f516ef4b4f2914db50f9f6a69bfb9d1a1cef2` du 29 décembre à 09:49, alors que la branche candidate a continué d'avancer jusqu'au commit documentaire `dad4349`. Le service a `autoDeploy=no`; il ne suit donc pas les nouveaux commits automatiquement. Le v3 est lui aussi en `autoDeploy=no` et son dernier déploiement est le commit `0749fab27cae953a21abf6ad06a9712a5b17e426`, avant sa suspension. Le nom du domaine ne garantit donc pas qu'il sert la dernière version.
