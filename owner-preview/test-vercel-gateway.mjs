@@ -84,7 +84,7 @@ try {
   const worker = await request("/sw.js", { headers: { Cookie: cookie } });
   const workerText = await worker.text();
   await expect(worker.status === 200, "Authenticated private service worker was not served.");
-  await expect(!/caches\\.open\\(|cache\\.put\\(|cache\\.match\\(/.test(workerText), "Private service worker still caches protected app assets.");
+  await expect(!/caches\.open\(|cache\.put\(|cache\.match\(/.test(workerText), "Private service worker still caches protected app assets.");
   await expect(workerText.includes('self.addEventListener("push"') && workerText.includes('self.addEventListener("notificationclick"'), "Private service worker lost push or notification click handling.");
 
   const version = await request("/preview-version.json", { headers: { Cookie: cookie } });
