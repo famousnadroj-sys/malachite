@@ -94,3 +94,15 @@ Audit en lecture seule. Comparaison détaillée des colonnes : 344 colonnes publ
 - Comparaison GitHub actualisée : 1 052 commits en avance sur `main`, 0 en retard.
 - Sur ce commit, le workflow `Malachite validation` a réussi ses 17/17 jobs, et le workflow `MALACHITE isolated website call-test artifact` a réussi.
 - Cela confirme la validation technique couverte par CI, pas la recette complète sur téléphone ni l'intégration des migrations sur production.
+
+
+## Audit des Security Advisors Supabase (29 décembre 2026)
+
+Lecture seule des deux projets; aucun changement de configuration n'a été appliqué.
+
+- Production : aucun niveau `ERROR`/critique retourné par le conseiller de sécurité. Avertissements : 17 fonctions `SECURITY DEFINER` accessibles au rôle `authenticated`, une fonction de prévisualisation de parrainage accessible à `anon`, protection contre les mots de passe compromis désactivée. Le conseiller signale aussi 17 tables avec RLS activé mais sans politique; elles comprennent des tables privées et des files internes. RLS sans policy signifie refus d'accès via les rôles API ordinaires, mais les accès service-role/administrateur restent à examiner.
+- Test : mêmes catégories générales, 42 fonctions `SECURITY DEFINER` accessibles à `authenticated`, une prévisualisation de parrainage accessible à `anon`, et extension `pg_net` installée dans le schéma `public`. Le conseiller signale 20 tables RLS sans policy.
+- La présence d'une fonction `SECURITY DEFINER` dans cet avertissement ne prouve pas à elle seule une faille : certaines RPC doivent être appelables par un membre connecté et contrôlent `auth.uid()`, les participants, la suspension ou `private.is_admin()` dans leur corps. Exemples inspectés : `admin_malachite_referrals` et `founder_business_overview` vérifient explicitement `private.is_admin()`; `create_story`, `start_call_session`, `save_my_profile` et `update_my_app_settings` appliquent des contrôles d'identité et de propriété.
+- La fonction publique `get_malachite_referrer_preview` est intentionnellement disponible à `anon` pour afficher le nom/username d'un profil public; elle exclut les profils privés et suspendus. Son exposition doit rester limitée à ces champs et continuer d'appliquer les règles de blocage pour les membres connectés.
+- Action requise avant publication : passer en revue chaque RPC de la liste complète, distinguer les fonctions de membre, les fonctions propriétaire/admin et les fonctions système; confirmer les privilèges SQL et les contrôles internes. Ne pas révoquer globalement EXECUTE, car cela casserait des parcours légitimes; corriger les éventuelles RPC admin qui n'imposent pas le contrôle propriétaire.
+- La protection Supabase contre les mots de passe compromis reste à activer après vérification de l'impact sur les connexions existantes et les flux de récupération. Le déplacement de `pg_net` du schéma public est une opération séparée à planifier avec les dépendances cron/net inspectées.
