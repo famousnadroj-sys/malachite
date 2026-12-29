@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 
-const base = process.env.MALACHITE_STAGING_URL || "https://malachite-staging-preview-v3.onrender.com";
+const base = process.env.MALACHITE_STAGING_URL || "https://malachite-staging-preview-v4.onrender.com";
 const errors = [];
 const failedRequests = [];
 const badResponses = [];
@@ -145,6 +145,48 @@ try {
     }
     await context.close();
   }
+
+  // Verify a clean mobile PWA install with the renewed cache key, then confirm
+  // the next visit is controlled by the installed worker (no forced page reload).
+  const pwaContext = await browser.newContext({
+    viewport: { width: 360, height: 800 },
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: "allow"
+  });
+  const pwaPage = await pwaContext.newPage();
+  pwaPage.on("pageerror", error => errors.push({ viewport: "pwa-mobile", type: "pageerror", message: error.message }));
+  pwaPage.on("console", message => {
+    if (message.type() === "error") errors.push({ viewport: "pwa-mobile", type: "console", message: message.text() });
+  });
+  const pwaResponse = await pwaPage.goto(base, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await pwaPage.waitForTimeout(8000);
+  const manifestResponse = await pwaPage.request.get(new URL("/manifest.webmanifest", base).toString());
+  const manifest = await manifestResponse.json();
+  const registration = await pwaPage.evaluate(async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    return {
+      scope: reg?.scope || null,
+      scriptURL: reg?.active?.scriptURL || reg?.waiting?.scriptURL || reg?.installing?.scriptURL || null,
+      active: Boolean(reg?.active),
+      cacheNames: await caches.keys(),
+      controller: Boolean(navigator.serviceWorker.controller)
+    };
+  });
+  if (pwaResponse?.status() !== 200 || !manifestResponse.ok() ||
+      manifest.start_url !== "./" || manifest.scope !== "./") {
+    errors.push({ viewport: "pwa-mobile", type: "manifest", message: "PWA entry URL, scope or HTTP response is invalid." });
+  }
+  if (!registration.active || !registration.scriptURL?.endsWith("/sw.js") ||
+      !registration.cacheNames.includes("malachite-static-v501")) {
+    errors.push({ viewport: "pwa-mobile", type: "service-worker", message: "PWA worker did not activate with the v501 cache: " + JSON.stringify(registration) });
+  }
+  await pwaPage.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
+  await pwaPage.waitForTimeout(1200);
+  const controlledAfterReturn = await pwaPage.evaluate(() => Boolean(navigator.serviceWorker.controller));
+  if (!controlledAfterReturn) errors.push({ viewport: "pwa-mobile", type: "pwa-return", message: "A subsequent visit was not controlled by the installed service worker." });
+  const pwaResults = [{ status: pwaResponse?.status() ?? null, manifest, registration, controlledAfterReturn }];
+  await pwaContext.close();
 } finally {
   await browser.close();
 }
@@ -152,6 +194,7 @@ try {
 const summary = {
   base,
   pageResults,
+  pwaResults,
   badResponses,
   failedRequests: failedRequests.slice(0, 80),
   errors: errors.slice(0, 120)
@@ -164,7 +207,7 @@ if (!first || first.httpStatus !== 200 || first.bodyHtmlLength < 1000 ||
     /render.*error|service unavailable|not found/i.test(first.bodyText.slice(0, 500))) {
   process.exitCode = 1;
 }
-if (errors.length || badResponses.length) process.exitCode = 1;
+if (errors.length || badResponses.length || !pwaResults[0]?.controlledAfterReturn) process.exitCode = 1;
 if (pageResults.some(result => result.assets?.some(asset => asset.status >= 400))) process.exitCode = 1;
 if (pageResults.some(result => !result.stagingBanner || !result.supabaseTestHostMentioned || result.productionHostMentioned ||
     !result.businessModuleFreeDemo || !result.coreFallbackFreeDemo || !result.serviceWorkerCacheCurrent)) process.exitCode = 1;
