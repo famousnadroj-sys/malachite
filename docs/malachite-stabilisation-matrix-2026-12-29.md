@@ -263,3 +263,18 @@ Comparaison directe de `public.update_my_call_session_status(uuid,text)` sur les
 - Test conserve les contrôles d'identité, statut accepté, expiration, fournisseur, suspension et blocage, mais ne recontrôle plus le Match ni l'entitlement après acceptation.
 - Avec l'expiration portée à 60 minutes à l'acceptation, le comportement test permet à un appel déjà autorisé de se poursuivre sans être coupé si l'abonnement expire ou si le Match change pendant la conversation, tout en conservant les contrôles de sécurité sur les participants.
 - Ce changement est cohérent avec la continuité d'un appel déjà accepté; il doit être validé par tests de cycle de vie (avant acceptation, après acceptation, après expiration Premium, après blocage/suspension, fin et expiration) avant convergence production.
+
+
+## Audit des RPC Groupes et appels de groupe (projet test)
+
+Les définitions SQL ont été lues pour les RPC de création, invitation, gestion des membres, messages, accusés de lecture et appels :
+
+- Les RPC membres (`create_chat_group`, `add_chat_group_members`, `respond_chat_group_invitation`, `remove_chat_group_member`, `leave_chat_group`, `send_chat_group_message`, `mark_chat_group_messages_read`) exigent une session authentifiée et rejettent les comptes suspendus.
+- Les mutations vérifient les rôles owner/admin, l'appartenance active, les invitations en attente, les profils privés, les blocages, la taille maximale du groupe et les limites de débit.
+- Les médias de groupe sont limités au chemin `group_id/user_id/...`; la RPC vérifie que le chemin correspond au groupe et à l'expéditeur avant insertion.
+- Les appels de groupe exigent un membre actif, un fournisseur d'appel activé et un entitlement Premium/Appels; un seul appel actif par groupe est autorisé. Les participants invités sont inscrits en base et reçoivent une notification avec clé anti-doublon.
+- `join_chat_group_call` vérifie invitation, appartenance active, groupe non archivé, session active/non expirée et suspension. `leave_chat_group_call` met à jour le participant; si le créateur quitte, la session et les autres participants sont clôturés. `end_chat_group_call` est réservé au créateur.
+- `group_call_token_eligible` est SECURITY DEFINER mais son ACL est limitée à `service_role`; elle n'est pas directement exécutable par `authenticated`. Elle vérifie session active, expiration, participant joint, appartenance active, groupe non archivé, fournisseur actif et suspension.
+- Les fonctions RPC mutantes ne sont pas exposées via des policies INSERT/UPDATE génériques sur les tables de groupe; les tables restent RLS protégées et les changements passent par les fonctions contrôlées.
+
+Cette revue de code SQL confirme les garde-fous déclarés, mais les parcours à deux comptes et les cas de refus doivent rester dans les tests runtime avant publication. Aucune donnée de groupe ou de test n'a été modifiée pendant cet audit.
