@@ -77,17 +77,17 @@ jobs:
         run: deno test supabase/functions/_shared/request-body_test.ts supabase/functions/_shared/push-endpoint_test.ts
       - name: Type-check Edge Functions
         run: |
-          deno check supabase/functions/_shared/request-body.ts supabase/functions/_shared/push-endpoint.ts
-          deno check supabase/functions/admin-user-moderation/index.ts
-          deno check supabase/functions/malachite-ai-manager/index.ts
-          deno check supabase/functions/malachite-ai-worker/index.ts
-          deno check supabase/functions/username-login/index.ts
-          deno check supabase/functions/malachite-admin-push/index.ts
-          deno check supabase/functions/malachite-jaas-token/index.ts
-          deno check supabase/functions/malachite-jaas-group-token/index.ts
-          deno check supabase/functions/malachite-call-push/index.ts
-          deno check supabase/functions/malachite-message-push/index.ts
-          deno check supabase/functions/malachite-ad-creative/index.ts
+          deno check --node-modules-dir=auto supabase/functions/_shared/request-body.ts supabase/functions/_shared/push-endpoint.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-user-moderation/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-ai-manager/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-ai-worker/index.ts
+          deno check --node-modules-dir=auto supabase/functions/username-login/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-admin-push/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-jaas-token/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-jaas-group-token/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-call-push/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-message-push/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-ad-creative/index.ts
       - name: Smoke-test production and staging Supabase Edge Function security
         env:
           SUPABASE_URL: https://tscsmemsvgacqioncash.supabase.co

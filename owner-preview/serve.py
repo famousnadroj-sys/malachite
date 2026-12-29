@@ -90,8 +90,23 @@ def build() -> None:
         sw = re.sub(r'const CACHE = "[^"]+";', 'const CACHE = "malachite-owner-' + sha + '";', sw, count=1)
         worker.write_text(sw, encoding="utf-8")
 
-    # Fail closed if any shipped text asset contains a production project reference or secret.
+    # The live marketing pages reference production campaign MP4s. Do not request those from a private test build.
+    # Keep the surrounding video elements but replace only production MP4 sources with an empty local data URI.
     text_suffixes = {".js", ".mjs", ".html", ".css", ".json", ".webmanifest", ".xml", ".txt"}
+    for asset in PUBLIC.rglob("*"):
+        if not asset.is_file() or asset.suffix.lower() not in text_suffixes:
+            continue
+        source = asset.read_text(encoding="utf-8", errors="replace")
+        safe_source = re.sub(
+            r"https://" + re.escape(PROD_PROJECT) + r r"\.supabase\.co/storage/v1/object/public/malachite-campaign-media/[^\\s\"'<>]+\\.mp4(?:\\?[^\\s\"'<>]*)?",
+            "data:video/mp4;base64,",
+            source,
+            flags=re.I,
+        )
+        if safe_source != source:
+            asset.write_text(safe_source, encoding="utf-8")
+
+    # Fail closed if any shipped text asset contains a production project reference or secret.
     for asset in PUBLIC.rglob("*"):
         if not asset.is_file() or asset.suffix.lower() not in text_suffixes:
             continue
