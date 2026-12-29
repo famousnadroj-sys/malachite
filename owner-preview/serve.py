@@ -82,12 +82,46 @@ def build() -> None:
     html = html.replace("</head>", '<meta name="malachite-preview" content="owner-private"><meta name="malachite-preview-commit" content="' + (os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("RENDER_GIT_COMMIT", "local-build")) + '"></head>')
     index_path.write_text(html, encoding="utf-8")
 
-    # Give this candidate its own service-worker cache namespace.
+    # Private owner preview: do not cache protected app documents or assets.
+    # Keep push/notification handlers, preserve the explicit SKIP_WAITING update action,
+    # and remove any previous Malachite app caches when the owner accepts this worker.
     worker = PUBLIC / "sw.js"
     if worker.exists():
         sw = worker.read_text(encoding="utf-8")
-        sha = (os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("RENDER_GIT_COMMIT", "local-build"))[:12]
-        sw = re.sub(r'const CACHE = "[^"]+";', 'const CACHE = "malachite-owner-' + sha + '";', sw, count=1)
+        install_marker = 'self.addEventListener("install", (event) => {'
+        message_marker = 'self.addEventListener("message", (event) => {'
+        activate_marker = 'self.addEventListener("activate", (event) => {'
+        fetch_marker = 'self.addEventListener("fetch", (event) => {'
+        notification_marker = 'self.addEventListener("notificationclick", (event) => {'
+        install_start = sw.find(install_marker)
+        message_start = sw.find(message_marker, install_start)
+        activate_start = sw.find(activate_marker, message_start)
+        fetch_start = sw.find(fetch_marker, activate_start)
+        notification_start = sw.find(notification_marker, fetch_start)
+        if min(install_start, message_start, activate_start, fetch_start, notification_start) < 0:
+            raise SystemExit("Could not safely isolate the private service-worker cache handlers.")
+        safe_install = '''self.addEventListener("install", (event) => {
+  event.waitUntil(Promise.resolve());
+});
+
+'''
+        safe_activate = '''self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys.filter((key) => key.startsWith("malachite-static-") || key.startsWith("malachite-owner-"))
+        .map((key) => caches.delete(key))
+    );
+    await self.clients.claim();
+  })());
+});
+
+'''
+        sw = sw[:install_start] + safe_install + sw[message_start:activate_start] + safe_activate + sw[notification_start:]
+        if "self.addEventListener(\"push\"" not in sw or "self.addEventListener(\"notificationclick\"" not in sw:
+            raise SystemExit("Private service worker lost push or notification-click handling.")
+        if any(marker in sw for marker in ("caches.open(", "cache.put(", "cache.match(")):
+            raise SystemExit("Private service worker still contains an app asset cache path.")
         worker.write_text(sw, encoding="utf-8")
 
     # The live marketing pages reference production campaign MP4s. Do not request those from a private test build.
