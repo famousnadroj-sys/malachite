@@ -190,6 +190,62 @@ try {
     : null;
   let authSettings = null;
   try { authSettings = authSettingsResponse ? await authSettingsResponse.json() : null; } catch (_) {}
+  const functionBase = "https://sbawknyxcjslvhknomkd.supabase.co/functions/v1";
+  const functionOrigin = new URL(base).origin;
+  const edgeFunctionSlugs = [
+    "username-login",
+    "malachite-jaas-token",
+    "malachite-jaas-group-token",
+    "malachite-call-push",
+    "malachite-message-push",
+    "malachite-admin-push",
+    "admin-user-moderation"
+  ];
+  const edgeCorsResults = [];
+  for (const slug of edgeFunctionSlugs) {
+    const response = await pwaPage.request.fetch(functionBase + "/" + slug, {
+      method: "OPTIONS",
+      headers: {
+        Origin: functionOrigin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "authorization, apikey, content-type, x-client-info"
+      },
+      timeout: 20000
+    });
+    const allowOrigin = response.headers()["access-control-allow-origin"] || "";
+    edgeCorsResults.push({ slug, status: response.status(), allowOrigin });
+    if (![200, 204].includes(response.status()) || allowOrigin !== functionOrigin) {
+      errors.push({ viewport: "edge-cors", type: "preflight", message: slug + " returned " + response.status() + " with allow-origin " + allowOrigin });
+    }
+  }
+  const deniedOrigin = await pwaPage.request.fetch(functionBase + "/username-login", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://not-authorized.example.invalid",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "authorization, apikey, content-type"
+    },
+    timeout: 20000
+  });
+  if (deniedOrigin.status() !== 403) {
+    errors.push({ viewport: "edge-cors", type: "origin-denial", message: "Unapproved origin should be rejected; got " + deniedOrigin.status() });
+  }
+  const smokeUsername = "mal_smoke_" + Date.now().toString(36);
+  const usernameCheckResponse = await pwaPage.request.post(functionBase + "/username-login", {
+    headers: {
+      Origin: functionOrigin,
+      apikey: publishableKey,
+      Authorization: "Bearer " + publishableKey,
+      "Content-Type": "application/json"
+    },
+    data: { action: "check", username: smokeUsername },
+    timeout: 20000
+  });
+  let usernameCheck = null;
+  try { usernameCheck = await usernameCheckResponse.json(); } catch (_) {}
+  if (usernameCheckResponse.status() !== 200 || usernameCheck?.available !== true) {
+    errors.push({ viewport: "edge-cors", type: "username-check", message: "Username availability check failed: HTTP " + usernameCheckResponse.status() + " " + JSON.stringify(usernameCheck) });
+  }
   const registration = await pwaPage.evaluate(async () => {
     const reg = await navigator.serviceWorker.getRegistration();
     return {
@@ -222,7 +278,10 @@ try {
       disable_signup: authSettings.disable_signup,
       mailer_autoconfirm: authSettings.mailer_autoconfirm,
       phone_autoconfirm: authSettings.phone_autoconfirm
-    } : null
+    } : null,
+    edgeCorsResults,
+    usernameCheckStatus: usernameCheckResponse.status(),
+    usernameCheck
   }];
   await pwaContext.close();
 } finally {
