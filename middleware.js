@@ -87,7 +87,8 @@ export async function middleware(request) {
   if (pathname === "/owner-logout") {
     const response = NextResponse.redirect(new URL("/owner-login", request.url), 303);
     const cleared = clearCookie(response);
-    // Clear browser HTTP cache only. "storage" would also erase the member's Supabase session.
+    // Clear only the HTTP cache; preserve localStorage/IndexedDB and the member Supabase session.
+    cleared.headers.set("Clear-Site-Data", '"cache"');
     return cleared;
   }
 
