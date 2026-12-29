@@ -106,3 +106,13 @@ Lecture seule des deux projets; aucun changement de configuration n'a été appl
 - La fonction publique `get_malachite_referrer_preview` est intentionnellement disponible à `anon` pour afficher le nom/username d'un profil public; elle exclut les profils privés et suspendus. Son exposition doit rester limitée à ces champs et continuer d'appliquer les règles de blocage pour les membres connectés.
 - Action requise avant publication : passer en revue chaque RPC de la liste complète, distinguer les fonctions de membre, les fonctions propriétaire/admin et les fonctions système; confirmer les privilèges SQL et les contrôles internes. Ne pas révoquer globalement EXECUTE, car cela casserait des parcours légitimes; corriger les éventuelles RPC admin qui n'imposent pas le contrôle propriétaire.
 - La protection Supabase contre les mots de passe compromis reste à activer après vérification de l'impact sur les connexions existantes et les flux de récupération. Le déplacement de `pg_net` du schéma public est une opération séparée à planifier avec les dépendances cron/net inspectées.
+
+
+## Rapprochement exact des 39 migrations de la PR avec l'historique Supabase
+
+Comparaison effectuée en retirant le préfixe horodaté des noms de fichiers, car les projets de test et de production utilisent parfois un horodatage de version différent pour une même migration logique.
+
+- **39/39 migrations candidates** ont une entrée correspondante dans l'historique du projet de test. Aucune des 39 migrations de la PR ne manque dans cet historique.
+- Plusieurs versions de l'historique de test portent un horodatage différent du nom de fichier candidat, notamment les migrations de localisation, Groupes, appels de groupe et Social. Il faut donc rapprocher par contenu et objets, pas uniquement copier les numéros de version.
+- Aucune des 39 migrations n'apparaît sous le même nom logique dans l'historique de production. Cela ne signifie pas que tous les objets sont absents : plusieurs fonctions et protections équivalentes existent déjà en production via des migrations antérieures ou renommées. Les écarts de schéma mesurés restent la source de vérité pour décider de chaque migration.
+- Conclusion opérationnelle : les migrations candidates ont été enregistrées comme appliquées sur le projet de test; ne pas les rejouer sur ce projet. En production, ne pas lancer les 39 en bloc. Préparer des migrations de convergence ciblées, idempotentes et vérifiées objet par objet, en tenant compte des protections déjà présentes.
