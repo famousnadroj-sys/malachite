@@ -14,7 +14,12 @@ function equalSecret(received, expected) {
 
 export async function POST(request) {
   const requestUrl = new URL(request.url);
-  if (request.headers.get("origin") !== requestUrl.origin) {
+  // Behind Vercel's reverse proxy, request.url can use the internal origin.
+  // Compare the browser Origin against the public Host and proxy-provided scheme instead.
+  const publicHost = request.headers.get("host") || requestUrl.host;
+  const forwardedProto = (request.headers.get("x-forwarded-proto") || requestUrl.protocol.slice(0, -1)).split(",")[0].trim();
+  const expectedOrigin = forwardedProto + "://" + publicHost;
+  if (request.headers.get("origin") !== expectedOrigin) {
     return new Response("Forbidden", { status: 403, headers: { "Cache-Control": "no-store" } });
   }
   const ownerUser = process.env.MALACHITE_OWNER_USER || "";
