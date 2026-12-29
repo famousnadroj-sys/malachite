@@ -133,7 +133,7 @@ class OwnerHandler(SimpleHTTPRequestHandler):
         if self._authorized():
             return True
         self.send_response(401)
-        self.send_header("WWW-Authenticate", 'Basic realm="Malachite — recette privée", charset="UTF-8"')
+        self.send_header("WWW-Authenticate", 'Basic realm="Malachite private preview", charset="UTF-8"')
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", "0")
         self.end_headers()
