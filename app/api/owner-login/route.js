@@ -36,12 +36,12 @@ export async function POST(request) {
   }
 
   const expiresAt = Date.now() + SESSION_MS;
-  const payload = ownerUser + "\\n" + String(expiresAt);
+  const payload = ownerUser + "|" + String(expiresAt);
   const encoded = Buffer.from(payload, "utf8").toString("base64url");
   const signature = createHmac("sha256", sessionSecret).update(payload).digest("base64url");
   const token = encoded + "." + signature;
   const next = String(form.get("next") || "/index.html");
-  const destination = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\\\") ? next : "/index.html";
+  const destination = next.startsWith("/") && !next.startsWith("//") && !next.includes(String.fromCharCode(92)) ? next : "/index.html";
   const response = NextResponse.redirect(new URL(destination, request.url), 303);
   response.cookies.set(COOKIE, token, {
     httpOnly: true,

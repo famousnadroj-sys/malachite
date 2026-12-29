@@ -7,7 +7,7 @@ const encoder = new TextEncoder();
 function bytesToBase64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replaceAll("+", "-").replaceAll("/", "_");
 }
 
 function base64UrlToText(value) {
@@ -44,7 +44,7 @@ async function validSession(token) {
   try {
     const payload = base64UrlToText(token.slice(0, split));
     const signaturePart = token.slice(split + 1);
-    const parts = payload.split("\\n");
+    const parts = payload.split("|");
     if (parts.length !== 2 || parts[0] !== expectedUser) return false;
     const expiresAt = Number(parts[1]);
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() || expiresAt > Date.now() + SESSION_MS + 60000) return false;
@@ -96,8 +96,8 @@ export async function middleware(request) {
     return new Response("Bad request", { status: 400, headers: { "Cache-Control": "no-store" } });
   }
   if (
-    decodedPath.includes("\\\\") ||
-    decodedPath.includes("\\0") ||
+    decodedPath.includes(String.fromCharCode(92)) ||
+    decodedPath.includes(String.fromCharCode(0)) ||
     decodedPath.split("/").some((part) => part === "." || part === "..")
   ) {
     return new Response("Bad request", { status: 400, headers: { "Cache-Control": "no-store" } });

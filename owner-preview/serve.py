@@ -79,28 +79,32 @@ def build() -> None:
     html = re.sub(r"<meta[^>]+property=['\"]og:url['\"][^>]*>", "", html, flags=re.I)
     html = re.sub(r"<meta[^>]+name=['\"]robots['\"][^>]*>", '<meta name="robots" content="noindex,nofollow,noarchive">', html, flags=re.I)
     html = html.replace('href="https://' + PROD_PROJECT + '.supabase.co"', 'href="' + TEST_URL + '"')
-    html = html.replace("</head>", '<meta name="malachite-preview" content="owner-private"><meta name="malachite-preview-commit" content="' + os.environ.get("RENDER_GIT_COMMIT", "local-build") + '"></head>')
+    html = html.replace("</head>", '<meta name="malachite-preview" content="owner-private"><meta name="malachite-preview-commit" content="' + (os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("RENDER_GIT_COMMIT", "local-build")) + '"></head>')
     index_path.write_text(html, encoding="utf-8")
 
     # Give this candidate its own service-worker cache namespace.
     worker = PUBLIC / "sw.js"
     if worker.exists():
         sw = worker.read_text(encoding="utf-8")
-        sha = os.environ.get("RENDER_GIT_COMMIT", "local-build")[:12]
+        sha = (os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("RENDER_GIT_COMMIT", "local-build"))[:12]
         sw = re.sub(r'const CACHE = "[^"]+";', 'const CACHE = "malachite-owner-' + sha + '";', sw, count=1)
         worker.write_text(sw, encoding="utf-8")
 
-    # Fail closed if any shipped browser module contains a production project reference or secret.
-    for js in PUBLIC.glob("*.js"):
-        source = js.read_text(encoding="utf-8", errors="replace")
+    # Fail closed if any shipped text asset contains a production project reference or secret.
+    text_suffixes = {".js", ".mjs", ".html", ".css", ".json", ".webmanifest", ".xml", ".txt"}
+    for asset in PUBLIC.rglob("*"):
+        if not asset.is_file() or asset.suffix.lower() not in text_suffixes:
+            continue
+        source = asset.read_text(encoding="utf-8", errors="replace")
+        relative = str(asset.relative_to(PUBLIC))
         if PROD_PROJECT in source or PROD_KEY in source:
-            raise SystemExit("Production Supabase reference detected in shipped module: " + js.name)
+            raise SystemExit("Production Supabase reference detected in shipped asset: " + relative)
         if re.search(r"sb_secret_[A-Za-z0-9_-]+|service_role|SUPABASE_SERVICE_ROLE_KEY|BEGIN (RSA |EC )?PRIVATE KEY", source, re.I):
-            raise SystemExit("Possible server secret detected in shipped module: " + js.name)
-        if re.search(r"MAL_PAYMENTS_ENABLED\s*=\s*true", source, re.I):
-            raise SystemExit("Real payment activation detected in shipped module: " + js.name)
+            raise SystemExit("Possible server secret detected in shipped asset: " + relative)
+        if re.search(r"MAL_PAYMENTS_ENABLED\\s*=\\s*true|paymentsEnabled\\s*:\\s*true", source, re.I):
+            raise SystemExit("Real payment activation detected in shipped asset: " + relative)
 
-    sha = os.environ.get("RENDER_GIT_COMMIT", "local-build")
+    sha = os.environ.get("VERCEL_GIT_COMMIT_SHA") or (os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("RENDER_GIT_COMMIT", "local-build"))
     version = {
         "application": "Malachite",
         "version": "owner-preview-" + sha[:12],

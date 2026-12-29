@@ -74,7 +74,7 @@ try {
     await expect(response.status === 404, "Internal/configuration path was exposed: " + path);
   }
 
-  const expiredPayload = process.env.MALACHITE_OWNER_USER + "\\n" + String(Date.now() - 60000);
+  const expiredPayload = process.env.MALACHITE_OWNER_USER + "|" + String(Date.now() - 60000);
   const expiredEncoded = Buffer.from(expiredPayload).toString("base64url");
   const expiredSig = createHmac("sha256", process.env.MALACHITE_OWNER_SESSION_SECRET).update(expiredPayload).digest("base64url");
   const expired = await request("/index.html", { headers: { Cookie: "malachite_owner_session=" + expiredEncoded + "." + expiredSig } });
