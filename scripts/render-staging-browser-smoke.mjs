@@ -69,6 +69,22 @@ try {
     }
     const coreResponse = await page.request.get(new URL("/app-core.js", base).toString());
     const coreText = await coreResponse.text();
+    const businessScriptUrl = snapshot.scriptSources.find(url => url.includes("/malachite-business.js"));
+    const businessResponse = businessScriptUrl
+      ? await page.request.get(businessScriptUrl, { headers: { "Cache-Control": "no-cache" } })
+      : null;
+    const businessText = businessResponse ? await businessResponse.text() : "";
+    const workerResponse = await page.request.get(new URL("/sw.js?mal-smoke=" + Date.now(), base).toString(), { headers: { "Cache-Control": "no-cache" } });
+    const workerText = await workerResponse.text();
+    pageResults[pageResults.length - 1].businessModuleFreeDemo =
+      Boolean(businessResponse?.ok()) && businessText.includes("ACCÈS DE DÉMONSTRATION") &&
+      !businessText.includes("À partir de $3") && !businessText.includes("Croissance · $5 / 30 jours");
+    pageResults[pageResults.length - 1].coreFallbackFreeDemo =
+      coreText.includes("ACCÈS DE DÉMONSTRATION") && !coreText.includes("À partir de $3");
+    pageResults[pageResults.length - 1].serviceWorkerCacheCurrent =
+      workerResponse.ok() && workerText.includes('const CACHE = "malachite-static-v501"') &&
+      workerText.includes("malachite-business.js?v=20261229-business-free-demo-v37") &&
+      workerText.includes("app-core.js?v=20261229-business-demo-fix-v33");
     pageResults[pageResults.length - 1].supabaseTestHostMentioned =
       coreText.includes("sbawknyxcjslvhknomkd.supabase.co") &&
       coreText.includes("sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5");
@@ -150,4 +166,5 @@ if (!first || first.httpStatus !== 200 || first.bodyHtmlLength < 1000 ||
 }
 if (errors.length || badResponses.length) process.exitCode = 1;
 if (pageResults.some(result => result.assets?.some(asset => asset.status >= 400))) process.exitCode = 1;
-if (pageResults.some(result => !result.stagingBanner || !result.supabaseTestHostMentioned || result.productionHostMentioned)) process.exitCode = 1;
+if (pageResults.some(result => !result.stagingBanner || !result.supabaseTestHostMentioned || result.productionHostMentioned ||
+    !result.businessModuleFreeDemo || !result.coreFallbackFreeDemo || !result.serviceWorkerCacheCurrent)) process.exitCode = 1;
