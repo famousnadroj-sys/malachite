@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { validateOwnerSession, revokeOwnerSession } from "./lib/owner-session-registry.js";
 
 const COOKIE = "malachite_owner_session";
 const SESSION_MS = 30 * 60 * 1000;
@@ -35,6 +36,17 @@ function constantTimeEqual(a, b) {
   return mismatch === 0;
 }
 
+function sessionJti(token) {
+  const split = token.indexOf(".");
+  if (split <= 0) return "";
+  try {
+    const parts = base64UrlToText(token.slice(0, split)).split("|");
+    return parts.length === 3 ? parts[2] : "";
+  } catch {
+    return "";
+  }
+}
+
 async function validSession(token) {
   const secret = process.env.MALACHITE_OWNER_SESSION_SECRET || "";
   const expectedUser = process.env.MALACHITE_OWNER_USER || "";
@@ -45,10 +57,11 @@ async function validSession(token) {
     const payload = base64UrlToText(token.slice(0, split));
     const signaturePart = token.slice(split + 1);
     const parts = payload.split("|");
-    if (parts.length !== 2 || parts[0] !== expectedUser) return false;
+    if (parts.length !== 3 || parts[0] !== expectedUser || !/^[a-f0-9]{64}$/.test(parts[2])) return false;
     const expiresAt = Number(parts[1]);
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() || expiresAt > Date.now() + SESSION_MS + 60000) return false;
-    return constantTimeEqual(signaturePart, await signature(payload, secret));
+    if (!constantTimeEqual(signaturePart, await signature(payload, secret))) return false;
+    return await validateOwnerSession(parts[2]);
   } catch {
     return false;
   }
@@ -85,9 +98,17 @@ export async function middleware(request) {
   }
 
   if (pathname === "/owner-logout") {
+    const token = request.cookies.get(COOKIE)?.value || "";
+    const jti = sessionJti(token);
+    if (jti && !(await revokeOwnerSession(jti))) {
+      return new Response("La révocation sécurisée est temporairement indisponible. Réessaie sans fermer cette session.", {
+        status: 503,
+        headers: { "Cache-Control": "no-store", "Retry-After": "5" }
+      });
+    }
     const response = NextResponse.redirect(new URL("/owner-login", request.url), 303);
     const cleared = clearCookie(response);
-    // Clear only the HTTP cache; preserve localStorage/IndexedDB and the member Supabase session.
+    // Clear only HTTP cache; preserve localStorage, IndexedDB and all member Supabase sessions.
     cleared.headers.set("Clear-Site-Data", '"cache"');
     return cleared;
   }
@@ -115,7 +136,7 @@ export async function middleware(request) {
     return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
   }
 
-  // Next.js framework chunks contain only the login shell; Malachite's own JS/CSS/media stay behind the session check.
+  // Framework chunks contain only the login shell; app assets remain session-protected.
   if (pathname.startsWith("/_next/static/")) return NextResponse.next();
 
   const token = request.cookies.get(COOKIE)?.value || "";
