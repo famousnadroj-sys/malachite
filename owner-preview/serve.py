@@ -68,9 +68,9 @@ def build() -> None:
     # Remove production canonical/preconnect hints and mark the private preview non-indexable.
     index_path = PUBLIC / "index.html"
     html = index_path.read_text(encoding="utf-8")
-    html = re.sub(r'<link[^>]+rel=["\\']canonical["\\'][^>]*>', "", html, flags=re.I)
+    html = re.sub(r"<link[^>]+rel=['\"]canonical['\"][^>]*>", "", html, flags=re.I)
     html = re.sub(r'<meta[^>]+property=["\\']og:url["\\'][^>]*>', "", html, flags=re.I)
-    html = re.sub(r'<meta[^>]+name=["\\']robots["\\'][^>]*>', '<meta name="robots" content="noindex,nofollow,noarchive">', html, flags=re.I)
+    html = re.sub(r"<meta[^>]+name=['\"]robots['\"][^>]*>", '<meta name="robots" content="noindex,nofollow,noarchive">', html, flags=re.I)
     html = html.replace('href="https://' + PROD_PROJECT + '.supabase.co"', 'href="' + TEST_URL + '"')
     html = html.replace("</head>", '<meta name="malachite-preview" content="owner-private"><meta name="malachite-preview-commit" content="' + os.environ.get("RENDER_GIT_COMMIT", "local-build") + '"></head>')
     index_path.write_text(html, encoding="utf-8")
