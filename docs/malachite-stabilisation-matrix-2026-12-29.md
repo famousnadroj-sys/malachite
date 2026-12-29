@@ -255,3 +255,11 @@ Comparaison directe de `public.update_my_call_session_status(uuid,text)` sur les
 - La création de session utilise une expiration initiale courte; sans prolongation à l'acceptation, la session peut expirer pendant un appel en cours et rendre le jeton JaaS/session invalide.
 - La migration candidate `20261227214834_preserve_accepted_call_expiry_with_idempotent_transitions.sql` corrige précisément cet écart, tout en conservant les contrôles participant, suspension, blocage et transitions idempotentes.
 - C'est une correction fonctionnelle à intégrer dans la future convergence production, après test de deux comptes et vérification du nettoyage/fin d'appel. Elle n'a pas été exécutée en production.
+
+
+### Contrôle du jeton JaaS pendant un appel accepté
+
+- Production `call_session_token_eligible` recontrôle à chaque émission de jeton le Match mutuel et l'entitlement Premium/Appels, en plus de l'identité, du statut accepté, de l'expiration, du fournisseur, des suspensions et des blocages.
+- Test conserve les contrôles d'identité, statut accepté, expiration, fournisseur, suspension et blocage, mais ne recontrôle plus le Match ni l'entitlement après acceptation.
+- Avec l'expiration portée à 60 minutes à l'acceptation, le comportement test permet à un appel déjà autorisé de se poursuivre sans être coupé si l'abonnement expire ou si le Match change pendant la conversation, tout en conservant les contrôles de sécurité sur les participants.
+- Ce changement est cohérent avec la continuité d'un appel déjà accepté; il doit être validé par tests de cycle de vie (avant acceptation, après acceptation, après expiration Premium, après blocage/suspension, fin et expiration) avant convergence production.
