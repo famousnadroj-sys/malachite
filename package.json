@@ -1,0 +1,15 @@
+{
+  "name": "malachite-owner-preview",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "python3 owner-preview/serve.py build && rm -rf public && mkdir -p public && cp -R .owner-preview-public/. public/ && next build",
+    "start": "next start -p 3100",
+    "test:gateway": "node owner-preview/test-vercel-gateway.mjs"
+  },
+  "dependencies": {
+    "next": "15.5.9",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  }
+}\n

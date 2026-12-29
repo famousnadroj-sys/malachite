@@ -1,0 +1,92 @@
+import { spawn } from "node:child_process";
+import { createHmac } from "node:crypto";
+
+const port = 3197;
+const base = `http://127.0.0.1:${port}`;
+const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], {
+  stdio: "ignore",
+  env: process.env
+});
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function request(path, options = {}) {
+  return fetch(base + path, { redirect: "manual", ...options });
+}
+async function expect(condition, message) {
+  if (!condition) throw new Error(message);
+}
+try {
+  let ready = false;
+  for (let i = 0; i < 60; i++) {
+    try {
+      const response = await request("/healthz");
+      if (response.status === 200) { ready = true; break; }
+    } catch {}
+    await wait(1000);
+  }
+  await expect(ready, "Next preview server did not become ready.");
+
+  const root = await request("/");
+  await expect(root.status === 307 && root.headers.get("location")?.includes("/owner-login"), "Unauthenticated root was not redirected to owner login.");
+
+  const loginPage = await request("/owner-login");
+  await expect(loginPage.status === 200 && (await loginPage.text()).includes("Espace de recette privé"), "Owner login page is not publicly reachable.");
+
+  for (const path of ["/index.html", "/app-core.js", "/malachite-stories.css", "/preview-version.json"]) {
+    const response = await request(path);
+    await expect(response.status === 307, "Unauthenticated access was not blocked for " + path);
+  }
+
+  const health = await request("/healthz");
+  await expect(health.status === 200 && (await health.text()).includes('"status":"ok"'), "Health endpoint did not return a minimal 200 response.");
+
+  const wrong = await request("/api/owner-login", {
+    method: "POST",
+    headers: { Origin: base, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ username: process.env.MALACHITE_OWNER_USER, password: "wrong-password", next: "/index.html" })
+  });
+  await expect(wrong.status === 303 && wrong.headers.get("location")?.includes("error=1"), "Invalid owner credentials were not rejected.");
+
+  const login = await request("/api/owner-login", {
+    method: "POST",
+    headers: { Origin: base, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ username: process.env.MALACHITE_OWNER_USER, password: process.env.MALACHITE_OWNER_PASSWORD, next: "/index.html" })
+  });
+  await expect(login.status === 303, "Valid owner credentials did not establish a session.");
+  const setCookie = login.headers.get("set-cookie") || "";
+  const cookie = setCookie.split(";")[0];
+  await expect(cookie.startsWith("malachite_owner_session="), "Owner session cookie was not issued.");
+
+  const app = await request("/index.html", { headers: { Cookie: cookie } });
+  const appHtml = await app.text();
+  await expect(app.status === 200 && appHtml.includes("Malachite"), "Authenticated application entry did not load.");
+
+  const js = await request("/app-core.js", { headers: { Cookie: cookie } });
+  const jsText = await js.text();
+  await expect(js.status === 200, "Authenticated JavaScript module was not served.");
+  await expect(jsText.includes("sbawknyxcjslvhknomkd"), "Built app does not contain the test project id.");
+  await expect(!jsText.includes("tscsmemsvgacqioncash"), "Built app contains a production project id.");
+
+  const css = await request("/malachite-stories.css", { headers: { Cookie: cookie } });
+  await expect(css.status === 200, "Authenticated CSS asset was not served.");
+
+  for (const path of ["/owner-preview/serve.py", "/supabase/migrations/private.sql", "/scripts/validate.mjs", "/.github/workflows/ci.yml", "/.env", "/vercel.json", "/package.json"]) {
+    const response = await request(path, { headers: { Cookie: cookie } });
+    await expect(response.status === 404, "Internal/configuration path was exposed: " + path);
+  }
+
+  const expiredPayload = process.env.MALACHITE_OWNER_USER + "\\n" + String(Date.now() - 60000);
+  const expiredEncoded = Buffer.from(expiredPayload).toString("base64url");
+  const expiredSig = createHmac("sha256", process.env.MALACHITE_OWNER_SESSION_SECRET).update(expiredPayload).digest("base64url");
+  const expired = await request("/index.html", { headers: { Cookie: "malachite_owner_session=" + expiredEncoded + "." + expiredSig } });
+  await expect(expired.status === 307 && expired.headers.get("location")?.includes("/owner-login"), "Expired session was not rejected.");
+
+  const traversal = await request("/%2e%2e/owner-preview/serve.py", { headers: { Cookie: cookie } });
+  await expect(traversal.status === 400 || traversal.status === 404, "Path traversal was not rejected.");
+
+  const appRoute = await request("/messages", { headers: { Cookie: cookie } });
+  await expect(appRoute.status === 307 && appRoute.headers.get("location")?.endsWith("/index.html"), "Application route did not fall back to the app entry.");
+
+  console.log("Vercel owner gateway integration: PASS (unauthenticated block, valid/invalid login, 30-minute signed session, expiry, app routes, JS/CSS, healthz, internal paths, traversal).");
+} finally {
+  child.kill("SIGTERM");
+}

@@ -37,8 +37,9 @@ def require_test_environment() -> None:
         raise SystemExit("Refusing to build: real payments must remain disabled.")
     username = os.environ.get("MALACHITE_OWNER_USER", "").strip()
     password = os.environ.get("MALACHITE_OWNER_PASSWORD", "")
-    if len(username) < 3 or len(password) < 28:
-        raise SystemExit("Refusing to build: owner gateway credentials are missing or too weak.")
+    session_secret = os.environ.get("MALACHITE_OWNER_SESSION_SECRET", "")
+    if len(username) < 3 or len(password) < 28 or len(session_secret) < 32:
+        raise SystemExit("Refusing to build: owner login or session-signing credentials are missing or too weak.")
 
 def build() -> None:
     require_test_environment()
@@ -104,7 +105,7 @@ def build() -> None:
         "application": "Malachite",
         "version": "owner-preview-" + sha[:12],
         "commit": sha,
-        "branch": os.environ.get("RENDER_GIT_BRANCH", "stabilisation-2027-safe-base"),
+        "branch": os.environ.get("VERCEL_GIT_COMMIT_REF") or os.environ.get("RENDER_GIT_BRANCH", "stabilisation-2027-safe-base"),
         "built_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "supabase_project": TEST_PROJECT,
         "payments_enabled": False,

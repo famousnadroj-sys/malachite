@@ -1,13 +1,18 @@
 name: Malachite owner preview gateway
 on:
+  workflow_dispatch:
   push:
     branches:
       - stabilisation-2027-safe-base
     paths:
       - "owner-preview/**"
       - ".github/workflows/owner-preview-gateway.yml"
-      - "app-core.js"
+      - "app/**"
+      - "middleware.js"
+      - "next.config.js"
+      - "package.json"
       - "index.html"
+      - "app-core.js"
       - "sw.js"
       - "*.js"
       - "*.css"
@@ -19,8 +24,12 @@ on:
     paths:
       - "owner-preview/**"
       - ".github/workflows/owner-preview-gateway.yml"
-      - "app-core.js"
+      - "app/**"
+      - "middleware.js"
+      - "next.config.js"
+      - "package.json"
       - "index.html"
+      - "app-core.js"
       - "sw.js"
       - "*.js"
       - "*.css"
@@ -34,21 +43,29 @@ concurrency:
 jobs:
   gateway:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       MALACHITE_TEST_PROJECT_ID: sbawknyxcjslvhknomkd
       MALACHITE_TEST_SUPABASE_URL: https://sbawknyxcjslvhknomkd.supabase.co
       MALACHITE_PAYMENTS_ENABLED: "false"
       MALACHITE_OWNER_USER: preview-ci
       MALACHITE_OWNER_PASSWORD: ci-only-owner-preview-password-0123456789
+      MALACHITE_OWNER_SESSION_SECRET: ci-only-hmac-session-secret-0123456789-abcdef
+      VERCEL_GIT_COMMIT_SHA: ${{ github.sha }}
+      VERCEL_GIT_COMMIT_REF: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile gateway
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compile Python gateway
         run: python -m py_compile owner-preview/serve.py
-      - name: Build isolated client and verify owner gate
-        run: |
-          python owner-preview/serve.py build
-          python owner-preview/serve.py self-test
+      - name: Install Next.js wrapper
+        run: npm install
+      - name: Build isolated Malachite app
+        run: npm run build
+      - name: Test owner login, session expiry, protected assets and paths
+        run: npm run test:gateway
