@@ -44,7 +44,7 @@ try {
     headers: { Origin: base, "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ username: process.env.MALACHITE_OWNER_USER, password: "wrong-password", next: "/index.html" })
   });
-  await expect(wrong.status === 303 && wrong.headers.get("location")?.includes("error=1"), "Invalid owner credentials were not rejected.");
+  await expect(wrong.status === 303 && wrong.headers.get("location")?.includes("error=1"), "Invalid owner credentials were not rejected (status=" + wrong.status + ", location=" + wrong.headers.get("location") + ", body=" + (await wrong.clone().text()).slice(0,160) + ").");
 
   const login = await request("/api/owner-login", {
     method: "POST",
