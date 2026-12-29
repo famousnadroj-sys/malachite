@@ -59,7 +59,11 @@ def build() -> None:
     core, replacements = re.subn(r"(?m)^var malCallPreviewHost=.*?;\s*$", "var malCallPreviewHost=true;", core, count=1)
     if replacements != 1:
         raise SystemExit("Could not force the test-only Supabase selector in app-core.js.")
-    # The welcome animation currently points to a production Storage object. The private preview keeps the local SVG poster and disables that external media request.
+    core, url_count = re.subn(r"(?m)^var malSupabaseUrl=.*?;$", "var malSupabaseUrl='" + TEST_URL + "';", core, count=1)
+    core, key_count = re.subn(r"(?m)^var malSupabaseAnonKey=.*?;$", "var malSupabaseAnonKey='" + TEST_KEY + "';", core, count=1)
+    if url_count != 1 or key_count != 1:
+        raise SystemExit("Could not replace both Supabase configuration constants with test-only values.")
+    # The welcome animation currently points to a production Storage object. Keep the local SVG poster and disable that external media request.
     core = core.replace("https://" + PROD_PROJECT + ".supabase.co/storage/v1/object/public/malachite-campaign-media/animation-accueil.mp4", "data:video/mp4;base64,")
     if TEST_PROJECT not in core or TEST_KEY not in core:
         raise SystemExit("Candidate app-core.js does not contain the expected test Supabase configuration.")
