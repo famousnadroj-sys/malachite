@@ -5,6 +5,7 @@ const errors = [];
 const failedRequests = [];
 const badResponses = [];
 const pageResults = [];
+let pwaResults = [];
 
 const browser = await chromium.launch({ headless: true });
 try {
@@ -203,7 +204,7 @@ try {
   await pwaPage.waitForTimeout(1200);
   const controlledAfterReturn = await pwaPage.evaluate(() => Boolean(navigator.serviceWorker.controller));
   if (!controlledAfterReturn) errors.push({ viewport: "pwa-mobile", type: "pwa-return", message: "A subsequent visit was not controlled by the installed service worker." });
-  const pwaResults = [{ status: pwaResponse?.status() ?? null, manifest, registration, controlledAfterReturn }];
+  pwaResults = [{ status: pwaResponse?.status() ?? null, manifest, registration, controlledAfterReturn }];
   await pwaContext.close();
 } finally {
   await browser.close();
