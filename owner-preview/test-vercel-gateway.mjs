@@ -113,7 +113,9 @@ try {
   const logoutCookie = (logout.headers.get("set-cookie") || "").toLowerCase();
   await expect(logout.status === 303 && logout.headers.get("location")?.includes("/owner-login"), "Owner logout did not return to the login page.");
   await expect(logoutCookie.includes("max-age=0"), "Owner logout did not expire the session cookie.");
-  await expect((logout.headers.get("clear-site-data") || "").includes('"storage"'), "Owner logout did not clear private origin storage.");
+  const clearSiteData = (logout.headers.get("clear-site-data") || "").toLowerCase();
+  await expect(clearSiteData.includes('"cache"'), "Owner logout did not clear the HTTP cache.");
+  await expect(!clearSiteData.includes('"storage"'), "Owner logout must preserve the member Supabase storage/session.");
 
   console.log("Vercel owner gateway integration: PASS (unauthenticated block, CSRF rejection, valid/invalid login, proxy-origin handling, 30-minute signed session, expiry, app routes, JS/CSS/media, test-project metadata, healthz, internal paths, traversal).");
 } finally {
