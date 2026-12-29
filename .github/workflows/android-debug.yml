@@ -35,12 +35,29 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build debug APK for QA only
+      - name: Point Android QA build to the private staging candidate
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("app/src/main/java/com/malachite/app/MainActivity.kt")
+          source = path.read_text()
+          replacements = {
+              'private const val APP_URL = "https://famousnadroj-sys.github.io/malachite/"': 'private const val APP_URL = "https://malachite-isolated-staging-2027.vercel.app/"',
+              'private const val UPDATE_MANIFEST_URL = "https://famousnadroj-sys.github.io/malachite/android/latest.json"': 'private const val UPDATE_MANIFEST_URL = "https://malachite-isolated-staging-2027.vercel.app/android/latest.json"',
+              'private const val ALLOWED_HOST = "famousnadroj-sys.github.io"': 'private const val ALLOWED_HOST = "malachite-isolated-staging-2027.vercel.app"',
+          }
+          for old, new in replacements.items():
+              if old not in source:
+                  raise SystemExit(f"Expected Android staging target not found: {old}")
+              source = source.replace(old, new, 1)
+          path.write_text(source)
+          PY
+      - name: Build staging debug APK for QA only
         run: gradle assembleDebug
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: malachite-android-debug-qa-only
+          name: malachite-android-staging-debug-qa-only
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14

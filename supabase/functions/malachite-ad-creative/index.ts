@@ -1,4 +1,7 @@
-const ALLOWED_ORIGIN = "https://famousnadroj-sys.github.io";
+const TEST_SUPABASE_URL = "https://sbawknyxcjslvhknomkd.supabase.co";
+const ALLOWED_ORIGIN = Deno.env.get("SUPABASE_URL") === TEST_SUPABASE_URL
+  ? "https://malachite-staging-preview-v4.onrender.com"
+  : "https://famousnadroj-sys.github.io";
 
 function respond(status: number, body: Record<string, string>, origin: string | null) {
   const headers: Record<string, string> = {

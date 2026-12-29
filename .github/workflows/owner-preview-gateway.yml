@@ -1,0 +1,75 @@
+name: Malachite owner preview gateway
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - stabilisation-2027-safe-base
+    paths:
+      - "owner-preview/**"
+      - ".github/workflows/owner-preview-gateway.yml"
+      - "app/**"
+      - "middleware.js"
+      - "next.config.js"
+      - "package.json"
+      - "index.html"
+      - "app-core.js"
+      - "sw.js"
+      - "*.js"
+      - "*.css"
+      - "assets/**"
+      - "icons/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "owner-preview/**"
+      - ".github/workflows/owner-preview-gateway.yml"
+      - "app/**"
+      - "middleware.js"
+      - "next.config.js"
+      - "package.json"
+      - "index.html"
+      - "app-core.js"
+      - "sw.js"
+      - "*.js"
+      - "*.css"
+      - "assets/**"
+      - "icons/**"
+permissions:
+  contents: read
+concurrency:
+  group: malachite-owner-preview-gateway
+  cancel-in-progress: false
+jobs:
+  gateway:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MALACHITE_TEST_PROJECT_ID: sbawknyxcjslvhknomkd
+      MALACHITE_TEST_SUPABASE_URL: https://sbawknyxcjslvhknomkd.supabase.co
+      MALACHITE_PAYMENTS_ENABLED: "false"
+      MALACHITE_OWNER_USER: preview-ci
+      MALACHITE_OWNER_PASSWORD: ci-only-owner-preview-password-0123456789
+      MALACHITE_OWNER_SESSION_SECRET: ci-only-hmac-session-secret-0123456789-abcdef
+      MALACHITE_OWNER_SESSION_REGISTRY_TEST_MODE: "true"
+      MALACHITE_OWNER_SESSION_REGISTRY_TEST_URL: http://127.0.0.1:3198
+      VERCEL_GIT_COMMIT_SHA: ${{ github.sha }}
+      VERCEL_GIT_COMMIT_REF: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compile Python gateway
+        run: python -m py_compile owner-preview/serve.py
+      - name: Install Next.js wrapper
+        run: npm install
+      - name: Audit private preview dependencies
+        run: npm audit --audit-level=high
+      - name: Build isolated Malachite app
+        run: npm run build
+      - name: Test owner login, session expiry, protected assets and paths
+        run: npm run test:gateway

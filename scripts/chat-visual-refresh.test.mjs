@@ -59,7 +59,9 @@ test('unread inbox indicators stay synchronized when opening and paging conversa
 
 test('service worker cache is advanced so mobile clients receive the consolidated skin', () => {
   assert.match(worker, /const CACHE = "malachite-static-v\d+";/);
-  assert.ok(worker.includes('./app-core.js?v=20261226-business-founder-login-v11'));
+  const appCoreAsset = html.match(/(?:src|href)=["'](\.\/app-core\.js\?v=[^"']+)["']/i)?.[1];
+  assert.ok(appCoreAsset, 'the HTML shell must declare a versioned app-core asset');
+  assert.ok(worker.includes(appCoreAsset), 'the service worker must precache the exact app-core asset used by the HTML shell');
 });
 
 test('mobile inbox remains vertically scrollable with visible filters and a compact alert action', () => {

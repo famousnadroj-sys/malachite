@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">Bienvenue chez Malachite</title>
+  <desc id="desc">Illustration chaleureuse de deux silhouettes qui se rapprochent, sur un fond doux vert et rose.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F8EEE8"/>
+      <stop offset=".52" stop-color="#E8F0E9"/>
+      <stop offset="1" stop-color="#F4DDE0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".45" r=".55">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#1D6A5A"/>
+      <stop offset="1" stop-color="#123E3A"/>
+    </linearGradient>
+    <linearGradient id="rose" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#D98991"/>
+      <stop offset="1" stop-color="#A95870"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <circle cx="920" cy="140" r="210" fill="#E8B8BC" opacity=".35" filter="url(#soft)"/>
+  <circle cx="300" cy="560" r="240" fill="#7AAE9B" opacity=".24" filter="url(#soft)"/>
+  <ellipse cx="690" cy="360" rx="400" ry="250" fill="url(#glow)"/>
+  <path d="M640 560c-28-80-22-158 16-228 28-52 70-82 124-88 55-6 99 21 125 72 29 57 34 133 15 244H640Z" fill="url(#green)" opacity=".96"/>
+  <circle cx="824" cy="216" r="82" fill="#D8A18D"/>
+  <path d="M740 222c10-76 54-118 113-118 65 0 103 44 111 113-31-28-65-41-104-39-42 2-80 17-120 44Z" fill="#2D2929"/>
+  <path d="M360 560c-20-89-8-169 34-232 32-48 78-72 134-68 56 4 94 37 113 91 18 52 16 123-7 209H360Z" fill="url(#rose)"/>
+  <circle cx="496" cy="218" r="78" fill="#8A584C"/>
+  <path d="M416 215c7-72 48-113 105-113 61 0 98 39 105 109-30-24-63-35-101-33-40 2-75 14-109 37Z" fill="#272526"/>
+  <path d="M595 330c28-36 76-34 98 2 20-36 68-38 96-2 31 40-3 83-96 145-94-62-128-105-98-145Z" fill="#FFF8F4" opacity=".94"/>
+  <circle cx="174" cy="148" r="8" fill="#D98991" opacity=".8"/>
+  <circle cx="1040" cy="500" r="10" fill="#1D6A5A" opacity=".6"/>
+  <circle cx="1060" cy="170" r="5" fill="#D98991" opacity=".8"/>
+  <text x="78" y="108" fill="#1D6A5A" font-family="Georgia,serif" font-size="26" letter-spacing="7">MALACHITE</text>
+  <text x="78" y="160" fill="#244A42" font-family="Georgia,serif" font-size="42">Les belles histoires</text>
+  <text x="78" y="210" fill="#244A42" font-family="Georgia,serif" font-size="42">commencent par une rencontre.</text>
+  <text x="80" y="254" fill="#6E7770" font-family="Arial,sans-serif" font-size="17" letter-spacing="2">DES RENCONTRES SINCÈRES · RDC</text>
+</svg>

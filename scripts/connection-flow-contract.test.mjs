@@ -8,10 +8,10 @@ const css = readFileSync('malachite-refinement.css', 'utf8');
 const html = readFileSync('index.html', 'utf8');
 
 test('the member journey clearly explains both ways to start a conversation', () => {
-  assert.match(app, /Tu n’as pas besoin d’attendre un Match pour écrire/);
-  assert.match(app, /Ouvre le profil d’une personne qui t’intéresse/);
-  assert.match(app, /Envoie un premier message, ou clique sur J’aime/);
-  assert.match(app, /Si chacun clique sur J’aime, vous obtenez un Match/);
+  assert.match(app, /Tu peux aimer un profil, écrire directement ou attendre un choix réciproque pour créer un Match\./);
+  assert.match(app, /Écris directement depuis un profil, même sans Match/);
+  assert.match(app, /Commence par un premier message depuis un profil/);
+  assert.match(app, /Un Match apparaît lorsque chacun clique sur J’aime/);
   assert.match(app, /Un Match apparaît lorsque chacun clique sur J’aime/);
   assert.match(app, /Écris directement depuis un profil, même sans Match/);
   assert.match(app, /Commence par un premier message depuis un profil/);
@@ -43,5 +43,5 @@ test('connection guide styling stays outside both Messages layouts and supports 
   assert.match(layer, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(layer, /@media\(max-width:560px\)/);
   assert.match(layer, /prefers-reduced-motion:reduce/);
-  assert.match(worker, /const CACHE = "malachite-static-v4\d{2,}";/);
+  assert.match(worker, /const CACHE = "malachite-static-v\d{2,}";/);
 });

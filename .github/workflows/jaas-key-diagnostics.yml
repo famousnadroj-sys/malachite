@@ -28,6 +28,6 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check the production JaaS Edge Function
-        run: deno check supabase/functions/malachite-jaas-token/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/malachite-jaas-token/index.ts
       - name: Test RSA key-size and fingerprint diagnostics
-        run: deno test supabase/functions/malachite-jaas-token/index_test.ts
+        run: deno test --node-modules-dir=auto supabase/functions/malachite-jaas-token/index_test.ts

@@ -1,0 +1,30 @@
+name: Malachite Render staging browser smoke
+on:
+  push:
+    branches:
+      - stabilisation-2027-safe-base
+    paths:
+      - ".github/workflows/render-staging-browser-smoke.yml"
+      - "scripts/render-staging-browser-smoke.mjs"
+permissions:
+  contents: read
+concurrency:
+  group: malachite-render-staging-browser-smoke
+  cancel-in-progress: false
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test the real Render staging site in mobile and desktop browsers
+        env:
+          MALACHITE_STAGING_URL: https://malachite-staging-preview-v4.onrender.com
+        run: node scripts/render-staging-browser-smoke.mjs

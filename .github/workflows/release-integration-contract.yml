@@ -130,6 +130,7 @@ jobs:
           test -f _site/index.html
           test -f _site/decouvrir.html
           test -f _site/icons/malachite.svg
+          if compgen -G "app-source/assets/*.svg" > /dev/null; then test -d _site/assets; fi
           test -f _site/match-preview/index.html
           test -f _site/match-preview/icons/malachite.svg
 
