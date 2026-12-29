@@ -181,3 +181,17 @@ Décisions de sécurité :
 3. Préserver le flux Edge `username-login` (clé service-role, contrôle de débit et authentification Supabase) ; ne pas exposer `login_names` directement au client.
 4. Pour les appels, garder la RPC comme point de contrôle d'autorisation et valider le parcours accepté/refusé/expiré sur le projet test avec deux comptes dédiés avant tout changement de production.
 5. Les colonnes de profil et de messages doivent être ajoutées ou rendues compatibles par migration ciblée avant toute utilisation par le site officiel. Aucun changement de schéma n'a été appliqué.
+
+
+## Audit Storage approfondi — buckets et accès (lecture seule)
+
+Comparaison du catalogue `storage.buckets` et du nombre de policies de `storage.objects` qui référencent chaque bucket :
+
+- Production : 8 buckets. Test : 10 buckets.
+- Les deux buckets supplémentaires de test sont `community-media` (privé, limite 50 MiB, 2 policies) et `group-chat-media` (privé, limite 20 MiB, 2 policies). Ils sont requis par le fil social et les conversations de groupe; leurs migrations doivent être liées aux tables/RLS correspondantes.
+- `malachite-campaign-media` est **public en production** (limite 65 MiB) mais **privé en test** (limite 20 MiB). Les listes MIME diffèrent également. Ce bucket sert les créations de campagnes; modifier son exposition sans examiner les URL déjà stockées pourrait casser les visuels existants ou exposer des médias. Aucune modification n'a été effectuée.
+- `chat-media` a 2 policies référencées en production contre 4 en test; la liste MIME est identique. Les nouvelles policies test doivent être vérifiées pour les accès membre, suspension et suppression logique avant convergence.
+- `malachite-campaigns` : 0 policy Storage référencée en production contre 2 en test. Le bucket reste privé dans les deux environnements.
+- `business-media`, `payment-receipts`, `photos`, `profile-photos` et `story-media` restent privés dans les deux projets; les tailles et MIME observés sont identiques.
+- Ne pas copier les paramètres de bucket du test en bloc : ils incluent une restriction d'accès différente pour les campagnes et des capacités MIME plus larges pour les médias de groupe. Les policies doivent être lues en détail et testées avec les identités autorisées et non autorisées.
+- Aucun objet Storage, bucket, accès public, fichier ou policy n'a été modifié en production.
