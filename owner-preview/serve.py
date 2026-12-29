@@ -98,7 +98,7 @@ def build() -> None:
             continue
         source = asset.read_text(encoding="utf-8", errors="replace")
         safe_source = re.sub(
-            r"https://" + re.escape(PROD_PROJECT) + r r"\.supabase\.co/storage/v1/object/public/malachite-campaign-media/[^\\s\"'<>]+\\.mp4(?:\\?[^\\s\"'<>]*)?",
+            r"""https://""" + re.escape(PROD_PROJECT) + r"""\.supabase\.co/storage/v1/object/public/malachite-campaign-media/[^\s"\x27<>]+\.mp4(?:\?[^\s"\x27<>]*)?""",
             "data:video/mp4;base64,",
             source,
             flags=re.I,
