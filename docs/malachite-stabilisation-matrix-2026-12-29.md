@@ -160,3 +160,24 @@ Précision supplémentaire sur la cause des liens obsolètes : le dernier déplo
 - Realtime production : `call_sessions`, `message_receipts`, `messages`, `paiements`, `user_notifications`.
 - Realtime test ajoute les tables d'appels de groupe (`chat_group_call_participants`, `chat_group_call_sessions`), groupes (`chat_group_members`, `chat_group_messages`) et fil social (`community_post_comments`, `community_post_reactions`, `community_posts`).
 - Le déploiement de ces publications doit être coordonné avec les tables, index, triggers, RLS et abonnements clients. Aucun bucket ni publication Realtime n'a été modifié en production.
+
+
+## Revue ciblée des politiques RLS et colonnes de parcours critiques
+
+Nouvelle comparaison SQL en lecture seule des catalogues réels production/test :
+
+- `profiles` : production 18 colonnes, test 20. Le test possède `province_id` et `location_area_id`, absentes de production.
+- `messages` : production 7 colonnes, test 10. Le test ajoute `conversation_id`, `sender_id` et `sender_deleted_at`. L'interface candidate qui exploite ces champs ne doit pas être branchée sur la base de production avant une stratégie de compatibilité/convergence.
+- `campagnes` : mêmes 16 colonnes, mais `cree_par` est nullable en production et NOT NULL en test. Les 4 politiques de campagne existent sur test; la production n'en expose aucune dans `pg_policies`. Les campagnes ne doivent donc pas être présumées compatibles entre les environnements.
+- `call_sessions` : mêmes 12 colonnes et publication Realtime. Production a deux politiques (lecture participants + insertion payante après match mutuel). Test a une seule politique de lecture qui ajoute les contrôles suspension/blocage; l'insertion passe par la RPC SECURITY DEFINER `start_call_session`, qui vérifie explicitement identité, suspension, blocage, entitlement Premium/Appels, match mutuel, fournisseur actif et absence d'appel concurrent. Le contrôle d'insertion n'est donc pas à recréer aveuglément; la compatibilité de la RPC et des ACL doit être vérifiée.
+- `login_names` : production a trois politiques owner-only, test aucune. Le code Edge `username-login` lit cette table via la clé service-role, applique un contrôle de débit via `consume_username_login_attempt` et ne dépend donc pas des policies PostgREST pour son propre flux. Le client ne lit pas directement la table. Cette différence n'est pas en elle-même un défaut fonctionnel.
+- `config` : production a une policy SELECT limitée aux clés historiques `airtel`/`orange`; test n'en a aucune. Le client ne lit cette configuration que si `window.MAL_PAYMENTS_ENABLED === true`; les paiements restent désactivés dans la recette, donc aucune ouverture de lecture supplémentaire n'est justifiée.
+- Tables de groupes, appels de groupe et fil communautaire : présentes uniquement sur test avec RLS activé et politiques d'appartenance/auteur. Leur absence en production est un écart de capacité, pas une preuve qu'il faut appliquer toutes les migrations sans séquencement.
+- Le catalogue montre des différences de policies supplémentaires sur `campagnes`, `config`, `login_names` et `call_sessions`; les écarts ont été classés par dépendance réelle du client et de la RPC, pas uniquement par nombre de policies.
+
+Décisions de sécurité :
+1. Ne pas ajouter de policies permissives pour égaliser artificiellement les comptes.
+2. Ne pas activer les paiements pour faire disparaître l'écart `config`.
+3. Préserver le flux Edge `username-login` (clé service-role, contrôle de débit et authentification Supabase) ; ne pas exposer `login_names` directement au client.
+4. Pour les appels, garder la RPC comme point de contrôle d'autorisation et valider le parcours accepté/refusé/expiré sur le projet test avec deux comptes dédiés avant tout changement de production.
+5. Les colonnes de profil et de messages doivent être ajoutées ou rendues compatibles par migration ciblée avant toute utilisation par le site officiel. Aucun changement de schéma n'a été appliqué.
