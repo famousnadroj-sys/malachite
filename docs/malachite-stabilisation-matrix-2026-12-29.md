@@ -195,3 +195,17 @@ Comparaison du catalogue `storage.buckets` et du nombre de policies de `storage.
 - `business-media`, `payment-receipts`, `photos`, `profile-photos` et `story-media` restent privés dans les deux projets; les tailles et MIME observés sont identiques.
 - Ne pas copier les paramètres de bucket du test en bloc : ils incluent une restriction d'accès différente pour les campagnes et des capacités MIME plus larges pour les médias de groupe. Les policies doivent être lues en détail et testées avec les identités autorisées et non autorisées.
 - Aucun objet Storage, bucket, accès public, fichier ou policy n'a été modifié en production.
+
+
+### Revue des policies Storage — différences de confidentialité
+
+Lecture des expressions RLS réelles sur `storage.objects` :
+
+- **Stories** : production autorise la lecture si un enregistrement `stories` référence le chemin; test ajoute explicitement `private.can_view_story(s.id)`. La règle test correspond mieux au contrôle d'audience annoncé (abonnés/visibilité/blocage/expiration). Il faut vérifier les anciennes stories et l'accès depuis le lecteur avant de porter cette restriction en production.
+- **Photos de profil** : production expose le chemin `avatar.imagePath` si le profil est public; test n'autorise le chemin avatar que lorsque `avatar.type = 'humanforge-3d'`, en plus des photos publiées. Cette différence peut casser des avatars existants si la migration est copiée sans audit des valeurs JSON déjà stockées.
+- **Messages privés** : test ajoute une policy de lecture liée au message exact et vérifie suspension/blocage des deux participants. Production conserve une policy plus ancienne basée sur les deux identifiants dans le chemin, plus une règle de compatibilité pour les anciens médias `photos`. Il faut garder la lecture des anciens chemins tout en empêchant les accès hors conversation.
+- **Business** : production autorise la lecture des médias liés à des comptes actifs avec abonnement actif et non expiré; test utilise `private.business_is_publicly_verified(b.id)`. Cette divergence doit être résolue avec la règle produit (visibilité publique seulement après vérification) et non en assouplissant la policy.
+- **Groupes et Social** : les policies de test lient la lecture aux membres actifs, à l'auteur, à la visibilité publique, au profil public et aux contrôles de suspension/blocage. Elles sont cohérentes avec les nouvelles tables et doivent être testées avec comptes non membres et membres retirés.
+- Les règles de suppression restent majoritairement limitées au propriétaire; ne pas élargir les suppressions de médias à tous les membres d'une conversation.
+
+Ces divergences sont fonctionnelles et liées à la confidentialité. Aucun remplacement automatique de policy n'a été effectué.
