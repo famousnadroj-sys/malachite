@@ -87,8 +87,7 @@ export async function middleware(request) {
   if (pathname === "/owner-logout") {
     const response = NextResponse.redirect(new URL("/owner-login", request.url), 303);
     const cleared = clearCookie(response);
-    // Explicit owner logout clears this staging origin's cached app and local auth state.
-    cleared.headers.set("Clear-Site-Data", '"cache", "storage"');
+    // Clear browser HTTP cache only. "storage" would also erase the member's Supabase session.
     return cleared;
   }
 
