@@ -288,3 +288,20 @@ Cette revue de code SQL confirme les garde-fous déclarés, mais les parcours à
 - La restauration est liée au même identifiant utilisateur; un changement de compte ne réutilise pas la conversation de l'ancien membre.
 - Les liens profonds `open_chat` depuis une notification sont validés comme UUID, restaurés après authentification puis retirés de l'URL.
 - Ce contrôle confirme la persistance/navigation côté code. Il reste à valider le comportement réel après fermeture forcée et réouverture de Chrome et de l'application PWA Android/iOS avec un compte de test.
+
+
+## Validation complète du HEAD documentaire actuel — 29 décembre 2026
+
+HEAD : `0e1a8544d230e5e6391a1b63935541f4816eb46c`.
+
+Le run GitHub Actions `Malachite validation` numéro `52583158287` s'est terminé avec **17/17 jobs réussis**. Les jobs ont notamment validé le JavaScript, l'ACL authentifiée, l'accès aux profils privés, la visibilité des photos, l'âge, la suppression de compte, les droits et expirations Premium, les appels (suspension, expiration et participants), le Push messages, les Groupes, la prévisualisation parrainage et la pause des paiements.
+
+Les runs additionnels du même HEAD ont réussi pour la vérification du site Pages actuel, le runtime PostgreSQL Match isolé, l'isolation des uploads médias, le contrat d'intégration, les diagnostics de clé JaaS, la régression microphone, les aperçus visuels et le build Android QA.
+
+Une exécution concurrente du workflow de validation a été annulée, mais un run complet séparé a fini avec 17/17 succès. Aucune défaillance n'a été retournée dans le run complet.
+
+Limites importantes :
+- Le build Android est QA et ouvre le domaine de production; ce n'est pas une application candidate pointant vers la branche de stabilisation.
+- Les tests visuels automatisés et captures ne remplacent pas les parcours authentifiés interactifs sur appareils réels.
+- Le run de vérification Pages confirme l'état du site actuellement publié, pas la publication du candidat.
+- Aucun déploiement de candidat ni changement Supabase production n'a eu lieu.
