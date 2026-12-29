@@ -60,8 +60,8 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 });
 
 test('signup uses real-person photography and matching versioned app and PWA assets', () => {
-  const appCoreKey = './app-core.js?v=20261228-social-bridge-v32';
-  const businessKey = './malachite-business.js?v=20261228-business-preparation-polish-v36';
+  const appCoreKey = './app-core.js?v=20261229-business-demo-fix-v33';
+  const businessKey = './malachite-business.js?v=20261229-business-free-demo-v37';
   const couplePhoto = 'https://images.pexels.com/photos/32103487/';
   const professionalPhoto = 'https://images.pexels.com/photos/3869649/';
   const businessModule = read('malachite-business.js');
@@ -91,9 +91,9 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   assert.ok(appCore.includes("document.body.classList.toggle('mal-signup-choice-screen',malSignupChoiceActive)"), 'signup choice screen must explicitly scope global shell visibility');
   assert.ok(read('malachite-business.css').includes('body.mal-signup-choice-screen #nav,body.mal-signup-choice-screen #ml-mascot,body.mal-signup-choice-screen #malachite-mascot,body.mal-signup-choice-screen #malachite-companion'), 'signup choice screen must hide the global nav and all floating mascots on older mobile WebViews');
   assert.ok(read('malachite-business.css').includes('.mb-choice-page>nav.mb-top{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;'), 'signup brand header must not inherit the global fixed bottom-nav rules');
-  assert.ok(validation.includes('malachite-business.js?v=20261228-business-preparation-polish-v36'), 'validation missing current business signup URL');
-  assert.ok(liveSmoke.includes('malachite-business.js?v=20261228-business-preparation-polish-v36'), 'live smoke missing current business signup URL');
-  assert.ok(artifactSmoke.includes('malachite-business.js?v=20261228-business-preparation-polish-v36'), 'artifact smoke missing current business signup URL');
+  assert.ok(validation.includes('malachite-business.js?v=20261229-business-free-demo-v37'), 'validation missing current business signup URL');
+  assert.ok(liveSmoke.includes('malachite-business.js?v=20261229-business-free-demo-v37'), 'live smoke missing current business signup URL');
+  assert.ok(artifactSmoke.includes('malachite-business.js?v=20261229-business-free-demo-v37'), 'artifact smoke missing current business signup URL');
   for (const source of [appCore, businessModule]) {
     assert.ok(source.includes(couplePhoto), 'dating signup must use real-person photography');
     assert.ok(source.includes(professionalPhoto), 'business signup must use real-person photography');
@@ -101,9 +101,9 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   }
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261228-social-bridge-v32'), 'validation missing current app-core URL');
-  assert.ok(liveSmoke.includes('app-core.js?v=20261228-social-bridge-v32'), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261228-social-bridge-v32'), 'artifact smoke missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261229-business-demo-fix-v33'), 'validation missing current app-core URL');
+  assert.ok(liveSmoke.includes('app-core.js?v=20261229-business-demo-fix-v33'), 'live smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261229-business-demo-fix-v33'), 'artifact smoke missing current app-core URL');
 });
 test('signup captures an optional conversation prompt and profile completion rewards profile content rather than private phone disclosure', () => {
   assert.ok(appCore.includes('id="suPromptQuestion"'), 'signup must offer a prompt question');
@@ -294,7 +294,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v500'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v501'), 'the PWA cache must be invalidated for the new location asset');
   const groupJs = './malachite-groups.js?v=20261228-groups-v8';
   const groupCss = './malachite-groups.css?v=20261228-groups-v4';
   const callsJs = './calls.js?v=20261228-group-call-sdk-bridge-v1';
