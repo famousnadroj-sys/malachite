@@ -244,3 +244,14 @@ Inspection du chargement réel des scripts et du rendu de la page :
 - Le service worker ne navigue pas les onglets existants lors de son activation. Le rechargement est déclenché dans l'onglet qui a accepté l'actualisation après `controllerchange`; le premier contrôle d'un onglet non contrôlé est ignoré.
 - Le cache de la version en attente est préparé avant activation; si le téléchargement de l'app-shell échoue, le nouveau cache est supprimé et l'ancienne version reste en place.
 - Cette vérification confirme le mécanisme dans le code; le test réel d'une mise à jour PWA installée sur Android et iPhone reste à effectuer sur un appareil.
+
+
+## Écart fonctionnel confirmé — durée des appels acceptés
+
+Comparaison directe de `public.update_my_call_session_status(uuid,text)` sur les deux bases :
+
+- Production met à jour `status` mais ne prolonge pas `expires_at` lors de l'acceptation.
+- Test met `expires_at = clock_timestamp() + interval '60 minutes'` lorsque l'appel passe à `accepted`.
+- La création de session utilise une expiration initiale courte; sans prolongation à l'acceptation, la session peut expirer pendant un appel en cours et rendre le jeton JaaS/session invalide.
+- La migration candidate `20261227214834_preserve_accepted_call_expiry_with_idempotent_transitions.sql` corrige précisément cet écart, tout en conservant les contrôles participant, suspension, blocage et transitions idempotentes.
+- C'est une correction fonctionnelle à intégrer dans la future convergence production, après test de deux comptes et vérification du nettoyage/fin d'appel. Elle n'a pas été exécutée en production.
