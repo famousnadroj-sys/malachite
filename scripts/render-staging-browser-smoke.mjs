@@ -85,9 +85,9 @@ try {
     pageResults[pageResults.length - 1].coreFallbackFreeDemo =
       coreText.includes("ACCÈS DE DÉMONSTRATION") && !coreText.includes("À partir de $3");
     pageResults[pageResults.length - 1].serviceWorkerCacheCurrent =
-      workerResponse.ok() && workerText.includes('const CACHE = "malachite-static-v501"') &&
+      workerResponse.ok() && workerText.includes('const CACHE = "malachite-static-v502"') &&
       workerText.includes("malachite-business.js?v=20261229-business-free-demo-v37") &&
-      workerText.includes("app-core.js?v=20261229-business-demo-fix-v33");
+      workerText.includes("app-core.js?v=20261229-welcome-poster-v34");
     pageResults[pageResults.length - 1].supabaseTestHostMentioned =
       coreText.includes("sbawknyxcjslvhknomkd.supabase.co") &&
       coreText.includes("sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5");
@@ -206,7 +206,7 @@ try {
   await pwaPage.waitForTimeout(8000);
   const manifestResponse = await pwaPage.request.get(new URL("/manifest.webmanifest", base).toString());
   const manifest = await manifestResponse.json();
-  const pwaCoreResponse = await pwaPage.request.get(new URL("/app-core.js?v=20261229-business-demo-fix-v33", base).toString());
+  const pwaCoreResponse = await pwaPage.request.get(new URL("/app-core.js?v=20261229-welcome-poster-v34", base).toString());
   const pwaCoreText = await pwaCoreResponse.text();
   const publishableKey = pwaCoreText.match(/sb_publishable_[A-Za-z0-9_-]+/)?.[0] || "";
   const authSettingsResponse = publishableKey
@@ -286,7 +286,7 @@ try {
     errors.push({ viewport: "pwa-mobile", type: "manifest", message: "PWA entry URL, scope or HTTP response is invalid." });
   }
   if (!registration.active || !registration.scriptURL?.endsWith("/sw.js") ||
-      !registration.cacheNames.includes("malachite-static-v501")) {
+      !registration.cacheNames.includes("malachite-static-v502")) {
     errors.push({ viewport: "pwa-mobile", type: "service-worker", message: "PWA worker did not activate with the v501 cache: " + JSON.stringify(registration) });
   }
   await pwaPage.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
