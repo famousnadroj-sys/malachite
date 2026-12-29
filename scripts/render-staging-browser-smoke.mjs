@@ -1,0 +1,94 @@
+import { chromium } from "playwright";
+
+const base = process.env.MALACHITE_STAGING_URL || "https://malachite-staging-preview-v3.onrender.com";
+const errors = [];
+const failedRequests = [];
+const badResponses = [];
+const pageResults = [];
+
+const browser = await chromium.launch({ headless: true });
+try {
+  for (const viewport of [
+    { name: "android-small", width: 360, height: 800, isMobile: true, hasTouch: true },
+    { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
+    { name: "desktop", width: 1365, height: 900, isMobile: false, hasTouch: false }
+  ]) {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      isMobile: viewport.isMobile,
+      hasTouch: viewport.hasTouch,
+      serviceWorkers: "block"
+    });
+    const page = await context.newPage();
+    page.on("pageerror", error => errors.push({ viewport: viewport.name, type: "pageerror", message: error.message }));
+    page.on("console", message => {
+      if (message.type() === "error") errors.push({ viewport: viewport.name, type: "console", message: message.text() });
+    });
+    page.on("requestfailed", request => failedRequests.push({
+      viewport: viewport.name, url: request.url(), error: request.failure()?.errorText || "unknown"
+    }));
+    page.on("response", response => {
+      if (response.status() >= 400 && new URL(response.url()).origin === new URL(base).origin) {
+        badResponses.push({ viewport: viewport.name, status: response.status(), url: response.url() });
+      }
+    });
+
+    let response;
+    try {
+      response = await page.goto(base, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForTimeout(12000);
+    } catch (error) {
+      errors.push({ viewport: viewport.name, type: "navigation", message: error.message });
+    }
+
+    const snapshot = await page.evaluate(() => ({
+      title: document.title,
+      readyState: document.readyState,
+      bodyText: (document.body?.innerText || "").slice(0, 1800),
+      bodyHtmlLength: document.body?.innerHTML?.length || 0,
+      scriptSources: [...document.scripts].map(script => script.src).filter(Boolean),
+      stylesheetLinks: [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => link.href),
+      stagingBanner: Boolean(document.querySelector("#mal-staging-banner")),
+      supabaseTestHostMentioned: document.documentElement.innerHTML.includes("sbawknyxcjslvhknomkd"),
+      productionHostMentioned: document.documentElement.innerHTML.includes("tscsmemsvgacqioncash"),
+      horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
+      visibleButtons: [...document.querySelectorAll("button")].filter(el => {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      }).slice(0, 30).map(el => (el.innerText || el.getAttribute("aria-label") || "").trim()).filter(Boolean)
+    }));
+    pageResults.push({ viewport: viewport.name, httpStatus: response?.status() ?? null, ...snapshot });
+
+    // Check the key PWA and runtime endpoints without registering a service worker.
+    const assetPaths = ["/manifest.webmanifest", "/sw.js", "/app-core.js", "/malachite-business.js",
+      "/malachite-stories.js", "/malachite-groups.js", "/calls.js"];
+    const assets = [];
+    for (const path of assetPaths) {
+      const result = await page.request.get(new URL(path, base).toString());
+      assets.push({ path, status: result.status(), contentType: result.headers()["content-type"] || "" });
+    }
+    pageResults[pageResults.length - 1].assets = assets;
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}
+
+const summary = {
+  base,
+  pageResults,
+  badResponses,
+  failedRequests: failedRequests.slice(0, 80),
+  errors: errors.slice(0, 120)
+};
+console.log(JSON.stringify(summary, null, 2));
+
+const first = pageResults[0];
+if (!first || first.httpStatus !== 200 || first.bodyHtmlLength < 1000 ||
+    /(^|\\n)\\s*ERROR\\s*(\\n|$)/i.test(first.bodyText) ||
+    /render.*error|service unavailable|not found/i.test(first.bodyText.slice(0, 500))) {
+  process.exitCode = 1;
+}
+if (badResponses.length) process.exitCode = 1;
+if (pageResults.some(result => result.assets?.some(asset => asset.status >= 400))) process.exitCode = 1;
+if (pageResults.some(result => !result.stagingBanner || !result.supabaseTestHostMentioned || result.productionHostMentioned)) process.exitCode = 1;
