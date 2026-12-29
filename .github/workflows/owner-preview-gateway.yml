@@ -51,6 +51,8 @@ jobs:
       MALACHITE_OWNER_USER: preview-ci
       MALACHITE_OWNER_PASSWORD: ci-only-owner-preview-password-0123456789
       MALACHITE_OWNER_SESSION_SECRET: ci-only-hmac-session-secret-0123456789-abcdef
+      MALACHITE_OWNER_SESSION_REGISTRY_TEST_MODE: "true"
+      MALACHITE_OWNER_SESSION_REGISTRY_TEST_URL: http://127.0.0.1:3198
       VERCEL_GIT_COMMIT_SHA: ${{ github.sha }}
       VERCEL_GIT_COMMIT_REF: ${{ github.ref_name }}
     steps:
