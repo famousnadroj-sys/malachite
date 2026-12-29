@@ -5,9 +5,9 @@ if (!siteUrl) throw new Error("SITE_URL is required from the GitHub Pages deploy
 
 const base = new URL(siteUrl);
 const localSmoke = base.hostname === "127.0.0.1" || base.hostname === "localhost";
-const expectedCoreKey = localSmoke ? "app-core.js?v=20261229-business-demo-fix-v33" : "app-core.js?v=20261228-signup-visual-assets-v17";
+const expectedCoreKey = localSmoke ? "app-core.js?v=20261229-welcome-poster-v34" : "app-core.js?v=20261228-signup-visual-assets-v17";
 const expectedBusinessKey = localSmoke ? "malachite-business.js?v=20261229-business-free-demo-v37" : "malachite-business.js?v=20261228-signup-visual-assets-v31";
-const expectedStaticCache = localSmoke ? "malachite-static-v501" : "malachite-static-v473";
+const expectedStaticCache = localSmoke ? "malachite-static-v502" : "malachite-static-v473";
 if (base.protocol !== "https:" && !localSmoke) throw new Error("The deployed site must use HTTPS.");
 if (!base.pathname.endsWith("/")) base.pathname += "/";
 
