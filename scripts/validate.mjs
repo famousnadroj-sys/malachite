@@ -121,6 +121,12 @@ if (legacyBusinessPrices.some(price => coreSource.includes(price) || businessSig
     !businessSignupSource.includes('Les paiements professionnels ne sont pas ouverts.')) {
   throw new Error('Business onboarding and fallback must show free demo access only, with no legacy prices or payment requests during preparation.');
 }
+if (!fs.existsSync('assets/malachite-welcome-poster.svg') ||
+    !coreSource.includes('poster="./assets/malachite-welcome-poster.svg"') ||
+    !coreSource.includes('window.location.hostname==="famousnadroj-sys.github.io"?"all":"not all"') ||
+    !coreSource.includes('window.location.hostname==="famousnadroj-sys.github.io"?"":"hidden"')) {
+  throw new Error('The staging signup welcome must use its local poster and must not request a missing test-storage video.');
+}
 if (!coreSource.includes('MAL_INSTALL_BANNER_HANDLED_KEY') ||
     !coreSource.includes('malInstallIsStandalone()') ||
     !coreSource.includes('malMarkInstallBannerHandled()') ||
