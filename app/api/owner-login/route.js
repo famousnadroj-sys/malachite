@@ -1,5 +1,6 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { registerOwnerSession } from "../../../../lib/owner-session-registry.js";
 
 export const runtime = "nodejs";
 const COOKIE = "malachite_owner_session";
@@ -14,8 +15,6 @@ function equalSecret(received, expected) {
 
 export async function POST(request) {
   const requestUrl = new URL(request.url);
-  // Behind Vercel's reverse proxy, request.url can use the internal origin.
-  // Compare the browser Origin against the public Host and proxy-provided scheme instead.
   const publicHost = request.headers.get("host") || requestUrl.host;
   const forwardedProto = (request.headers.get("x-forwarded-proto") || requestUrl.protocol.slice(0, -1)).split(",")[0].trim();
   const expectedOrigin = forwardedProto + "://" + publicHost;
@@ -41,7 +40,14 @@ export async function POST(request) {
   }
 
   const expiresAt = Date.now() + SESSION_MS;
-  const payload = ownerUser + "|" + String(expiresAt);
+  const jti = randomBytes(32).toString("hex");
+  if (!(await registerOwnerSession(jti, expiresAt))) {
+    return new Response("Owner session registry unavailable", {
+      status: 503,
+      headers: { "Cache-Control": "no-store", "Retry-After": "5" }
+    });
+  }
+  const payload = ownerUser + "|" + String(expiresAt) + "|" + jti;
   const encoded = Buffer.from(payload, "utf8").toString("base64url");
   const signature = createHmac("sha256", sessionSecret).update(payload).digest("base64url");
   const token = encoded + "." + signature;
