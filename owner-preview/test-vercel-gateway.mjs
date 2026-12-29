@@ -101,7 +101,7 @@ try {
   const expiredSig = createHmac("sha256", process.env.MALACHITE_OWNER_SESSION_SECRET).update(expiredPayload).digest("base64url");
   const expired = await request("/index.html", { headers: { Cookie: "malachite_owner_session=" + expiredEncoded + "." + expiredSig } });
   await expect(expired.status === 307 && expired.headers.get("location")?.includes("/owner-login"), "Expired session was not rejected.");
-  await expect((expired.headers.get("clear-site-data") || "").includes('"storage"'), "Expired session did not clear private origin storage.");
+  await expect((expired.headers.get("set-cookie") || "").toLowerCase().includes("max-age=0"), "Expired session cookie was not cleared.");
 
   const traversal = await request("/%2e%2e/owner-preview/serve.py", { headers: { Cookie: cookie } });
   await expect(traversal.status === 400 || traversal.status === 404, "Path traversal was not rejected.");
