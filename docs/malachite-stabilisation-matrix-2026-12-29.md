@@ -78,3 +78,19 @@ Audit en lecture seule. Comparaison détaillée des colonnes : 344 colonnes publ
 - Le workflow de publication construit le site public depuis `main` et refuse les migrations modifiées depuis l'audit production `fc941f75cf345eda0e7f006ebe1277fa753109a1`. Le candidat contient des migrations postérieures.
 - PR #678 reste en brouillon. Aucune fusion dans `main`, aucun déploiement du candidat, aucune migration ou Edge Function modifiée en production.
 - Toutes les requêtes sur Supabase production pendant cet audit étaient en lecture seule.
+
+
+## Revue statique des 39 migrations ajoutées à la PR
+
+- Les 39 fichiers SQL modifiés/ajoutés dans la PR ont été parcourus pour rechercher les opérations de suppression de tables/colonnes, vidage ou suppression de lignes, conversions de types et remplacements de contraintes/politiques.
+- Aucune instruction `DROP TABLE`, `DROP COLUMN`, `TRUNCATE` ou `DELETE FROM` n'a été relevée dans ces 39 migrations.
+- Les instructions `DROP POLICY IF EXISTS` et `DROP CONSTRAINT IF EXISTS` repérées servent à remplacer explicitement des règles RLS/contraintes avant de les recréer. Elles peuvent néanmoins changer les droits d'accès pendant leur application : elles doivent être exécutées dans une transaction de migration et suivies de vérifications RLS immédiates.
+- Cette revue est une analyse statique des migrations de la PR, pas une preuve que leur application en production est sans risque. Les migrations qui créent de nouvelles tables, fonctions, triggers, contraintes, buckets ou politiques doivent encore être rapprochées des objets déjà présents et testées sur une copie représentative.
+- Aucun SQL de migration n'a été exécuté sur la production pendant cette revue.
+
+## Dernière validation CI du commit candidat
+
+- Commit de branche relevé après les mises à jour de documentation : `f3c5c05221db70708d860ccecdd7e0e34bb19516`.
+- Comparaison GitHub actualisée : 1 052 commits en avance sur `main`, 0 en retard.
+- Sur ce commit, le workflow `Malachite validation` a réussi ses 17/17 jobs, et le workflow `MALACHITE isolated website call-test artifact` a réussi.
+- Cela confirme la validation technique couverte par CI, pas la recette complète sur téléphone ni l'intégration des migrations sur production.
