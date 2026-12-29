@@ -2,9 +2,12 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
 
 const ORIGIN = "https://famousnadroj-sys.github.io";
+const TEST_SUPABASE_URL = "https://sbawknyxcjslvhknomkd.supabase.co";
+const TEST_STAGING_ORIGIN = "https://malachite-staging-preview-v4.onrender.com";
 const isStagingPreviewOrigin = (origin: string | null | undefined) =>
-  Deno.env.get("SUPABASE_URL") === "https://sbawknyxcjslvhknomkd.supabase.co" &&
-  !!origin && /^https:\/\/malachite-call-preview-[a-z0-9-]+-malachite4\.vercel\.app$/.test(origin);
+  Deno.env.get("SUPABASE_URL") === TEST_SUPABASE_URL &&
+  !!origin && (origin === TEST_STAGING_ORIGIN ||
+    /^https:\/\/malachite-call-preview-[a-z0-9-]+-malachite4\.vercel\.app$/.test(origin));
 const isAllowedOrigin = (origin: string | null | undefined) => !!origin && (origin === ORIGIN || isStagingPreviewOrigin(origin));
 const json = (body: Record<string, unknown>, status = 200, origin?: string | null) => {
   const headers: Record<string, string> = { "Content-Type": "application/json", "Cache-Control": "no-store", "Vary": "Origin" };
