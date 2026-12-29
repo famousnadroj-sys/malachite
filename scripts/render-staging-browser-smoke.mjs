@@ -223,7 +223,8 @@ try {
     "malachite-call-push",
     "malachite-message-push",
     "malachite-admin-push",
-    "admin-user-moderation"
+    "admin-user-moderation",
+    "malachite-ai-manager"
   ];
   const edgeCorsResults = [];
   for (const slug of edgeFunctionSlugs) {
