@@ -63,9 +63,6 @@ function clearCookie(response) {
     maxAge: 0
   });
   response.headers.set("Cache-Control", "no-store");
-  // Remove this private origin's Cache Storage, service workers and local storage
-  // when an owner session is absent, expired, or explicitly cleared.
-  response.headers.set("Clear-Site-Data", '"cache", "storage"');
   return response;
 }
 
@@ -89,7 +86,10 @@ export async function middleware(request) {
 
   if (pathname === "/owner-logout") {
     const response = NextResponse.redirect(new URL("/owner-login", request.url), 303);
-    return clearCookie(response);
+    const cleared = clearCookie(response);
+    // Explicit owner logout clears this staging origin's cached app and local auth state.
+    cleared.headers.set("Clear-Site-Data", '"cache", "storage"');
+    return cleared;
   }
 
   let decodedPath;
