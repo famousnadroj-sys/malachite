@@ -182,6 +182,14 @@ try {
   await pwaPage.waitForTimeout(8000);
   const manifestResponse = await pwaPage.request.get(new URL("/manifest.webmanifest", base).toString());
   const manifest = await manifestResponse.json();
+  const pwaCoreResponse = await pwaPage.request.get(new URL("/app-core.js?v=20261229-business-demo-fix-v33", base).toString());
+  const pwaCoreText = await pwaCoreResponse.text();
+  const publishableKey = pwaCoreText.match(/sb_publishable_[A-Za-z0-9_-]+/)?.[0] || "";
+  const authSettingsResponse = publishableKey
+    ? await pwaPage.request.get("https://sbawknyxcjslvhknomkd.supabase.co/auth/v1/settings", { headers: { apikey: publishableKey } })
+    : null;
+  let authSettings = null;
+  try { authSettings = authSettingsResponse ? await authSettingsResponse.json() : null; } catch (_) {}
   const registration = await pwaPage.evaluate(async () => {
     const reg = await navigator.serviceWorker.getRegistration();
     return {
@@ -204,7 +212,18 @@ try {
   await pwaPage.waitForTimeout(1200);
   const controlledAfterReturn = await pwaPage.evaluate(() => Boolean(navigator.serviceWorker.controller));
   if (!controlledAfterReturn) errors.push({ viewport: "pwa-mobile", type: "pwa-return", message: "A subsequent visit was not controlled by the installed service worker." });
-  pwaResults = [{ status: pwaResponse?.status() ?? null, manifest, registration, controlledAfterReturn }];
+  pwaResults = [{
+    status: pwaResponse?.status() ?? null,
+    manifest,
+    registration,
+    controlledAfterReturn,
+    authSettingsStatus: authSettingsResponse?.status() ?? null,
+    authSettings: authSettings ? {
+      disable_signup: authSettings.disable_signup,
+      mailer_autoconfirm: authSettings.mailer_autoconfirm,
+      phone_autoconfirm: authSettings.phone_autoconfirm
+    } : null
+  }];
   await pwaContext.close();
 } finally {
   await browser.close();
