@@ -1,6 +1,6 @@
 # Rapprochement des migrations — projet Supabase de test
 
-- HEAD actuel de branche : `0b1f4c6747d33f8509453bd4e40fc2ab2fa2531c` (documentation uniquement).
+- Commit documentaire de référence du contrôle SQL : `0b1f4c6747d33f8509453bd4e40fc2ab2fa2531c`.
 - HEAD applicatif testé : `fabf7875ceac728402afa6e6ebefe0653dcbcf15`.
 - Inventaire initial des fichiers SQL : commit `22a3c16a0ceb6db5df311385b65031f170d9ead3`.
 - Recontrôle du HEAD applicatif `fabf787` : **162 fichiers SQL**, mêmes chemins et mêmes SHA Git blob que dans `22a3c16`; aucune migration n'a été ajoutée, retirée ou modifiée entre ces commits.
