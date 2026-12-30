@@ -279,7 +279,6 @@ jobs:
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261124250000_enforce_profile_age_server_side.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261124260000_restrict_profile_writes_to_trusted_rpc.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261225120000_discover_city_commune_and_locality_index.sql
-          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227231358_align_profile_city_field_from_existing_migration.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227232112_drc_national_location_reference_and_profile_fields.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227233138_preserve_private_location_for_legacy_profile_clients.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228000100_preserve_profile_location_for_legacy_clients.sql

@@ -18,7 +18,9 @@ concurrency:
 
 jobs:
   visual-preview:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble
     timeout-minutes: 15
     steps:
       - name: Checkout pull request code
@@ -34,7 +36,6 @@ jobs:
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save playwright@1.57.0
-          npx playwright install --with-deps chromium
 
       - name: Start isolated static server
         run: |

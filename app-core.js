@@ -1,6 +1,5 @@
 
 
-var malCallPreviewHost=false;
 var malSupabaseUrl='https://tscsmemsvgacqioncash.supabase.co';
 var malSupabaseAnonKey='sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0';
 var sb=supabase.createClient(malSupabaseUrl,malSupabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});

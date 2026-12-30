@@ -1,7 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const TEST_SUPABASE_URL = "https://sbawknyxcjslvhknomkd.supabase.co";
+const TEST_STAGING_ORIGIN = "https://malachite-staging-preview-v4.onrender.com";
 const ALLOWED_ORIGINS = new Set([
   "https://famousnadroj-sys.github.io",
+  ...(Deno.env.get("SUPABASE_URL") === TEST_SUPABASE_URL ? [TEST_STAGING_ORIGIN] : []),
 ]);
 const corsHeaders = (origin: string | null) => {
   const headers: Record<string, string> = {

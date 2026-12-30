@@ -90,6 +90,7 @@ jobs:
           deno check supabase/functions/malachite-ai-manager/index.ts
           deno check supabase/functions/malachite-ai-worker/index.ts
           deno check supabase/functions/malachite-jaas-token/index.ts
+          deno check supabase/functions/malachite-jaas-group-token/index.ts
           deno check supabase/functions/malachite-call-push/index.ts
           deno check supabase/functions/malachite-message-push/index.ts
           deno check supabase/functions/username-login/index.ts
@@ -171,16 +172,15 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           app = Path("_site/app-core.js").read_text(encoding="utf-8")
-          guard = "var malCallPreviewHost=(window.location.hostname==='famousnadroj-sys.github.io'&&window.location.pathname.startsWith('/malachite/match-preview/'))||(window.location.hostname==='malachite-call-preview.vercel.app'||(window.location.hostname.startsWith('malachite-call-preview-')&&window.location.hostname.endsWith('.vercel.app')));"
-          client_url = "var malSupabaseUrl=malCallPreviewHost?'https://sbawknyxcjslvhknomkd.supabase.co':'https://tscsmemsvgacqioncash.supabase.co';"
-          client_key = "var malSupabaseAnonKey=malCallPreviewHost?'sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5':'sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0';"
+          client_url = "var malSupabaseUrl='https://tscsmemsvgacqioncash.supabase.co';"
+          client_key = "var malSupabaseAnonKey='sb_publishable_XDpqSzsPNeVduv6aGyjuoA_suakeFN0';"
           client_init = "var sb=supabase.createClient(malSupabaseUrl,malSupabaseAnonKey,"
-          if guard not in app or client_url not in app or client_key not in app or client_init not in app:
-              raise SystemExit("Production app must keep staging credentials exclusively behind the dedicated call-preview hostname.")
-          for marker in ("sbawknyxcjslvhknomkd", "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5"):
-              if app.count(marker) != 1:
-                  raise SystemExit(f"Unexpected staging configuration occurrence in production app: {marker}")
-          print("Production backend is the default; staging backend is restricted to the dedicated call-preview hostname.")
+          if client_url not in app or client_key not in app or client_init not in app:
+              raise SystemExit("Public member app must use the production Supabase project and publishable key.")
+          for marker in ("sbawknyxcjslvhknomkd", "sb_publishable_rXT4ztk4NLX-PeK2spwzqg_UcKMnRD5", "malCallPreviewHost"):
+              if marker in app:
+                  raise SystemExit(f"Staging or preview routing found in public member app: {marker}")
+          print("Public member app is bound exclusively to the production Supabase project.")
           PY
           cp preview-source/index.html preview-source/*.js preview-source/*.html preview-source/manifest.webmanifest preview-source/sw.js preview-source/.nojekyll _site/match-preview/
           cp preview-source/icons/malachite.svg _site/match-preview/icons/

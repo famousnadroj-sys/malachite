@@ -3,7 +3,10 @@ import webpush from "npm:web-push@3.6.7";
 import { readBodyLimited } from "../_shared/request-body.ts";
 import { isAllowedWebPushEndpoint } from "../_shared/push-endpoint.ts";
 
-const ALLOWED_ORIGIN = "https://famousnadroj-sys.github.io";
+const TEST_SUPABASE_URL = "https://sbawknyxcjslvhknomkd.supabase.co";
+const ALLOWED_ORIGIN = Deno.env.get("SUPABASE_URL") === TEST_SUPABASE_URL
+  ? "https://malachite-staging-preview-v4.onrender.com"
+  : "https://famousnadroj-sys.github.io";
 const json = (status: number, body: Record<string, unknown>, origin?: string | null) => {
   const headers: Record<string, string> = { "Content-Type": "application/json", "Cache-Control": "no-store", "Vary": "Origin" };
   if (origin === ALLOWED_ORIGIN) headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN;
