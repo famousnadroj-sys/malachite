@@ -256,9 +256,7 @@ self.addEventListener("push", (event) => {
         ? [{ action: "answer", title: "Répondre" }, { action: "reject", title: "Refuser" }]
         : isMessage
           ? [{ action: "open", title: "Ouvrir la conversation" }]
-          : isNotification
-            ? [{ action: "open", title: "Ouvrir Malachite" }]
-            : [{ action: "open", title: "Ouvrir Malachite" }],
+          : [{ action: "open", title: "Ouvrir Malachite" }],
       vibrate: isCall ? [500, 200, 500, 200, 500] : ((isMessage || isNotification) && Array.isArray(data.vibrate) ? data.vibrate : [100, 50, 100])
     })
   );
