@@ -44,6 +44,9 @@ test('message notifications never expose private message text', () => {
   assert.match(edge, /appSettings\.notif_vibration === false/);
   assert.match(worker, /const isNotification = data\.type === "notification"/);
   assert.match(worker, /silent: \(isMessage \|\| isNotification\) \? data\.silent === true : false/);
+  assert.match(worker, /Tu as une nouvelle activité sur Malachite\./);
+  assert.doesNotMatch(worker, /Un nouveau paiement attend ta vérification/);
+  assert.doesNotMatch(worker, /Voir les paiements/);
   assert.match(worker, /notification_id: data\.notification_id \|\| null/);
   assert.match(worker, /action_type: data\.action_type \|\| null/);
   assert.match(worker, /action_id: data\.action_id \|\| null/);
