@@ -1,11 +1,14 @@
 name: Malachite validation
 on:
   push:
-    branches: [main, fix/security-hardening, website/public-launch-cleanup-2026-11-24, fix/calls-root-cause-diagnostics-20261204]
+    branches: [main, stabilisation-2027-safe-base, fix/security-hardening, website/public-launch-cleanup-2026-11-24, fix/calls-root-cause-diagnostics-20261204]
   pull_request:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: malachite-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -55,8 +58,12 @@ jobs:
           node --test scripts/ai-notification-finance-timeouts.test.mjs
           node --check malachite-avatar-ui.js
           node --check app-core.js
+          node --check malachite-business.js
+          node --check malachite-share.js
+          node --check malachite-social.js
           node --check sw.js
           node --check malachite-user-experience.js
+          node --check malachite-groups.js
           node --check malachite-message-push.js
           node --check malachite-ai.js
           node --check scripts/smoke-deployed-site.mjs
@@ -70,16 +77,17 @@ jobs:
         run: deno test supabase/functions/_shared/request-body_test.ts supabase/functions/_shared/push-endpoint_test.ts
       - name: Type-check Edge Functions
         run: |
-          deno check supabase/functions/_shared/request-body.ts supabase/functions/_shared/push-endpoint.ts
-          deno check supabase/functions/admin-user-moderation/index.ts
-          deno check supabase/functions/malachite-ai-manager/index.ts
-          deno check supabase/functions/malachite-ai-worker/index.ts
-          deno check supabase/functions/username-login/index.ts
-          deno check supabase/functions/malachite-admin-push/index.ts
-          deno check supabase/functions/malachite-jaas-token/index.ts
-          deno check supabase/functions/malachite-call-push/index.ts
-          deno check supabase/functions/malachite-message-push/index.ts
-          deno check supabase/functions/malachite-ad-creative/index.ts
+          deno check --node-modules-dir=auto supabase/functions/_shared/request-body.ts supabase/functions/_shared/push-endpoint.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-user-moderation/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-ai-manager/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-ai-worker/index.ts
+          deno check --node-modules-dir=auto supabase/functions/username-login/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-admin-push/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-jaas-token/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-jaas-group-token/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-call-push/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-message-push/index.ts
+          deno check --node-modules-dir=auto supabase/functions/malachite-ad-creative/index.ts
       - name: Smoke-test production and staging Supabase Edge Function security
         env:
           SUPABASE_URL: https://tscsmemsvgacqioncash.supabase.co
@@ -177,6 +185,9 @@ jobs:
           set -euo pipefail
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/member_message_push_fixture.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221130000_member_message_push.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227224351_member_notification_push_queue.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227225115_story_reaction_notifications.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227225406_story_notification_deep_link.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/member_message_push_checks.sql
 
   profile-photo-visibility:
@@ -267,6 +278,12 @@ jobs:
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/profile_age_enforcement_fixture.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261124250000_enforce_profile_age_server_side.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261124260000_restrict_profile_writes_to_trusted_rpc.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261225120000_discover_city_commune_and_locality_index.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227231358_align_profile_city_field_from_existing_migration.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227232112_drc_national_location_reference_and_profile_fields.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227233138_preserve_private_location_for_legacy_profile_clients.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228000100_preserve_profile_location_for_legacy_clients.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228000110_grant_public_location_column_reads.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/profile_age_enforcement_checks.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/profile_write_authorization_checks.sql
 
@@ -297,6 +314,9 @@ jobs:
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/effective_authenticated_acl_fixture.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261125141500_normalize_authenticated_table_acl.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/effective_authenticated_acl_checks.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/social_acl_privileges_fixture.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261229193441_revoke_unsafe_client_table_privileges.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/social_acl_privileges_checks.sql
 
   entitlement-status-visibility:
     runs-on: ubuntu-latest
@@ -393,6 +413,8 @@ jobs:
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/entitlement_expiry_fixture.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261124182913_remove_unapproved_prices_from_expiry_notifications.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261124183430_remove_unapproved_prices_from_scheduled_expiry_notifications.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227223239_align_premium_entitlement_inheritance.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261227223752_entitlement_renewal_reminders.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/expiry_notification_pricing_checks.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -c "begin; set local role authenticated; select set_config('request.jwt.claim.sub','60000000-0000-0000-0000-000000000001',true); select public.check_my_entitlement_expirations(); rollback;"
 
@@ -513,3 +535,73 @@ jobs:
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/legacy_public_call_message_fixture.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261214091453_block_legacy_public_call_messages.sql
           psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/legacy_public_call_message_checks.sql
+
+  group-chat-runtime:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: malachite_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d malachite_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply group chat fixture, migration and runtime assertions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/group_chat_fixture.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228001000_malachite_group_chat_foundation.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228003000_harden_group_chat_media_for_suspended_members.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228004000_expand_group_media_mobile_mime_support.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228006000_add_group_members_to_realtime_publication.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228008000_scope_group_membership_helpers_to_current_user.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228120000_harden_suspended_group_mutations.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150000_group_call_sessions_isolated_from_direct_calls.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228153000_harden_group_call_invitation_and_owner_exit.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228154500_harden_group_call_entitlement_and_session_rules.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228160000_notify_group_call_invites.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/group_chat_checks.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/group_call_checks.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228131500_block_suspended_profile_photo_updates.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/suspended_profile_photo_policy_checks.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228140000_block_suspended_direct_profile_writes.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/suspended_direct_profile_write_checks.sql
+
+  referrer-preview-security:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: malachite_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d malachite_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Test referral preview privacy and suspension guards
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/referrer_preview_security_fixture.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228115000_harden_referrer_preview_suspended_actor.sql
+          psql -h localhost -U postgres -d malachite_test -v ON_ERROR_STOP=1 -f supabase/tests/referrer_preview_security_checks.sql

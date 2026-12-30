@@ -5,6 +5,9 @@ if (!siteUrl) throw new Error("SITE_URL is required from the GitHub Pages deploy
 
 const base = new URL(siteUrl);
 const localSmoke = base.hostname === "127.0.0.1" || base.hostname === "localhost";
+const expectedCoreKey = localSmoke ? "app-core.js?v=20261229-welcome-poster-v34" : "app-core.js?v=20261228-signup-visual-assets-v17";
+const expectedBusinessKey = localSmoke ? "malachite-business.js?v=20261229-business-free-demo-v37" : "malachite-business.js?v=20261228-signup-visual-assets-v31";
+const expectedStaticCache = localSmoke ? "malachite-static-v502" : "malachite-static-v473";
 if (base.protocol !== "https:" && !localSmoke) throw new Error("The deployed site must use HTTPS.");
 if (!base.pathname.endsWith("/")) base.pathname += "/";
 
@@ -34,7 +37,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!/malachite-refinement\.css\?v=[^\"' ]+/.test(productionHtml) || !productionHtml.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes('app-core.js?v=20261226-business-founder-login-v11') || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!/malachite-refinement\.css\?v=[^\"' ]+/.test(productionHtml) || !productionHtml.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes(expectedCoreKey) || !productionHtml.includes(expectedBusinessKey) || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the current app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -57,18 +60,23 @@ for (const url of [
 if (productionHtml.includes("supabase.min.js")) throw new Error("Production page still references the nonexistent Supabase minified UMD path.");
 
 const productionAssets = [
-  ["malachite-refinement.css?v=20261226-discover-horizontal-v30", "MALACHITE v24 — complete product-surface refinement"],
+  ["malachite-refinement.css?v=20261228-drc-location-fields-v38", "MALACHITE v24 — complete product-surface refinement"],
   ["malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "v333 — legible dark Story composer and restrained mobile proportions"],
-  ["malachite-stories.js?v=20261223-story-composer-v6", "MAX_VIDEO_SECONDS=60"],
-  ["app-core.js", "https://tscsmemsvgacqioncash.supabase.co"],
+  ["malachite-stories.js?v=20261228-story-social-prefill-v8", "MAX_VIDEO_SECONDS=60"],
+  [expectedCoreKey, "https://tscsmemsvgacqioncash.supabase.co"],
+  ...(localSmoke ? [[expectedCoreKey, "https://images.pexels.com/photos/32103487/"], [expectedCoreKey, "https://images.pexels.com/photos/3869649/"]] : []),
   ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
-  ["calls.js?v=20261225-offer-red-polish-v2", "JitsiMeetExternalAPI"],
+  ["calls.js?v=20261228-group-call-sdk-bridge-v1", "JitsiMeetExternalAPI"],
+  [expectedBusinessKey, "var couplePhoto="],
+  ...(localSmoke ? [[expectedBusinessKey, "https://images.pexels.com/photos/32103487/"], [expectedBusinessKey, "https://images.pexels.com/photos/3869649/"]] : []),
+  ["malachite-business.css?v=20261228-signup-choice-polish-v13", ".mb-choice-bottom-actions"],
   ["call-runtime.js?v=20261210-call-runtime-v8", "waitForMediaMuteState"],
-  ["malachite-user-experience.js?v=20261223-approved-offers-v4", "action: 'checkForUpdates'"],
+  ["malachite-user-experience.js?v=20261228-notification-choice-v7", "action: 'checkForUpdates'"],
   ["sw.js", "const CACHE ="],
   ["manifest.webmanifest", '"display"'],
   ["icons/malachite.svg", "<svg"],
   ["i18n.js", "LANGS"],
+  ["malachite-locations.js?v=20261228-drc-location-catalog-v2", "CD83-CITY-LUMUMBAVILLE"],
   ["malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "malAiLoadDashboard"],
   ["malachite-performance.js", "mal-low-power"],
   ["malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()"],
@@ -84,6 +92,9 @@ const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtim
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
 const deployedWorker = await get("sw.js", "const CACHE =");
 if (!/const CACHE = ["']malachite-static-v\d+["'];/.test(deployedWorker)) throw new Error("Deployed service worker must declare a versioned static cache key.");
+if (!deployedWorker.includes("./malachite-locations.js?v=20261228-drc-location-catalog-v2") || !deployedWorker.includes(expectedStaticCache)) {
+  throw new Error("Deployed service worker must precache the national RDC location catalog under the current static cache.");
+}
 if (!deployedWorker.includes("client.postMessage({") || !deployedWorker.includes("malachite-call-notification-action")) {
   throw new Error("Deployed service worker must route call actions to the open app without reloading it.");
 }
@@ -108,7 +119,7 @@ if (!navigation.includes('const isAppHome = url.pathname === scopePath || url.pa
 }
 
 
-const appCore = await get("app-core.js?v=20261226-business-founder-login-v11", "rpc('update_my_preferences'");
+const appCore = await get(expectedCoreKey, "rpc('update_my_preferences'");
 if (!appCore.includes('var coverRecovery=avatarCover?') || !appCore.includes('malRefreshAvatar(this,this.dataset.profileId)') || !appCore.includes('malRefreshProfilePhoto(this,this.dataset.profileId,0)')) throw new Error('Deployed Découvrir cards must recover expired avatar and profile-photo URLs.');
 if (!appCore.includes('function malLoadDiscoveryExtras(uid)') || !appCore.includes('async function loadMyAvis()')) throw new Error('Moi tab must defer discovery-only loading and bound its personal reviews request.');
 if (!appCore.includes('var discoveryListPromise=') || !appCore.includes('var privateDataPromise=Promise.resolve()') && !appCore.includes('var personalResults=await Promise.allSettled([') || !appCore.includes('Ton profil personnel reste accessible.')) throw new Error('Moi must load its own profile independently of the discovery feed.');
@@ -145,7 +156,7 @@ if (!calls.includes("Boost — 0,40 USD / 30 jours") ||
     !calls.includes("Paiements temporairement désactivés")) {
   throw new Error("Les offres doivent afficher leurs tarifs, durées et avantages approuvés sans activer les paiements.");
 }
-if (!productionHtml.includes("malachite-user-experience.js?v=20261223-approved-offers-v4") ||
+if (!productionHtml.includes("malachite-user-experience.js?v=20261228-notification-choice-v7") ||
     !productionHtml.includes("malachite-avatar-ui.js?v=20261223-approved-offers-v2") ||
     !offerUi.includes("var paymentsEnabled = window.MAL_PAYMENTS_ENABLED === true;") ||
     !offerUi.includes("Souscription suspendue") ||

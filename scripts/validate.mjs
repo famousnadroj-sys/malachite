@@ -52,6 +52,26 @@ if (!polishBlock || /@keyframes|animation:\s*[^n]|transition:\s*[^n]|transform:\
 
 
 const usernameLoginSource = fs.readFileSync('supabase/functions/username-login/index.ts', 'utf8');
+const testSupabaseUrl = 'https://sbawknyxcjslvhknomkd.supabase.co';
+const testStagingOrigin = 'https://malachite-staging-preview-v4.onrender.com';
+const stagingOriginFunctions = [
+  'supabase/functions/username-login/index.ts',
+  'supabase/functions/malachite-jaas-token/index.ts',
+  'supabase/functions/malachite-jaas-group-token/index.ts',
+  'supabase/functions/malachite-call-push/index.ts',
+  'supabase/functions/malachite-message-push/index.ts',
+  'supabase/functions/malachite-admin-push/index.ts',
+  'supabase/functions/malachite-ai-manager/index.ts',
+  'supabase/functions/admin-user-moderation/index.ts',
+  'supabase/functions/malachite-ad-creative/index.ts',
+];
+for (const functionPath of stagingOriginFunctions) {
+  const source = fs.readFileSync(functionPath, 'utf8');
+  if (!source.includes(testSupabaseUrl) || !source.includes(testStagingOrigin) ||
+      !source.includes('Deno.env.get("SUPABASE_URL") === TEST_SUPABASE_URL')) {
+    throw new Error('Render origin must be allowed only when the Edge Function is running on the isolated test Supabase project: ' + functionPath);
+  }
+}
 const expectedBearerParser = String.raw`authHeader.replace(/^Bearer\s+/i, "")`;
 const malformedBearerParser = String.raw`authHeader.replace(/^Bearer\\s+/i, "")`;
 const bearerToken = new RegExp(String.raw`^Bearer\s+(.+)$`, 'i').exec('Bearer malachite-test')?.[1];
@@ -62,6 +82,76 @@ if (!usernameLoginSource.includes(expectedBearerParser) ||
 }
 
 const coreSource = fs.readFileSync('app-core.js', 'utf8');
+const businessSignupSource = fs.readFileSync('malachite-business.js', 'utf8');
+const memberBusinessSignupMigrationPath = 'supabase/migrations/20261228200337_malachite_business_member_self_signup.sql';
+if (!fs.existsSync(memberBusinessSignupMigrationPath)) {
+  throw new Error('Ordinary members need a dedicated Business self-signup migration.');
+}
+const memberBusinessSignupMigration = fs.readFileSync(memberBusinessSignupMigrationPath, 'utf8').toLowerCase();
+const privateBusinessSignupStart = memberBusinessSignupMigration.indexOf('create or replace function private.mal_business_create_member_account');
+const publicBusinessSignupStart = memberBusinessSignupMigration.indexOf('create or replace function public.mal_business_create_member_account');
+const publicBusinessSignup = memberBusinessSignupMigration.slice(publicBusinessSignupStart);
+if (privateBusinessSignupStart < 0 || publicBusinessSignupStart < 0 ||
+    !memberBusinessSignupMigration.includes('security definer') ||
+    !memberBusinessSignupMigration.includes("set search_path = ''") ||
+    !memberBusinessSignupMigration.includes('private.is_suspended(v_uid)') ||
+    !memberBusinessSignupMigration.includes('where owner_id = v_uid') ||
+    !memberBusinessSignupMigration.includes('verification_status') ||
+    !memberBusinessSignupMigration.includes('revoke all on function private.mal_business_create_member_account(text,text,text) from public, anon') ||
+    !memberBusinessSignupMigration.includes('grant execute on function private.mal_business_create_member_account(text,text,text) to authenticated') ||
+    !publicBusinessSignup.includes('security invoker') ||
+    !publicBusinessSignup.includes('revoke all on function public.mal_business_create_member_account(text,text,text) from public, anon') ||
+    !publicBusinessSignup.includes('grant execute on function public.mal_business_create_member_account(text,text,text) to authenticated') ||
+    !businessSignupSource.includes('"mal_business_create_member_account"') ||
+    businessSignupSource.includes(':"mal_business_create_founder_account"')) {
+  throw new Error('Business self-signup must use an authenticated invoker wrapper over a private, suspended-account-aware owner-scoped function.');
+}
+
+const legacyBusinessPrices = [
+  'À partir de $3',
+  'Croissance · $5 / 30 jours',
+  'Essentiel · $3 / 30 jours',
+  '$3 <small>/ 30 jours',
+  '$5 <small>/ 30 jours'
+];
+if (legacyBusinessPrices.some(price => coreSource.includes(price) || businessSignupSource.includes(price)) ||
+    !coreSource.includes('ACCÈS DE DÉMONSTRATION') ||
+    !businessSignupSource.includes('ACCÈS DE DÉMONSTRATION') ||
+    !businessSignupSource.includes('Aucun forfait ni paiement n’est demandé actuellement.') ||
+    !businessSignupSource.includes('Les paiements professionnels ne sont pas ouverts.')) {
+  throw new Error('Business onboarding and fallback must show free demo access only, with no legacy prices or payment requests during preparation.');
+}
+if (!fs.existsSync('assets/malachite-welcome-poster.svg') ||
+    !coreSource.includes('poster="./assets/malachite-welcome-poster.svg"') ||
+    !coreSource.includes('window.location.hostname==="famousnadroj-sys.github.io"?"all":"not all"') ||
+    !coreSource.includes('window.location.hostname==="famousnadroj-sys.github.io"?"":"hidden"')) {
+  throw new Error('The staging signup welcome must use its local poster and must not request a missing test-storage video.');
+}
+if (!coreSource.includes('MAL_INSTALL_BANNER_HANDLED_KEY') ||
+    !coreSource.includes('malInstallIsStandalone()') ||
+    !coreSource.includes('malMarkInstallBannerHandled()') ||
+    !html.includes('id="mal-install-banner-memory"') ||
+    !html.includes("localStorage.getItem('mal-install-banner-handled:v1')==='1")) {
+  throw new Error('The install banner must be remembered after the member choice and hidden in installed PWA mode.');
+}
+const memberExperienceSource = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (!coreSource.includes('malMessagePushPromptHandledForCurrentUser') ||
+    !coreSource.includes('malDismissMessagePushPromptFromChat') ||
+    !memberExperienceSource.includes('mal-message-push-prompt-handled:') ||
+    !memberExperienceSource.includes('window.malDismissMessagePushPromptFromChat = function') ||
+    !memberExperienceSource.includes('safeLocalStorage.setItem(\'mal-message-push-prompt-handled:\' + user.id, \'1\')')) {
+  throw new Error('A member notification prompt choice must be remembered per account and device, with settings available for later changes.');
+}
+if (!coreSource.includes('function malHasBusinessSignupIntent()') ||
+    !coreSource.includes('if(typeof malHasBusinessSignupIntent===\'function\'&&malHasBusinessSignupIntent())tab=\'business\'') ||
+    !coreSource.includes('localStorage.removeItem(MAL_BUSINESS_SIGNUP_INTENT_KEY)') ||
+    !businessSignupSource.includes('malachite:business-signup-intent:v1') ||
+    !businessSignupSource.includes('window.mode="up";window.malSignupChoiceResolved=true') ||
+    !businessSignupSource.includes('malBusinessLoginExisting') ||
+    !businessSignupSource.includes('if(window.me){window.malBusinessBeginSignup();return;}') ||
+    !businessSignupSource.includes('malClearBusinessSignupIntent')) {
+  throw new Error('Business onboarding must reuse one Malachite identity, restore its pending destination after confirmation/login, and offer direct login to existing members.');
+}
 if (!coreSource.includes('var coverRecovery=avatarCover?') || !coreSource.includes('malRefreshAvatar(this,this.dataset.profileId)') || !coreSource.includes('malRefreshProfilePhoto(this,this.dataset.profileId,0)')) {
   throw new Error('Découvrir profile cards must recover expired avatar and signed-photo URLs without hiding the profile.');
 }
@@ -160,9 +250,11 @@ if (!coreSource.includes("payment:offres") || !coreSource.includes('class="mal-i
 }
 if (!coreSource.includes("function hearts(){/* Celebration stays in the dialog; no floating DOM particles. */}") ||
     !coreSource.includes("className='wel'") ||
-    !coreSource.includes('MALACHITE · LUBUMBASHI') ||
-    !coreSource.includes("document.querySelector('#v .mal-discover-photo-strip')") || !coreSource.includes("document.querySelectorAll('#v .mal-discover-preview-grid')") || !coreSource.includes('malDiscoverAutoStrip.scrollLeft+=delta*0.012') || !coreSource.includes('grid.scrollLeft-=delta*0.045') || !coreSource.includes('rows.slice(0,6).map(discoverCard)')) {
-  throw new Error('The original illustrated discovery experience and welcome effects must remain available.');
+    !coreSource.includes('MALACHITE · RENCONTRES EN RDC') || !coreSource.includes('Et si cette rencontre') || !html.includes('MALACHITE · RDC') || html.includes('MALACHITE · LUBUMBASHI') ||
+    !coreSource.includes('rows.slice(0,6).map(discoverCard)') ||
+    !coreSource.includes('function malCommunityFeed(rows)') || !coreSource.includes('malCommunityFeed(o)') ||
+    !coreSource.includes('!p.profile_private')) {
+  throw new Error('The dating-first discovery experience, public member feed and welcome effects must remain available.');
 }
 const shareSource = fs.readFileSync('malachite-share.js', 'utf8');
 if (!shareSource.includes('#D81B60') || shareSource.includes('#17634c')) {
@@ -191,13 +283,13 @@ if (html.includes('supabase.min.js') ||
     !dependencyLoader.includes('startCore();')) {
   throw new Error('Supabase CDN fallbacks must race in parallel, start the app on the first valid response, and fail cleanly after bounded timeouts.');
 }
-for (const asset of ['./app-core.js?v=20261226-business-founder-login-v11', './calls.js?v=20261225-offer-name-labels-v1']) {
+for (const asset of ['./app-core.js?v=20261229-welcome-poster-v34', './calls.js?v=20261228-group-call-sdk-bridge-v1']) {
   const marker = '<link rel="preload" as="script" href="' + asset + '"';
   const matches = html.split(marker).length - 1;
   if (matches !== 1) throw new Error('Critical app module must be preloaded exactly once: ' + asset);
 }
-if (!html.includes('href="./app-core.js?v=20261226-business-founder-login-v11" fetchpriority="high"') ||
-    !html.includes('href="./calls.js?v=20261225-offer-name-labels-v1" fetchpriority="low"')) {
+if (!html.includes('href="./app-core.js?v=20261229-welcome-poster-v34" fetchpriority="high"') ||
+    !html.includes('href="./calls.js?v=20261228-group-call-sdk-bridge-v1" fetchpriority="low"')) {
   throw new Error('App core must preload at high priority and calls at low priority without competing with startup.');
 }
 const updateAppCore = fs.readFileSync('app-core.js', 'utf8');
@@ -461,7 +553,7 @@ const callRoomContract = [
   "watchAcceptedCall(callState);await joinJitsi(callState)",
   "const roomName = appId + \"/\" + session.room",
   "session.status !== \"accepted\"",
-  "return json({ jwt, domain: \"8x8.vc\", roomName, expires_in: tokenExpiry - now })",
+  "return respond({ jwt, domain: \"8x8.vc\", roomName, expires_in: tokenExpiry - now })",
 ];
 for (const item of callRoomContract) {
   if (!(callsSource + '\\n' + jaasTokenSource).includes(item)) {
@@ -563,6 +655,12 @@ if (!frontend.includes('id="mal-chat-fullscreen-restore-v2"') ||
 }
 if (!frontend.includes('function persistMalView()') || !frontend.includes('function restoreMalView()')) {
   throw new Error('Chat navigation must survive a same-tab refresh.');
+}
+if (!frontend.includes('localStorage.setItem(MAL_VIEW_STATE_KEY') ||
+    !frontend.includes('localStorage.getItem(MAL_VIEW_STATE_KEY') ||
+    !frontend.includes("window.addEventListener('pagehide',persistMalView)") ||
+    !frontend.includes("document.addEventListener('visibilitychange',function(){if(document.hidden)persistMalView()})")) {
+  throw new Error('The last member space and open conversation must persist across browser and installed-PWA restarts.');
 }
 if (!frontend.includes('function sendSticker(emoji)') || !frontend.includes('m.media_type==="document"')) {
   throw new Error('Chat stickers and document rendering must remain available.');
@@ -678,7 +776,7 @@ if (!calls.includes('performance.now()') ||
     calls.includes("localStorage.setItem('mal_photo_cache:'")) {
   throw new Error('Signed photo URLs must not persist in localStorage or depend on the device wall clock.');
 }
-if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261225-offer-name-labels-v1"')) throw new Error('Call client must load only after app-core has defined its functions.');
+if (frontend.includes('<script src="calls.js" defer></script>') || !frontend.includes('core.onload=function(){') || !frontend.includes('calls.src="./calls.js?v=20261228-group-call-sdk-bridge-v1"')) throw new Error('Call client must load only after app-core has defined its functions.');
 if (calls.includes('malNativeAudio(') ||
     calls.includes('malPrepareNativeCallAudio(') ||
     calls.includes('setAudioInputDevice(') ||
@@ -1187,8 +1285,8 @@ if (!memberExperience.includes('button.parentNode !== header') ||
   throw new Error('Settings icon must be restored in the live header and navigation SVGs must remain visible with a clear active state.');
 }
 
-if (!html.includes('malachite-user-experience.js?v=20261223-approved-offers-v4') ||
-    !sw.includes('./malachite-user-experience.js?v=20261223-approved-offers-v4') ||
+if (!html.includes('malachite-user-experience.js?v=20261228-notification-choice-v7') ||
+    !sw.includes('./malachite-user-experience.js?v=20261228-notification-choice-v7') ||
     !sw.includes('malachite-static-v319')) {
   throw new Error('Account-synced settings must ship under the current PWA cache version.');
 }
@@ -1213,8 +1311,8 @@ if (callsSource.includes('class="mal-call-entry"') || !callsSource.includes('win
   throw new Error('Call controls must not duplicate a large Match panel and must remain connected to the secure call provider.');
 }
 
-if (!html.includes('./malachite-user-experience.js?v=20261223-approved-offers-v4') ||
-    !sw.includes('./malachite-user-experience.js?v=20261223-approved-offers-v4')) {
+if (!html.includes('./malachite-user-experience.js?v=20261228-notification-choice-v7') ||
+    !sw.includes('./malachite-user-experience.js?v=20261228-notification-choice-v7')) {
   throw new Error('The mobile header layout fix must be loaded and cached under its current asset version.');
 }
 if (!memberExperience.includes("display:flex!important;align-items:center!important;justify-content:space-between!important") ||
@@ -1348,7 +1446,7 @@ if (!currentCacheMatch || Number(currentCacheMatch[1]) < 359 ||
     !/const CACHE = ["']malachite-static-v(?!v?318")[0-9]+["']/.test(updateServiceWorker)) {
   throw new Error('Service worker must declare an advanced static cache version for this release.');
 }
-if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || !updateServiceWorker.includes('malachite-stories.js?v=20261223-story-composer-v6')) {
+if (!updateServiceWorker.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || !updateServiceWorker.includes('malachite-stories.js?v=20261228-story-social-prefill-v8')) {
   throw new Error('Stories CSS and JavaScript must be included in the PWA shell.');
 }
 const refinementStylesheet = fs.readFileSync('malachite-refinement.css', 'utf8');
@@ -1358,7 +1456,7 @@ if (!refinementStylesheet.includes('.mal-discover-photo-strip') ||
   throw new Error('The original Discover illustration gallery must scroll horizontally without changing profile-card layout.');
 }
 
-const refinementUrl = './malachite-refinement.css?v=20261226-discover-gallery-v32';
+const refinementUrl = './malachite-refinement.css?v=20261228-sitewide-finish-v40';
 const refinementLayer = refinementStylesheet.slice(refinementStylesheet.indexOf('/* MALACHITE v24 — complete product-surface refinement'));
 if (!html.includes(refinementUrl) ||
     !updateServiceWorker.includes(refinementUrl) ||
@@ -1366,7 +1464,7 @@ if (!html.includes(refinementUrl) ||
     !refinementLayer.includes('body:not(.mal-chat-mode):not(.mal-chat-inbox-mode)>header') ||
     !refinementLayer.includes('main#v .card') ||
     refinementLayer.includes('body.mal-chat-mode main#v .card') || refinementLayer.includes('body.mal-chat-inbox-mode main#v .card') ||
-    Number(currentCacheMatch?.[1] || 0) < 365) {
+    Number(currentCacheMatch?.[1] || 0) < 465) {
   throw new Error('Professional v25 styling must be versioned across both PWA shells, refine the complete product surfaces, and advance the static cache.');
 }
 
@@ -1386,7 +1484,24 @@ for (const selector of ['body:not(.mal-chat-mode)>header',' #malUserMenuTrigger'
 const appShellStart = serviceWorker.indexOf('const APP_SHELL = [');
 const appShellEnd = serviceWorker.indexOf('];', appShellStart);
 const appShellSource = appShellStart >= 0 && appShellEnd > appShellStart ? serviceWorker.slice(appShellStart, appShellEnd) : '';
-if (!appShellSource.includes('"./malachite-share.js"') ||
+
+const visualSystemAssets = [
+  './malachite-visual-refinement-v26.css?v=20261225-complete-visual-v26',
+  './malachite-sitewide-visual-system-v27.css?v=20261226-sitewide-v27'
+];
+const installShellStartForVisuals = serviceWorker.indexOf('const INSTALL_SHELL = [');
+const installShellEndForVisuals = serviceWorker.indexOf('];', installShellStartForVisuals);
+const installShellForVisuals = installShellStartForVisuals >= 0 && installShellEndForVisuals > installShellStartForVisuals
+  ? serviceWorker.slice(installShellStartForVisuals, installShellEndForVisuals)
+  : '';
+for (const asset of visualSystemAssets) {
+  if (!html.includes(asset) || !appShellSource.includes(asset) || !installShellForVisuals.includes(asset)) {
+    throw new Error('The complete visual stylesheet system must be included in the HTML, runtime cache and first-install PWA shell: ' + asset);
+  }
+}
+if (!appShellSource.includes('"./malachite-share.js?v=20261228-public-landing-clean-v2"') ||
+    !appShellSource.includes('"./malachite-social.js?v=20261228-social-feed-v10"') ||
+    !appShellSource.includes('"./malachite-social.css?v=20261228-social-feed-v5"') ||
     !appShellSource.includes('"./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1"')) {
   throw new Error('First-party share and founder finance entry scripts must be included in the versioned app shell cache.');
 }
@@ -1467,12 +1582,12 @@ if (!fastRefreshWorker.includes('EXTERNAL_SHELL') ||
 const installShellStart = fastRefreshWorker.indexOf('const INSTALL_SHELL = [');
 const installShellEnd = fastRefreshWorker.indexOf('];', installShellStart);
 const installShellSource = installShellStart >= 0 && installShellEnd > installShellStart ? fastRefreshWorker.slice(installShellStart, installShellEnd) : '';
-if (!installShellSource.includes('"./app-core.js?v=20261226-business-founder-login-v11"') ||
+if (!installShellSource.includes('"./app-core.js?v=20261229-welcome-poster-v34"') ||
     installShellSource.includes('"./app-core.js?v=20261214-original-experience-v194"')) {
   throw new Error('Fresh PWA installations must precache the same app-core asset as the current HTML shell.');
 }
-if (!installShellSource.includes('"./malachite-business.js?v=20261226-founder-demo-v29"') ||
-    !installShellSource.includes('"./malachite-business.css?v=20261226-business-six-tabs-v8"')) {
+if (!installShellSource.includes('"./malachite-business.js?v=20261229-business-free-demo-v37"') ||
+    !installShellSource.includes('"./malachite-business.css?v=20261228-signup-choice-polish-v13"')) {
   throw new Error('Fresh PWA installations must precache the Malachite Business workspace assets.');
 }
 
@@ -1506,7 +1621,7 @@ if (!fastRefreshSource.includes('catch(profileSetupError)') || !fastRefreshSourc
 if (!fastRefreshSource.includes("console.warn('Création initiale du profil Malachite non confirmée',err);\n  throw err;")) throw new Error('Signup profile creation failures must propagate to the account setup recovery state after upload cleanup.');
 if (!fastRefreshSource.includes('Promise.allSettled([') || !fastRefreshSource.includes('function malRefreshDiscoveryPhotos(uid)') || !fastRefreshSource.includes('Promise.resolve(othersPhotos).catch(function(error)') || fastRefreshSource.includes('await Promise.allSettled([othersPhotos])') || !fastRefreshSource.includes('Promise.allSettled([loadAns(),loadMatchData()])') || fastRefreshSource.includes('matchResult=await Promise.allSettled')) throw new Error('Secondary data must remain failure-isolated, photos must not block discovery, and Match requests must remain lazy-loaded only when its tab opens.');
 if (!callsSource.includes('watchAcceptedCall(callState);await joinJitsi(callState)') || !callsSource.includes('startCallStatusPolling') || !callsSource.includes('finally{if(me&&me.id===uid&&callState&&callState.id===id)startCallStatusPolling(id)}')) throw new Error('Incoming calls must join without waiting for Realtime and retain a polling fallback.');
-if (!fastRefreshWorker.includes('"./app-core.js?v=20261226-business-founder-login-v11"')) {
+if (!fastRefreshWorker.includes('"./app-core.js?v=20261229-welcome-poster-v34"')) {
   throw new Error('The fast-refresh app core must be precached under the current runtime asset URL.');
 }
 
@@ -1762,3 +1877,315 @@ if (!firstInstallProgressSource.includes('function malAvatarForStorage(avatar)')
     !firstInstallProgressSource.includes('avatar:avatarForSave')) throw new Error('Avatar persistence must exclude temporary signed imageUrl values.');
 if (!html.includes('window.setTimeout(domReadyNow,6000)') ||
     !dependencyLoader.includes('document.addEventListener("DOMContentLoaded",domReadyNow,{once:true})')) throw new Error('Dependency loader must wait for deferred modules and retain its 6-second failsafe.');
+
+
+// Private Story media reads must enforce the same audience decision as Story-row reads.
+const storyMediaAudienceMigration = fs.readFileSync('supabase/migrations/20261227221133_story_media_reads_enforce_audience.sql', 'utf8');
+const storyMediaAudienceSql = storyMediaAudienceMigration.toLowerCase();
+if (!storyMediaAudienceSql.includes('drop policy if exists story_media_audience_read on storage.objects') ||
+    !storyMediaAudienceSql.includes('create policy story_media_audience_read on storage.objects') ||
+    !storyMediaAudienceSql.includes("bucket_id = 'story-media'") ||
+    !storyMediaAudienceSql.includes('s.media_path = objects.name') ||
+    !storyMediaAudienceSql.includes('private.can_view_story(s.id)')) {
+  throw new Error('Private Story media must enforce story audience, expiry, block and suspension checks before signed URLs can be issued.');
+}
+
+
+// Staging must retain the production Realtime publication members used by live conversations, calls and notifications.
+const realtimePublicationMigration = fs.readFileSync('supabase/migrations/20261227221551_align_realtime_publication_with_production.sql', 'utf8').toLowerCase();
+for (const table of ['public.call_sessions','public.message_receipts','public.messages','public.paiements','public.user_notifications']) {
+  if (!realtimePublicationMigration.includes(table)) {
+    throw new Error('Realtime publication is missing a production interaction table: ' + table);
+  }
+}
+if (!realtimePublicationMigration.includes('alter publication supabase_realtime') ||
+    !realtimePublicationMigration.includes('add table') ||
+    !realtimePublicationMigration.includes('if not exists')) {
+  throw new Error('Realtime publication alignment must be complete and safe when production already has the publication members.');
+}
+
+
+// Signup should let a new member add one optional conversation prompt, save it safely, and count it as profile value.
+const memberOnboardingSource = fs.readFileSync('app-core.js', 'utf8');
+const profilePromptMeter = memberOnboardingSource.slice(
+  memberOnboardingSource.indexOf('function meter()'),
+  memberOnboardingSource.indexOf('function cands()', memberOnboardingSource.indexOf('function meter()'))
+);
+if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
+    !memberOnboardingSource.includes('id="suPromptAnswer"') ||
+    !memberOnboardingSource.includes('prompts:d.prompts||[]') ||
+    !memberOnboardingSource.includes('prompts:initialPrompts') ||
+    !profilePromptMeter.includes('(m.prompts||[]).length') ||
+    profilePromptMeter.includes('priv.telephone')) {
+  throw new Error('Signup must preserve an optional conversation prompt and profile completion must reward profile content, not private phone disclosure.');
+}
+const profileOnboardingAsset = './app-core.js?v=20261229-welcome-poster-v34';
+if (!html.includes(profileOnboardingAsset) ||
+    (serviceWorker.match(/\.\/app-core\.js\?v=20261229-welcome-poster-v34/g) || []).length !== 2 ||
+    !serviceWorker.includes('malachite-static-v502')) {
+  throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
+}
+
+const nationalLocationAsset = './malachite-locations.js?v=20261228-drc-location-catalog-v2';
+if (!html.includes(nationalLocationAsset) ||
+    !serviceWorker.includes(nationalLocationAsset) ||
+    !fs.readFileSync('malachite-locations.js','utf8').includes('CD83-CITY-LUMUMBAVILLE') ||
+    !fs.readFileSync('malachite-locations.js','utf8').includes('provinces:')) {
+  throw new Error('National RDC location catalog must be versioned, loaded before app-core and included in the PWA shell.');
+}
+
+const chatMediaPrivacyMigration = 'supabase/migrations/20261227235604_harden_direct_message_and_chat_media_access.sql';
+if (!fs.existsSync(chatMediaPrivacyMigration) ||
+    !fs.readFileSync(chatMediaPrivacyMigration,'utf8').includes('chat-media lire message participants') ||
+    !fs.readFileSync(chatMediaPrivacyMigration,'utf8').includes('m.media_url = objects.name') ||
+    !fs.readFileSync(chatMediaPrivacyMigration,'utf8').includes('revoke update, delete on table public.messages')) {
+  throw new Error('Direct message and chat media access must remain participant-scoped and append-only for members.');
+}
+
+const businessVisibilityHardening = 'supabase/migrations/20261227234438_hide_suspended_and_expired_business_owners.sql';
+if (!fs.existsSync(businessVisibilityHardening) ||
+    !fs.readFileSync(businessVisibilityHardening,'utf8').includes('not private.is_suspended(b.owner_id)') ||
+    !fs.readFileSync(businessVisibilityHardening,'utf8').includes("b.subscription_status = 'active'")) {
+  throw new Error('Public Business visibility must exclude suspended owners and expired subscriptions.');
+}
+
+const nationalLocationMigration = 'supabase/migrations/20261227232112_drc_national_location_reference_and_profile_fields.sql';
+const legacyLocationMigration = 'supabase/migrations/20261227233138_preserve_private_location_for_legacy_profile_clients.sql';
+if (!fs.existsSync(nationalLocationMigration) ||
+    !fs.existsSync(legacyLocationMigration) ||
+    !fs.readFileSync(nationalLocationMigration,'utf8').includes('profiles_location_area_province_fkey') ||
+    !fs.readFileSync(legacyLocationMigration,'utf8').includes('prefs=case') ||
+    !fs.readFileSync('supabase/tests/profile_write_authorization_checks.sql','utf8').includes('legacy_private_profile_save_erased_location')) {
+  throw new Error('National location schema must preserve legacy profiles, private location data and province/area consistency.');
+}
+
+
+// Renewal reminders must remain scheduled in staging; production already owns the same named job.
+const entitlementExpiryCronMigration = fs.readFileSync('supabase/migrations/20261227222556_align_entitlement_expiry_notifications_cron.sql', 'utf8').toLowerCase();
+if (!entitlementExpiryCronMigration.includes("if not exists") ||
+    !entitlementExpiryCronMigration.includes("malachite-entitlement-expiry-notifications") ||
+    !entitlementExpiryCronMigration.includes("cron.schedule") ||
+    !entitlementExpiryCronMigration.includes("'*/5 * * * *'") ||
+    !entitlementExpiryCronMigration.includes("select private.process_expired_entitlements()")) {
+  throw new Error('Entitlement expiry notifications must be scheduled idempotently for renewal visibility.');
+}
+
+
+// Premium inheritance must match the member offer: calls, Boost, Spotlight and Malachite Rencontre are included.
+const premiumEntitlementMigration = fs.readFileSync('supabase/migrations/20261227223239_align_premium_entitlement_inheritance.sql', 'utf8').toLowerCase();
+for (const required of [
+  "when offer_name = 'boost'",
+  "s.premium_until > pg_catalog.now() or s.boost_until > pg_catalog.now()",
+  "when offer_name = 'spotlight'",
+  "when offer_name in ('malachite rencontre', 'rencontre')",
+  "private.entitlement_is_active(s.user_id, 'boost')",
+  "'spotlight', 'malachite rencontre', 'rencontre'"
+]) {
+  if (!premiumEntitlementMigration.includes(required)) {
+    throw new Error('Premium entitlement inheritance or expiry notifications are missing: ' + required);
+  }
+}
+
+
+// Remind active members before entitlement expiry; avoid separate reminders for Premium-included benefits.
+const renewalReminderMigration = fs.readFileSync('supabase/migrations/20261227223752_entitlement_renewal_reminders.sql', 'utf8').toLowerCase();
+for (const required of [
+  "entitlement_renewal_reminder",
+  "p.entitlement_expires_at <= pg_catalog.now() + interval '3 days'",
+  "private.entitlement_is_active(p.user_id,p.offre)",
+  "p.offre = 'premium' or not private.entitlement_is_active(p.user_id,'premium')",
+  "malachite-entitlement-renewal-reminders",
+  "cron.schedule",
+  "revoke all on function private.process_entitlement_renewal_reminders() from public, anon, authenticated"
+]) {
+  if (!renewalReminderMigration.includes(required)) {
+    throw new Error('Automated pre-expiry renewal reminder is incomplete or not safely scoped: ' + required);
+  }
+}
+
+
+// Generic member notifications use a separate retry queue; message_received stays on the dedicated message Push path.
+const memberNotificationPushMigration = fs.readFileSync('supabase/migrations/20261227224351_member_notification_push_queue.sql', 'utf8').toLowerCase();
+for (const required of [
+  'public.user_notification_push_queue',
+  'public.claim_user_notification_push',
+  "if new.kind = 'message_received' then",
+  'private.enqueue_member_notification_push()',
+  'private.dispatch_pending_member_notification_push()',
+  'malachite-member-notification-push-retry',
+  'revoke all on function private.enqueue_member_notification_push() from public, anon, authenticated'
+]) {
+  if (!memberNotificationPushMigration.includes(required)) {
+    throw new Error('Member notification Push queue is missing a security or retry requirement: ' + required);
+  }
+}
+const serviceWorkerNotificationPush = fs.readFileSync('sw.js', 'utf8');
+if (!serviceWorkerNotificationPush.includes('const isNotification = data.type === "notification"') ||
+    !serviceWorkerNotificationPush.includes('notification_kind: data.notification_kind || null')) {
+  throw new Error('Service worker must present member notifications distinctly from message and payment Push events.');
+}
+
+
+const memberPushFunctionSource = fs.readFileSync('supabase/functions/malachite-message-push/index.ts', 'utf8');
+for (const required of [
+  'if (body.action === "notification")',
+  'claim_user_notification_push',
+  'message_push_enabled !== true',
+  'notification_kind: notification.kind',
+  'notification.action_type === "story"',
+  'open_story=',
+  'temporary_notification_push_delivery_failure'
+]) {
+  if (!memberPushFunctionSource.includes(required)) {
+    throw new Error('Member notification Push Edge Function is missing a required guarded delivery path: ' + required);
+  }
+}
+
+
+const storyReactionNotificationMigration = fs.readFileSync('supabase/migrations/20261227225115_story_reaction_notifications.sql', 'utf8').toLowerCase();
+for (const required of [
+  "'entitlement_renewal_reminder'::text",
+  "'story_reaction'::text",
+  'private.notify_story_reaction_owner()',
+  'private.can_view_story(new.story_id)',
+  'announcement_key'
+]) {
+  if (!storyReactionNotificationMigration.includes(required)) {
+    throw new Error('Story reaction notifications are missing an audience, deduplication or notification-kind guard: ' + required);
+  }
+}
+
+
+const storyDeepLinkMigration = fs.readFileSync('supabase/migrations/20261227225406_story_notification_deep_link.sql', 'utf8').toLowerCase();
+if (!storyDeepLinkMigration.includes("'story'::text") ||
+    !storyDeepLinkMigration.includes("new.story_id::text")) {
+  throw new Error('Story notifications must carry a validated Story action and exact Story id.');
+}
+const storyClientSource = fs.readFileSync('malachite-stories.js', 'utf8');
+const notificationClientSource = fs.readFileSync('malachite-user-experience.js', 'utf8');
+if (!storyClientSource.includes('window.malStoriesOpenStoryById=async function(storyId)') ||
+    !notificationClientSource.includes("row.action_type === 'story' && row.action_id")) {
+  throw new Error('Story reaction notifications must open the exact Story in the member viewer.');
+}
+
+
+if (!serviceWorkerNotificationPush.includes('action_type: data.action_type || null') ||
+    !serviceWorkerNotificationPush.includes('action_id: data.action_id || null')) {
+  throw new Error('Service worker must preserve Story action data from Push notifications.');
+}
+
+
+// Suspended accounts cannot mutate profile data, preferences, avatar settings or profile photos.
+const suspendedProfileMigration = fs.readFileSync('supabase/migrations/20261228130000_block_suspended_profile_settings_mutations.sql', 'utf8').toLowerCase();
+for (const fn of [
+  'public.save_my_profile',
+  'public.update_my_app_settings',
+  'public.update_my_avatar',
+  'public.update_my_preferences'
+]) {
+  const start = suspendedProfileMigration.indexOf('create or replace function ' + fn);
+  if (start < 0) throw new Error('Suspended-profile migration is missing ' + fn);
+  const next = suspendedProfileMigration.indexOf('create or replace function ', start + 1);
+  const body = suspendedProfileMigration.slice(start, next < 0 ? undefined : next);
+  if (!body.includes('private.is_suspended(v_uid)') || !body.includes("raise exception 'account_suspended'")) {
+    throw new Error(fn + ' must reject suspended members before writing profile data.');
+  }
+}
+const suspendedProfilePhotoMigration = fs.readFileSync('supabase/migrations/20261228131500_block_suspended_profile_photo_updates.sql', 'utf8').toLowerCase();
+if (!suspendedProfilePhotoMigration.includes('profile photos update own') ||
+    !suspendedProfilePhotoMigration.includes('not private.is_suspended((select auth.uid()))')) {
+  throw new Error('Profile photo update policy must remain owner-scoped and reject suspended accounts.');
+}
+
+
+// Business publishing and owner mutations must respect account suspension.
+const suspendedBusinessMigration = fs.readFileSync('supabase/migrations/20261228133000_block_suspended_business_content_mutations.sql', 'utf8').toLowerCase();
+for (const required of [
+  'business_catalog_owner_update',
+  'business posts owner insert',
+  'business posts owner update',
+  'business profile owner update',
+  'business stories owner insert',
+  'business story reactions own insert',
+  'business story views own insert',
+  'business_media_owner_update',
+  'not private.is_suspended'
+]) {
+  if (!suspendedBusinessMigration.includes(required)) {
+    throw new Error('Suspended Business account write protection is missing: ' + required);
+  }
+}
+
+
+// Direct PostgREST writes must not bypass the suspended-account profile lock.
+const suspendedDirectProfileMigration = fs.readFileSync('supabase/migrations/20261228140000_block_suspended_direct_profile_writes.sql', 'utf8').toLowerCase();
+for (const required of [
+  'creer ses infos privees',
+  'modifier ses infos privees',
+  'creer son profil',
+  'modifier son profil',
+  'not private.is_suspended((select auth.uid()))'
+]) {
+  if (!suspendedDirectProfileMigration.includes(required)) {
+    throw new Error('Direct profile table writes are not fully guarded for suspended accounts: ' + required);
+  }
+}
+
+
+// Story viewer waits for image decoding before starting its timed progression,
+// and the phone layout remains immersive without covering device safe areas.
+const storyViewerSource = fs.readFileSync('malachite-stories.js', 'utf8');
+const storyViewerCss = fs.readFileSync('malachite-stories.css', 'utf8');
+if (!storyViewerSource.includes("image.addEventListener('load',beginImageProgress,{once:true})") ||
+    !storyViewerSource.includes("image.addEventListener('error',failImage,{once:true})") ||
+    !storyViewerSource.includes("video.addEventListener('ended',function(){navigate(1)})")) {
+  throw new Error('Story viewer must wait for image readiness, handle failed media, and advance after videos.');
+}
+if (!storyViewerCss.includes('@media (max-width: 560px)') ||
+    !storyViewerCss.includes('height: 100dvh') ||
+    !storyViewerCss.includes('env(safe-area-inset-bottom)')) {
+  throw new Error('Story viewer must use the full mobile viewport while respecting device safe areas.');
+}
+
+
+// Group realtime refreshes must not yank readers away from older messages.
+const groupChatSource = fs.readFileSync('malachite-groups.js', 'utf8');
+if (!groupChatSource.includes("box.scrollHeight-box.scrollTop-box.clientHeight<80") ||
+    !groupChatSource.includes("if(shouldStickToBottom)box.scrollTop=box.scrollHeight") ||
+    !groupChatSource.includes("form.reset();groupRecordedAudio=null;await loadMessages(id,true)")) {
+  throw new Error('Group chat must preserve scroll position on incoming messages and return to bottom after sending.');
+}
+
+
+// Keep enough vertical room for a real group conversation on a phone.
+const groupChatCss = fs.readFileSync('malachite-groups.css', 'utf8');
+if (!groupChatCss.includes('min-height:220px;max-height:55dvh')) {
+  throw new Error('Mobile group conversation panel must retain a readable, scrollable height.');
+}
+
+
+// Group conversations support in-browser voice notes as well as uploaded audio files.
+if (!groupChatSource.includes('function startGroupRecording()') ||
+    !groupChatSource.includes('navigator.mediaDevices.getUserMedia({audio:true})') ||
+    !groupChatSource.includes('new Blob(chunks,{type:type})') ||
+    !groupChatSource.includes('groupRecordedAudio') ||
+    !groupChatSource.includes('data-group-record-stop')) {
+  throw new Error('Group chat must support recording, reviewing and sending a voice note.');
+}
+
+// Social posts can carry their own media into group messages and the Story composer,
+// while cross-posting another member's media is never silently copied as the owner's.
+const socialFeedSource = fs.readFileSync('malachite-social.js', 'utf8');
+if (!socialFeedSource.includes("storage.from('community-media').createSignedUrl(post.data.media_path,300)") ||
+    !socialFeedSource.includes("storage.from('group-chat-media').upload(path,blob") ||
+    !socialFeedSource.includes("p_media_path:path,p_media_type:type") ||
+    !socialFeedSource.includes('async function shareToStory(postId)') ||
+    !socialFeedSource.includes("r.data.author_id===u.id") ||
+    !socialFeedSource.includes('window.malStoriesOpenComposer(text,file)')) {
+  throw new Error('Social post media must be transferred safely to group storage and the Story composer, with author ownership checks.');
+}
+if (!storyViewerSource.includes('async function openComposer(initialText,initialFile)') ||
+    !storyViewerSource.includes('transfer.items.add(initialFile)') ||
+    !storyViewerSource.includes('previewFile({target:initialInput})')) {
+  throw new Error('Story composer must safely preview media passed from the member social feed.');
+}
