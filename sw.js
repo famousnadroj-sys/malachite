@@ -9,7 +9,7 @@
 // v377: preserve the illustrated Discover strip in the compact vertical layout.
 // v379: rank the Discover feed and full-community search by commune, city, then other locations.
 // v393: refresh the refined Match experience on installed clients.
-const CACHE = "malachite-static-v446";
+const CACHE = "malachite-static-v447";
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261225-offer-name-labels-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-message-push.js?v=20261221-message-push-v1", "./malachite-user-experience.js?v=20261223-approved-offers-v4", "./app-core.js?v=20261226-business-founder-login-v11", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-refinement.css?v=20261226-discover-gallery-v32", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-product-refinement-v24.css?v=20261225-airtel-quality-v24", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-avatar-ui.js?v=20261223-approved-offers-v2", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "./malachite-business.js?v=20261226-founder-demo-v29", "./malachite-business.css?v=20261226-business-six-tabs-v8"];
 async function notifyUpdateProgress(percent,label){
@@ -238,25 +238,26 @@ self.addEventListener("push", (event) => {
   try { data = event.data.json(); } catch (_) {}
   const isCall = data.type === "incoming_call";
   const isMessage = data.type === "message";
+  const isNotification = data.type === "notification";
   if (isCall) console.info("[Malachite SW] incoming-call push event", {hasCallSessionId: !!data.call_session_id, hasCallerTitle: !!data.title});
   event.waitUntil(
     self.registration.showNotification(data.title || "Malachite", {
       timestamp: Date.now(),
-      body: data.body || (isCall ? "Tu reçois un appel. Appuie pour répondre." : isMessage ? "Tu as reçu un nouveau message." : "Un nouveau paiement attend ta vérification."),
+      body: data.body || (isCall ? "Tu reçois un appel. Appuie pour répondre." : isMessage ? "Tu as reçu un nouveau message." : isNotification ? "Tu as une nouvelle notification." : "Tu as une nouvelle activité sur Malachite."),
       icon: "./icons/malachite.svg",
       image: data.image || undefined,
       badge: "./icons/malachite.svg",
       tag: data.tag || "malachite",
       renotify: true,
-      silent: isMessage ? data.silent === true : false,
+      silent: (isMessage || isNotification) ? data.silent === true : false,
       requireInteraction: isCall,
-      data: { url: data.url || "./", payment_id: data.payment_id || null, type: data.type || "general", call_session_id: data.call_session_id || null, sender_id: data.sender_id || null, message_id: data.message_id || null },
+      data: { url: data.url || "./", payment_id: data.payment_id || null, notification_id: data.notification_id || null, notification_kind: data.notification_kind || null, action_type: data.action_type || null, action_id: data.action_id || null, type: data.type || "general", call_session_id: data.call_session_id || null, sender_id: data.sender_id || null, message_id: data.message_id || null },
       actions: isCall
         ? [{ action: "answer", title: "Répondre" }, { action: "reject", title: "Refuser" }]
         : isMessage
           ? [{ action: "open", title: "Ouvrir la conversation" }]
-          : [{ action: "open", title: "Voir les paiements" }, { action: "dismiss", title: "Plus tard" }],
-      vibrate: isCall ? [500, 200, 500, 200, 500] : (isMessage && Array.isArray(data.vibrate) ? data.vibrate : [100, 50, 100])
+          : [{ action: "open", title: "Ouvrir Malachite" }],
+      vibrate: isCall ? [500, 200, 500, 200, 500] : ((isMessage || isNotification) && Array.isArray(data.vibrate) ? data.vibrate : [100, 50, 100])
     })
   );
 });
