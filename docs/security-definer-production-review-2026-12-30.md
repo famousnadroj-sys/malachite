@@ -52,3 +52,14 @@ Avant toute correction ACL en production :
 ## Périmètre de sûreté
 
 Cette revue est en lecture seule. Aucun `REVOKE`, `GRANT`, `ALTER FUNCTION`, migration, déploiement Edge Function, mise à jour Auth ou changement de données n'a été exécuté en production. Les paiements restent désactivés.
+
+
+## Vérification complémentaire du schéma privé
+
+Le contrôle catalogue complémentaire confirme :
+
+- Le schéma `private` n'accorde pas `USAGE` à `anon`; `authenticated` et `service_role` ont `USAGE`.
+- Les fonctions privées internes `private.est_match`, `private.match_like_quota`, `private.match_received_likes` et `private.match_relation_compatible_ids` ont un droit `EXECUTE` réservé à `postgres` dans leurs ACL explicites. Les wrappers `SECURITY DEFINER` les appellent sous le propriétaire de fonction.
+- Les helpers `private.is_admin()`, `private.is_blocked_with(uuid)` et `private.is_suspended(uuid)` sont exécutables par `authenticated`, mais sont eux-mêmes `SECURITY DEFINER`, fixent `search_path = ''` et sont consultés par les contrôles d'accès des fonctions métier.
+
+Cette vérification réduit le risque d'exposition directe des fonctions Match internes aux rôles API. Elle ne remplace pas les tests négatifs par rôle et par scénario ; aucune ACL n'a été modifiée.
