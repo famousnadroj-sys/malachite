@@ -1,0 +1,19 @@
+name: Malachite PR 680 Push regression
+on:
+  push:
+    branches:
+      - fix/generic-push-fallback-no-payment-copy
+permissions:
+  contents: read
+jobs:
+  service-worker-push-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check service worker syntax
+        run: node --check sw.js
+      - name: Test generic Push fallback and preserve typed messages
+        run: node --test scripts/service-worker-generic-push-fallback.test.mjs
