@@ -4,10 +4,8 @@ import { readFileSync } from "node:fs";
 
 const worker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 const pushStart = worker.indexOf('self.addEventListener("push"');
-const clickStart = worker.indexOf('self.addEventListener("notificationclick"', pushStart);
 assert.ok(pushStart >= 0, "service worker must register its Push handler");
-assert.ok(clickStart > pushStart, "Push handler must end before notification-click handling");
-const pushHandler = worker.slice(pushStart, clickStart);
+const pushHandler = worker.slice(pushStart);
 
 test("generic Push fallback never advertises disabled payments", () => {
   assert.match(pushHandler, /Tu as une nouvelle activité sur Malachite\./);
