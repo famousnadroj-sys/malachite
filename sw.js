@@ -252,7 +252,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "Malachite", {
       timestamp: Date.now(),
-      body: data.body || (isCall ? "Tu reçois un appel. Appuie pour répondre." : isMessage ? "Tu as reçu un nouveau message." : isNotification ? "Tu as une nouvelle notification." : "Un nouveau paiement attend ta vérification."),
+      body: data.body || (isCall ? "Tu reçois un appel. Appuie pour répondre." : isMessage ? "Tu as reçu un nouveau message." : isNotification ? "Tu as une nouvelle notification." : "Tu as une nouvelle activité sur Malachite."),
       icon: "./icons/malachite.svg",
       image: data.image || undefined,
       badge: "./icons/malachite.svg",
@@ -267,7 +267,7 @@ self.addEventListener("push", (event) => {
           ? [{ action: "open", title: "Ouvrir la conversation" }]
           : isNotification
             ? [{ action: "open", title: "Ouvrir Malachite" }]
-            : [{ action: "open", title: "Voir les paiements" }, { action: "dismiss", title: "Plus tard" }],
+            : [{ action: "open", title: "Ouvrir Malachite" }, { action: "dismiss", title: "Plus tard" }],
       vibrate: isCall ? [500, 200, 500, 200, 500] : ((isMessage || isNotification) && Array.isArray(data.vibrate) ? data.vibrate : [100, 50, 100])
     })
   );
