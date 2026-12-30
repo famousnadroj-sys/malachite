@@ -63,7 +63,6 @@ const stagingOriginFunctions = [
   'supabase/functions/malachite-admin-push/index.ts',
   'supabase/functions/malachite-ai-manager/index.ts',
   'supabase/functions/admin-user-moderation/index.ts',
-  'supabase/functions/malachite-ad-creative/index.ts',
 ];
 for (const functionPath of stagingOriginFunctions) {
   const source = fs.readFileSync(functionPath, 'utf8');
