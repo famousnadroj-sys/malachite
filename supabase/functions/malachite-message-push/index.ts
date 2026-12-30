@@ -106,6 +106,110 @@ Deno.serve(async (req: Request) => {
   if (secretError || !supplied || supplied.length > 256 || !expected || !safeEqual(supplied, expected)) {
     return json({ error: "invalid_internal_hook" }, 401, origin);
   }
+  if (body.action === "notification") {
+    const notificationId = Number(body.notification_id);
+    if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
+      return json({ error: "invalid_notification_id" }, 400, origin);
+    }
+    const { data: claimed, error: claimError } = await admin.rpc("claim_user_notification_push", {
+      p_notification_id: notificationId
+    });
+    if (claimError) return json({ error: "notification_queue_claim_failed" }, 503, origin);
+    if (claimed !== true) {
+      return json({ ok: true, sent: 0, skipped: true, reason: "already_claimed_delivered_or_exhausted" }, 200, origin);
+    }
+
+    const release = async (reason: string) => {
+      await admin.from("user_notification_push_queue")
+        .update({ processing_at: null, last_error: reason.slice(0, 240) })
+        .eq("notification_id", notificationId);
+    };
+    const complete = async () => {
+      await admin.from("user_notification_push_queue")
+        .update({ delivered_at: new Date().toISOString(), processing_at: null, last_error: null })
+        .eq("notification_id", notificationId);
+    };
+    try {
+      const { data: notification, error: notificationError } = await admin.from("user_notifications")
+        .select("id,user_id,kind,title,body,action_type,action_id,related_user_id")
+        .eq("id", notificationId).maybeSingle();
+      if (notificationError) throw new Error("notification_lookup_failed");
+      if (!notification || !notification.user_id) {
+        await complete();
+        return json({ ok: true, sent: 0, skipped: true, reason: "notification_unavailable" }, 200, origin);
+      }
+
+      const { data: recipient, error: recipientError } = await admin.from("prives")
+        .select("prefs").eq("id", notification.user_id).maybeSingle();
+      if (recipientError) throw new Error("notification_preferences_lookup_failed");
+      const appSettings = recipient?.prefs?.app_settings || {};
+
+      const { data: subscriptions, error: subscriptionsError } = await admin.from("message_push_subscriptions")
+        .select("id,endpoint,p256dh,auth_key").eq("user_id", notification.user_id);
+      if (subscriptionsError) throw new Error("notification_subscriptions_lookup_failed");
+      if (!subscriptions?.length) {
+        await complete();
+        return json({ ok: true, sent: 0, skipped: true, reason: "recipient_has_no_push_subscription" }, 200, origin);
+      }
+
+      const { data: vapid, error: vapidError } = await admin.rpc("get_malachite_push_secrets");
+      const publicKey = String(vapid?.malachite_vapid_public || "");
+      const privateKey = String(vapid?.malachite_vapid_private || "");
+      if (vapidError || !publicKey || !privateKey) throw new Error("vapid_keys_missing");
+      webpush.setVapidDetails("mailto:admin@malachite.app", publicKey, privateKey);
+
+      const storyUrl = notification.action_type === "story" && notification.action_id
+        ? "./?open_story=" + encodeURIComponent(String(notification.action_id))
+        : "./";
+      const payload = JSON.stringify({
+        type: "notification",
+        title: String(notification.title || "Malachite").slice(0, 120),
+        body: String(notification.body || "Tu as une nouvelle notification.").slice(0, 240),
+        tag: "malachite-notification-" + notification.id,
+        url: storyUrl,
+        notification_id: notification.id,
+        notification_kind: notification.kind || "general",
+        action_type: notification.action_type || null,
+        action_id: notification.action_id || null,
+        silent: appSettings.notif_sound === false,
+        vibrate: appSettings.notif_vibration === false ? [] : [100, 50, 100]
+      });
+
+      let sent = 0, removed = 0, failed = 0;
+      await Promise.all(subscriptions.map(async (sub: any) => {
+        if (!isAllowedWebPushEndpoint(sub.endpoint)) {
+          const { error } = await admin.from("message_push_subscriptions").delete().eq("id", sub.id);
+          if (!error) removed++;
+          return;
+        }
+        try {
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_key } },
+            payload, { TTL: 2419200, urgency: "normal" }
+          );
+          sent++;
+        } catch (error: any) {
+          const status = Number(error?.statusCode || 0);
+          if (status === 404 || status === 410) {
+            await admin.from("message_push_subscriptions").delete().eq("id", sub.id);
+            removed++;
+          } else {
+            failed++;
+            console.error("Member notification push delivery failed", status || "unknown");
+          }
+        }
+      }));
+      if (sent > 0 || (failed === 0 && removed === subscriptions.length)) await complete();
+      else await release("temporary_notification_push_delivery_failure");
+      return json({ ok: true, sent, removed, failed }, 200, origin);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "notification_push_failed";
+      await release(reason);
+      console.error("Member notification push dispatch failed", reason);
+      return json({ error: "notification_push_dispatch_failed" }, 503, origin);
+    }
+  }
+
   if (body.action !== "message") return json({ error: "unknown_internal_action" }, 400, origin);
   const messageId = Number(body.message_id);
   if (!Number.isSafeInteger(messageId) || messageId <= 0) return json({ error: "invalid_message_id" }, 400, origin);
