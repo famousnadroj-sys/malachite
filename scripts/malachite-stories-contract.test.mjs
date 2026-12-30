@@ -15,7 +15,7 @@ const mediaPathHardening = read('supabase/migrations/20261222181748_harden_story
 const cleanup = read('supabase/functions/malachite-story-cleanup/index.ts');
 const sw = read('sw.js');
 
-test('Stories appear above Messages while the public member app stays on production', () => {
+test('Stories appear above Messages and the Vercel preview is routed to isolated staging', () => {
   assert.ok(/const CACHE = ["']malachite-static-v\d+["'];/.test(sw));
   assert.ok(sw.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2'));
   const storyJsAsset = html.match(/malachite-stories\.js\?v=[^"' ]+/)?.[0];
@@ -23,18 +23,14 @@ test('Stories appear above Messages while the public member app stays on product
   assert.ok(sw.includes(storyJsAsset), 'the service worker must precache the exact Stories module version from the HTML shell');
   assert.ok(app.includes('<div id="malStoriesMount"><section class="mal-stories"'));
   assert.ok(app.includes("if(me&&tab==='chat'&&!open&&window.malStoriesMount)window.malStoriesMount();"));
-  assert.ok(!app.includes("malachite-call-preview-"));
-  assert.ok(!app.includes("sbawknyxcjslvhknomkd"));
-  const isolatedCallPreview = read('.github/workflows/deploy-call-test-preview.yml');
-  assert.ok(isolatedCallPreview.includes('actions/upload-artifact@v4'));
-  assert.ok(isolatedCallPreview.includes('noindex,nofollow'));
-  assert.ok(!isolatedCallPreview.includes('actions/deploy-pages'));
+  assert.ok(app.includes("window.location.hostname.startsWith('malachite-call-preview-')"));
+  assert.ok(app.includes("https://sbawknyxcjslvhknomkd.supabase.co"));
   assert.ok(html.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2'));
   assert.ok(html.includes(storyJsAsset));
   assert.ok(js.includes("document.getElementById('malStoriesMount')"));
 });
 
-test('Stories client uses the deployed member schema and private Storage bucket', () => {
+test('Stories client uses the deployed staging schema and private Storage bucket', () => {
   for (const token of ["from('stories')", "from('story_views')", "from('story_reactions')", "storage.from(BUCKET)", "var BUCKET='story-media'", 'owner_id:uid', 'media_type:kind', 'caption:text||', 'audience_user_ids:', 'excluded_user_ids:', 'reactor_id:uid']) assert.ok(js.includes(token), token);
   for (const token of ["from('malachite_stories')", "from('malachite_story_views')", "from('malachite_story_reactions')", "malachite_story_audience", "malachite-stories"]) assert.ok(!js.includes(token), token);
   assert.ok(js.includes("rpc('my_story_match_candidates')"));

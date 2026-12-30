@@ -114,7 +114,7 @@ test('call-center refreshes queued during an old account request are retried for
 
 
 test('call lifecycle migration keeps server-owned expiry and idempotent status transitions', () => {
-  const migration = readFileSync('supabase/reconciliation/test-only/20261227214440_align_call_session_lifecycle_with_production.sql', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261227214440_align_call_session_lifecycle_with_production.sql', 'utf8');
   const start = migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION public.start_call_session'), migration.indexOf('CREATE OR REPLACE FUNCTION public.update_my_call_session_status'));
   const update = migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION public.update_my_call_session_status'));
   assert.match(start, /v_server_expires_at := clock_timestamp\(\) \+ interval '90 seconds'/);
