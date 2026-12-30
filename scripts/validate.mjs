@@ -1038,12 +1038,12 @@ if (!frontend.includes("on('broadcast',{event:'typing'}")) throw new Error('Real
 if (!frontend.includes('oninput="setTyping()"') || !frontend.includes('class="chat-typing"')) throw new Error('Typing indicator UI and composer hook are missing.');
 if (!frontend.includes('class="conv-avatar" onclick="event.stopPropagation();viewProf')) throw new Error('Conversation avatar must open the immersive member profile.');
 if (!frontend.includes('async function viewProf(id,startIndex)') || !frontend.includes("window.malOpenProfile=async function(id,startIndex)") || !frontend.includes("layer.className='mal-profile-viewer'")) throw new Error('Immersive profile viewer must remain available.');
-if (!frontend.includes('href="https://famousnadroj-sys.github.io/malachite/match-preview/"') || !frontend.includes('Ouvrir la prévisualisation Match')) throw new Error('Founder dashboard must open the isolated GitHub Pages Match preview.');
+if (frontend.includes('href="https://famousnadroj-sys.github.io/malachite/match-preview/"') || frontend.includes('Ouvrir la prévisualisation Match')) throw new Error('The public member application must not expose the isolated staging preview.');
 const previewHtmlSource = fs.readFileSync('index.html', 'utf8');
 const vercelConfig = fs.readFileSync('vercel.json', 'utf8');
 const productionAppSource = fs.readFileSync('app-core.js', 'utf8');
 const pagesWorkflowSource = fs.readFileSync('.github/workflows/deploy-production.yml', 'utf8');
-if (!productionAppSource.includes("location.pathname.startsWith('/malachite/match-preview/')") || !pagesWorkflowSource.includes('MALACHITE · ENVIRONNEMENT DE TEST') || !pagesWorkflowSource.includes('noindex,nofollow')) throw new Error('The GitHub Pages Match preview must select staging only on its isolated path, be visibly marked and remain noindex.');
+if (productionAppSource.includes("location.pathname.startsWith('/malachite/match-preview/')") || productionAppSource.includes('sbawknyxcjslvhknomkd') || productionAppSource.includes('malCallPreviewHost') || !pagesWorkflowSource.includes('preview-source/index.html') || !pagesWorkflowSource.includes('MALACHITE · ENVIRONNEMENT DE TEST') || !pagesWorkflowSource.includes('noindex,nofollow')) throw new Error('The public member app must stay on production; the separate preview artifact must remain isolated, visibly marked and noindex.');
 const deployedSmokeSource = fs.readFileSync('scripts/smoke-deployed-site.mjs', 'utf8');
 if (!deployedSmokeSource.includes('match-preview/index.html') || !deployedSmokeSource.includes('MALACHITE · ENVIRONNEMENT DE TEST') || !deployedSmokeSource.includes('if (localSmoke)')) throw new Error('Live deployment smoke checks must verify the isolated GitHub Pages preview separately from production.');
 
