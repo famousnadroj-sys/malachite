@@ -1891,7 +1891,7 @@ if (!storyMediaAudienceSql.includes('drop policy if exists story_media_audience_
 
 
 // Staging must retain the production Realtime publication members used by live conversations, calls and notifications.
-const realtimePublicationMigration = fs.readFileSync('supabase/migrations/20261227221551_align_realtime_publication_with_production.sql', 'utf8').toLowerCase();
+const realtimePublicationMigration = fs.readFileSync('supabase/reconciliation/test-only/20261227221551_align_realtime_publication_with_production.sql', 'utf8').toLowerCase();
 for (const table of ['public.call_sessions','public.message_receipts','public.messages','public.paiements','public.user_notifications']) {
   if (!realtimePublicationMigration.includes(table)) {
     throw new Error('Realtime publication is missing a production interaction table: ' + table);
@@ -1960,7 +1960,7 @@ if (!fs.existsSync(nationalLocationMigration) ||
 
 
 // Renewal reminders must remain scheduled in staging; production already owns the same named job.
-const entitlementExpiryCronMigration = fs.readFileSync('supabase/migrations/20261227222556_align_entitlement_expiry_notifications_cron.sql', 'utf8').toLowerCase();
+const entitlementExpiryCronMigration = fs.readFileSync('supabase/reconciliation/test-only/20261227222556_align_entitlement_expiry_notifications_cron.sql', 'utf8').toLowerCase();
 if (!entitlementExpiryCronMigration.includes("if not exists") ||
     !entitlementExpiryCronMigration.includes("malachite-entitlement-expiry-notifications") ||
     !entitlementExpiryCronMigration.includes("cron.schedule") ||
