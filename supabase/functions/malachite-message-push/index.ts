@@ -152,6 +152,10 @@ Deno.serve(async (req: Request) => {
       const appSettings = recipient?.prefs?.app_settings || {};
       if (appSettings.message_push_enabled !== true) {
         await complete();
+        return json({ ok: true, sent: 0, skipped: true, reason: "recipient_push_opt_out" }, 200, origin);
+      }
+      if (appSettings.message_push_enabled !== true) {
+        await complete();
         return json({ ok: true, sent: 0, skipped: true, reason: "member_push_disabled" }, 200, origin);
       }
       const { data: subscriptions, error: subscriptionsError } = await admin.from("message_push_subscriptions")

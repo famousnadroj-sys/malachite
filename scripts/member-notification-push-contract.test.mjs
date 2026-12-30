@@ -13,6 +13,7 @@ test('member notification push has a server-authenticated queue dispatch path', 
   assert.match(edge, /user_notifications/);
   assert.match(edge, /message_push_subscriptions/);
   assert.match(edge, /get_malachite_push_secrets/);
+  assert.match(edge, /message_push_enabled !== true/);
   assert.match(edge, /isAllowedWebPushEndpoint/);
 });
 
