@@ -507,3 +507,20 @@ main.mb-workspace nav.mb-business-bottom-nav>button small{display:block!importan
 main.mb-workspace nav.mb-business-bottom-nav>button.active{background:#fff0f5!important;color:#c51d59!important;font-weight:800!important;box-shadow:inset 0 2px 0 #d81b60!important}
 main.mb-workspace{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
 @media(min-width:761px){main.mb-workspace nav.mb-business-bottom-nav{left:50%!important;right:auto!important;width:min(100%,760px)!important;transform:translateX(-50%)!important;border:1px solid #eadde3!important;border-bottom:0!important;border-radius:15px 15px 0 0!important}}
+
+/* Keep global floating actions away from the two signup choice cards. */
+body:has(.mb-choice-page) #mal-share-launcher,
+body:has(.mb-choice-page) #mal-share-overlay,
+body:has(.mb-choice-page) .mascot-hint{display:none!important}
+
+/* The signup header already has a back control; avoid floating duplicate navigation over the cards. */
+body:has(.mb-choice-page) .mb-choice-bottom-actions{display:none!important}
+
+/* Signup choice is a focused entry screen: hide the global tab bar and floating mascot here. */
+body:has(.mb-choice-page) nav#nav,body:has(.mb-choice-page) #ml-mascot,body:has(.mb-choice-page) #malachite-mascot{display:none!important}
+
+/* Explicit app state avoids relying on :has() support in older mobile WebViews. */
+body.mal-signup-choice-screen #nav,body.mal-signup-choice-screen #ml-mascot,body.mal-signup-choice-screen #malachite-mascot,body.mal-signup-choice-screen #malachite-companion,body.mal-signup-choice-screen .mascot-hint,body.mal-signup-choice-screen .mb-choice-bottom-actions{display:none!important}
+
+/* The global app stylesheet targets every nav; keep the signup brand header in normal document flow. */
+.mb-choice-page>nav.mb-top{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;z-index:1!important;display:flex!important;width:100%!important;max-width:none!important;height:auto!important;min-height:52px!important;margin:0 0 14px!important;padding:0!important;transform:none!important;border:0!important;border-bottom:1px solid var(--mb-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}

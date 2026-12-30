@@ -33,6 +33,26 @@
     var overlay=document.createElement("div");overlay.id="mal-share-overlay";overlay.setAttribute("role","presentation");
     overlay.innerHTML='<section id="mal-share-panel" role="dialog" aria-modal="true" aria-labelledby="mal-share-title"><h2 id="mal-share-title">Faire découvrir MALACHITE</h2><p>Partage le site avec tes amis en quelques secondes.</p><div class="mal-share-grid"><button class="mal-share-option primary" type="button" data-share="native">Partager le site</button><button class="mal-share-option" type="button" data-share="copy">Copier le lien</button></div><div id="mal-share-feedback" aria-live="polite"></div><button id="mal-share-close" type="button">Fermer</button></section>';
     document.body.appendChild(btn);document.body.appendChild(overlay);
+    function syncPublicLanding(){
+      var publicLanding=!!document.querySelector('#mal-public-first-paint,.ml-public-entry');
+      if(publicLanding)btn.style.display='none';else btn.style.removeProperty('display');
+      var installBanner=document.getElementById('malInstallBanner');
+      if(installBanner){
+        if(publicLanding){
+          installBanner.dataset.malPublicHidden='1';
+          installBanner.style.display='none';
+        }else if(installBanner.dataset.malPublicHidden==='1'){
+          installBanner.style.display='flex';
+          delete installBanner.dataset.malPublicHidden;
+        }
+      }
+    }
+    syncPublicLanding();
+    if(window.MutationObserver){
+      var publicLandingObserver=new MutationObserver(syncPublicLanding);
+      publicLandingObserver.observe(document.getElementById('v')||document.body,{childList:true,subtree:true});
+      window.addEventListener('pageshow',syncPublicLanding);
+    }
     function close(){overlay.classList.remove("open");btn.focus()}
     function open(){overlay.classList.add("open");var first=overlay.querySelector('[data-share="native"]');if(first)first.focus()}
     window.malShareOpen=open;
