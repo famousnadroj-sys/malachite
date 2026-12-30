@@ -98,6 +98,18 @@ Les fichiers conservés sous `supabase/migrations/` sont ordonnés par timestamp
 - Le code de livraison ne redirige plus les membres vers l'URL Supabase de recette.
 - L'Edge Function Push conserve son chemin `action=message` et ajoute un chemin séparé `action=notification`.
 
+## Edge Functions nécessaires à la livraison
+
+Les sources membres/admin suivantes sont intégrées de façon additive dans la branche, sans déploiement en production à ce stade :
+
+- `username-login`, `malachite-jaas-token`, `malachite-jaas-group-token`
+- `malachite-call-push`, `malachite-message-push`, `malachite-admin-push`
+- `malachite-ai-manager`, `admin-user-moderation`
+
+`malachite-jaas-group-token` est le fournisseur de jetons pour les appels de groupe et dépend des tables/RPC ajoutées par les migrations Groupes. `malachite-message-push` conserve le chemin historique `action=message` et ajoute `action=notification` pour la file des notifications générales. Les origines de prévisualisation restent autorisées uniquement quand l'Edge Function s'exécute sur le projet Supabase de recette.
+
+La fonction `malachite-ad-creative` n'est pas remplacée par la version de recette; `malachite-ai-worker` reste également intacte. Le workflow Pages vérifie désormais que le JavaScript public utilise exclusivement l'URL et la clé publishable de production, tandis que les prévisualisations isolées continuent d'utiliser leur source séparée.
+
 ## Tests et conditions avant application en production
 
 Le workflow `.github/workflows/validate.yml` lance les tests JavaScript, les contrôles de sécurité et les fixtures PostgreSQL. Les tests SQL Groupes, appels de groupe, profils suspendus, ACL Social et Push sont versionnés dans `supabase/tests/`.
