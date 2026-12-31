@@ -60,7 +60,7 @@ test('Story creator JavaScript is cache-busted in both service-worker shells and
 });
 
 test('signup uses real-person photography and matching versioned app and PWA assets', () => {
-  const appCoreKey = './app-core.js?v=20261229-welcome-poster-v34';
+  const appCoreKey = './app-core.js?v=20261231-icons-v23';
   const businessKey = './malachite-business.js?v=20261229-business-free-demo-v37';
   const couplePhoto = 'https://images.pexels.com/photos/32103487/';
   const professionalPhoto = 'https://images.pexels.com/photos/3869649/';
@@ -101,9 +101,9 @@ test('signup uses real-person photography and matching versioned app and PWA ass
   }
   assert.ok(html.includes(appCoreKey), 'HTML missing current app-core URL');
   assert.ok(worker.includes(appCoreKey), 'service worker missing current app-core URL');
-  assert.ok(validation.includes('app-core.js?v=20261229-welcome-poster-v34'), 'validation missing current app-core URL');
-  assert.ok(liveSmoke.includes('app-core.js?v=20261229-welcome-poster-v34'), 'live smoke missing current app-core URL');
-  assert.ok(artifactSmoke.includes('app-core.js?v=20261229-welcome-poster-v34'), 'artifact smoke missing current app-core URL');
+  assert.ok(validation.includes('app-core.js?v=20261231-icons-v23'), 'validation missing current app-core URL');
+  assert.ok(liveSmoke.includes('app-core.js?v=20261231-icons-v23'), 'live smoke missing current app-core URL');
+  assert.ok(artifactSmoke.includes('app-core.js?v=20261231-icons-v23'), 'artifact smoke missing current app-core URL');
 });
 test('signup captures an optional conversation prompt and profile completion rewards profile content rather than private phone disclosure', () => {
   assert.ok(appCore.includes('id="suPromptQuestion"'), 'signup must offer a prompt question');
@@ -179,7 +179,7 @@ test('release cache marker is aligned across worker, validation and deployment s
 });
 
 test('premium profile photo recovery is cache-busted across HTML, service worker and deployment checks', () => {
-  const asset = './malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2';
+  const asset = './malachite-premium-profiles.js?v=20261231-icons-v23';
   assert.ok(html.includes(asset), 'HTML missing current premium profile viewer URL');
   assert.ok(worker.includes(asset), 'service worker missing current premium profile viewer URL');
   assert.ok(validation.includes(asset), 'validation missing current premium profile viewer URL');
@@ -189,7 +189,7 @@ test('premium profile photo recovery is cache-busted across HTML, service worker
 
 
 test('chat UI runtime fix is cache-busted across HTML, worker and deployment checks', () => {
-  const chatKey = './malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2';
+  const chatKey = './malachite-chat-ui.js?v=20261231-icons-v23';
   assert.ok(html.includes(chatKey), 'HTML missing current chat UI URL');
   assert.ok(worker.includes(chatKey), 'service worker missing current chat UI URL');
   assert.ok(validation.includes(chatKey), 'validation missing current chat UI URL');
@@ -297,7 +297,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   assert.ok(worker.includes('malachite-static-v502'), 'the PWA cache must be invalidated for the new location asset');
   const groupJs = './malachite-groups.js?v=20261228-groups-v8';
   const groupCss = './malachite-groups.css?v=20261228-groups-v4';
-  const callsJs = './calls.js?v=20261228-group-call-sdk-bridge-v1';
+  const callsJs = './calls.js?v=20261231-icons-v23';
   for (const asset of [groupJs, groupCss, callsJs]) {
     assert.ok(html.includes(asset), 'HTML missing ' + asset);
     assert.ok(worker.includes(asset), 'service worker missing ' + asset);
