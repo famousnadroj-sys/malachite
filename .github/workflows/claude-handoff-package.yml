@@ -1,0 +1,30 @@
+name: Build Claude handoff ZIP
+
+on:
+  push:
+    branches: [claude-handoff-package]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact Malachite handoff snapshot
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build source ZIP
+        run: |
+          set -euo pipefail
+          git archive --format=zip --prefix=malachite-claude-handoff/ HEAD -o malachite-claude-handoff.zip
+          unzip -t malachite-claude-handoff.zip
+          sha256sum malachite-claude-handoff.zip
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: malachite-claude-handoff
+          path: malachite-claude-handoff.zip
+          if-no-files-found: error
+          retention-days: 14
