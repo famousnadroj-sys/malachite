@@ -156,7 +156,7 @@ test('AI Manager timeout release is versioned in HTML and service worker', () =>
 });
 
 test('offer cards use compact integrated Malachite visuals with synchronized cache keys', () => {
-  const offerKey = '20261228-group-call-sdk-bridge-v1';
+  const offerKey = '20261231-icons-v23';
   const calls = read('calls.js');
   assert.ok(html.includes('./calls.js?v=' + offerKey), 'HTML missing compact offer visual URL');
   assert.ok(worker.includes('./calls.js?v=' + offerKey), 'service worker missing compact offer visual URL');
@@ -294,7 +294,7 @@ test('national RDC location catalog loads before app-core and is cached for inst
   const catalog = read('malachite-locations.js');
   assert.ok(html.includes(key), 'HTML must preload the national location catalog');
   assert.ok(worker.includes(key), 'both service-worker shells must cache the national location catalog');
-  assert.ok(worker.includes('malachite-static-v502'), 'the PWA cache must be invalidated for the new location asset');
+  assert.ok(worker.includes('malachite-static-v503'), 'the PWA cache must be invalidated for the new location asset');
   const groupJs = './malachite-groups.js?v=20261228-groups-v8';
   const groupCss = './malachite-groups.css?v=20261228-groups-v4';
   const callsJs = './calls.js?v=20261231-icons-v23';
