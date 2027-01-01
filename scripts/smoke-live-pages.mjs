@@ -30,7 +30,7 @@ if (isPullRequest) {
   if (!html.includes("./calls.js?v=" + callCacheKey) || !html.includes("./call-runtime.js?v=20261210-call-runtime-v8")) {
     throw new Error("PR candidate index.html is not referencing the current website call media cache keys.");
   }
-  if (!html.includes("./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2") || !readFileSync("malachite-premium-profiles.js", "utf8").includes("img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}") || !readFileSync("malachite-premium-profiles.js", "utf8").includes("function malMakeUnavailableProfile(id,profiles)")) {
+  if (!html.includes("./malachite-premium-profiles.js?v=20261231-icons-v23") || !readFileSync("malachite-premium-profiles.js", "utf8").includes("img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)}") || !readFileSync("malachite-premium-profiles.js", "utf8").includes("function malMakeUnavailableProfile(id,profiles)")) {
     throw new Error("PR candidate premium profile viewer must recover expired signed photo URLs and use a versioned asset URL.");
   }
   const app = readFileSync("app-core.js", "utf8");
@@ -69,7 +69,7 @@ if (isPullRequest) {
       !app.includes("Chargement des paiements")) {
     throw new Error("PR candidate app-core must bound slow appointment, Match and administration requests.");
   }
-  if (!html.includes("./app-core.js?v=20261229-welcome-poster-v34") || !html.includes("./malachite-business.js?v=20261229-business-free-demo-v37") || !html.includes("./malachite-business.css?v=20261228-signup-choice-polish-v13") ||
+  if (!html.includes("./app-core.js?v=20261231-icons-v23") || !html.includes("./malachite-business.js?v=20261229-business-free-demo-v37") || !html.includes("./malachite-business.css?v=20261228-signup-choice-polish-v13") ||
       !app.includes("async function malReadSessionWithRetry()") ||
       !app.includes("Promise.race([sessionPromise,timeoutPromise])") ||
       !app.includes("window.location.reload()") ||
@@ -159,7 +159,7 @@ async function get(path, expected, cacheBust = false) {
 }
 
 const appCoreAsset = "app-core.js?v=20261228-social-bridge-v30";
-const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2";
+const premiumProfilesAsset = "malachite-premium-profiles.js?v=20261231-icons-v23";
 const financeAsset = "malachite-founder-finance.js?v=20261222-push-prompt-v2";
 const html = await get("", "./" + appCoreAsset, true);
 if (!html.includes("./malachite-refinement.css?v=20261228-dating-discovery-feed-v39")) throw new Error("Live homepage is not referencing the active refinement stylesheet.");
@@ -284,7 +284,7 @@ if (calls.includes("localStorage.getItem('mal_photo_cache:'") ||
 if (!calls.includes("callFrame.setAttribute('allow'") || !calls.includes("updateCallAudioStatus") || (!isPullRequest && (!calls.includes("startWithAudioMuted:false,startWithVideoMuted:true") || !calls.includes("prejoinConfig:{enabled:false,showAudioTest:false,showHangUp:false}") || !calls.includes("watchAcceptedCall(callState);await joinJitsi(callState)") || !calls.includes("startCallStatusPolling")))) {
   throw new Error("Live call client is missing JaaS media permissions or audio diagnostics.");
 }
-const chatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "Disponibles après un match réciproque.");
+const chatUi = await get("malachite-chat-ui.js?v=20261231-icons-v23", "Disponibles après un match réciproque.");
 if (chatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
 if (!chatUi.includes("malOriginalChatMatchBox") || !chatUi.includes("Appel audio") || !chatUi.includes("Appel vidéo")) {
   throw new Error("Live chat is missing the audio/video call entry points.");

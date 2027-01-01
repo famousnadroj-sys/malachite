@@ -39,7 +39,7 @@ test('dating-first feed visual layer is loaded by both web and installed-app she
   assert.match(css, /\.mal-community-feed-list/);
   assert.match(css, /\.mal-discover-preview-grid/);
   assert.match(css, /@media\(max-width:520px\)/);
-  const asset = 'malachite-refinement.css?v=20261228-sitewide-finish-v40';
+  const asset = 'malachite-refinement.css?v=20261231-icons-v23';
   assert.ok(html.includes(asset), 'web page must load the new stylesheet version');
   assert.equal(sw.split(asset).length - 1, 2, 'both service-worker shells must precache the current stylesheet');
 });

@@ -5,7 +5,7 @@ if (!siteUrl) throw new Error("SITE_URL is required from the GitHub Pages deploy
 
 const base = new URL(siteUrl);
 const localSmoke = base.hostname === "127.0.0.1" || base.hostname === "localhost";
-const expectedCoreKey = localSmoke ? "app-core.js?v=20261229-welcome-poster-v34" : "app-core.js?v=20261228-signup-visual-assets-v17";
+const expectedCoreKey = localSmoke ? "app-core.js?v=20261231-icons-v23" : "app-core.js?v=20261228-signup-visual-assets-v17";
 const expectedBusinessKey = localSmoke ? "malachite-business.js?v=20261229-business-free-demo-v37" : "malachite-business.js?v=20261228-signup-visual-assets-v31";
 const expectedStaticCache = localSmoke ? "malachite-static-v502" : "malachite-static-v473";
 if (base.protocol !== "https:" && !localSmoke) throw new Error("The deployed site must use HTTPS.");
@@ -37,7 +37,7 @@ const productionHtml = await get("", "MALACHITE");
 if (!productionHtml.includes('id="mal-public-first-paint"') || !productionHtml.includes('Présentation publique de MALACHITE')) {
   throw new Error("The public presentation must be present in the first HTML response before JavaScript initialization.");
 }
-if (!/malachite-refinement\.css\?v=[^\"' ]+/.test(productionHtml) || !productionHtml.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes(expectedCoreKey) || !productionHtml.includes(expectedBusinessKey) || !productionHtml.includes('./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
+if (!/malachite-refinement\.css\?v=[^\"' ]+/.test(productionHtml) || !productionHtml.includes('malachite-stories.css?v=20261225-discover-photo-autoplay-v2') || productionHtml.includes('malachite-stories.css?v=20261223-navigation-v1') || !productionHtml.includes(expectedCoreKey) || !productionHtml.includes(expectedBusinessKey) || !productionHtml.includes('./malachite-premium-profiles.js?v=20261231-icons-v23') || !productionHtml.includes('malachite-navigation-quiet-v3')) {
   throw new Error("Production HTML must load the current app core and stable navigation stylesheet.");
 }
 if (/<a\b[^>]*id=["']mal-match-home-cta["']/i.test(productionHtml) || /<a\b[^>]*href=["'][^"']*\/preview\//i.test(productionHtml)) {
@@ -65,8 +65,8 @@ const productionAssets = [
   ["malachite-stories.js?v=20261228-story-social-prefill-v8", "MAX_VIDEO_SECONDS=60"],
   [expectedCoreKey, "https://tscsmemsvgacqioncash.supabase.co"],
   ...(localSmoke ? [[expectedCoreKey, "https://images.pexels.com/photos/32103487/"], [expectedCoreKey, "https://images.pexels.com/photos/3869649/"]] : []),
-  ["malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)"],
-  ["calls.js?v=20261228-group-call-sdk-bridge-v1", "JitsiMeetExternalAPI"],
+  ["malachite-premium-profiles.js?v=20261231-icons-v23", "function malMakeUnavailableProfile(id,profiles)"],
+  ["calls.js?v=20261231-icons-v23", "JitsiMeetExternalAPI"],
   [expectedBusinessKey, "var couplePhoto="],
   ...(localSmoke ? [[expectedBusinessKey, "https://images.pexels.com/photos/32103487/"], [expectedBusinessKey, "https://images.pexels.com/photos/3869649/"]] : []),
   ["malachite-business.css?v=20261228-signup-choice-polish-v13", ".mb-choice-bottom-actions"],
@@ -79,16 +79,16 @@ const productionAssets = [
   ["malachite-locations.js?v=20261228-drc-location-catalog-v2", "CD83-CITY-LUMUMBAVILLE"],
   ["malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "malAiLoadDashboard"],
   ["malachite-performance.js", "mal-low-power"],
-  ["malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()"],
+  ["malachite-chat-ui.js?v=20261231-icons-v23", "function matchBox()"],
   ["malachite-avatar-ui.js?v=20261223-approved-offers-v2", "function malAvatarSvg"],
   ["malachite-founder-finance.js?v=20261222-push-prompt-v2", "installFinanceDashboard"],
 ];
 for (const [path, marker] of productionAssets) await get(path, marker);
-const deployedPremiumProfiles = await get("malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "function malMakeUnavailableProfile(id,profiles)");
+const deployedPremiumProfiles = await get("malachite-premium-profiles.js?v=20261231-icons-v23", "function malMakeUnavailableProfile(id,profiles)");
 if (!deployedPremiumProfiles.includes("img.onerror=function(){if(typeof malRefreshProfilePhoto==='function')malRefreshProfilePhoto(img,p.id,activeIndex)")) {
   throw new Error("Deployed premium profile viewer must retain expired-photo recovery.");
 }
-const deployedChatUi = await get("malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "function matchBox()");
+const deployedChatUi = await get("malachite-chat-ui.js?v=20261231-icons-v23", "function matchBox()");
 if (deployedChatUi.includes('IC.centre=')) throw new Error("Deployed chat UI still contains the undefined IC assignment.");
 const deployedWorker = await get("sw.js", "const CACHE =");
 if (!/const CACHE = ["']malachite-static-v\d+["'];/.test(deployedWorker)) throw new Error("Deployed service worker must declare a versioned static cache key.");
