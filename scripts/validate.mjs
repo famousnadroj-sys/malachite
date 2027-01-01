@@ -1920,8 +1920,8 @@ if (!memberOnboardingSource.includes('id="suPromptQuestion"') ||
 }
 const profileOnboardingAsset = './app-core.js?v=20261231-icons-v23';
 if (!html.includes(profileOnboardingAsset) ||
-    (serviceWorker.match(/\.\/app-core\.js\?v=20261229-welcome-poster-v34/g) || []).length !== 2 ||
-    !serviceWorker.includes('malachite-static-v502')) {
+    (serviceWorker.match(/\.\/app-core\.js\?v=20261231-icons-v23/g) || []).length !== 2 ||
+    !serviceWorker.includes('malachite-static-v503')) {
   throw new Error('Profile onboarding changes must use the same versioned app-core asset in HTML, runtime PWA cache and first-install shell.');
 }
 
