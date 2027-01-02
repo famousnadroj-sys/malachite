@@ -1,7 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { readBodyLimited } from "../_shared/request-body.ts";
 
-const ALLOWED_ORIGIN = "https://famousnadroj-sys.github.io";
+const TEST_SUPABASE_URL = "https://sbawknyxcjslvhknomkd.supabase.co";
+const ALLOWED_ORIGIN = Deno.env.get("SUPABASE_URL") === TEST_SUPABASE_URL
+  ? "https://malachite-staging-preview-v4.onrender.com"
+  : "https://famousnadroj-sys.github.io";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function response(status: number, body: Record<string, unknown>, origin?: string | null) {

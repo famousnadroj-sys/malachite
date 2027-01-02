@@ -563,3 +563,30 @@ main#v .mal-discover-all small{font-size:10px!important;color:#84737d}
  main#v .mal-discover-preview-grid .mal-discover-info{padding:8px!important}
  main#v .mal-discover-preview-grid .mal-discover-info button{font-size:9px!important;padding:6px 4px!important}
 }
+
+
+/* Mobile Story viewer: immersive edge-to-edge layout with device safe areas. */
+@media (max-width: 560px) {
+  .mal-story-viewer {
+    padding: 0;
+    align-items: stretch;
+  }
+  .mal-story-viewer-card {
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .mal-story-progress {
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+  .mal-story-viewer-head {
+    top: 20px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+  .mal-story-viewer-footer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}

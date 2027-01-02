@@ -39,18 +39,17 @@
     if(window.me&&mbState.loadedUid===window.me.id&&mbState.account)return window.malRenderBusinessWorkspace();
     if(mbSignupOpen)return mbRenderSignup();
     return '<main class="mb-page"><nav class="mb-top"><button type="button" class="mb-back" onclick="malBusinessBackOnce()" aria-label="Revenir à l’écran précédent">←</button><span class="mb-brand-mark">M</span><b>Malachite <i>Business</i></b><span class="mb-top-spacer"></span><span class="mb-secure">'+icon("shield")+' Espace professionnel</span></nav>'+
-    '<section class="mb-hero"><div class="mb-hero-copy"><span class="mb-kicker">POUR LES COMMERÇANTS · ENTREPRISES · PRESTATAIRES</span><h1>Votre activité mérite <em>sa place.</em></h1><p>Présentez vos produits et services, publiez vos actualités et échangez avec vos clients dans un espace professionnel à part entière.</p><div class="mb-hero-actions"><a href="#mb-plans" class="mb-primary">Voir les forfaits '+icon("arrow")+'</a><a href="#mb-preview" class="mb-secondary">Explorer l’espace</a></div><div class="mb-trust-line">'+icon("shield")+' Paiement et vérification séparés · Aucun achat Premium requis</div></div><div class="mb-hero-image"><img src="'+photos.shop+'" alt="Commerce moderne accueillant ses clients" fetchpriority="high"><div class="mb-image-caption"><span class="mb-image-dot"></span> Une vitrine qui vous ressemble</div></div></section>'+
+    '<section class="mb-hero"><div class="mb-hero-copy"><span class="mb-kicker">POUR LES COMMERÇANTS · ENTREPRISES · PRESTATAIRES</span><h1>Votre activité mérite <em>sa place.</em></h1><p>Présentez vos produits et services, publiez vos actualités et échangez avec vos clients dans un espace professionnel à part entière.</p><div class="mb-hero-actions"><a href="#mb-plans" class="mb-primary">Découvrir l’accès '+icon("arrow")+'</a><a href="#mb-preview" class="mb-secondary">Explorer l’espace</a></div><div class="mb-trust-line">'+icon("shield")+' Paiement et vérification séparés · Aucun achat Premium requis</div></div><div class="mb-hero-image"><img src="'+photos.shop+'" alt="Commerce moderne accueillant ses clients" fetchpriority="high"><div class="mb-image-caption"><span class="mb-image-dot"></span> Une vitrine qui vous ressemble</div></div></section>'+
     '<section class="mb-benefits"><article><span class="mb-icon">'+icon("store")+'</span><b>Votre vitrine</b><p>Une présentation claire, vos produits, vos services et vos prix.</p></article><article><span class="mb-icon">'+icon("camera")+'</span><b>Vos actualités</b><p>Stories, photos, vidéos et publications à partager.</p></article><article><span class="mb-icon">'+icon("message")+'</span><b>Vos clients</b><p>Demandes et conversations dans une messagerie dédiée.</p></article><article><span class="mb-icon">'+icon("chart")+'</span><b>Votre évolution</b><p>Des statistiques utiles pour suivre votre activité.</p></article></section>'+
     '<section id="mb-preview" class="mb-preview-section"><div class="mb-section-head"><span class="mb-kicker">UN ESPACE À VOUS</span><h2>Tout votre quotidien professionnel, au même endroit.</h2><p>Explorez cette maquette de l’interface Business.</p></div><div class="mb-app-preview"><aside class="mb-preview-side"><div class="mb-preview-logo"><span class="mb-brand-mark">M</span><span><b>Malachite</b><small>Business</small></span></div><button class="mb-tab is-active" data-tab="home" aria-selected="true" onclick="malBusinessTab(\'home\')">'+icon("chart")+'<span>Accueil</span></button><button class="mb-tab" data-tab="shop" aria-selected="false" onclick="malBusinessTab(\'shop\')">'+icon("store")+'<span>Ma vitrine</span></button><button class="mb-tab" data-tab="posts" aria-selected="false" onclick="malBusinessTab(\'posts\')">'+icon("camera")+'<span>Publications</span></button><button class="mb-tab" data-tab="messages" aria-selected="false" onclick="malBusinessTab(\'messages\')">'+icon("message")+'<span>Messages</span></button><button class="mb-tab" data-tab="stats" aria-selected="false" onclick="malBusinessTab(\'stats\')">'+icon("chart")+'<span>Statistiques</span></button></aside><section class="mb-preview-main"><div class="mb-preview-bar"><span>APERÇU DE L’ESPACE PROFESSIONNEL</span><span class="mb-demo-pill">DÉMONSTRATION</span></div><div id="mbPreviewPanel">'+panel("home")+'</div></section></div></section>'+
     '<section class="mb-catalog-feature"><div class="mb-section-head"><span class="mb-kicker">VOTRE CATALOGUE, EN IMAGES</span><h2>Montrez ce que vos clients peuvent découvrir.</h2><p>Une présentation visuelle des articles et prestations, avec photos, descriptions, prix ou demande de devis.</p></div><div class="mb-catalog-feature-grid"><article><img src="'+photos.product+'" alt="Collection de produits"><div><span>PRODUITS</span><h3>Des articles bien présentés</h3><p>Photo, nom, description, prix et disponibilité.</p></div></article><article><img src="'+photos.shop+'" alt="Espace commercial"><div><span>BOUTIQUE</span><h3>Une vitrine accueillante</h3><p>Catégories, nouveautés et sélection du moment.</p></div></article><article><img src="'+photos.service+'" alt="Équipe de professionnels"><div><span>SERVICES</span><h3>Vos prestations en détail</h3><p>Expliquez votre offre et recevez des demandes.</p></div></article></div></section>'+
-    '<section class="mb-how"><div class="mb-section-head"><span class="mb-kicker">SIMPLE ET SÉRIEUX</span><h2>Comment rejoindre Malachite Business ?</h2><p>Un parcours court, avec les contrôles nécessaires pour protéger les clients.</p></div><div class="mb-how-grid"><article><b>01</b><h3>Choisissez votre forfait</h3><p>Essentiel ou Croissance, selon la taille de votre activité.</p></article><article><b>02</b><h3>Présentez votre activité</h3><p>Quelques informations professionnelles et les justificatifs adaptés.</p></article><article><b>03</b><h3>Payez en sécurité</h3><p>Le paiement sera confirmé par le système avant la création du compte.</p></article><article><b>04</b><h3>Validation et activation</h3><p>Votre activité est contrôlée avant l’activation et l’attribution du sceau vérifié.</p></article></div></section>'+
-    '<section id="mb-plans" class="mb-plans"><div class="mb-section-head"><span class="mb-kicker">TARIFS SIMPLES</span><h2>Deux forfaits. Les outils essentiels inclus.</h2><p>30 jours · Renouvellement manuel · Aucun abonnement Premium personnel nécessaire.</p></div><div class="mb-plan-grid"><article class="mb-plan"><span class="mb-plan-label">POUR DÉMARRER</span><h3>Essentiel</h3><div class="mb-price">$3 <small>/ 30 jours</small></div><p>Tout le nécessaire pour présenter et développer votre activité.</p><ul><li>Vitrine et catalogue</li><li>Stories, photos et vidéos</li><li>Publications, réactions et commentaires</li><li>Messages et demandes clients</li><li>QR code, promotions et statistiques de base</li></ul></article><article class="mb-plan mb-plan-featured"><span class="mb-plan-label">POUR GRANDIR</span><h3>Croissance</h3><div class="mb-price">$5 <small>/ 30 jours</small></div><p>Tous les outils Essentiel, avec davantage de capacité.</p><ul><li>Toutes les fonctions Essentiel</li><li>Catalogue et médias étendus</li><li>Statistiques plus détaillées</li><li>Outils de promotion élargis</li><li>Gestion d’équipe lorsqu’elle sera disponible</li></ul></article></div><p class="mb-plan-foot">La vérification est gratuite et indépendante du forfait. Le paiement ne garantit pas la validation. Les paiements professionnels ne sont pas encore ouverts : aucun montant ne sera demandé depuis cette page tant que le dispositif marchand sécurisé ne sera pas prêt.</p></section>'+
-    '<section class="mb-final"><div><span class="mb-kicker">MALACHITE BUSINESS</span><h2>Une présence professionnelle, sans compliquer votre quotidien.</h2><p>Le compte Business reste séparé de votre espace personnel. Créez un espace de démonstration sans paiement pour parcourir les fonctions.</p></div><div class="mb-final-actions"><button type="button" onclick="malBusinessBeginSignup()" class="mb-primary">Créer mon compte professionnel</button><button type="button" onclick="mode=\'landing\';draw()" class="mb-secondary">Retour à Malachite</button></div></section><footer class="mb-footer">Malachite Business · Respect · Transparence · Confiance</footer></main>';
+    '<section class="mb-how"><div class="mb-section-head"><span class="mb-kicker">UN PARCOURS SIMPLE</span><h2>Comment rejoindre Malachite Business ?</h2><p>Un espace professionnel relié à votre identité Malachite, sans paiement pendant la phase de préparation.</p></div><div class="mb-how-grid"><article><b>01</b><h3>Connectez-vous</h3><p>Utilisez votre compte Malachite ou créez votre identité habituelle.</p></article><article><b>02</b><h3>Présentez votre activité</h3><p>Ajoutez le nom, le type et la catégorie de votre activité.</p></article><article><b>03</b><h3>Préparez votre vitrine</h3><p>Explorez les outils de catalogue, publications, Stories et messages.</p></article><article><b>04</b><h3>Validation avant ouverture</h3><p>La visibilité publique et les éventuels services payants attendront l’activation officielle.</p></article></div></section><section id="mb-plans" class="mb-plans"><div class="mb-section-head"><span class="mb-kicker">PHASE DE PRÉPARATION</span><h2>Découvrez l’espace professionnel.</h2><p>Créez votre espace de démonstration avec votre identité Malachite. Aucun forfait ni paiement n’est demandé actuellement.</p></div><div class="mb-plan-grid"><article class="mb-plan mb-plan-featured"><span class="mb-plan-label">ACCÈS DE DÉMONSTRATION</span><h3>Malachite Business</h3><p>Explorez les fonctions professionnelles disponibles sans activer de souscription.</p><ul><li>Vitrine et présentation de l’activité</li><li>Catalogue de produits et services</li><li>Publications et Stories</li><li>Messages professionnels</li><li>Statistiques lorsque les données seront disponibles</li></ul><button type="button" onclick="malBusinessBeginSignup()" class="mb-primary">Créer mon espace professionnel</button></article></div><p class="mb-plan-foot">Les paiements professionnels ne sont pas ouverts. Aucun montant ne sera prélevé ou demandé depuis Malachite Business pendant cette phase. Les conditions et tarifs seront communiqués avant toute activation.</p></section><section class="mb-final"><div><span class="mb-kicker">MALACHITE BUSINESS</span><h2>Une présence professionnelle, sans compliquer votre quotidien.</h2><p>Le compte Business reste séparé de votre espace personnel. Créez un espace de démonstration sans paiement pour parcourir les fonctions.</p></div><div class="mb-final-actions"><button type="button" onclick="malBusinessBeginSignup()" class="mb-primary">Créer mon compte professionnel</button><button type="button" onclick="malBusinessLoginExisting()" class="mb-secondary">J’ai déjà un compte Malachite</button></div></section><footer class="mb-footer">Malachite Business · Respect · Transparence · Confiance</footer></main>';
   };
 
   var mbSignupOpen=false;
   var mbFounderDemo=false;
   var mbState={account:null,profile:null,posts:[],stories:[],catalogItems:[],catalogMediaUrls:{},profileMediaUrls:{logo:"",cover:""},storyViewCounts:{},conversations:[],messages:[],selectedConversation:null,tab:"discover",loadedUid:null,busy:false,error:"",reactionMap:{},commentCounts:{},postMediaUrls:{},storyMediaUrls:{}};
+  var mbAccountLoadRevision=0,mbAccountLoadingUid=null,mbBusinessDataRevision=0;
   function mbOpenFounderDemo(uid){
     mbFounderDemo=true;mbSignupOpen=false;
     mbState.account={id:"00000000-0000-4000-8000-000000000001",owner_id:uid,business_type:"company",plan:"essential",account_status:"active",verification_status:"pending",subscription_status:"active",subscription_ends_at:"2099-12-31T23:59:59.000Z",created_at:new Date().toISOString()};
@@ -59,11 +58,25 @@
     if(window.draw)window.draw(true);
   }
   function mbRenderSignup(){
-    return '<main class="mb-page"><nav class="mb-top"><button type="button" class="mb-back" onclick="malBusinessCancelSignup()">←</button><span class="mb-brand-mark">M</span><b>Malachite <i>Business</i></b><span class="mb-top-spacer"></span><span class="mb-secure">Compte Malachite</span></nav><section class="mb-signup-card"><span class="mb-kicker">CRÉATION DU COMPTE PROFESSIONNEL</span><h1>Présentons votre activité.</h1><p>Ton compte Malachite existant est utilisé. Ton espace professionnel est distinct de ton profil personnel et ne nécessite pas d’abonnement Premium.</p><form onsubmit="return malBusinessCreateTestAccount(event)"><label>Type d’activité<select id="mbSignupType" required><option value="merchant">Commerçant</option><option value="company">Entreprise</option><option value="service_provider">Prestataire de services</option></select></label><label>Nom commercial<input id="mbSignupName" maxlength="100" required placeholder="Ex. : Maison Émeraude"></label><label>Catégorie<input id="mbSignupCategory" maxlength="80" required placeholder="Ex. : Mode, restauration, beauté, réparation…"></label><div class="mb-trial-note"><b>Accès fondateur · Malachite Business</b><span>Accès direct aux fonctions professionnelles · sans paiement</span></div><button class="mb-publish-button" id="mbCreateBusinessButton" type="submit">Créer mon espace professionnel</button><p id="mbSignupFeedback" class="mb-inline-feedback" role="status"></p></form></section></main>';
+    return '<main class="mb-page"><nav class="mb-top"><button type="button" class="mb-back" onclick="malBusinessCancelSignup()">←</button><span class="mb-brand-mark">M</span><b>Malachite <i>Business</i></b><span class="mb-top-spacer"></span><span class="mb-secure">Compte Malachite</span></nav><section class="mb-signup-card"><span class="mb-kicker">CRÉATION DU COMPTE PROFESSIONNEL</span><h1>Présentons votre activité.</h1><p>Ton compte Malachite existant est utilisé. Ton espace professionnel est distinct de ton profil personnel et ne nécessite pas d’abonnement Premium.</p><form onsubmit="return malBusinessCreateTestAccount(event)"><label>Type d’activité<select id="mbSignupType" required><option value="merchant">Commerçant</option><option value="company">Entreprise</option><option value="service_provider">Prestataire de services</option></select></label><label>Nom commercial<input id="mbSignupName" maxlength="100" required placeholder="Ex. : Maison Émeraude"></label><label>Catégorie<input id="mbSignupCategory" maxlength="80" required placeholder="Ex. : Mode, restauration, beauté, réparation…"></label><div class="mb-trial-note"><b>Accès de préparation · Malachite Business</b><span>Accès de démonstration · sans paiement pendant la phase de préparation</span></div><button class="mb-publish-button" id="mbCreateBusinessButton" type="submit">Créer mon espace professionnel</button><p id="mbSignupFeedback" class="mb-inline-feedback" role="status"></p></form></section></main>';
   }
-  window.malBusinessCancelSignup=function(){mbSignupOpen=false;if(window.draw)window.draw(true)};
+  window.malBusinessCancelSignup=function(){mbSignupOpen=false;if(window.malClearBusinessSignupIntent)window.malClearBusinessSignupIntent();else{window.malBusinessOpenAfterLogin=false;try{window.localStorage.removeItem('malachite:business-signup-intent:v1')}catch(error){}}if(window.draw)window.draw(true)};
+  window.malBusinessLoginExisting=function(){
+    if(window.me){window.malBusinessBeginSignup();return;}
+    window.malBusinessOpenAfterLogin=true;
+    try{window.localStorage.setItem("malachite:business-signup-intent:v1","1")}catch(error){}
+    window.mode="in";window.msg="Connecte-toi à ton compte Malachite. Ton espace professionnel s’ouvrira ensuite.";
+    if(window.draw)window.draw(true);
+  };
+  
   window.malBusinessBeginSignup=async function(){
-    if(!window.me){window.malBusinessOpenAfterLogin=true;window.mode="in";window.msg="Connecte-toi avec ton compte Malachite existant. En tant qu’administrateur, ton espace professionnel officiel s’ouvrira automatiquement.";if(window.draw)window.draw(true);return;}
+    if(!window.me){
+      window.malBusinessOpenAfterLogin=true;
+      try{window.localStorage.setItem("malachite:business-signup-intent:v1","1")}catch(error){}
+      window.mode="up";window.malSignupChoiceResolved=true;window.signupStep=1;window.signupDraft={};
+      window.msg="Crée d’abord ton identité Malachite. Tu pourras ensuite ouvrir ton espace professionnel sans créer un deuxième compte.";
+      if(window.draw)window.draw(true);return;
+    }
     var isBusinessPreview=window.location.pathname.indexOf("/business-preview/")>=0;
     if(!isBusinessPreview){
       var client=mbClient();
@@ -76,7 +89,7 @@
       }
     }
     if(mbState.loadedUid!==window.me.id)await window.malBusinessSyncAccount(window.me.id,true);
-    if(mbState.account){window.tab="business";if(window.draw)window.draw(true);return;}
+    if(mbState.account){if(window.malClearBusinessSignupIntent)window.malClearBusinessSignupIntent();window.tab="business";if(window.draw)window.draw(true);return;}
     mbSignupOpen=true;window.tab="business";if(window.draw)window.draw(true);
   };
   window.malBusinessCreateTestAccount=async function(event){
@@ -88,11 +101,12 @@
     if(button){button.disabled=true;button.textContent="Création de votre espace…";}
     if(feedback)feedback.textContent="Initialisation sécurisée de votre espace de démonstration…";
     try{
-      var rpcName=window.location.pathname.indexOf("/business-preview/")>=0?"mal_business_create_test_account":"mal_business_create_founder_account";var result=await c.rpc(rpcName,{p_business_type:type,p_display_name:name,p_category:category});
+      var rpcName=window.location.pathname.indexOf("/business-preview/")>=0?"mal_business_create_test_account":"mal_business_create_member_account";var result=await c.rpc(rpcName,{p_business_type:type,p_display_name:name,p_category:category});
       if(result.error)throw result.error;
       await window.malBusinessSyncAccount(uid,true);
       if(!mbState.account)throw new Error(mbState.error||"Le compte a été créé mais son chargement a échoué. Actualisez la page.");
       await window.malBusinessRefresh();
+      if(window.malClearBusinessSignupIntent)window.malClearBusinessSignupIntent();
       mbState.tab="feed";mbSignupOpen=false;window.tab="business";
       if(window.draw)window.draw(true);
     }catch(error){
@@ -107,22 +121,55 @@
   function mbClient(){return window.sb||null}
   function mbAccountActive(){return !!(!mbFounderDemo&&mbState.account&&mbState.account.account_status==="active"&&mbState.account.subscription_status==="active"&&new Date(mbState.account.subscription_ends_at).getTime()>Date.now())}
   window.malBusinessSyncAccount=async function(uid,force){
-    if(mbState.loadedUid!==uid)mbFounderDemo=false;
     var client=mbClient();if(!client||!uid)return null;
+    var sameLoadedUser=mbState.loadedUid===uid;
+    var sameLoadingUser=mbState.busy&&mbAccountLoadingUid===uid;
+    if(!sameLoadedUser&&!sameLoadingUser){
+      mbFounderDemo=false;
+      mbAccountLoadRevision++;mbBusinessDataRevision++;
+      mbAccountLoadingUid=null;mbState.busy=false;mbState.loadedUid=null;
+      mbState.account=null;mbState.profile=null;mbState.profileMediaUrls={logo:"",cover:""};
+      mbState.posts=[];mbState.stories=[];mbState.catalogItems=[];mbState.catalogMediaUrls={};
+      mbState.storyViewCounts={};mbState.conversations=[];mbState.messages=[];mbState.selectedConversation=null;
+      mbState.reactionMap={};mbState.commentCounts={};mbState.postMediaUrls={};mbState.storyMediaUrls={};
+      window.malBusinessLoadedUid=null;window.malBusinessAccount=null;
+    }
     if(!force&&mbState.loadedUid===uid)return mbState.account;
-    if(mbState.busy)return mbState.account;
-    mbState.busy=true;
+    if(mbState.busy&&mbAccountLoadingUid===uid)return mbState.account;
+    var revision=++mbAccountLoadRevision;
+    mbAccountLoadingUid=uid;mbState.busy=true;mbState.error="";
     try{
       var r=await client.from("business_accounts").select("id,business_type,plan,account_status,verification_status,subscription_status,subscription_ends_at,created_at").eq("owner_id",uid).maybeSingle();
+      if(revision!==mbAccountLoadRevision||!window.me||window.me.id!==uid)return null;
       if(r.error)throw r.error;
-      mbState.account=r.data||null;mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;window.malBusinessAccount=mbState.account;
-      if(mbState.account){
-        var p=await client.from("business_profiles").select("*").eq("business_id",mbState.account.id).maybeSingle();
-        if(p.error)throw p.error;mbState.profile=p.data||null;mbState.profileMediaUrls={logo:mbState.profile&&mbState.profile.logo_path?await mbSigned(mbState.profile.logo_path):"",cover:mbState.profile&&mbState.profile.cover_path?await mbSigned(mbState.profile.cover_path):""};
-      }else{mbState.profile=null;mbState.profileMediaUrls={logo:"",cover:""};}
-      return mbState.account;
-    }catch(e){mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;mbState.error=e.message||"Espace professionnel indisponible";console.warn("Malachite Business account lookup",e);return null}
-    finally{mbState.busy=false}
+      var account=r.data||null,profile=null,mediaUrls={logo:"",cover:""};
+      if(account){
+        var p=await client.from("business_profiles").select("*").eq("business_id",account.id).maybeSingle();
+        if(revision!==mbAccountLoadRevision||!window.me||window.me.id!==uid)return null;
+        if(p.error)throw p.error;
+        profile=p.data||null;
+        var urls=await Promise.all([
+          profile&&profile.logo_path?mbSigned(profile.logo_path):Promise.resolve(""),
+          profile&&profile.cover_path?mbSigned(profile.cover_path):Promise.resolve("")
+        ]);
+        if(revision!==mbAccountLoadRevision||!window.me||window.me.id!==uid)return null;
+        mediaUrls={logo:urls[0],cover:urls[1]};
+      }
+      if(revision!==mbAccountLoadRevision||!window.me||window.me.id!==uid)return null;
+      mbState.account=account;mbState.profile=profile;mbState.profileMediaUrls=mediaUrls;
+      mbState.loadedUid=uid;window.malBusinessLoadedUid=uid;window.malBusinessAccount=account;
+      return account;
+    }catch(e){
+      if(revision===mbAccountLoadRevision){
+        mbState.loadedUid=null;mbState.account=null;mbState.profile=null;mbState.profileMediaUrls={logo:"",cover:""};
+        window.malBusinessLoadedUid=null;window.malBusinessAccount=null;
+        mbState.error=e.message||"Espace professionnel indisponible";
+        console.warn("Malachite Business account lookup",e);
+      }
+      return null;
+    }finally{
+      if(revision===mbAccountLoadRevision){mbState.busy=false;mbAccountLoadingUid=null;}
+    }
   };
   async function mbSigned(path){
     if(!path)return "";
@@ -130,7 +177,11 @@
     try{var r=await c.storage.from("business-media").createSignedUrl(path,3600);return r.error?"":r.data.signedUrl}catch(e){return ""}
   }
   window.malBusinessRefresh=async function(){
-    var c=mbClient(),a=mbState.account;if(mbFounderDemo){mbState.error="Mode démonstration : aucune donnée professionnelle réelle n’est modifiée.";return;}if(!c||!a)return;
+    var c=mbClient(),a=mbState.account,ownerUid=mbState.loadedUid;
+    if(mbFounderDemo){mbState.error="Mode démonstration : aucune donnée professionnelle réelle n’est modifiée.";return;}
+    if(!c||!a||!ownerUid||!window.me||window.me.id!==ownerUid)return;
+    var revision=++mbBusinessDataRevision;
+    var isCurrent=function(){return revision===mbBusinessDataRevision&&mbState.loadedUid===ownerUid&&mbState.account&&mbState.account.id===a.id&&window.me&&window.me.id===ownerUid;};
     mbState.error="";
     var results=await Promise.all([
       c.from("business_posts").select("id,business_id,body,media_type,media_path,status,published_at,created_at").eq("business_id",a.id).order("created_at",{ascending:false}).limit(30),
@@ -138,21 +189,38 @@
       c.from("business_conversations").select("id,business_id,customer_id,created_at,updated_at").eq("business_id",a.id).order("updated_at",{ascending:false}).limit(50),
       c.from("business_catalog_items").select("id,business_id,item_type,name,description,price_amount,currency,price_label,image_path,is_available,created_at").eq("business_id",a.id).order("created_at",{ascending:false}).limit(150)
     ]);
+    if(!isCurrent())return;
     if(results[0].error)throw results[0].error;
-    mbState.posts=results[0].data||[];mbState.stories=results[1].error?[]:(results[1].data||[]);mbState.conversations=results[2].error?[]:(results[2].data||[]);mbState.catalogItems=results[3].error?[]:(results[3].data||[]);mbState.storyViewCounts={};if(mbState.stories.length){var sv=await c.from("business_story_views").select("story_id").in("story_id",mbState.stories.map(function(x){return x.id}));if(!sv.error)(sv.data||[]).forEach(function(x){mbState.storyViewCounts[x.story_id]=(mbState.storyViewCounts[x.story_id]||0)+1})}
-    var postIds=mbState.posts.map(function(x){return x.id});
-    mbState.reactionMap={};mbState.commentCounts={};mbState.postMediaUrls={};mbState.storyMediaUrls={};
+    var posts=results[0].data||[],stories=results[1].error?[]:(results[1].data||[]);
+    var conversations=results[2].error?[]:(results[2].data||[]),catalogItems=results[3].error?[]:(results[3].data||[]);
+    var storyViewCounts={},reactionMap={},commentCounts={},postMediaUrls={},storyMediaUrls={},catalogMediaUrls={};
+    if(stories.length){
+      var sv=await c.from("business_story_views").select("story_id").in("story_id",stories.map(function(x){return x.id}));
+      if(!isCurrent())return;
+      if(!sv.error)(sv.data||[]).forEach(function(x){storyViewCounts[x.story_id]=(storyViewCounts[x.story_id]||0)+1});
+    }
+    var postIds=posts.map(function(x){return x.id});
     if(postIds.length){
       var extras=await Promise.all([
         c.from("business_post_reactions").select("post_id,user_id,reaction").in("post_id",postIds),
         c.from("business_post_comments").select("post_id").in("post_id",postIds)
       ]);
-      (extras[0].data||[]).forEach(function(x){if(!mbState.reactionMap[x.post_id])mbState.reactionMap[x.post_id]=[];mbState.reactionMap[x.post_id].push(x)});
-      (extras[1].data||[]).forEach(function(x){mbState.commentCounts[x.post_id]=(mbState.commentCounts[x.post_id]||0)+1});
+      if(!isCurrent())return;
+      (extras[0].data||[]).forEach(function(x){if(!reactionMap[x.post_id])reactionMap[x.post_id]=[];reactionMap[x.post_id].push(x)});
+      (extras[1].data||[]).forEach(function(x){commentCounts[x.post_id]=(commentCounts[x.post_id]||0)+1});
     }
-    mbState.catalogMediaUrls={};
-    var media=mbState.posts.filter(function(x){return x.media_path}).map(function(x){return [x.id,x.media_path,"post"]}).concat(mbState.stories.map(function(x){return [x.id,x.media_path,"story"]}),mbState.catalogItems.filter(function(x){return x.image_path}).map(function(x){return [x.id,x.image_path,"catalog"]}));
-    await Promise.all(media.map(async function(x){var url=await mbSigned(x[1]);if(x[2]==="post")mbState.postMediaUrls[x[0]]=url;else if(x[2]==="story")mbState.storyMediaUrls[x[0]]=url;else mbState.catalogMediaUrls[x[0]]=url}));
+    var media=posts.filter(function(x){return x.media_path}).map(function(x){return [x.id,x.media_path,"post"]})
+      .concat(stories.map(function(x){return [x.id,x.media_path,"story"]}),catalogItems.filter(function(x){return x.image_path}).map(function(x){return [x.id,x.image_path,"catalog"]}));
+    await Promise.all(media.map(async function(x){
+      var url=await mbSigned(x[1]);
+      if(x[2]==="post")postMediaUrls[x[0]]=url;
+      else if(x[2]==="story")storyMediaUrls[x[0]]=url;
+      else catalogMediaUrls[x[0]]=url;
+    }));
+    if(!isCurrent())return;
+    mbState.posts=posts;mbState.stories=stories;mbState.conversations=conversations;mbState.catalogItems=catalogItems;
+    mbState.storyViewCounts=storyViewCounts;mbState.reactionMap=reactionMap;mbState.commentCounts=commentCounts;
+    mbState.postMediaUrls=postMediaUrls;mbState.storyMediaUrls=storyMediaUrls;mbState.catalogMediaUrls=catalogMediaUrls;
   };
   function mbStatusLabel(){
     var a=mbState.account;if(!a)return "";
@@ -239,7 +307,7 @@
   window.malBusinessSelectTab=function(tab){mbState.tab=tab;mbState.selectedConversation=null;mbState.messages=[];if(tab==="discover"||tab==="stories"||tab==="catalog"||tab==="inbox"||tab==="stats")window.malBusinessRefresh().then(function(){if(window.draw)window.draw(true)}).catch(function(e){mbState.error=e.message||"Chargement impossible"});if(window.draw)window.draw(true)};
   window.malRenderBusinessWorkspace=function(){
     var a=mbState.account,p=mbState.profile;if(!a)return '<section class="card"><h2>Malachite Business</h2><p>Aucun compte professionnel actif n’est associé à ce profil.</p><button class="b1" type="button" onclick="mode=\'business\';draw()">Découvrir Business</button></section>';
-    var plan=mbFounderDemo?"Accès fondateur · démonstration sans compte commercial":(/\/business-preview\//.test(window.location.pathname)?"Essentiel · accès de test gratuit (30 jours)":(a.plan==="growth"?"Croissance · $5 / 30 jours":"Essentiel · $3 / 30 jours"));
+    var plan=mbFounderDemo?"Accès fondateur · démonstration sans compte commercial":(/\/business-preview\//.test(window.location.pathname)?"Accès de démonstration gratuit":(a.plan==="growth"?"Croissance · accès de démonstration":"Essentiel · accès de démonstration"));
     if(a.account_status!=="active"||a.subscription_status!=="active"||new Date(a.subscription_ends_at).getTime()<=Date.now()){
       return '<section class="mb-workspace"><header class="mb-workspace-header"><div><span class="mb-kicker">MALACHITE BUSINESS</span><h1>'+mbEsc(p&&p.display_name||"Votre activité")+'</h1><p>'+mbEsc(plan)+'</p></div>'+mbCategoryBadge()+'</header><button type="button" class="mb-return-personal" onclick="go(\'me\')">← Retour à mon espace</button><div class="mb-review-state"><span class="mb-review-icon">◷</span><h2>'+mbEsc(mbStatusLabel())+'</h2><p>'+(a.account_status==="pending_verification"?"Votre paiement est enregistré. Notre équipe vérifie les informations professionnelles avant l’ouverture de la vitrine et des publications.":a.account_status==="rejected"?"La demande nécessite une révision. Contactez l’assistance pour connaître les prochaines étapes.":a.account_status==="suspended"?"Votre espace est temporairement suspendu. Contactez l’assistance.":"Votre forfait est arrivé à échéance. Le renouvellement sera disponible lorsque le paiement professionnel sera activé.")+'</p><small>La vérification ne s’achète pas et reste indépendante du forfait.</small></div></section>';
     }
@@ -539,9 +607,9 @@
   };
   window.malContinuePersonalSignup=function(){window.malSignupChoiceResolved=true;window.mode="up";if(window.draw)window.draw(true)};
   window.malBusinessSignupChoice=function(){
-    var couplePhoto="https://images.unsplash.com/photo-1644042282339-767092de616b?auto=format&fit=crop&crop=faces&w=1200&h=900&q=88";
-    var professionalPhoto="https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=1200&h=900&fit=crop&auto=format&q=85";
-    return '<main class="mb-page mb-choice-page"><nav class="mb-top"><button type="button" class="mb-back" onclick="malBusinessBackOnce()" aria-label="Revenir à l’écran précédent">←</button><span class="mb-brand-mark">M</span><b>Malachite</b><span class="mb-top-spacer"></span><span class="mb-secure">'+icon("shield")+' Inscription sécurisée</span></nav><section class="mb-choice-intro"><span class="mb-kicker">BIENVENUE SUR MALACHITE</span><h1>Deux espaces, deux univers.</h1><p>Choisis celui qui correspond à ta présence sur Malachite. Tes espaces personnel et professionnel restent séparés.</p></section><section class="mb-choice-grid"><article class="mb-choice-card mb-choice-personal"><div class="mb-choice-visual"><img src="'+couplePhoto+'" alt="Couple partageant un moment tendre"><span class="mb-choice-photo-label">RENCONTRES · COMPLICITÉ · PARTAGE</span></div><div class="mb-choice-content"><span class="mb-kicker">AMOUR · AMITIÉ · RENCONTRES</span><h2>Crée ton compte de rencontre</h2><p>Rencontre de nouvelles personnes, trouve une belle complicité, fais-toi des amis et laisse place aux histoires sincères.</p><ul><li>Rencontres et affinités</li><li>Amour, amitié et échanges</li><li>Messages, appels et moments à partager</li></ul><button type="button" onclick="malContinuePersonalSignup()">Créer mon compte de rencontre →</button></div></article><article class="mb-choice-card mb-choice-professional"><div class="mb-choice-visual"><img src="'+professionalPhoto+'" alt="Équipe professionnelle travaillant ensemble"><span class="mb-choice-photo-label">ENTREPRISES · COMMERCES · SERVICES</span></div><div class="mb-choice-content"><span class="mb-kicker">ENTREPRISE · COMMERCE · SERVICES</span><h2>Crée ton compte professionnel</h2><p>Donne de la visibilité à ton entreprise, présente tes produits ou services et trouve de nouveaux clients.</p><ul><li>Vitrine et catalogue de produits</li><li>Publications, photos et vidéos</li><li>Demandes clients et messagerie business</li></ul><div class="mb-choice-price"><b>À partir de $3</b><small> / 30 jours · sans Premium personnel</small></div><button type="button" onclick="mode=\'business\';draw()">Découvrir Malachite Business →</button></div></article></section><p class="mb-choice-foot">Les deux espaces ont leurs propres fonctionnalités. Tu pourras découvrir les conditions professionnelles avant toute souscription.</p><div class="mb-choice-bottom-actions" role="group" aria-label="Navigation"><button type="button" class="mb-choice-return" onclick="mode=\'landing\';draw(true)"><span aria-hidden="true">⌂</span> Retour sur Malachite</button><button type="button" class="mb-choice-back" onclick="malBusinessBackOnce()"><span aria-hidden="true">←</span><span>Retour en arrière <small>(une seule fois)</small></span></button></div></main>';
+  var couplePhoto="https://images.pexels.com/photos/32103487/pexels-photo-32103487/free-photo-of-happy-african-couple-enjoying-time-together-outdoors.jpeg?auto=compress&cs=tinysrgb&w=900";
+  var professionalPhoto="https://images.pexels.com/photos/3869649/pexels-photo-3869649.jpeg?auto=compress&cs=tinysrgb&w=900";
+    return '<main class="mb-page mb-choice-page"><nav class="mb-top"><button type="button" class="mb-back" onclick="malBusinessBackOnce()" aria-label="Revenir à l’écran précédent">←</button><span class="mb-brand-mark">M</span><b>Malachite</b><span class="mb-top-spacer"></span><span class="mb-secure">'+icon("shield")+' Inscription sécurisée</span></nav><section class="mb-choice-intro"><span class="mb-kicker">BIENVENUE SUR MALACHITE</span><h1>Deux espaces, deux univers.</h1><p>Choisis celui qui correspond à ta présence sur Malachite. Tes espaces personnel et professionnel restent séparés.</p></section><section class="mb-choice-grid"><article class="mb-choice-card mb-choice-personal"><div class="mb-choice-visual"><img src="'+couplePhoto+'" alt="Couple africain partageant un moment tendre" loading="eager" decoding="async" fetchpriority="high"><span class="mb-choice-photo-label">RENCONTRES · COMPLICITÉ · PARTAGE</span></div><div class="mb-choice-content"><span class="mb-kicker">AMOUR · AMITIÉ · RENCONTRES</span><h2>Crée ton compte de rencontre</h2><p>Rencontre de nouvelles personnes, trouve une belle complicité, fais-toi des amis et laisse place aux histoires sincères.</p><ul><li>Rencontres et affinités</li><li>Amour, amitié et échanges</li><li>Messages, appels et moments à partager</li></ul><button type="button" onclick="malContinuePersonalSignup()">Créer mon compte de rencontre →</button></div></article><article class="mb-choice-card mb-choice-professional"><div class="mb-choice-visual"><img src="'+professionalPhoto+'" alt="Équipe de professionnelles africaines en réunion de travail" loading="eager" decoding="async" fetchpriority="high"><span class="mb-choice-photo-label">ENTREPRISES · COMMERCES · SERVICES</span></div><div class="mb-choice-content"><span class="mb-kicker">ENTREPRISE · COMMERCE · SERVICES</span><h2>Crée ton compte professionnel</h2><p>Donne de la visibilité à ton entreprise, présente tes produits ou services et trouve de nouveaux clients.</p><ul><li>Vitrine et catalogue de produits</li><li>Publications, photos et vidéos</li><li>Demandes clients et messagerie business</li></ul><div class="mb-choice-price"><b>ACCÈS DE DÉMONSTRATION</b><small> Gratuit pendant la phase de préparation · aucun paiement demandé.</small></div><button type="button" onclick="malBusinessBeginSignup()">Créer mon compte professionnel →</button><button type="button" style="background:#fff;color:#174d3d;border-color:#cbd9cf;margin-top:8px" onclick="mode=\'business\';draw()">Découvrir l’espace Business</button></div></article></section><p class="mb-choice-foot">Les deux espaces ont leurs propres fonctionnalités. Tu pourras découvrir les conditions professionnelles avant toute souscription.</p><div class="mb-choice-bottom-actions" role="group" aria-label="Navigation"><button type="button" class="mb-choice-return" onclick="mode=\'landing\';draw(true)"><span aria-hidden="true">⌂</span> Retour sur Malachite</button><button type="button" class="mb-choice-back" onclick="malBusinessBackOnce()"><span aria-hidden="true">←</span><span>Retour en arrière <small>(une seule fois)</small></span></button></div></main>';
   };
 
 })();

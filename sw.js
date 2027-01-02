@@ -1,3 +1,4 @@
+// v431: dating-first discovery presentation and community introductions feed.
 // v430: refresh the isolated Business preview with a visual product and service catalogue showcase.
 // v329: apply inbox scrolling and controls after the final stylesheet cascade; repair mobile inbox scrolling, notification prompt sizing, and filter visibility; compact navigation and explanatory section headers; the refined editorial design system and WhatsApp-like Story navigation.
 // v322: refresh the full-screen Story creator, inbox layout, and notification prompt assets.
@@ -9,9 +10,17 @@
 // v377: preserve the illustrated Discover strip in the compact vertical layout.
 // v379: rank the Discover feed and full-community search by commune, city, then other locations.
 // v393: refresh the refined Match experience on installed clients.
-const CACHE = "malachite-static-v447";
+// v448: version the optional signup conversation prompt and profile-completion update.
+// v449: route member system and renewal Push notifications with the right actions and preferences.
+// v450: preserve Story notification action data for direct viewer deep-links.
+// v451: preload the national RDC province and city/territory directory for offline-friendly signup.
+// v463: prevent mobile update notice and install prompt overlap.
+// v465: ship the sitewide responsive finish stylesheet in installed PWA shells.
+// v474: replace drawn signup artwork with real photographs.
+const CACHE = "malachite-static-v503";
+// v464: replace duplicate narrow-screen share action while preserving floating share access.
 const EXTERNAL_SHELL = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
-const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261225-offer-name-labels-v1", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-message-push.js?v=20261221-message-push-v1", "./malachite-user-experience.js?v=20261223-approved-offers-v4", "./app-core.js?v=20261226-business-founder-login-v11", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-refinement.css?v=20261226-discover-gallery-v32", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-product-refinement-v24.css?v=20261225-airtel-quality-v24", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-avatar-ui.js?v=20261223-approved-offers-v2", "./malachite-chat-ui.js?v=20261219-chat-ui-runtime-fix-v2", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261218-profile-viewer-async-photos-v2", "./malachite-share.js", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "./malachite-business.js?v=20261226-founder-demo-v29", "./malachite-business.css?v=20261226-business-six-tabs-v8"];
+const APP_SHELL = ["./", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261231-icons-v23", "./call-runtime.js?v=20261210-call-runtime-v8", "./i18n.js", "./malachite-locations.js?v=20261228-drc-location-catalog-v2", "./avatar-builder.html", "./malachite-ai.js?v=20261217-ai-manager-request-timeouts-v1", "./malachite-copilots.js", "./malachite-performance.js", "./admin-push.js", "./malachite-message-push.js?v=20261221-message-push-v1", "./malachite-user-experience.js?v=20261228-notification-choice-v7", "./app-core.js?v=20261231-icons-v23","./malachite-social.js?v=20261228-social-feed-v10", "./malachite-social.css?v=20261228-social-feed-v5", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-groups.css?v=20261228-groups-v4", "./malachite-refinement.css?v=20261231-icons-v23", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-product-refinement-v24.css?v=20261225-airtel-quality-v24", "./malachite-stories.js?v=20261228-story-social-prefill-v8", "./malachite-groups.js?v=20261228-groups-v8", "./malachite-avatar-ui.js?v=20261223-approved-offers-v2", "./malachite-chat-ui.js?v=20261231-icons-v23", "./malachite-avatar-helper.js", "./malachite-living-engine.js", "./malachite-premium-profiles.js?v=20261231-icons-v23", "./malachite-share.js?v=20261228-public-landing-clean-v2", "./malachite-founder-finance.js?v=20261217-ai-notification-finance-timeouts-v1", "./malachite-business.js?v=20261229-business-free-demo-v37", "./malachite-business.css?v=20261228-signup-choice-polish-v13", "./malachite-visual-refinement-v26.css?v=20261225-complete-visual-v26", "./malachite-sitewide-visual-system-v27.css?v=20261226-sitewide-v27"];
 async function notifyUpdateProgress(percent,label){
  try{
   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
@@ -25,7 +34,7 @@ async function notifyUpdateProgress(percent,label){
 // Includes the current chat photo/video presentation in the install-critical shell.
 // Only the critical app shell is downloaded during installation. Other modules are cached
 // when requested, preventing slow or stalled updates on mobile connections.
-const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261225-offer-name-labels-v1", "./i18n.js", "./app-core.js?v=20261226-business-founder-login-v11", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-refinement.css?v=20261226-discover-gallery-v32", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-stories.js?v=20261223-story-composer-v6", "./malachite-business.js?v=20261226-founder-demo-v29", "./malachite-business.css?v=20261226-business-six-tabs-v8"];
+const INSTALL_SHELL = ["./", "./decouvrir.html", "./manifest.webmanifest", "./icons/malachite.svg", "./calls.js?v=20261231-icons-v23", "./i18n.js", "./malachite-locations.js?v=20261228-drc-location-catalog-v2", "./app-core.js?v=20261231-icons-v23", "./malachite-stories.css?v=20261225-discover-photo-autoplay-v2", "./malachite-groups.css?v=20261228-groups-v4", "./malachite-refinement.css?v=20261231-icons-v23", "./malachite-sitewide-finish.css?v=20261225-editorial-finish-v22", "./malachite-stories.js?v=20261228-story-social-prefill-v8", "./malachite-groups.js?v=20261228-groups-v8", "./malachite-business.js?v=20261229-business-free-demo-v37", "./malachite-business.css?v=20261228-signup-choice-polish-v13", "./malachite-visual-refinement-v26.css?v=20261225-complete-visual-v26", "./malachite-sitewide-visual-system-v27.css?v=20261226-sitewide-v27"];
 
 async function fetchRequiredAsset(path) {
   let lastError;

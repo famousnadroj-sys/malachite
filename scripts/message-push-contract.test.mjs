@@ -47,6 +47,9 @@ test('message notifications never expose private message text', () => {
   assert.match(worker, /Tu as une nouvelle activité sur Malachite\./);
   assert.doesNotMatch(worker, /Un nouveau paiement attend ta vérification/);
   assert.doesNotMatch(worker, /Voir les paiements/);
+  assert.match(worker, /notification_id: data\.notification_id \|\| null/);
+  assert.match(worker, /action_type: data\.action_type \|\| null/);
+  assert.match(worker, /action_id: data\.action_id \|\| null/);
 });
 test('delivery is recipient-scoped, idempotent and retried', () => {
   assert.match(edge, /\.eq\("user_id", message\.a\)/);
@@ -58,6 +61,18 @@ test('delivery is recipient-scoped, idempotent and retried', () => {
   assert.match(migration, /vault\.decrypted_secrets/);
   assert.match(migration, /cron\.schedule/);
   assert.match(migration, /revoke all on table public\.message_push_queue from public, anon, authenticated/);
+});
+test('generic member notifications are claimed once, respect opt-in and deep-link Stories', () => {
+  assert.match(edge, /body\.action === "notification"/);
+  assert.match(edge, /claim_user_notification_push/);
+  assert.match(edge, /notification\.kind === "message_received"/);
+  assert.match(edge, /appSettings\.message_push_enabled !== true/);
+  assert.match(edge, /notification\.action_type === "story"/);
+  assert.match(edge, /open_story=/);
+  assert.match(edge, /notification_id: notification\.id/);
+  assert.match(edge, /action_type: notification\.action_type \|\| null/);
+  assert.match(edge, /release\("temporary_notification_push_delivery_failure"\)/);
+  assert.doesNotMatch(edge, /notification\.texte/);
 });
 test('notification deep links restore the authenticated conversation', () => {
   assert.match(edge, /open_chat=/);
